@@ -3,8 +3,8 @@
     (:objects cup cup2 - cup.n.01 table - table.n.02)
     (:init (ontop cup table) (ontop cup2 table) (released cup) (released cup2))
     (:goal (and
-        (ontop cup cup2)
-        (ontop cup2 table)
+        (or (and (ontop cup cup2) (ontop cup2 table))
+            (and (ontop cup2 cup) (ontop cup table)))
         (upright cup)
         (upright cup2)
         (released cup)

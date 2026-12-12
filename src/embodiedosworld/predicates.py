@@ -13,7 +13,7 @@ from bddl.parsing import parse_problem, scan_tokens
 from .scene import _vessels, particle_counts
 
 _ARITY = {
-    "ontop": 2, "inside": 2, "nextto": 2, "touching": 2, "lifted": 2,
+    "ontop": 2, "in": 2, "inside": 2, "nextto": 2, "touching": 2, "lifted": 2,
     "open": 1, "closed": 1, "grasped": 1, "released": 1, "upright": 1,
     "filled": 2, "no_spill": 1, "spilled": 1, "volume_at_least": 2,
 }
@@ -87,6 +87,50 @@ class Predicates:
         return (local @ rotation.transpose(0, 2, 1) +
                 self.data.geom_xpos[ids, None, :]).reshape(-1, 3)
 
+    def _in(self, item, container):
+        """Resting in an open vessel. The body may extend above the rim."""
+        if not self._ontop(item, container):
+            return False
+        m, d = self.model, self.data
+        site = mj.mj_name2id(m, mj.mjtObj.mjOBJ_SITE, container + "_inside")
+        if site >= 0 and m.site_type[site] == mj.mjtGeom.mjGEOM_CYLINDER:
+            radius = m.site_size[site, 0]
+        elif container in _vessels:
+            radius = _vessels[container][0]
+        else:
+            return False
+
+        # Both vessel builders use a cylindrical floor and 16 wall sectors.
+        cylinder, box = mj.mjtGeom.mjGEOM_CYLINDER, mj.mjtGeom.mjGEOM_BOX
+        floor = next(g for g in self._geoms(container) if m.geom_type[g] == cylinder)
+        body = d.body(container)
+        axes = body.xmat.reshape(3, 3)
+        angles = np.arange(16) * np.pi / 8
+        normals = axes[:, :2] @ np.stack([np.cos(angles), np.sin(angles)])
+        for c in d.contact:
+            if c.efc_address < 0 or c.dist > .001 or floor not in c.geom:
+                continue
+            first = c.geom[0] == floor
+            g = c.geom[1] if first else c.geom[0]
+            normal = c.frame[:3] if first else -c.frame[:3]
+            if g not in self._geoms(item) or normal @ axes[:, 2] < .8:
+                continue
+            # Project the supporting geom's bottom face onto each opening normal.
+            rotation = d.geom_xmat[g].reshape(3, 3)
+            local = rotation[:, :2].T @ normals
+            size = m.geom_size[g]
+            if m.geom_type[g] == cylinder:
+                half_height = size[1]
+                extent = size[0] * np.linalg.norm(local, axis=0)
+            elif m.geom_type[g] == box:
+                half_height = size[2]
+                extent = size[:2] @ np.abs(local)
+            else:
+                continue
+            bottom = d.geom_xpos[g] - half_height * rotation[:, 2]
+            return np.all((bottom - body.xpos) @ normals + extent <= radius + .001)
+        return False
+
     def _inside(self, item, container):
         points = self._corners(item)
         site_id = mj.mj_name2id(self.model, mj.mjtObj.mjOBJ_SITE, container + "_inside")
@@ -147,6 +191,8 @@ class Predicates:
             return bool(self._corners(a)[:, 2].min() >= self._corners(args[1])[:, 2].max() + .06)
         if predicate == "ontop":
             return bool(self._ontop(*args))
+        if predicate == "in":
+            return bool(self._in(*args))
         if predicate == "inside":
             return bool(self._inside(*args))
         if predicate == "volume_at_least":

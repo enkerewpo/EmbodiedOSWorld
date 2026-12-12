@@ -50,16 +50,26 @@ The default `EOW_RENDER_QUALITY=quality` preset uses the following passes.
   lift. The mobile base has a separate soft footprint.
 - A static Cycles bake stores diffuse indirect illumination, ambient
   occlusion and an interior HDR reflection probe. The outdoor HDR panorama
-  remains visible through the window. Moving objects use direct light and
-  the probe. Studio provides one UV set, so the loader modulates the
-  stationary surfaces' base color with the low-frequency bake. This
-  approximation also affects direct light. A separate RGB pass corrects
+  remains visible through the window. The baker retains the original
+  materials and uses separate UVs for the atlas. Studio has one UV set,
+  so the loader resamples the albedo and light maps onto the same grid.
+  It multiplies linear albedo by filtered indirect light and adds the result
+  through the material's emissive texture. The direct sun still sees the
+  original wood grain. Baked visibility also attenuates probe lighting in
+  corners. The gains approximate the fill missing from the probe. Moving
+  objects receive direct light and probe illumination, with a constant
+  bounce estimate on painted cabinet fronts. A separate RGB pass corrects
   reflection parallax on the refrigerator, freezer and glazed oven and
   microwave doors. It intersects each reflected ray with the room bounds,
   then samples the panorama from the probe center toward that hit. This
   static probe cannot show a moving arm or an opening door in a reflection.
-- Filament applies ACES and outputs sRGB. Exposure is +0.79 EV in the
-  furnished kitchen and −1 EV on the open tabletop. The view requests
+- Filament applies ACES and outputs sRGB. Exposure is +0.82 EV in the
+  furnished kitchen and −1 EV on the open tabletop. Kitchen sunlight uses
+  156,000 lux and the two spots use 37,000 lumens each. The light colors
+  match the Cycles sun and ceiling lights. The image light uses intensity
+  25,000 and a diffuse scale of 0.29. These are calibrated Studio settings.
+  Cycles uses an outdoor environment, disk lights and AgX, so individual
+  highlights and shadows still differ. The view requests
   4× MSAA and FXAA. A 2× render in each dimension resolves to the requested
   image size with a box filter, without temporal history between cameras.
 - Color maps use sRGB. Normal, roughness, metallic, occlusion and packed
@@ -84,7 +94,8 @@ For bulk runs set `EOW_RENDER_QUALITY=fast`. It keeps the room, outdoor HDR
 lighting, ACES, FXAA and a 1024-pixel hard sun shadow. It skips the interior
 bake and probe, ceiling shadows, screen-space and analytic contact shading,
 mapped appliance finishes, box projection, refraction, bevels, MSAA and
-supersampling. Depth is identical.
+supersampling. Without a bake, the floor uses a constant irradiance
+estimate modulated by the wood albedo. Depth is identical.
 
 ## Bake and verify
 
@@ -102,7 +113,9 @@ with `bpy`. Cycles uses 32 samples, seed 23 and fixed sampling. The cache
 lives under `third_party/kitchen/render/lighting/` by default. Set
 `EOW_LIGHT_CACHE` to choose a writable location. Its key includes static
 mesh data, transforms, colors, textures, panorama, light and probe settings,
-sample count and bake revision. Moving a vessel leaves the key unchanged.
+sample count and bake revision. The material-preserving bake uses revision
+6 and requires a new bake for layouts cached by earlier revisions. Moving
+a vessel leaves the key unchanged.
 
 For an immediate start, set `EOW_AUTO_BAKE=0`. A cache miss with baking
 disabled, missing Blender or a failed bake logs a warning and uses outdoor
@@ -115,13 +128,13 @@ To precompute a layout, run the following command. For a supported GPU add
 uv run python -m scripts.bake_kitchen --robot tiago
 ```
 
-Two TIAGo bakes on an Apple silicon laptop CPU took 33 and 45 seconds with
-Blender 4.2.0 and produced identical SHA-256 hashes. With Blender 4.0.2 on
-an NVIDIA GB10, a CUDA bake took 6.6 seconds with compiled kernels and
-152 seconds including first-time kernel compilation. This build required
-a local update to the CUDA launch bounds for compute capability 12.1.
-GPU repeats differed slightly in floating-point values. Use a consistent
-CPU build for reproducibility. These times include scene preparation.
+A TIAGo bake on an Apple silicon laptop CPU took 29 seconds with Blender
+4.2.0 and a headless compatibility wrapper. With Blender 4.0.2 on an
+NVIDIA GB10, the TIAGo CUDA bake took 148 seconds including first-time
+kernel compilation. The other five layouts took 6.5–6.8 seconds each
+with compiled kernels. This build required a local update to the CUDA
+launch bounds for compute capability 12.1. These times include scene
+preparation. Use a consistent Blender build and device for comparisons.
 
 To audit all six layouts, precompute each one first. For example, on a
 machine with the assets and Blender installed, run the following commands.

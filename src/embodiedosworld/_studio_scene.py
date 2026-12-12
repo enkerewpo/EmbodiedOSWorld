@@ -16,6 +16,8 @@ from .export import _appearance, _box, _geometry, _pixels, _round_mesh, _texture
 ASSETS = Path(__file__).with_name("render_assets")
 PARK = root() / "render" / "rooitou_park_2k.hdr"
 STUDIO = ASSETS / "brown_photostudio_02_1k.hdr"
+PANEL = (.097, .184, .16, 1)
+TRIM = (.155, .255, .226, 1)
 SUN = (-1., .36, -.47)
 LAMPS = [(-1.34, .33, 2.79), (.62, -.67, 2.79)]
 
@@ -66,9 +68,9 @@ def _finish(body, name, color, rough, metal):
     elif np.allclose(color[:3], [.82, .59, .32]):
         color, rough, metal = [.81, .54, .24, 1], .28, .82
     elif np.allclose(color[:3], [.24, .39, .39]):
-        color, rough = [.097, .184, .16, 1], .39
+        color, rough = PANEL, .39
     elif np.allclose(color[:3], [.30, .48, .47]):
-        color, rough = [.155, .255, .226, 1], .36
+        color, rough = TRIM, .36
     return tuple(color), rough, metal
 
 

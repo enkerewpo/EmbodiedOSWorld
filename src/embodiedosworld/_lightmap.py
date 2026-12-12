@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from ._studio_scene import LAMPS, PARK, SUN, detail
+from ._studio_scene import LAMPS, PANEL, PARK, SUN, TRIM, detail
 
 SIZE = 1024
 SAMPLES = 32
@@ -23,7 +23,7 @@ log = logging.getLogger(__name__)
 def cache_path(draws, images, data, samples=SAMPLES):
     # Dynamic poses and lighting-independent details such as camera settings
     # must never invalidate a layout. Hash actual decoded asset contents.
-    digest = sha256(repr((5, SUN, LAMPS, SIZE, PROBE, samples)).encode())
+    digest = sha256(repr((6, SUN, LAMPS, SIZE, PROBE, samples)).encode())
     digest.update(PARK.read_bytes() if PARK.is_file() else b"missing HDR")
     seen = set()
     for part in draws:
@@ -76,8 +76,53 @@ def receivers(draws):
         line = max(line, h+8)
 
 
+# sRGB albedo and linear light maps have different GPU sampling rules.
+_srgb = np.arange(256, dtype="f") / 255
+_LINEAR = np.where(_srgb <= .04045, _srgb/12.92, ((_srgb+.055)/1.055)**2.4)
+
+# The interior probe already supplies diffuse fill. Matte wood needs more
+# of the local bounce than plaster. These gains are in Studio emissive
+# units, fitted at the kitchen exposure, independent of camera and pose.
+_BOUNCE_GAIN = {"world/planks": 1.60, "world/oak": .40}
+_FLOOR_FILL = np.array([.44, .36, .30], dtype="f")
+
+
+def _bounce_map(bounce, visibility, base, color, size):
+    """Linear RGB for Studio's additive emissive slot, quantized after filtering."""
+    pixels = np.empty((size[1], size[0], 3), dtype=np.uint8)
+    for c in range(3):
+        channel = bounce[..., c] * (.5 + .5*visibility) * color[c]
+        light = Image.fromarray(channel).resize(size, Image.Resampling.BILINEAR)
+        albedo = 1. if base is None else _LINEAR[base[..., c]]
+        pixels[..., c] = np.rint(255*np.clip(np.asarray(light)*albedo, 0., 1.))
+    return pixels
+
+
+def _daylight_materials(draws, images, baked):
+    """Calibrate Studio finishes after bake lookup, leaving Cycles inputs intact."""
+    # Preserve the wood tint shared with Cycles. Unbaked surfaces and
+    # articulated doors get a constant approximation to diffuse irradiance.
+    for part in draws:
+        if part.name == "world/planks":
+            if not baked:
+                albedo = _LINEAR[images[part.maps["color"]][..., :3]]
+                fill = albedo * (_FLOOR_FILL * np.asarray(part.color[:3], dtype="f"))
+                images["plank-fill"] = np.rint(255 * fill).astype("uint8")
+                part.maps["emissive"] = "plank-fill"
+                part.glow = _BOUNCE_GAIN[part.name]
+        elif part.name == "east wall":
+            part.color = (.51, .42, .33, 1.)
+        elif part.color == PANEL:
+            part.color, part.glow = (.247, .36, .26, 1.), .065
+        elif part.color == TRIM:
+            part.color, part.glow = (.267, .38, .28, 1.), .065
+
+
 def apply(draws, images, path):
-    """Fold low-frequency bounce and AO into the single available UV set."""
+    """Resample albedo and baked diffuse radiance onto the same UV set."""
+    _daylight_materials(draws, images, path is not None)
+    if path is None:
+        return
     from scipy.ndimage import gaussian_filter
 
     surfaces = list(receivers(draws))
@@ -91,24 +136,37 @@ def apply(draws, images, path):
         # Bake coordinates and mesh UVs both increase along the second edge.
         bounce = gaussian_filter(indirect[y:y+h, x:x+w], (4., 4., 0))
         visibility = gaussian_filter(ao[y:y+h, x:x+w], .8)
-        factor = np.clip(.47 + .78*bounce, .46, 1.52) * (.32+.68*visibility[..., None])
-        gain = np.clip(188*factor**(1/2.2), 0, 255).astype('uint8')
-        key = f"radiance-{i}"
         width, height = w*5, h*5
-        pixels = np.asarray(Image.fromarray(gain).resize((width, height), Image.Resampling.BILINEAR))
+        # Cycles stores indirect irradiance without albedo. Multiply in
+        # linear light, independently of the shadowed direct illumination.
+        base = None
         if "color" in part.maps:
             src = images[part.maps["color"]]
             u, v = uv[vertices][2]
             tiled = np.tile(src[:, :, :3], (int(np.ceil(v)), int(np.ceil(u)), 1))
             extent = (0, 0, u*src.shape[1], v*src.shape[0])
             base = Image.fromarray(tiled).resize((width, height), Image.Resampling.LANCZOS, box=extent)
-            pixels = np.minimum(255, np.asarray(base)*(pixels/188.)).astype('uint8')
-        else:
-            pixels = np.minimum(255, pixels*(255/188.)).astype('uint8')
-        images[key] = np.pad(pixels, ((1, 1), (1, 1), (0, 0)), mode="edge")
+            base = np.asarray(base)
+        key = f"radiance-{i}"
+        # The probe has no local visibility. Attenuate its diffuse fill at
+        # joints and corners without darkening the direct sun texture.
+        occlusion = Image.fromarray(np.rint(255*(.35+.65*visibility)).astype("uint8"))
+        occlusion = occlusion.resize((width, height), Image.Resampling.BILINEAR)
+        maps = {"emissive": key, "occlusion": f"visibility-{i}"}
+        images[maps["occlusion"]] = np.pad(np.asarray(occlusion), 1, mode="edge")
+        if base is not None:
+            maps["color"] = f"albedo-{i}"
+            images[maps["color"]] = np.pad(base, ((1, 1), (1, 1), (0, 0)), mode="edge")
+        if part.name == "world/planks":
+            # Mix in neutral skylight to limit the warm cast of the interior
+            # probe plus baked wood bounce. Keep occlusion on both terms.
+            bounce = .55*bounce + .45*.38
+        indirect_rgb = _bounce_map(bounce, visibility, base, part.color[:3], (width, height))
+        images[key] = np.pad(indirect_rgb, ((1, 1), (1, 1), (0, 0)), mode="edge")
         coords = (np.array([[0, 0], [width, 0], [width, height], [0, height]])+1)/[width+2, height+2]
         mesh = (p[vertices], n[vertices], coords, f[face*2:face*2+2]-4*face)
-        draws.append(replace(part, mesh=mesh, maps={"color": key}))
+        draws.append(replace(part, mesh=mesh, maps=maps,
+                             glow=_BOUNCE_GAIN.get(part.name, .06)))
         part.mesh = p, n, uv, np.delete(f, [2*face, 2*face+1], axis=0)
 
 

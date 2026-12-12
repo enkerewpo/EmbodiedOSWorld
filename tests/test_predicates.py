@@ -39,6 +39,24 @@ def test_tasks_start_unsolved(state):
     np.testing.assert_array_equal(original, state.data.qpos)
 
 
+@pytest.mark.parametrize("top,bottom", [("cup", "cup2"), ("cup2", "cup")])
+def test_stack_accepts_either_order_with_matching_support(state, top, bottom):
+    goal = load_task(TASKS / "showcase_stack.bddl")
+    facts = {("ontop", top, bottom), ("ontop", bottom, "table"),
+             ("upright", top), ("upright", bottom),
+             ("released", top), ("released", bottom)}
+    state.test = lambda *atom: atom in facts
+    assert goal(state)
+    for required in facts.copy():
+        facts.remove(required)
+        assert not goal(state), required
+        facts.add(required)
+    # The upper cup touching the table cannot substitute for the lower one.
+    facts.remove(("ontop", bottom, "table"))
+    facts.add(("ontop", top, "table"))
+    assert not goal(state)
+
+
 def test_lift_requires_grasp_and_clearance():
     goal = load_task(TASKS / "lift_cup.bddl")
     with Simulation() as sim:
@@ -165,3 +183,34 @@ def test_quantified_bddl_and_invalid_inputs(state, tmp_path):
         path.write_text(template % expr)
         with pytest.raises(ValueError):
             load_task(path, bindings)
+
+
+def test_in_requires_floor_support_and_full_base(state, tmp_path):
+    path = tmp_path / "placement.bddl"
+    path.write_text("""(define (problem placement) (:domain kitchen)
+        (:objects mug - mug.n.04 bowl - bowl.n.01)
+        (:init) (:goal (in mug bowl)))""")
+    goal = load_task(path)
+    p = state
+    mug = pose(p, "mug")
+    bowl = p.data.body("bowl").xpos.copy()
+    mug[3:] = [1, 0, 0, 0]
+    for x, z, fits in ((0, .00599, True), (.050, .00599, True),
+                       (.056, .00599, False), (0, .010, False), (.070, .05499, False)):
+        mug[:3] = bowl + [x, 0, z]
+        mj.mj_forward(p.model, p.data)
+        assert not p.test("inside", "mug", "bowl")
+        if z == .05499:
+            assert p.test("ontop", "mug", "bowl")  # rim only
+        assert goal(p) == fits, (x, z)
+
+
+def test_in_box_base_and_motion(state):
+    p = state
+    block = pose(p, "block0")
+    block[:3] = p.data.body("bowl").xpos + [0, 0, .02999]
+    mj.mj_forward(p.model, p.data)
+    assert p.test("in", "block0", "bowl")
+    p.data.joint(p.model.body("block0").jntadr[0]).qvel[0] = .1
+    mj.mj_forward(p.model, p.data)
+    assert not p.test("in", "block0", "bowl")

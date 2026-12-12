@@ -9,7 +9,7 @@ the evaluator side. A client only needs the current instruction and sensor data.
 ## Evaluate a task
 
 Run this example from the repository root after fetching the robot and kitchen
-assets. All five tasks use the same kitchen. The pouring task also needs a
+assets. The five basic tasks use the same kitchen. The pouring task also needs a
 nonempty initial batch of particles in the cup.
 
 ```python
@@ -57,6 +57,13 @@ success thresholds are local choices. No BEHAVIOR scene assets are used.
 | [stow_bottle](../tasks/stow_bottle.bddl) | Leave the released, upright bottle inside the fridge and close the door. | Reduces `putting_food_in_fridge` to a single bottle and an explicit door joint. |
 | [pour_water](../tasks/pour_water.bddl) | Transfer at least 80% of the particles to the upright, released bowl on the table. | Adapts the supported, filled vessel from `pouring_water_in_a_glass`. |
 
+In the [showcase stack](../tasks/showcase_stack.bddl) task, “stack the two cups”
+allows either cup on top. BDDL's `or` groups two complete support chains.
+Either `cup` rests on `cup2` and `cup2` rests on the table, or `cup2` rests on
+`cup` and `cup` rests on the table. Both cups must be upright and released in
+either case. The checker reports the disjunction as one condition and requires
+the full goal to hold for the episode's configured number of consecutive ticks.
+
 The checks describe states. For instance, moving the bowl can also satisfy the
 adjacency relation. A task that requires a particular sequence must add
 history checks. [The example episode](../episodes/changes.json) separately
@@ -72,6 +79,7 @@ fixture or solve every task.
 | --- | --- |
 | `touching a b` | Active rigid contact between geoms directly on the named bodies or the exact named geom. Contact distance must be at most 1 mm. Flex contacts are excluded. |
 | `ontop a b` | Such a contact has a normal from b to a with world z component at least 0.8. For the tabletop, the centre of mass of a must project within its footprint. Relative body linear speed is at most 3 cm/s and relative angular speed at most 0.3 rad/s. Release is checked separately. |
+| `in a b` | For open vessels, a must be stably supported as for `ontop` with active upward contact on b's interior floor. The supporting cylinder or box's entire base footprint, projected in b's frame, must fit all 16 sides of the opening within 1 mm. The top may protrude. Rim support, hovering and a centre alone do not qualify. Check upright and release separately. |
 | `inside a b` | Every corner of each geom's local bounding box on a fits inside b's moving box site `<b>_inside` or the vessel's 16-sided interior from floor to rim, with 1 mm tolerance. This conservative test can reject a close fit for curved objects. It does not check interior shelf collisions. |
 | `nextto a b` | Distinct body origins are within 15 cm horizontally and 5 cm vertically. |
 | `open j`, `closed j` | The bounded joint is at or above 80% or at or below 5% of travel, respectively. In between both tests are false. The lower limit is closed. |

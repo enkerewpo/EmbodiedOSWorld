@@ -142,6 +142,14 @@ upright and at least 60 mm off the table for the final 200 ms. Use a fresh
 directory for every take. See [showcase recipes](docs/showcase.md) for
 pouring and stacking, and [replay](docs/replay.md) for Blender 4.x.
 
+### Check scoring before comparing systems
+
+After fetching the assets above, run `uv run scripts/check_tasks.py`. Open
+`out/known-answers/results.md` for strict verdicts, negative controls and reference videos.
+Use `uv run pytest -q tests/test_known_answers.py` for a fast CPU subset.
+The [known answers](docs/known-answers.md) use seed 17 and include dedicated
+drawer and fridge stations for fixed-base reach.
+
 ## What you can test
 
 | Component | Available today |
@@ -199,9 +207,8 @@ Planning, recording and network time are outside these rates. See also the
 
 - Run two independent OS adapters on identical seeds, with paired static and
   changing instructions. The current gRPC client solves one scripted episode.
-- Add reference trajectories and negative controls for every scored variant,
-  including drawer opening, bottle storage and cleanup after cancellation.
-  Test the individual faults separately before combining them.
+- Extend the [known answers](docs/known-answers.md) to more starting poses
+  and seeds, and check combined faults against the isolated runs.
 - Isolate submissions from the worker, files and network. Validate resets
   and comparable outcomes across concurrent workers, including timeout and
   retry handling.

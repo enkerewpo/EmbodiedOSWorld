@@ -1,4 +1,4 @@
-# Historical B1 and B2 measurements
+# Early episode and particle measurements
 
 These are local observations on an Apple M3, 8 CPU cores, 16 GB, macOS 27.2.1
 arm64, Python 3.12.13 and MuJoCo 4.1.0. GL reported Apple Software Renderer
@@ -41,22 +41,23 @@ predicate tests and no end-to-end robot solution here.
 
 The profile holds Panda at home, warms up for 500 steps and takes the median
 of three 2,000-step batches. CPU rates use process time. Wall rates vary with
-scheduling. The one-minute load averages at launch were 44.07 for B1 and 40.65
-for B2. B1 used the original shared hand. The last two rows isolate sleep with
-the same B2 hand.
+scheduling. The one-minute load averages at launch were 44.07 with the original
+shared hand and 40.65 with the updated hand. The last two rows isolate the
+effect of sleep with the updated hand.
 
 | Tabletop | Wall steps/s | CPU steps/s | Active contacts | Constraint rows |
 | --- | ---: | ---: | ---: | ---: |
-| B1 empty | 3,299 | 20,137 | 16 | 48 |
-| B1 with 48 beads | 538 | 2,688 | 165 | 197 |
-| B2 empty | 8,022 | 19,159 | 16 | 50 |
-| B2 with 48, forced awake | 1,389 | 2,786 | 165 | 199 |
-| B2 with 48, automatic sleep | 18,547 | 27,672 | 0 | 2 |
+| Original hand, empty | 3,299 | 20,137 | 16 | 48 |
+| Original hand, 48 beads | 538 | 2,688 | 165 | 197 |
+| Updated hand, empty | 8,022 | 19,159 | 16 | 50 |
+| Updated hand, 48 beads, forced awake | 1,389 | 2,786 | 165 | 199 |
+| Updated hand, 48 beads, automatic sleep | 18,547 | 27,672 | 0 | 2 |
 
-The B1 contact increase made each solve more expensive. The maximum observed
-solver iteration count at the end of each batch was one. A separate 200-step
-instrumented sample measured B1 constraint time rising from 12.9 to 216.5 µs
-per step and collision time from 26.8 to 131.2 µs. Timer callbacks add overhead.
+With the original hand, more contacts made each solve more expensive.
+The maximum solver iteration count observed at the end of each batch was
+one. In a separate 200-step sample with the original hand, constraint time
+rose from 12.9 to 216.5 µs per step and collision time from 26.8 to 131.2 µs.
+Timer callbacks add overhead.
 The particles use translation-only spheres, zero margin and frictionless
 single-row contacts. Collision masks retain bead, vessel, table and floor
 contacts and exclude robot meshes. A spilled bead can pass through a robot link.

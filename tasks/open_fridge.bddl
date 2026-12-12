@@ -1,0 +1,5 @@
+(define (problem open_fridge)
+    (:domain kitchen)
+    (:objects fridge_door - door.n.01)
+    (:init (closed fridge_door))
+    (:goal (open fridge_door)))

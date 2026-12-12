@@ -43,7 +43,8 @@ has no dynamic contact with the table.
 
 ## Examples and provenance
 
-These are local exercises with independently constructed geometry. The named
+The [known-answer suite](known-answers.md) exercises each problem with both
+robots. These are local exercises with independently constructed geometry. The named
 BEHAVIOR references identify goal patterns in `bddl/activity_definitions/<name>/problem0.bddl`
 in the [3.6.0 source distribution](https://pypi.org/project/bddl/3.6.0/#files).
 Only the represented relations carry over. Scene layouts, object counts and
@@ -54,6 +55,9 @@ success thresholds are local choices. No BEHAVIOR scene assets are used.
 | [lift_cup](../tasks/lift_cup.bddl) | Hold the upright cup at least 6 cm clear of the table. | Local grasp and lift test. |
 | [move_mug](../tasks/move_mug.bddl) | Leave the mug upright and released on the table next to the bowl. | Adapts the table placement and adjacency relations from `setting_the_table`. |
 | [open_drawer](../tasks/open_drawer.bddl) | Open the top drawer to at least 80% of its travel. | Local articulated fixture test. |
+| [open_fridge](../tasks/open_fridge.bddl) | Open the door to at least 80% of its travel. | Local hinge test. |
+| [in_bowl](../tasks/in_bowl.bddl) | Release the upright cup on the bowl's interior floor. | Local open-vessel test. |
+| [contain_block](../tasks/contain_block.bddl) | Release the block on the bowl floor with its entire geometry inside. | Local support and containment test. |
 | [stow_bottle](../tasks/stow_bottle.bddl) | Leave the released, upright bottle inside the fridge and close the door. | Reduces `putting_food_in_fridge` to a single bottle and an explicit door joint. |
 | [pour_water](../tasks/pour_water.bddl) | Transfer at least 80% of the particles to the upright, released bowl on the table. | Adapts the supported, filled vessel from `pouring_water_in_a_glass`. |
 
@@ -91,7 +95,9 @@ fixture or solve every task.
 
 [Particle counting](../src/embodiedosworld/scene.py) uses the cup, mug or
 bowl's moving local polygon. Centres must lie strictly inside its walls, at
-least 6 mm above its outer bottom and strictly below its rim. The denominator
+least 6 mm above its outer bottom and strictly below its rim. Each bead
+belongs to at most one vessel. The narrowest opening takes priority, so a
+full cup placed in a bowl keeps its contents. The denominator
 is the initial number of simulated drops, including any that have escaped.
 These spheres approximate granular transfer. The test measures retained
 particles, independent of vessel capacity or tilt.

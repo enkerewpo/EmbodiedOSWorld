@@ -7,7 +7,16 @@ from .scene import _liquid_options
 
 
 def load_episode(path):
-    cfg = json.loads(Path(path).read_text())
+    return validate_episode(json.loads(Path(path).read_text()))
+
+
+def _validate_rule(rule):
+    if {"previous", "outcome", "tick"} & rule.keys():
+        raise ValueError("Unexpected runtime rule state in check")
+
+
+def validate_episode(cfg):
+    """Validate an episode and order its events in place."""
     if not cfg["instance"].startswith("kitchen-01/"):
         raise ValueError("Unknown scene instance")
     if cfg.get("kitchen", True) not in (True, "real"):
@@ -19,9 +28,12 @@ def load_episode(path):
         raise ValueError("Expected episode.v1 and the 1 ms controller")
     for key in ("end_tick", "decision_ticks", "camera_ticks", "video_ticks",
                 "trace_ticks", "settle_ticks", "task_ack_limit_ticks"):
-        if not isinstance(cfg[key], int) or cfg[key] <= 0:
+        if type(cfg[key]) is not int or cfg[key] <= 0:
             raise ValueError(key)
     revisions, ids, goals = {}, set(), set()
+    for e in cfg["events"]:
+        if type(e["tick"]) is not int or type(e["seq"]) is not int:
+            raise ValueError("Invalid event ID or boundary")
     cfg["events"].sort(key=lambda e: (e["tick"], e["seq"]))
     for e in cfg["events"]:
         if e["seq"] in ids or e["seq"] <= 0 or not 0 <= e["tick"] < cfg["end_tick"]:
@@ -29,12 +41,14 @@ def load_episode(path):
         ids.add(e["seq"])
         op = e["op"]
         if op == "fault":
-            if not e["tick"] < e["until_tick"] <= cfg["end_tick"]:
+            if (type(e["until_tick"]) is not int or
+                    not e["tick"] < e["until_tick"] <= cfg["end_tick"]):
                 raise ValueError("Invalid fault interval")
             if e["mode"] == "drop_frames" and e["device"] in ("external", "wrist"):
                 continue
             if (e["mode"] == "delay" and e["device"] == "base"
-                    and cfg["robot"] == "tiago" and e["delay_ticks"] > 0):
+                    and cfg["robot"] == "tiago" and type(e["delay_ticks"]) is int
+                    and e["delay_ticks"] > 0):
                 continue
             raise ValueError("Unsupported fault")
         task = e["task"]
@@ -50,15 +64,17 @@ def load_episode(path):
         if op != "cancel":
             goals.add(f"{task}@{e['rev']}")
     for c in cfg["checks"]:
+        _validate_rule(c)
         if "final" in c:
-            if c["for"] not in goals or c.get("hold_ticks", 1) < 1:
+            hold = c.get("hold_ticks", 1)
+            if c["for"] not in goals or type(hold) is not int or hold < 1:
                 raise ValueError("Invalid or duplicate goal")
             goals.remove(c["for"])
         elif "always" not in c:
             if c["from_seq"] not in ids or ("require" in c) == ("forbid" in c):
                 raise ValueError("Invalid obligation")
-            if "require" in c and c["within_ticks"] < 0:
-                raise ValueError("Negative cleanup window")
+            if "require" in c and (type(c["within_ticks"]) is not int or c["within_ticks"] < 0):
+                raise ValueError("Invalid cleanup window")
     if goals:
         raise ValueError(f"Missing goals for {sorted(goals)}")
     return cfg
@@ -71,6 +87,7 @@ class Checker:
         self.goals, self.rules = {}, []
         self.outcomes, self.active, self.violations = {}, {}, []
         for c in cfg["checks"]:
+            _validate_rule(c)
             if "final" in c:
                 goal = load_task(Path(directory)/c["final"], c.get("bindings"))
                 if not all(goal.checks(self.state, initial=True).values()) or goal(self.state):
@@ -122,7 +139,7 @@ class Checker:
                 if src is None:
                     continue
                 if "forbid" in rule:
-                    now = self.state.test(*rule["forbid"])
+                    now = bool(self.state.test(*rule["forbid"]))
                     rose = now and rule.get("previous") is False
                     rule["previous"] = now
                     if not rose:

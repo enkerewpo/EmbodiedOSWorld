@@ -53,14 +53,14 @@ def _rotate(quat, axis, degrees):
     return result
 
 
-def _perform(sim, task, mark):
+def _perform(sim, task, mark, *, reverse_stack=False, rest_ticks=800):
     # Align the opening with world X, clear of the mug handle and pouring lip.
     mobile = sim.base is not None
     arm = sim.arm
     quat = arm.get_tcp_pose()[1]
     if mobile:
         quat = _rotate(quat, 2, 90)
-    source = sim.data.body(_SOURCE[task]).xpos.copy()
+    source = sim.data.body("cup2" if reverse_stack else _SOURCE[task]).xpos.copy()
     arm.move_tcp(source + [0, 0, .16], quat, speed=.32)
     arm.move_tcp(source + [0, 0, .046], quat, speed=.32)
     sim.gripper.close(18)
@@ -77,14 +77,14 @@ def _perform(sim, task, mark):
             arm.move_tcp(target, _rotate(quat, 0, side*angle))
             mark(f"tilt_{angle}")
     elif task == "stack":
-        base = sim.data.body("cup2").xpos.copy()
+        base = sim.data.body("cup" if reverse_stack else "cup2").xpos.copy()
         arm.move_tcp(base + [0, 0, .195], quat, speed=.28)
         # Release just above the 82 mm rim. Leave the stack free to settle.
         arm.move_tcp(base + [0, 0, .130], quat, speed=.14)
         sim.gripper.open()
         mark("release")
         arm.move_tcp(base + [0, 0, .23], quat, speed=.28)
-    sim.step(800)
+    sim.step(rest_ticks)
 
 
 def _visual_meshes(model, name):

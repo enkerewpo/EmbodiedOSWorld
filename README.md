@@ -1,16 +1,33 @@
 # EmbodiedOSWorld
 
-EmbodiedOSWorld is a MuJoCo test environment for embodied operating systems.
-It plays a similar role for robot software to [OSWorld](https://os-world.github.io/)
-for desktop agents. Bring your planner, skills and task manager. The worker
-provides a robot, calibrated sensors, a household scene and a stream of
-instructions. It scores what happened in the world.
+EmbodiedOSWorld tests how a robot operating system handles a change of plan
+while a robot is moving. A MuJoCo worker sends tasks and sensor readings,
+then checks the physical outcome every millisecond.
 
-For example, a user asks for a mug and an open drawer, then changes the order
-to a cup lift and cancels the drawer request. The wrist camera drops a frame
-during the approach. Can the system keep the cup upright, avoid spilling and
-leave the drawer closed? The [example episode](episodes/changes.json) checks
-every millisecond, so even a brief violation counts.
+## Quick start
+
+From a fresh clone on macOS or Ubuntu with [uv and a working OpenGL
+runtime](#first-install), run one command.
+
+```sh
+./quickstart
+```
+
+Look for **VALID — PASS**, **Goal A@2 PASS** and paths to `observer.mp4`
+and `result.json`. In [this episode](episodes/changes.json), a mug request
+becomes a cup lift and the user cancels a drawer request. The scripted Panda
+adapter lifts the cup upright and leaves the drawer closed. Its log shows
+`500 wrist missing`. The fixed-layout skill can finish without that image.
+
+## Connect your OS
+
+1. Copy [the adapter](examples/minimal_os/client.py) or generate bindings
+   from [world.proto](src/embodiedosworld/world.proto).
+2. [Start a worker and connect](docs/connect.md#run-a-pair) to its printed
+   loopback address. Read the profile and reply with `Ready`.
+3. [Handle each packet](docs/connect.md#exchange) in your OS. Acknowledge
+   events, interrupt stale work and send timed commands. Read the score
+   on the worker after it exits.
 
 | Panda pouring water | TIAGo stacking cups |
 | --- | --- |
@@ -45,14 +62,58 @@ then use the same device interface on a rendering workstation.
 These examples illustrate design choices. The [measurements below](#measured-speed)
 cover EmbodiedOSWorld alone.
 
-## Quick start
+## First install
 
-Install Git and [uv](https://docs.astral.sh/uv/). Run these commands from
-the repository root. The checkout selects Python 3.12. The first download
-includes seven pinned Menagerie directories and five kitchen files.
+Install Git if needed (`xcode-select --install` on macOS or
+`sudo apt-get install git curl` on Ubuntu). From a terminal, use the
+[uv installer](https://docs.astral.sh/uv/) if `uv --version` fails.
 
 ```sh
-uv sync --locked
+git clone https://github.com/enkerewpo/EmbodiedOSWorld.git
+cd EmbodiedOSWorld
+curl --retry 3 -LsSf https://astral.sh/uv/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+macOS includes OpenGL. On Ubuntu install OSMesa with
+`sudo apt-get update && sudo apt-get install -y libosmesa6`.
+Without sudo, use the following from the checkout. The launcher finds this
+local copy on later runs. Keep the export for manual worker commands.
+
+```sh
+mkdir -p third_party/mesa
+(cd third_party/mesa && apt-get download libosmesa6 && dpkg-deb -x libosmesa6*.deb .)
+export LD_LIBRARY_PATH="$PWD/third_party/mesa/usr/lib/$(uname -m)-linux-gnu:${LD_LIBRARY_PATH:-}"
+```
+
+Run `./quickstart`. The launcher checks the host library, runs
+`uv run --locked eow quickstart` with Python 3.12 and renders RGB and depth
+before fetching scene assets. It checks the pinned [Panda model and meshes](scripts/fetch_panda.py)
+and [five kitchen files](scripts/fetch_kitchen.py) by SHA-256. Each run
+uses a free port and a fresh directory under `out/`. Find the adapter log
+in `out/quickstart-*/client.log`.
+
+If a download stalls, check access to `raw.githubusercontent.com` and
+`HTTPS_PROXY`, then retry. With the Python environment installed, you can
+also copy `third_party/quickstart/` and `third_party/kitchen/` from a
+successful fresh run into the same locations. Run
+`UV_OFFLINE=1 ./quickstart` with both caches in place. The launcher verifies
+the files again before starting.
+
+Lockstep waits for each reply. Try `./quickstart --clock realtime` for
+wall-clock scheduling. **INVALID** means the run cannot be scored reliably.
+Check max lag against the 100 ms limit before interpreting the goals.
+Exit codes are 0 for a valid pass, 1 for a valid failure and 2 for an
+invalid trial. Setup errors also return a nonzero status. The optional
+[textured kitchen](docs/kitchen-assets.md)
+and [5,000-particle pour](episodes/pour.json) are separate workloads.
+Use lockstep for the pour on CPU.
+
+## More examples
+
+Fetch the other robots before running the full suite or other robot demos.
+
+```sh
 uv run scripts/fetch_assets.py
 uv run scripts/fetch_kitchen.py
 ```
@@ -99,26 +160,16 @@ uv run scripts/demo.py --robot panda
 Use `EOW_RENDERER=auto` to allow a classic fallback. EGL selects the OpenGL
 context. Liquid simulation has its own CPU or CUDA backend.
 
+The locked environment includes MuJoCo and Studio 4.1.0. For a strict
+GPU check run `./quickstart` with the exports above. It exercises a Vulkan
+RGB draw and EGL depth read before fetching assets and reports the GL
+device. A driver version alone cannot establish that both contexts work.
+No minimum driver version has been qualified.
+
 ### Run a scored episode
 
-Keep either rendering setup above. Start the worker with a fresh output path.
-
-```sh
-uv run python -m embodiedosworld.server episodes/changes.json out/example
-```
-
-From a second terminal in the same checkout, start the scripted client.
-
-```sh
-uv run scripts/client.py
-cat out/example/result.json
-```
-
-The client prints `500 wrist missing`. The worker exits after one stream.
-Look for `"success": true`, one passed goal and `out/example/observer.mp4`.
-Try a fresh output path and `uv run scripts/client.py --noop` for a negative
-control. Lockstep pauses at decision boundaries. Add `--clock realtime` to
-the server command to test wall-clock scheduling.
+See [the two-terminal run](docs/connect.md#run-a-pair) for a custom client
+or the no-motion control.
 
 ### Textured kitchen and tests
 
@@ -159,26 +210,6 @@ drawer and fridge stations for fixed-base reach.
 | [Tasks](docs/tasks.md) | BDDL goals for lifting, placing, opening, stowing, pouring and stacking. Predicates check grasp, support, containment, orientation and liquid volume. |
 | [Events and reset](docs/interface.md) | Add, replace or cancel tasks. Drop camera frames or delay base commands. A seed controls bottle jitter. The worker saves the settled MuJoCo integration state and records commands and verdicts. |
 | [Physical interactions](docs/kitchen.md) | Jointed fixtures, rigid contacts, a flex towel, a cloth demo and [position-based fluids](docs/liquid.md) with two-way vessel coupling on CPU or CUDA. |
-
-## Connect an embodied OS
-
-Implement a client for the bidirectional `embodiedosworld.v1.World/Run` stream
-in [world.proto](src/embodiedosworld/world.proto). Start from
-[scripts/client.py](scripts/client.py), which implements the Panda example.
-The [interface guide](docs/interface.md) specifies units, frames and timing.
-
-1. Allow at least 8 MiB per incoming message. Read `hello` for the clock,
-   limits and calibration. Echo the protocol and profile hash in `ready`.
-2. For each subsequent packet, send the observations and task revisions to
-   your own system. Copy the header into one reply, acknowledge public events
-   and send commands with target and expiry ticks. An empty reply is allowed.
-3. Track receipts and sensor validity. An applied command can still miss its
-   physical goal. Stop on `finished` without replying. The worker keeps the
-   verdict, future events and ground truth.
-
-The loopback service is for trusted development. The in-process
-[Python SDK](docs/robots.md#direct-simulation) exposes privileged state for scene
-authors. Use the stream when comparing systems.
 
 ## Measured speed
 

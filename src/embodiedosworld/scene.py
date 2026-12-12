@@ -77,12 +77,17 @@ def particle_counts(data):
     ids = [i for i in range(data.model.nbody) if data.model.body(i).name.startswith("drop")]
     angles = np.arange(16) * np.pi / 8
     normals = np.stack([np.cos(angles), np.sin(angles)])
+    # A cup placed in the bowl still owns its contents. Assign each drop
+    # once, starting at the narrowest opening, as in the liquid solver.
     counts = {}
-    for name, (radius, height) in _vessels.items():
+    remaining = np.ones(len(ids), dtype=bool)
+    for name, (radius, height) in sorted(_vessels.items(), key=lambda item: item[1][0]):
         b = data.body(name)
         local = (data.xpos[ids] - b.xpos) @ b.xmat.reshape(3, 3)
         inside = (local[:, :2] @ normals < radius).all(axis=1)
-        counts[name] = int(np.sum(inside & (local[:, 2] >= .006) & (local[:, 2] < height)))
+        captured = remaining & inside & (local[:, 2] >= .006) & (local[:, 2] < height)
+        counts[name] = int(captured.sum())
+        remaining &= ~captured
     return counts
 
 

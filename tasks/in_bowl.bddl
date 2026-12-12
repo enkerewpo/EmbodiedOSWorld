@@ -1,0 +1,6 @@
+(define (problem in_bowl)
+    (:domain kitchen)
+    (:objects cup - cup.n.01 bowl - bowl.n.01 table - table.n.02)
+    (:init (ontop cup table) (ontop bowl table) (released cup))
+    (:goal (and (in cup bowl) (upright cup) (released cup)
+                (ontop bowl table) (upright bowl) (released bowl))))

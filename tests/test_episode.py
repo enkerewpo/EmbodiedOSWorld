@@ -119,3 +119,65 @@ def test_particle_masks_and_wake():
         sim.gripper.close()
         sim.arm.move_tcp(before+[0, 0, .146], rotation)
         assert sim.data.body("drop0").xpos[2] > before[2] + .09
+
+
+@pytest.mark.parametrize("field", ["outcome", "previous", "tick"])
+def test_no_preloaded_rule_state(tmp_path, field):
+    cfg = load_episode(EPISODE)
+    cfg["checks"][-1][field] = True
+    path = tmp_path / "bad.json"
+    path.write_text(json.dumps(cfg))
+    with pytest.raises(ValueError, match="rule state"):
+        load_episode(path)
+
+
+def test_unreachable_boundary(tmp_path):
+    cfg = load_episode(EPISODE)
+    cfg["events"][0]["tick"] = .5
+    path = tmp_path / "bad.json"
+    path.write_text(json.dumps(cfg))
+    with pytest.raises(ValueError, match="boundary"):
+        load_episode(path)
+
+
+def test_forbid_numpy_false_to_true():
+    with Simulation(kitchen=True) as sim:
+        fault = dict(seq=1, op="fault", tick=0, until_tick=10,
+                     mode="drop_frames", device="external", visibility="sensor_only")
+        rule = dict(from_seq=1, forbid=["inside", "bottle", "fridge"])
+        checker = Checker(sim, {"checks": [rule]}, EPISODE.parent)
+        checker.event(fault)
+        # Containment and support can return NumPy scalar booleans.
+        values = iter(np.array([False, True]))
+        checker.state.test = lambda *args: next(values)
+        checker.sample(0)
+        checker.sample(1)
+        assert [v["tick"] for v in checker.violations] == [1]
+        json.dumps(checker.verdict())
+
+
+def test_hold_requires_the_last_consecutive_samples():
+    cfg = load_episode(EPISODE)
+    with Simulation(kitchen=True, particles=8) as sim:
+        settle(sim, cfg)
+        checker = Checker(sim, cfg, EPISODE.parent)
+        event = cfg["events"][2]
+        checker.event(cfg["events"][0])
+        checker.ack(1, 0)
+        checker.event(event)
+        checker.ack(3, event["tick"] + cfg["task_ack_limit_ticks"])
+        # One failed sample resets a previously verified hold.
+        checker.state.test = lambda *args: True
+        for tick in range(100, 300):
+            checker.sample(tick)
+        assert checker.verdict()["success"]
+        checker.state.test = lambda *args: args[0] != "grasped"
+        checker.sample(300)
+        checker.state.test = lambda *args: True
+        for tick in range(301, 500):
+            checker.sample(tick)
+        verdict = checker.verdict()
+        assert verdict["progress"] == 1 and not verdict["success"]
+        assert verdict["events"][-1]["held"] == 199
+        checker.sample(500)
+        assert checker.verdict()["success"]

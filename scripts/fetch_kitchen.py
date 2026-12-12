@@ -1,12 +1,13 @@
 """Download the pinned RoboCasa365 fixture subset. See docs/kitchen.md for credits."""
 import argparse
 import hashlib
+from http.client import IncompleteRead
 import json
 import os
 import tempfile
 import time
 import zlib
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from urllib.request import Request, urlopen
 
@@ -24,25 +25,58 @@ FILES = {
 
 
 def fetch():
-    """Verify cached files and atomically replace missing or corrupted ones."""
-    downloaded = 0
-    for name, (size, digest) in FILES.items():
-        path = ROOT / name
-        if (path.is_file() and path.stat().st_size == size
-                and hashlib.sha256(path.read_bytes()).hexdigest() == digest):
-            continue
-        with urlopen(f"{SOURCE}/{name}", timeout=30) as response:
-            data = response.read(size + 1)
-        if len(data) != size or hashlib.sha256(data).hexdigest() != digest:
-            raise ValueError(f"Unexpected size or SHA-256 for {name}")
+    print(f"RoboCasa {REV}", flush=True)
+    fetch_files(ROOT, SOURCE, FILES)
+    print("RoboCasa365 fixtures (CC BY 4.0). See docs/kitchen.md for attribution.")
+
+
+def fetch_files(root, source, files):
+    """Verify each file before installation. Interrupted runs reuse good files."""
+    def download(name):
+        path = root/name
+        size, digest = files[name]
+
+        def valid(data):
+            return len(data) == size and hashlib.sha256(data).hexdigest() == digest
+
+        if path.is_file() and valid(path.read_bytes()):
+            return size, 0
+        for attempt in range(3):
+            try:
+                with urlopen(f"{source}/{name}", timeout=30) as response:
+                    data = response.read(size + 1)
+                if not valid(data):
+                    raise OSError(f"Size or SHA-256 mismatch for {name}")
+                break
+            except (OSError, IncompleteRead) as error:
+                if attempt == 2:
+                    raise OSError(f"Could not verify {name}: {error}") from error
+                print(f"Retrying {name} ({error})", flush=True)
+                time.sleep(2 ** attempt)
         path.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
             tmp.write(data)
         Path(tmp.name).replace(path)
-        downloaded += size
-    print(f"RoboCasa365 fixtures (CC BY 4.0): {len(FILES)} files, "
-          f"{sum(size for size, _ in FILES.values()):,} bytes verified, "
-          f"{downloaded:,} bytes downloaded. See docs/kitchen.md for attribution.")
+        return size, size
+
+    total = sum(size for size, _ in files.values())
+    verified = downloaded = progress = 0
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        pending = [pool.submit(download, name) for name in files]
+        for future in as_completed(pending):
+            try:
+                size, new = future.result()
+            except OSError as error:
+                for job in pending:
+                    job.cancel()
+                raise SystemExit(str(error)) from error
+            verified += size
+            downloaded += new
+            if new and downloaded-progress >= 2**20:
+                print(f"  {verified:,} / {total:,} bytes verified", flush=True)
+                progress = downloaded
+    print(f"{len(files)} files, {verified:,} bytes verified by SHA-256, "
+          f"{downloaded:,} bytes downloaded.", flush=True)
 
 
 def _range(url, start, end):

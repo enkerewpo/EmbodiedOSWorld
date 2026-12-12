@@ -1,0 +1,110 @@
+import asyncio
+import json
+from pathlib import Path
+import runpy
+from types import SimpleNamespace
+
+import pytest
+
+from embodiedosworld import cli, realtime, world_pb2 as pb
+from embodiedosworld.verdict import report
+
+ROOT = Path(__file__).parents[1]
+
+
+@pytest.mark.parametrize("invalid,success,status", [("", True, 0), ("", False, 1),
+                                                  ("worker clock overrun", False, 2)])
+def test_verdict(tmp_path, capsys, invalid, success, status):
+    result = dict(success=success, invalid=invalid, max_lag_s=.123 if invalid else .05,
+                  clock="realtime", events=[dict(task="A", rev=1, final=False, retired_by=2),
+                                            dict(task="A", rev=2, final=success or bool(invalid))],
+                  violations=[] if success or invalid else [dict(tick=601, forbid=["open", "drawer"])])
+    (tmp_path/"result.json").write_text(json.dumps(result))
+    (tmp_path/"commands.jsonl").write_text('{"receipt":{"id":"late","state":"expired"}}\n')
+    assert report(tmp_path) == status
+    text = capsys.readouterr().out
+    assert text.startswith("INVALID" if invalid else "VALID")
+    assert "Goal A@1" not in text and "Goal A@2" in text
+    assert "Missed targets late" in text
+    if status == 1:
+        assert "601" in text and "drawer" in text
+
+
+def test_no_assets_before_probe(monkeypatch):
+    monkeypatch.chdir(ROOT)
+    monkeypatch.setattr(cli.sys, "argv", ["eow", "quickstart"])
+    def missing_gl():
+        raise RuntimeError("no GL")
+
+    monkeypatch.setattr(cli, "preflight", missing_gl)
+    monkeypatch.setattr(cli.subprocess, "run", lambda *a, **k: pytest.fail("started download"))
+    assert cli.main() == 2
+
+
+def test_realtime_producer_propagates_failure():
+    def packets():
+        yield "hello"
+        raise RuntimeError("worker failed")
+
+    stream = realtime.stream(packets())
+    assert next(stream) == "hello"
+    with pytest.raises(RuntimeError, match="worker failed"):
+        next(stream)
+
+
+def test_adapter_interrupts_inflight_work_and_acks_retries(monkeypatch):
+    adapter = runpy.run_path(str(ROOT/"examples/minimal_os/client.py"))
+    started, stopped, replies = [], [], []
+
+    async def plan(event):
+        started.append(event.task)
+        try:
+            await asyncio.sleep(.3)
+            pytest.fail("superseded model call completed")
+        finally:
+            stopped.append(event.task)
+
+    class Stream:
+        async def __aiter__(self):
+            yield pb.Output(hello=pb.Hello(protocol="embodiedosworld.v1", end_tick=2600,
+                                          profile=pb.RobotProfile(robot="panda")))
+            for seq, event_id, op, task in [(1, 1, "add", "A"), (2, 1, "add", "A"),
+                                            (3, 2, "add", "B"), (4, 3, "replace", "A"),
+                                            (5, 3, "replace", "A"), (6, 4, "cancel", "B")]:
+                event = pb.TaskEvent(event_id=event_id, op=op, task=task, text="lift the orange cup")
+                yield pb.Output(header=pb.Header(stream_seq=seq), events=[event])
+            yield pb.Output(finished=True)
+
+        async def write(self, reply):
+            replies.append(reply)
+            await asyncio.sleep(0)
+
+    monkeypatch.setitem(adapter["run"].__globals__, "plan", plan)
+    stub = SimpleNamespace(Run=lambda **kwargs: Stream())
+    monkeypatch.setattr(adapter["rpc"], "WorldStub", lambda channel: stub)
+    asyncio.run(adapter["run"]("127.0.0.1:50051"))
+    assert started == stopped == ["A", "B"]
+    assert [r.header.stream_seq for r in replies] == list(range(7))
+    assert [ack.event_id for r in replies for ack in r.acks] == [1, 1, 2, 3, 3, 4]
+    assert [cmd.id for r in replies for cmd in r.commands] == ["reach"]
+
+
+def test_asset_cache_verifies_each_file(tmp_path, monkeypatch):
+    from hashlib import sha256
+
+    fetch = runpy.run_path(str(ROOT/"scripts/fetch_kitchen.py"))["fetch_files"]
+    remote, cache = tmp_path/"source", tmp_path/"cache"
+    remote.mkdir()
+    (remote/"mesh").write_bytes(b"abc")
+    files = {"mesh": (3, sha256(b"abc").hexdigest())}
+    fetch(cache, remote.as_uri(), files)
+    (remote/"mesh").unlink()
+    fetch(cache, remote.as_uri(), files)
+    (cache/"mesh").write_bytes(b"bad")
+    (remote/"mesh").write_bytes(b"bad")
+    monkeypatch.setattr(fetch.__globals__["time"], "sleep", lambda seconds: None)
+    with pytest.raises(SystemExit, match="SHA-256 mismatch"):
+        fetch(cache, remote.as_uri(), files)
+    (remote/"mesh").write_bytes(b"abc")
+    fetch(cache, remote.as_uri(), files)
+    assert (cache/"mesh").read_bytes() == b"abc"

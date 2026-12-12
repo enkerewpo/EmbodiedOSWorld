@@ -24,22 +24,132 @@ EOW_RENDERER=filament uv run pytest -q tests/test_render.py
 | `filament` | Require Filament Vulkan for RGB. Fail if unavailable. |
 | `classic` | Use classic MuJoCo for RGB and depth without probing Vulkan. |
 
-The depth channel uses classic MuJoCo with the recorded model and its native
-clipping planes in all modes. `test_classic_depth_parity` compares every
-pixel with a separate classic renderer for three camera views. The external
-liquid surface is visual only and has no depth return. The renderer retains
-the model geometry and camera poses. It does not insert the prototype's
-extra furniture or replace the vessels.
+The depth channel always uses classic MuJoCo with the recorded model and
+its native clipping planes. The live color renderer never writes a body,
+geometry, camera or clipping parameter back to this model. Pixels looking through the window
+retain the optical-axis depth of the original wall plane. The outdoor view, hood, shelves, decorations, edge rounding
+and liquid surface are RGB-only. Keep this distinction in mind when
+projecting RGB onto a point cloud. The classic fallback draws the original
+room and composites blue liquid triangles against classic depth.
 
-Filament uses the prototype's HDR environment, lights, shadow maps and PBR
-table textures. It streams the towel mesh and uses alpha for the liquid
-surface. The classic fallback composites the same liquid triangles against
-classic depth with a blue tint. The specular environment uses box-filtered mipmaps. This approximates
-reflections. Cycles uses disk lights, an HDR environment and transmission
-through a smooth liquid mesh with refractive index 1.333. The real kitchen
-glass uses glTF transmission. Blender builds without OpenImageDenoise
-render without denoising. Use recorded sensor
-frames for perception measurements.
+## Kitchen lighting
+
+Use `Simulation(robot, kitchen="real")` after fetching the
+[kitchen assets](kitchen-assets.md). The kitchen observer, external and
+wrist sensors and TIAGo's named `head_camera` use one retained Filament
+scene per simulation. The device profile continues to expose external
+and wrist RGB-D. Sensor resolution stays at 640 × 480. The
+[HD showcase](showcase.md) has its own 1280 × 720 observer target.
+
+The default `EOW_RENDER_QUALITY=quality` preset uses the following passes.
+
+- Sunlight enters through a framed aperture. The sun uses a 2048-pixel
+  shadow map. Two ceiling spots use 1024-pixel maps. Studio requests
+  soft shadows, screen-space contact shadows and high-quality ambient
+  occlusion. The worktop adds analytic contact masks that fade as objects
+  lift. The mobile base has a separate soft footprint.
+- A static Cycles bake stores diffuse indirect illumination, ambient
+  occlusion and an interior HDR reflection probe. The outdoor HDR panorama
+  remains visible through the window. Moving objects use direct light and
+  the probe. Studio provides one UV set, so the loader modulates the
+  stationary surfaces' base color with the low-frequency bake. This
+  approximation also affects direct light. A separate RGB pass corrects
+  reflection parallax on the refrigerator, freezer and glazed oven and
+  microwave doors. It intersects each reflected ray with the room bounds,
+  then samples the panorama from the probe center toward that hit. This
+  static probe cannot show a moving arm or an opening door in a reflection.
+- Filament applies ACES and outputs sRGB. Exposure is +0.79 EV in the
+  furnished kitchen and −1 EV on the open tabletop. The view requests
+  4× MSAA and FXAA. A 2× render in each dimension resolves to the requested
+  image size with a box filter, without temporal history between cameras.
+- Color maps use sRGB. Normal, roughness, metallic, occlusion and packed
+  ORM maps use linear samples. The sparse fixture downloads supply mostly
+  color atlases. The optional [finish maps](#assets) give the refrigerator
+  doors horizontal brush grain. The masks distinguish exposed steel from
+  enamel and trim. Roughness and normal strength are estimates. Directional
+  grain approximates brushing without an anisotropic shading model. TIAGo
+  uses its projected color and ORM atlases. The table combines RoboCasa
+  oak with Poly Haven normal and roughness maps.
+- Glass and water use angle-dependent opacity and specular highlights.
+  A C++17 pass projects the visible triangles while Studio renders.
+  It bends rays at the nearest interface using refractive indices of 1.50
+  and 1.333, then samples the current RGB frame with a short estimated path
+  length. The source already contains the tinted surface. There is no
+  off-screen information, second interface or caustic transport. Near-plane
+  crossings and silhouettes can show discontinuities. The private visibility
+  buffer never replaces or modifies sensor depth. Without a C++17 compiler,
+  a warning indicates that only Studio shading is available.
+
+For bulk runs set `EOW_RENDER_QUALITY=fast`. It keeps the room, outdoor HDR
+lighting, ACES, FXAA and a 1024-pixel hard sun shadow. It skips the interior
+bake and probe, ceiling shadows, screen-space and analytic contact shading,
+mapped appliance finishes, box projection, refraction, bevels, MSAA and
+supersampling. Depth is identical.
+
+## Bake and verify
+
+Fetch the optional inputs after the [real kitchen](kitchen-assets.md).
+The fetcher verifies the byte count and SHA-256 of each download and each
+cached file. Rendering itself never downloads assets.
+
+```sh
+uv run scripts/fetch_render.py
+```
+
+The first quality draw for each layout runs Blender 4.x on the CPU if
+`blender` is on the path or `EOW_BLENDER_PYTHON` names a Python interpreter
+with `bpy`. Cycles uses 32 samples, seed 23 and fixed sampling. The cache
+lives under `third_party/kitchen/render/lighting/` by default. Set
+`EOW_LIGHT_CACHE` to choose a writable location. Its key includes static
+mesh data, transforms, colors, textures, panorama, light and probe settings,
+sample count and bake revision. Moving a vessel leaves the key unchanged.
+
+For an immediate start, set `EOW_AUTO_BAKE=0`. A cache miss with baking
+disabled, missing Blender or a failed bake logs a warning and uses outdoor
+IBL and real-time lighting. Without the outdoor HDR, the bundled studio
+panorama provides the fallback. Existing caches still work without Blender.
+To precompute a layout, run the following command. For a supported GPU add
+`--device CUDA`, `OPTIX`, `HIP` or `METAL` and use a compatible Cycles build.
+
+```sh
+uv run python -m scripts.bake_kitchen --robot tiago
+```
+
+Two TIAGo bakes on an Apple silicon laptop CPU took 33 and 45 seconds with
+Blender 4.2.0 and produced identical SHA-256 hashes. With Blender 4.0.2 on
+an NVIDIA GB10, a CUDA bake took 6.6 seconds with compiled kernels and
+152 seconds including first-time kernel compilation. This build required
+a local update to the CUDA launch bounds for compute capability 12.1.
+GPU repeats differed slightly in floating-point values. Use a consistent
+CPU build for reproducibility. These times include scene preparation.
+
+To audit all six layouts, precompute each one first. For example, on a
+machine with the assets and Blender installed, run the following commands.
+
+```sh
+for robot in panda tiago ur5e gen3 xarm7 piper; do
+  uv run python -m scripts.bake_kitchen --robot "$robot"
+done
+mkdir -p out
+uv run python -m scripts.render_audit out/materials.csv
+EOW_RENDERER=filament uv run python -m scripts.render_check out/check/after --robots tiago
+uv run python -m scripts.bake_kitchen --cameras out/check/after/tiago/cameras.json \
+    --samples 64 --output out/check/cycles
+EOW_RENDERER=filament uv run python -m scripts.render_rates episodes/pour.json out/rates.json
+```
+
+With captures under `before/`, `after/` and `cycles/`, run
+`uv run python -m scripts.render_compare out/check` on their parent directory
+to assemble matched image strips. The script verifies identical camera records
+and depth hashes before writing the sensor sheet.
+
+The audit lists material factors and maps for every visible rigid part.
+An ORM multiplier of 1 uses the full range encoded in the map. The capture
+check compares each depth array to a fresh classic draw and saves hashes,
+camera poses, RGB timings and real-time factors. The rate check runs
+stationary physics and device captures with the episode's configured cadence,
+without recording, RPC transport or a policy. Reference stills use the same
+rigid meshes and poses with Cycles area lights, transmission and AgX.
 
 ## Offline replay and names
 
@@ -56,11 +166,21 @@ Implementation modules `_filament` and `_ibl` are private.
 
 ## Assets
 
-The four [CC0](https://polyhaven.com/license) files in
-[`render_assets`](../src/embodiedosworld/render_assets/) come from Poly Haven
-via the rendering prototype. The 1K
-[Brown Photostudio 02](https://polyhaven.com/a/brown_photostudio_02) panorama is
-`brown_photostudio_02_1k.hdr`. The 1K
-[Wood Table 001](https://polyhaven.com/a/wood_table_001) maps are
-`wood_table_001_diff_1k.jpg`, `wood_table_001_nor_gl_1k.jpg` and
-`wood_table_001_rough_1k.jpg`. Total payload is 2,152,891 bytes.
+[Poly Haven](https://polyhaven.com/license) releases the following assets
+under CC0. The package includes the
+[Brown Photostudio 02](https://polyhaven.com/a/brown_photostudio_02) 1K
+panorama and the [Wood Table 001](https://polyhaven.com/a/wood_table_001)
+1K color, OpenGL normal and roughness maps.
+
+The [render asset fetcher](../scripts/fetch_render.py) installs three additional
+CC0 downloads in the ignored kitchen cache. The table lists their source files.
+
+| Asset | Download | Use |
+| --- | --- | --- |
+| [Poly Haven RooiTou Park](https://polyhaven.com/a/rooitou_park) | `rooitou_park_2k.hdr` | Outdoor lighting, window and Cycles environment |
+| [ambientCG Metal 009](https://ambientcg.com/view?id=Metal009) | `Metal009_1K-JPG.zip` | Brushed steel roughness and OpenGL normals |
+| [ambientCG Metal 027](https://ambientcg.com/view?id=Metal027) | `Metal027_1K-JPG.zip` | Coated steel detail adapted for enamel and scaled roughness for smoked glass |
+
+See the [ambientCG CC0 notice](https://docs.ambientcg.com/license/) and the
+[kitchen attribution and modifications](kitchen-assets.md#attribution-and-modifications).
+The kitchen credits also apply to the derived lightmaps and interior probes.

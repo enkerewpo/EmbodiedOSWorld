@@ -208,6 +208,8 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--camera", default="external",
                         help="external (close-up), wide (original external) or a named camera")
+    parser.add_argument("--hd", action="store_true",
+                        help="Require Filament and record a 1280x720 observer stream")
     parser.add_argument("--video-ticks", type=int, default=40)
     parser.add_argument("--particles", type=int, default=1024)
     parser.add_argument("--backend", choices=("auto", "cpu", "cuda"), default="auto")
@@ -221,7 +223,7 @@ def main():
     with Simulation(args.robot, kitchen="real", liquid=liquid) as sim:
         camera = _camera(sim, args.task, args.camera)
         with ShowcaseRecorder(sim, args.output, camera=camera,
-                              video_ticks=args.video_ticks) as recorder:
+                              video_ticks=args.video_ticks, hd=args.hd) as recorder:
             verdict = run(sim, args.task, recorder, args.video_ticks)
             recorder.finish(verdict)
     print(json.dumps(verdict, indent=2, allow_nan=False))

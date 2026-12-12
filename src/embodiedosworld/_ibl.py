@@ -32,7 +32,8 @@ def _radiance(path):
 
 
 def cubemap(path, size=256):
-    hdr = _radiance(path)
+    # A direct sun is a separate light. Bound radiance before RGBA16F conversion.
+    hdr = np.minimum(_radiance(path), 256.)
     h, w, _ = hdr.shape
     u, v = np.meshgrid(
         (np.arange(size) + 0.5) * 2 / size - 1, (np.arange(size) + 0.5) * 2 / size - 1

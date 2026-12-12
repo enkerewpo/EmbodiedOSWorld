@@ -6,6 +6,7 @@ The original [compact kitchen](kitchen.md) remains available with `kitchen=True`
 ```sh
 uv run scripts/fetch_assets.py
 uv run scripts/fetch_kitchen.py --real
+uv run scripts/fetch_render.py  # optional lighting and finish maps
 uv run python -m pytest tests/test_kitchen_real.py
 ```
 
@@ -101,3 +102,13 @@ and [layout](../src/embodiedosworld/kitchen.py) make these changes in memory.
   cover the cabinet, drawer, panels, handles and marble. Lower drawer travel
   is shortened for clearance. Room boundaries, upper cabinetry, mounting
   surfaces and placement are local to EmbodiedOSWorld.
+
+
+The [optional render assets](rendering.md#assets) include the RooiTou Park
+panorama from [Poly Haven](https://polyhaven.com/license) and Metal 009
+and Metal 027 from [ambientCG](https://docs.ambientcg.com/license/), all
+under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+We remap the steel panels, scale and combine roughness and normal maps,
+tint the oven glazing and bake indirect light, ambient occlusion and a
+reflection panorama from the stationary room. The RoboCasa attribution
+above applies when sharing the resulting kitchen renders or bakes.

@@ -63,3 +63,54 @@ uv run scripts/demo.py --pour
 The tests check half-stroke tracking within 1 mm after 800 unloaded steps, bilateral cup contacts during a 100 mm lift and camera projection at home. The kitchen base test checks a 0.5 rad turn, an odometry reset and 50 mm of forward travel in the rotated frame.
 
 In one run of the default tabletop demo, the cup base rose 99.8–99.9 mm and finished 0.1–0.2 mm from the target after retreat. All six cups passed the upright check. In the separate Panda pour, all 48 spheres of 5 mm radius ended in the bowl. These measurements describe one deterministic layout and controller configuration.
+
+## TIAGo appearance and reset
+
+| Front | RGB-D windows |
+| --- | --- |
+| ![Single-arm TIAGo at reset](media/tiago-front.jpg) | ![Head with two dark optical windows](media/tiago-head.jpg) |
+
+[Menagerie's single-arm TIAGo](https://github.com/google-deepmind/mujoco_menagerie/blob/526cc497b73413ecd990200b926be9357c6e6b26/pal_tiago/tiago.xml)
+uses one white material for the head. The [material adapter](../src/embodiedosworld/_tiago.py)
+projects color and roughness/metallic maps onto the existing STL triangles in
+their original mesh frames. Filament and Cycles share the same UVs. Classic
+MuJoCo uses solid colors. The windows are cosmetic and add no camera stream.
+
+The finishes approximate PAL's [head](https://docs.pal-robotics.com/tiago-dual/_images/Head_parts.png),
+[arm](https://github.com/pal-robotics/tiago_robot/blob/234b653b2a063e89bcdf7c9b2c419272531eab5a/tiago_description/urdf/arm/arm.urdf.xacro#L56-L182)
+and [lift](https://docs.pal-robotics.com/tiago-dual/_images/Torso_lifter.png).
+The round chassis has two drive wheels, casters and one laser. The dark rubber
+and metal surfaces follow those parts. There are no OMNI rollers in this model.
+
+The SDK resets to a grasp-ready pose with the torso raised 0.15 m.
+[PAL's single-arm home motion](https://github.com/pal-robotics/tiago_robot/blob/734095ca1844d989c50033833b90c44f6a9264b1/tiago_bringup/config/motions/tiago_motions_general.yaml#L95-L105)
+ends with the same lift height and a folded arm. The TIAGo++ dual-arm joint
+values exceed this model's limits. A triangle-distance check from arm links
+2–7 and the gripper to the torso, head and base measured 22.35 mm at SDK
+reset and 22.31 mm at the PAL endpoint with the fingers open. Both exceed
+10 mm. The shoulder mount is excluded. These static checks give no guarantee
+of clearance along an arbitrary trajectory.
+
+## Direct simulation
+
+For a trusted local script, use the Python SDK. Positions use world metres,
+quaternions are scalar-first and joint angles use radians. Pass `blocking=False`
+to queue a move and call `sim.step()` to advance it.
+
+```python
+from embodiedosworld.camera import point_cloud
+from embodiedosworld.sdk import Simulation
+
+with Simulation("panda", kitchen=True) as sim:
+    sim.step(400)
+    _, rotation = sim.arm.get_tcp_pose()
+    x, y, z = sim.robot.station
+    sim.arm.move_tcp([x, y, z + .046], rotation)
+    sim.gripper.close()
+    sim.arm.move_tcp([x, y, z + .146], rotation)
+    rgb, depth, K, transform = sim.camera.capture()
+    cloud = point_cloud(depth, K, transform)
+```
+
+The wrist transform changes during motion. Run `uv run scripts/calibrate.py`
+to regenerate the home matrices in [calibration](../calibration/).

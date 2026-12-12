@@ -1,227 +1,224 @@
 # EmbodiedOSWorld
 
-EmbodiedOSWorld gives embodied operating systems the same simulated robot,
-household scene and changing instructions. Each system supplies its own
-planner, skills and task manager. A MuJoCo worker sends calibrated sensor data,
-accepts device commands and checks the consequences against private simulator
-state. A completion claim by itself earns no credit.
+EmbodiedOSWorld is a MuJoCo test environment for embodied operating systems.
+It plays a similar role for robot software to [OSWorld](https://os-world.github.io/)
+for desktop agents. Bring your planner, skills and task manager. The worker
+provides a robot, calibrated sensors, a household scene and a stream of
+instructions. It scores what happened in the world.
 
-The included kitchen episode replaces a mug request with a cup lift, cancels a
-drawer request during the approach and drops a wrist-camera frame. The worker
-checks every millisecond for spills, tipping and prohibited effects, including
-effects that disappear before the final frame.
+For example, a user asks for a mug and an open drawer, then changes the order
+to a cup lift and cancels the drawer request. The wrist camera drops a frame
+during the approach. Can the system keep the cup upright, avoid spilling and
+leave the drawer closed? The [example episode](episodes/changes.json) checks
+every millisecond, so even a brief violation counts.
 
-## Run the example
+| Panda pouring water | TIAGo stacking cups |
+| --- | --- |
+| [![Panda pouring from a glass into a bowl](docs/media/panda-pour.jpg)](docs/media/panda.mp4) | [![TIAGo releasing the upper cup](docs/media/tiago-stack.jpg)](docs/media/tiago.mp4) |
+| [Watch Panda · 19 s](docs/media/panda.mp4) | [Watch TIAGo · 23 s](docs/media/tiago.mp4) |
 
-Install Git and [uv](https://docs.astral.sh/uv/). The recorder uses the
-`imageio-ffmpeg` wheel and its bundled H.264 encoder.
-On Linux with a working EGL driver and OpenGL runtime, set `MUJOCO_GL=egl`
-before launching Python. Use a fresh output directory for each trial.
+The stills are path-traced replays from the original kitchen recordings,
+before the TIAGo [material update](docs/robots.md#tiago-appearance-and-reset). Each video shows three separate scripted
+[demonstrations](docs/showcase.md) in Filament. The scripts read simulator
+state and demonstrate the physics and scoring.
+
+## Why this environment?
+
+A developer should be able to test a change to task handling on a laptop,
+then use the same device interface on a rendering workstation.
+
+- BEHAVIOR's [OmniGibson installation guide](https://behavior.stanford.edu/omnigibson/getting_started/installation.html)
+  specifies Isaac Sim and an NVIDIA RTX 2070 or better. Its
+  [startup notes](https://behavior.stanford.edu/omnigibson/under_the_hood.html)
+  report up to ten minutes for first-launch shader compilation and about
+  twenty seconds for later launches.
+- [Habitat-Sim's navigation example](https://aihabitat.org/docs/habitat-sim/rigid-object-tutorial.html)
+  moves a kinematic robot along a navigation mesh. This simplifies control
+  but leaves the robot unaffected by contact forces. Habitat also supports
+  dynamic bodies. Here, arm and gripper commands drive actuators and the
+  checker can require physical contact.
+- The [RoboCasa paper](https://robocasa.ai/assets/robocasa_rss24.pdf#page=12)
+  describes choosing lightweight MuJoCo rendering for large datasets.
+  EmbodiedOSWorld uses a small selection of RoboCasa assets and separates
+  live RGB-D capture from offline Cycles rendering.
+
+These examples illustrate design choices. The [measurements below](#measured-speed)
+cover EmbodiedOSWorld alone.
+
+## Quick start
+
+Install Git and [uv](https://docs.astral.sh/uv/). Run these commands from
+the repository root. The checkout selects Python 3.12. The first download
+includes seven pinned Menagerie directories and five kitchen files.
 
 ```sh
 uv sync --locked
 uv run scripts/fetch_assets.py
 uv run scripts/fetch_kitchen.py
+```
+
+### CPU only
+
+On Linux install the OSMesa runtime (the `libosmesa6` package on Ubuntu).
+Run the following in one shell. On macOS omit the `MUJOCO_GL` line to use
+the native OpenGL context.
+
+```sh
+export CUDA_VISIBLE_DEVICES="" EOW_RENDERER=classic
+export MUJOCO_GL=osmesa
+uv run scripts/demo.py --robot panda
+```
+
+Look for four images in `out/panda/` and a printed lift height and placement
+error. For physics alone, skip the rendering setup and run this after the
+downloads. MuJoCo 4.1 accepts `disable` for this mode and rejects `none`.
+
+```sh
+MUJOCO_GL=disable uv run python - <<'PY'
+from embodiedosworld.sdk import Simulation
+with Simulation("panda") as sim:
+    sim.step(1000)
+    print(round(sim.data.time, 3), sim.arm.get_tcp_pose()[0])
+PY
+```
+
+This advances one simulated second. Camera capture, video and the full test
+suite require a working graphics context.
+
+### Linux GPU
+
+In a fresh shell with a headless Vulkan driver, EGL and MuJoCo Studio
+available, select Filament for live RGB and classic MuJoCo for depth.
+
+```sh
+unset DISPLAY WAYLAND_DISPLAY
+export MUJOCO_GL=egl EGL_PLATFORM=surfaceless EOW_RENDERER=filament
+uv run scripts/demo.py --robot panda
+```
+
+Use `EOW_RENDERER=auto` to allow a classic fallback. EGL selects the OpenGL
+context. Liquid simulation has its own CPU or CUDA backend.
+
+### Run a scored episode
+
+Keep either rendering setup above. Start the worker with a fresh output path.
+
+```sh
 uv run python -m embodiedosworld.server episodes/changes.json out/example
 ```
 
-In another terminal, from the same checkout, run the fixed-layout Panda client.
+From a second terminal in the same checkout, start the scripted client.
 
 ```sh
 uv run scripts/client.py
 cat out/example/result.json
 ```
 
-The server exits after one stream. Inspect `out/example/observer.mp4` for the
-fixed view. Repeat with a different output directory and `--noop` on the client
-for a negative control. For wall-clock pacing, add `--clock realtime` to the
-server command. The default `lockstep` pauses at decision boundaries.
+The client prints `500 wrist missing`. The worker exits after one stream.
+Look for `"success": true`, one passed goal and `out/example/observer.mp4`.
+Try a fresh output path and `uv run scripts/client.py --noop` for a negative
+control. Lockstep pauses at decision boundaries. Add `--clock realtime` to
+the server command to test wall-clock scheduling.
 
-Run `uv run pytest -q` for physics, calibration, task, protocol and replay checks.
-The integration test starts a local gRPC worker and runs the client as a
-separate process. The test requires both base asset fetches and offscreen GL. Fetch the full kitchen below for all checks.
+### Textured kitchen and tests
 
-## Textured kitchen and water
-
-For the full [RoboCasa365 kitchen](docs/kitchen-assets.md), fetch the additional
-assets once. The controller and the original v1 gRPC schema stay the same.
-The optional [liquid solver](docs/liquid.md) compiles at first use with a
-C++17 compiler or CUDA toolkit. Linux uses [Filament Vulkan](docs/rendering.md)
-for live RGB when available. macOS falls back to classic. Depth always uses
-classic MuJoCo. Cycles replay needs Blender 4.x or a separate bpy interpreter.
+Use either rendering setup and a C++17 compiler for CPU liquid tests.
+The recorder uses the FFmpeg binary bundled with `imageio-ffmpeg`.
+The [additional assets](docs/kitchen-assets.md) require HTTP range requests
+to Box. If that download times out, run the first command on a connected
+machine, copy its `third_party/kitchen/` directory to the same relative
+location, then repeat the command to verify every file by SHA-256. You can
+also set `EMBODIEDOSWORLD_KITCHEN` to the absolute path of the copied directory
+for all commands.
 
 ```sh
 uv run scripts/fetch_kitchen.py --real
-uv run scripts/showcase.py --robot panda --task pour --particles 5000 --output out/pour-panda
-uv run scripts/replay.py --cycles out/pour-panda --start 132 --stop 133 --samples 64
-uv run scripts/bench_kitchen.py --robot panda
+uv run scripts/showcase.py --robot tiago --task pick --output out/tiago-pick
+uv run pytest -q
 ```
 
-For a Mac CPU run start with `--particles 512 --backend cpu`. See
-[showcase commands](docs/showcase.md) for both robots and the other tasks,
-[rendering](docs/rendering.md) and [liquid](docs/liquid.md) for measurements and limitations, and
-[the private episode](episodes/pour.json) to connect your own controller.
-The example client is scripted for `episodes/changes.json` only.
+Open `out/tiago-pick/observer.mp4` and `result.json`. The mug must stay grasped,
+upright and at least 60 mm off the table for the final 200 ms. Use a fresh
+directory for every take. See [showcase recipes](docs/showcase.md) for
+pouring and stacking, and [replay](docs/replay.md) for Blender 4.x.
 
-## Measured on an NVIDIA GB10 (Linux aarch64)
+## What you can test
 
-Full kitchen scene, `EOW_RENDERER=filament`, `MUJOCO_GL=egl`, CUDA liquid, from `scripts/bench_kitchen.py`.
-
-| Robot | Scene load | RGB 640×480 | Depth | Steps/s, 5k particles | Steps/s, 10k particles |
-|---|---:|---:|---:|---:|---:|
-| Panda | 0.13 s | 129 fps | 1276 fps | 1859 | 1699 |
-| TIAGo | 0.10 s | 184 fps | 2313 fps | 1807 | 1677 |
-
-## Integrate a system
-
-Use [world.proto](src/embodiedosworld/world.proto) and [the client](scripts/client.py)
-as the adapter boundary. One ordered bidirectional stream carries device and
-task messages. The profile advertises robot limits and camera calibration.
-Clients can command joint trajectories, a TCP pose through IK, gripper aperture
-and a mobile base twist. Only the private worker sees scene entities, future
-events and goal tests. This checkout supplies a loopback transport for trusted
-development. A competition deployment needs independent network and filesystem
-isolation.
-
-| Guide | Contents |
+| Component | Available today |
 | --- | --- |
-| [Interface and trial files](docs/interface.md) | Handshake, clocks, frames, command windows, faults, scoring and artifacts |
-| [Kitchen](docs/kitchen.md) | Fixture travel, movable objects, towel, asset provenance and changes |
-| [Tasks](docs/tasks.md) | Five standalone BDDL problems, activity references, bindings and geometric tolerances |
-| [Robot models](docs/robots.md) | Hands, actuators, TIAGo base, odometry and contact approximations |
-| [Replay](docs/replay.md) | glTF 2.0, per-tick body and flex poses and a Blender Cycles script |
-| [Name inventory](docs/names.md) | Modules, classes, RPC, messages, CLI, predicates and formats |
+| [Robot drivers](docs/robots.md) | Panda, UR5e, Gen3, xArm7, PiPER and single-arm TIAGo. Joint trajectories, Cartesian IK, gripper width and force limits, mobile velocity and odometry. |
+| [Sensors](docs/rendering.md) | External and wrist RGB-D, [calibration files](calibration/), metric depth, moving camera transforms and point clouds. Filament for real-time RGB and Cycles for path-traced replay. |
+| [Tasks](docs/tasks.md) | BDDL goals for lifting, placing, opening, stowing, pouring and stacking. Predicates check grasp, support, containment, orientation and liquid volume. |
+| [Events and reset](docs/interface.md) | Add, replace or cancel tasks. Drop camera frames or delay base commands. A seed controls bottle jitter. The worker saves the settled MuJoCo integration state and records commands and verdicts. |
+| [Physical interactions](docs/kitchen.md) | Jointed fixtures, rigid contacts, a flex towel, a cloth demo and [position-based fluids](docs/liquid.md) with two-way vessel coupling on CPU or CUDA. |
 
-Regenerate the Python bindings after changing the schema.
+## Connect an embodied OS
 
-```sh
-uv run python -m grpc_tools.protoc -Isrc --python_out=src --grpc_python_out=src src/embodiedosworld/world.proto
-```
+Implement a client for the bidirectional `embodiedosworld.v1.World/Run` stream
+in [world.proto](src/embodiedosworld/world.proto). Start from
+[scripts/client.py](scripts/client.py), which implements the Panda example.
+The [interface guide](docs/interface.md) specifies units, frames and timing.
 
-## Direct simulation
+1. Allow at least 8 MiB per incoming message. Read `hello` for the clock,
+   limits and calibration. Echo the protocol and profile hash in `ready`.
+2. For each subsequent packet, send the observations and task revisions to
+   your own system. Copy the header into one reply, acknowledge public events
+   and send commands with target and expiry ticks. An empty reply is allowed.
+3. Track receipts and sensor validity. An applied command can still miss its
+   physical goal. Stop on `finished` without replying. The worker keeps the
+   verdict, future events and ground truth.
 
-The trusted Python SDK is useful for building scenes and checking trajectories.
-It exposes simulation state and is separate from the submission interface.
+The loopback service is for trusted development. The in-process
+[Python SDK](docs/robots.md#direct-simulation) exposes privileged state for scene
+authors. Use the stream when comparing systems.
 
-```python
-from embodiedosworld.camera import point_cloud
-from embodiedosworld.sdk import Simulation
+## Measured speed
 
-with Simulation("panda", kitchen=True) as sim:
-    sim.step(400)
-    _, rotation = sim.arm.get_tcp_pose()
-    x, y, z = sim.robot.station
-    sim.arm.move_tcp([x, y, z + .046], rotation)
-    sim.gripper.close()
-    sim.arm.move_tcp([x, y, z + .146], rotation)
-    rgb, depth, K, transform = sim.camera.capture()
-    cloud = point_cloud(depth, K, transform)
-```
+Linux aarch64, NVIDIA GB10, Python 3.12.3, MuJoCo 4.1.0. In a CPU-only
+[tabletop run](scripts/bench.py) with OSMesa, Panda took **0.31 s** from SDK
+import to its first RGB frame. It ran at 70,464 physics steps/s without liquid
+and 46.36 RGB frames/s at 640 × 480. The timing used 2,000 steps and ten
+frames per mode with assets already downloaded.
 
-The SDK uses world metres and scalar-first quaternions. Joint angles use radians.
-Set `blocking=False` and call `sim.step()` to advance asynchronously. The wrist
-transform changes with motion. `scripts/calibrate.py` regenerates the home
-matrices in [calibration](calibration/). The default scene is the compact
-tabletop, with a fixed receiving bowl. The kitchen has a free bowl.
+The [kitchen benchmark](scripts/bench_kitchen.py) timed scene construction
+after import, 100 warm RGB and depth frames separately, and 1,000 coupled
+steps with a stationary glass of water. RGB used Filament, depth used EGL
+and liquid used CUDA. Depth matched the classic reference at all three views.
 
-```sh
-uv run scripts/demo.py
-uv run scripts/demo.py --pour
-uv run scripts/demo.py --cloth
-uv run scripts/profile_particles.py --steps 2000
-uv run scripts/bench.py --robot panda --steps 2000 --frames 5
-```
+| Robot | Scene build | RGB fps | Depth fps | Steps/s at 5k particles | Steps/s at 10k |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Panda | 0.139 s | 138 | 2,114 | 1,868 | 1,699 |
+| TIAGo | 0.130 s | 157 | 2,339 | 1,800 | 1,682 |
 
-## Historical B1 and B2 measurements
+Including one coupled step, surface reconstruction and one RGB draw at 5,000
+particles gave 68 fps for Panda and 70 fps for TIAGo. These are single runs.
+Planning, recording and network time are outside these rates. See also the
+[earlier Mac measurements](docs/early-measurements.md).
 
-These are local observations on an Apple M3, 8 CPU cores, 16 GB, macOS 27.2.1
-arm64, Python 3.12.13 and MuJoCo 4.1.0. GL reported Apple Software Renderer
-2.1. The driver warned about missing ARB_clip_control. Tabletop projection and
-depth tests passed. The host was heavily loaded. Linux aarch64 and accelerated
-EGL were not measured.
+## Roadmap
 
-### Episode
+- Run two independent OS adapters on identical seeds, with paired static and
+  changing instructions. The current gRPC client solves one scripted episode.
+- Add reference trajectories and negative controls for every scored variant,
+  including drawer opening, bottle storage and cleanup after cancellation.
+  Test the individual faults separately before combining them.
+- Isolate submissions from the worker, files and network. Validate resets
+  and comparable outcomes across concurrent workers, including timeout and
+  retry handling.
+- Support independent regrading and mid-episode restore. The integration
+  snapshot excludes fluid state, in-flight controllers and event queues.
+  Sampled traces alone can miss transient contact violations.
+- Validate contact and force settings against hardware, extend self-collision
+  checks to full trajectories and model wheel slip. The TIAGo base currently
+  uses planar servos. The liquid surface has no depth return.
 
-The [episode](episodes/changes.json) used 400 settling ticks and 2,600 physics
-steps with eight particles. The [recorded lockstep verdict](episodes/changes.result.json)
-passed one active revision. The two retired revisions are excluded. All four
-public events were acknowledged at delivery. The sensor-only fault disabled
-the wrist image at tick 500. The next image at tick 1000 was valid. The drawer
-was closed at cancellation. No invariant or prohibition failed.
+## Assets and license
 
-| Run | Active goals | Elapsed wall seconds | Verdict |
-| --- | ---: | ---: | --- |
-| Scripted lockstep | 1/1 | 27.24 | Passed, first verified at tick 2102 |
-| Acknowledgments without motion | 0/1 | 33.27 | Failed, only upright was true |
-| Scripted realtime | 1/1 | 61.22 | Invalid, maximum lag 58.62 s |
-
-Timing covers the episode loop after setup and handshake, including sensor,
-recording and client work. Each trial simulated 2.6 s. The successful lift
-measured 99.87 mm. All three runs had identical start and first sensor hashes.
-Reapplying their commands on this build reproduced all 131 saved integration
-vectors per run exactly. Each pose track contained 2,601 samples. The observer
-video had 26 frames at 640×480. Khronos validation reported zero errors or
-warnings for all six kitchen exports. Blender execution remains unverified.
-
-All six robots lifted the cup in the kitchen with measured rises of
-99.78–99.91 mm. In separate single builds without particles or rendering,
-kitchen construction took 0.235–1.590 s across the six robots, including
-1.170 s for Panda. No generic gripper remains. TIAGo uses planar servos and
-relative chassis odometry. The fixed arms cannot reach every fixture. The
-reference client demonstrates the lift only. The other four problems have
-predicate tests and no end-to-end robot solution here.
-
-### Particle profile
-
-The profile holds Panda at home, warms up for 500 steps and takes the median
-of three 2,000-step batches. CPU rates use process time. Wall rates vary with
-scheduling. The one-minute load averages at launch were 44.07 for B1 and 40.65
-for B2. B1 used the original shared hand. The last two rows isolate sleep with
-the same B2 hand.
-
-| Tabletop | Wall steps/s | CPU steps/s | Active contacts | Constraint rows |
-| --- | ---: | ---: | ---: | ---: |
-| B1 empty | 3,299 | 20,137 | 16 | 48 |
-| B1 with 48 beads | 538 | 2,688 | 165 | 197 |
-| B2 empty | 8,022 | 19,159 | 16 | 50 |
-| B2 with 48, forced awake | 1,389 | 2,786 | 165 | 199 |
-| B2 with 48, automatic sleep | 18,547 | 27,672 | 0 | 2 |
-
-The B1 contact increase made each solve more expensive. The maximum observed
-solver iteration count at the end of each batch was one. A separate 200-step
-instrumented sample measured B1 constraint time rising from 12.9 to 216.5 µs
-per step and collision time from 26.8 to 131.2 µs. Timer callbacks add overhead.
-The particles use translation-only spheres, zero margin and frictionless
-single-row contacts. Collision masks retain bead, vessel, table and floor
-contacts and exclude robot meshes. A spilled bead can pass through a robot link.
-
-MuJoCo sleeps stationary contact islands in the particle tabletop. The robot
-wakes the cup and beads on contact. Other idle objects can sleep too, explaining
-the result above the empty rate. The old pour transferred 48 of 48 beads
-of radius 5 mm into the bowl. Moving particles still incur solver cost.
-Kitchen and cloth scenes stay awake because the checker needs support contacts
-that sleep removes. The idle speedup does not apply to active pouring or scored
-kitchen episodes. Spheres model granular transfer with no viscosity or surface
-tension.
-
-## Downloads and attribution
-
-The [Menagerie fetcher](scripts/fetch_assets.py) pins seven model directories.
-Git packs occupied 23,890,113 bytes in the updated sparse checkout. Each directory
-contains its upstream LICENSE. The [kitchen fetcher](scripts/fetch_kitchen.py)
-uses five base files totaling 75,752 bytes and an optional
-[hash-verified mesh and texture subset](docs/kitchen-assets.md). The RoboCasa Team distributes
-[code under MIT](https://github.com/robocasa/robocasa/blob/8471065f52d088a0070d310c0d6ed599d099089e/LICENSE)
-and [assets under CC BY 4.0](https://github.com/robocasa/robocasa/blob/8471065f52d088a0070d310c0d6ed599d099089e/README.md#license).
-See [credits, licenses and modifications](docs/kitchen.md#attribution-and-modifications).
-No BEHAVIOR scene assets are required.
-
-For the earlier B2 Mac environment the 46 selected locked wheels total 82,385,028 bytes
-and the [BDDL 3.6.0](https://pypi.org/project/bddl/3.6.0/) source archive
-adds 2,338,616 bytes. These are distribution sizes from the lockfile for the
-installed packages including development dependencies. They exclude build
-isolation, interpreter, FFmpeg, metadata and transport overhead.
-
-## License
-
-Apache License 2.0, see [LICENSE](LICENSE). Robot models and kitchen assets keep their upstream licenses, listed above.
+Code is [Apache-2.0](LICENSE). [MuJoCo Menagerie](scripts/fetch_assets.py)
+models retain their upstream licenses. Kitchen assets and derived showcase
+media credit the RoboCasa Team, Lightwheel AI and Objaverse contributors
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+See the [fixture credits](docs/kitchen.md#attribution-and-modifications),
+[mesh sources and modifications](docs/kitchen-assets.md) and
+[Poly Haven lighting and textures](docs/rendering.md#assets).
+No BEHAVIOR scene download is required.

@@ -41,7 +41,7 @@ def _upload(ctx, mesh, gpu=None):
     return gpu
 
 
-def _texture(ctx, kind, pixels=None):
+def _texture(ctx, kind, pixels=None, *, linear=False):
     if kind == "ibl":
         raw = cubemap(HDR)
         cfg = rf.TextureConfig(
@@ -59,7 +59,8 @@ def _texture(ctx, kind, pixels=None):
             height=im.height,
             format=_PF.PIXEL_FORMAT_RGB8,
             color_space=(
-                rf.ColorSpace.COLORSPACE_SRGB if kind == "diff" or pixels is not None else rf.ColorSpace.COLORSPACE_LINEAR
+                rf.ColorSpace.COLORSPACE_SRGB if kind == "diff" or (pixels is not None and not linear)
+                else rf.ColorSpace.COLORSPACE_LINEAR
             ),
         )
     tex = ctx.create_texture(cfg)
@@ -126,6 +127,11 @@ class Filament:
                 if tex not in self.textures:
                     self.textures[tex] = _texture(ctx, tex, _pixels(model, tex))
                 material.color_texture = self.textures[tex]
+                orm = model.mat_texid[model.geom_matid[i], mj.mjtTextureRole.mjTEXROLE_ORM]
+                if orm >= 0:
+                    if orm not in self.textures:
+                        self.textures[orm] = _texture(ctx, orm, _pixels(model, orm), linear=True)
+                    material.orm_texture = self.textures[orm]
             elif model.geom(i).name == "table":
                 material.color = [1., 1., 1., 1.]
                 material.color_texture = self.textures["diff"]

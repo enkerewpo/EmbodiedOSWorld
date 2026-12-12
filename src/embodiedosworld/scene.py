@@ -105,6 +105,9 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False):
     for camera in list(spec.cameras):
         if camera.name == "wrist":
             spec.delete(camera)
+    if name == "tiago":
+        from . import _tiago
+        _tiago.install(spec)
     install(spec, robot, root)
     robot_geoms = set(spec.geoms)
     opt = spec.option

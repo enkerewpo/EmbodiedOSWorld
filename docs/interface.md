@@ -139,3 +139,11 @@ The optional private episode fields `kitchen` and `liquid` are shown in
 the native fluid solver. Replay uses the stored surfaces. A liquid verdict
 also reports the final `volumes_ml` partition. These additions leave the
 stream, descriptors and calibration messages unchanged.
+
+## Regenerate Python bindings
+
+After editing the schema, run this from the repository root.
+
+```sh
+uv run python -m grpc_tools.protoc -Isrc --python_out=src --grpc_python_out=src src/embodiedosworld/world.proto
+```

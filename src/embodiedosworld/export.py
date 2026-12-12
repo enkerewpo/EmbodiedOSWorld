@@ -98,13 +98,22 @@ def _appearance(model, i):
         rough = .29
     elif body in ("cup", "mug", "bowl"):
         rough = .22
+    if _projected(model, mat):
+        rgba = np.ones(4)
     return rgba, rough, metal
+
+
+def _projected(model, mat):
+    return (mat >= 0 and model.mat_texid[mat, mj.mjtTextureRole.mjTEXROLE_USER] >= 0
+            and model.mat(mat).name.startswith("tiago_"))
 
 
 def _texture_id(model, i):
     mat = model.geom_matid[i]
     if mat < 0:
         return -1
+    if _projected(model, mat):
+        return model.mat_texid[mat, mj.mjtTextureRole.mjTEXROLE_USER]
     tex = model.mat_texid[mat, mj.mjtTextureRole.mjTEXROLE_RGB]
     if tex < 0 or model.tex_type[tex] != mj.mjtTexture.mjTEXTURE_2D:
         return -1
@@ -130,6 +139,11 @@ def _geometry(model, i):
         # MuJoCo indexes vertex positions and normals independently, glTF jointly.
         vertices = model.mesh_face[faces].ravel().astype(np.int64)
         normals = model.mesh_facenormal[faces].ravel()
+        if _projected(model, model.geom_matid[i]):
+            from ._tiago import project
+            points = model.mesh_vert[model.mesh_vertadr[mesh] + vertices]
+            directions = model.mesh_normal[model.mesh_normaladr[mesh] + normals]
+            return points, np.arange(len(points)), directions, project(model, mesh, points)
         if _texture_id(model, i) >= 0:
             # UVs split vertices independently of normals, including at seams.
             uv = model.mesh_facetexcoord[faces].ravel()
@@ -145,7 +159,11 @@ def _geometry(model, i):
         return points, indices, directions, None
     if kind == _G.mjGEOM_BOX:
         repeat = model.mat_texrepeat[model.geom_matid[i]] if _texture_id(model, i) >= 0 else [1/.85]*2
-        return _box(size, repeat)
+        points, faces, normals, uv = _box(size, repeat)
+        if _projected(model, model.geom_matid[i]):
+            uv[:, 0] = .5
+            uv[:, 1] = points[:, 2] / .019
+        return points, faces, normals, uv
     if kind == _G.mjGEOM_PLANE:
         corners = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]])
         xy = corners * np.where(size[:2] > 0, size[:2], 5.)
@@ -226,6 +244,9 @@ class _Scene:
             item = {"pbrMetallicRoughness": pbr, "doubleSided": cloth}
             if tex >= 0:
                 pbr["baseColorTexture"] = self.texture(tex)
+                orm = model.mat_texid[mat, mj.mjtTextureRole.mjTEXROLE_ORM]
+                if orm >= 0:
+                    pbr["metallicRoughnessTexture"] = self.texture(orm)
             elif wood:
                 pbr.update(baseColorFactor=[1., 1., 1., 1.], baseColorTexture=self.texture("diff"),
                            roughnessFactor=1., metallicRoughnessTexture=self.texture("rough"))

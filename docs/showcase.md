@@ -7,6 +7,15 @@ contacts carry and release the objects. The scripts assume the provided
 layout and home poses. They use simulator state and do not measure policy
 performance from camera input.
 
+| Filament video | Kitchen | Lift | Pour | Stack |
+| --- | --- | --- | --- | --- |
+| [Panda](media/panda.mp4) | [Room](media/panda-kitchen.jpg) | [Mug](media/panda-pick.jpg) | [Glass](media/panda-pour.jpg) | [Cups](media/panda-stack.jpg) |
+| [TIAGo](media/tiago.mp4) | [Room](media/tiago-kitchen.jpg) | [Mug](media/tiago-pick.jpg) | [Glass](media/tiago-pour.jpg) | [Cups](media/tiago-stack.jpg) |
+
+The original recordings predate the [TIAGo finish update](robots.md#tiago-appearance-and-reset).
+Both pours started with 80 mL in 5,000 particles. Panda transferred 80 mL
+and TIAGo transferred 79.984 mL. These volumes describe those two takes.
+
 ## Record and replay
 
 Fetch the assets once, then use a fresh output directory for each take.

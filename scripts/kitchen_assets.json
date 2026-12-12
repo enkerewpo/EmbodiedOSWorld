@@ -1,0 +1,130 @@
+{
+  "fixtures_lightwheel": {
+    "url": "https://utexas.box.com/shared/static/idbncsadpnaz1jfl4i6m8qejawk7p9pi.zip",
+    "groups": [
+      [
+        ["fixtures/stoves/Stove069/model.xml", 367878014, 2823, 16053, "7131a74d3a980b89ca9941e925353173866e833073de7dfd869f495b26bb0bc2"],
+        ["fixtures/stoves/Stove069/visuals/T_BC001.png", 367881030, 358653, 362480, "e29c86592acb8be64fed0fb3e942a42d4395cf323fd3f69352bcad85f4da7dfb"],
+        ["fixtures/stoves/Stove069/visuals/knob_time.obj", 368239787, 4813, 21251, "23153786141b3f69c239958c24397871c8e613332f4cab4315d9d7b88ce5782e"],
+        ["fixtures/stoves/Stove069/visuals/door.obj", 368244699, 32469, 128253, "375e7ac700099489e945d19323d104f8ded4eda50a1e7cdb5e2dd185828f8706"],
+        ["fixtures/stoves/Stove069/visuals/knob_front_left.obj", 368277278, 5104, 22134, "4cdaca74a06b7fa3db09ccf5c4e9cedbfe64afdc3537b9424440c576acf24fa0"],
+        ["fixtures/stoves/Stove069/visuals/knob_rear_right.obj", 368282492, 4888, 21116, "30eba52a425364b5373d4e0505207db41dabb33e21410f3ef0a1381db2eb05b0"],
+        ["fixtures/stoves/Stove069/visuals/knob_rear_left.obj", 368287489, 4866, 21245, "5d1c26b1d300b47b92814879675f0cf5c09b9282c4ff70a98e12553289536b13"],
+        ["fixtures/stoves/Stove069/visuals/knob_temp.obj", 368292459, 4835, 21112, "56d9dd70a0464ed2fbc1d769a63b42ee227f8bd1ffeefbde6c67c5062abf22f1"],
+        ["fixtures/stoves/Stove069/visuals/Body001.obj", 368297396, 399517, 1438270, "e550ba00699466c04df198f25f82ef32ce5679f2ab8fee8768531c2d05dfa151"],
+        ["fixtures/stoves/Stove069/visuals/rack0.obj", 368697013, 10172, 48584, "f84c56e9ee81826852615fa0ba2aa93145f7d475546081c7bf1a2f249070a6d0"],
+        ["fixtures/stoves/Stove069/visuals/knob_front_right.obj", 368707296, 4880, 21060, "2d4b3119c90e95cde8c58a6ef13f1feda4269200884206803d3111e5d7565c7b"],
+        ["fixtures/stoves/Stove069/visuals/door_Clear.obj", 368712281, 315, 1094, "95f44a15745e6cc4c7d0e951563dc3d1d77d5923e51adb28a423675ef28306f7"]
+      ],
+      [
+        ["fixtures/microwaves/Microwave040/model.xml", 97498001, 2686, 10614, "9a377645f4dd55a26b35c6bf170e24a46d19dea0a1052b95cbea6375fb7ee2d6"],
+        ["fixtures/microwaves/Microwave040/visuals/T_BC001.png", 97500896, 52778, 56821, "37f4a9322e6ddd5872ac02afe0ee17b2df4c97c0325905c44105433ecc9fbda4"],
+        ["fixtures/microwaves/Microwave040/visuals/door.obj", 97555246, 88334, 297804, "2c220b307376bb9518ef7f8b92dffdcbc5ae2b8366335ec8208616e25f070f2a"],
+        ["fixtures/microwaves/Microwave040/visuals/Disc001.obj", 97643690, 43353, 160426, "20b032ac83816216d9a231e44959194c92de5be1cef5713d9be8ced07756e698"],
+        ["fixtures/microwaves/Microwave040/visuals/Body001.obj", 97687153, 268650, 906085, "876d435ca07209d520272730542a05f08ec84b009333ca01cf13e6b2a45f85bc"],
+        ["fixtures/microwaves/Microwave040/visuals/door_Clear.obj", 97957384, 8092, 28332, "e896a3c99a95feab6e9547d14d46bd59a364bd0a534852350dccaadb4dc0c6ec"]
+      ],
+      [
+        ["fixtures/sinks/Sink002/model.xml", 219936975, 2327, 8191, "135b5452ead13cc10c54d215314a94d3345ac83de7173423d12f1d38f51978fe"],
+        ["fixtures/sinks/Sink002/visuals/T_BC001.png", 219939491, 271505, 273577, "20b5f8143a7f7fa2fe23620a0cff05fa91dae26639be0041391dd7ee5fb814a2"],
+        ["fixtures/sinks/Sink002/visuals/handle.obj", 220211095, 40599, 149094, "68004c92d3810d8fea285b05f36e1d4d97bbb3c44622d0107e88d3942f0ecb2f"],
+        ["fixtures/sinks/Sink002/visuals/spout.obj", 220251792, 90394, 336701, "207bf8437e8c1dcb47d213ac1849ebd7c23fd1fb846105e26b1f89524a29c96e"],
+        ["fixtures/sinks/Sink002/visuals/Body001.obj", 220342286, 594392, 1999806, "8649ad33d330ca71c71e2dd501e0a9c6af178599dc46b439788272cefd660c3f"]
+      ],
+      [
+        ["fixtures/fridges/Refrigerator032/model.xml", 406065696, 3891, 19725, "38022ca7fd5774ce6ab9055306c22bf277b57353157179297bb4fbef24aae1c5"],
+        ["fixtures/fridges/Refrigerator032/visuals/fridge_drawer0.obj", 406069803, 38259, 157540, "e1554672be87f4e530eb95a598bb0db5040be0231f119d1c8b2cdf844aecd212"],
+        ["fixtures/fridges/Refrigerator032/visuals/T_BC001.png", 406108172, 244570, 247087, "ec483c7bec8ad4af09aba5775475514a534ce3f29097a762c121e35504dc4dab"],
+        ["fixtures/fridges/Refrigerator032/visuals/Body001.obj", 406388368, 138227, 621438, "d70ac76a323558c04179de2f1e2e4f9e2e481291fbb1aaa79a164d0d379a6bb9"],
+        ["fixtures/fridges/Refrigerator032/visuals/Body001_Clear.obj", 406526711, 868, 3413, "fda916bcf92755804725872b8eaa78cbc96f5f0b0598b787c1f37d1fa7b889eb"],
+        ["fixtures/fridges/Refrigerator032/visuals/freezer0.obj", 406527690, 49384, 194435, "b3b90864686463cc22903060f753e20d9b247ebc6336993d3f0ff9b3afa6b067"],
+        ["fixtures/fridges/Refrigerator032/visuals/fridge_door.obj", 406577188, 34235, 144192, "6f9ab20bcb98689de72282b93a3c023e250e5733ee714beb052d001bc60af704"],
+        ["fixtures/fridges/Refrigerator032/visuals/fridge_door_Clear.obj", 406662074, 14659, 58716, "857c350cf62f9d01d71c5b8f911608e6bdbde6a623f68690eb6517df1734ed6a"]
+      ]
+    ]
+  },
+  "textures": {
+    "url": "https://utexas.box.com/shared/static/4i85ileasdvstmlln5sbvzptz7keuoy1.zip",
+    "groups": [
+      [
+        ["textures/wood/wood_grain_1.png", 241117522, 634773, 635366, "7f6d8b8274a915ed892ac489bd2c665cec9d3ef43ae1d77be9bd62915eb811f9"]
+      ],
+      [
+        ["textures/wood/wood_planks_wall.png", 204733896, 967071, 971310, "c64ecbaa3519925de54ff1fa8fce106b54bb2178830a4c594b504d0c1b92710a"]
+      ],
+      [
+        ["textures/tiles/white_square_tiles.png", 181010723, 790484, 790496, "a8e538959981490c1e1cf508403d8a5a66e2c6ab49e0e0e509179133606a1fcd"]
+      ]
+    ]
+  },
+  "objects_lightwheel": {
+    "url": "https://utexas.box.com/shared/static/vckqvvkh1z8t69k8qcpcmee6k66stii4.zip",
+    "groups": [
+      [
+        ["lightwheel/glass_cup/GlassCup023/visual/T_BC001.png", 272769939, 189, 5355, "5cc83108ee977bef6513bd820f09fb5d85957026b474e7ecb7c02f7e1dbaf2c2"],
+        ["lightwheel/glass_cup/GlassCup023/visual/Clear.obj", 272770235, 65002, 297295, "01dcae953ee27f833bbec09fad4a702223c4c6f0eaf15111813442e950492872"],
+        ["lightwheel/glass_cup/GlassCup023/model.xml", 272862434, 774, 4353, "8590aafbb14a7a9f186a0256d053227109807b195f0c394ea3f17b8da6c7dc0e"]
+      ]
+    ]
+  },
+  "objaverse": {
+    "url": "https://utexas.box.com/shared/static/03eionyo8fk3a9dsksq9jb8du5lqfw8h.zip",
+    "groups": [
+      [
+        ["objaverse/mug/mug_13/visual/image0.png", 1746203806, 332041, 333674, "1aea870ec9b8239645d863981700ab53d026e9637f99eb9382aec83fed83ede1"],
+        ["objaverse/mug/mug_13/visual/model_normalized_0.obj", 1746535955, 70227, 379647, "1e5a7954f58857208cd5b45d9071e51c544bd9c24f8567d9d1fe423c3de99247"],
+        ["objaverse/mug/mug_13/model.xml", 1746679848, 712, 5146, "6047c138fc5aee0eeaab6d688a0b237f02d36289e729d6937bf8059188e71e75"]
+      ],
+      [
+        ["objaverse/bowl/bowl_7/visual/image0.png", 115333509, 276825, 277035, "9a15ce18808bd0bd2e4e9a328e7430b1cbc07cead85f83516472158b2e279b9e"],
+        ["objaverse/bowl/bowl_7/visual/model_normalized_0.obj", 115610443, 14106, 69184, "44c2a3b4de0f41dd1b13dc8aa465186b562870dfb795f4f39a90a34206ca0b69"],
+        ["objaverse/bowl/bowl_7/model.xml", 115703563, 698, 5373, "d1172210eb8a484a95e447f7f87a3c086789c165db42cc1bded01f7976e88ee9"]
+      ],
+      [
+        ["objaverse/cup/cup_5/visual/model_normalized_1.obj", 457893179, 29789, 160358, "a5fa1c53c1c56f1320010cd034b374cf1b61fe2f4b09fc18296a858a4fb080bd"],
+        ["objaverse/cup/cup_5/visual/model_normalized_0.obj", 457923075, 47242, 270155, "d909dfd7856695f6019306c51237304c840b60e346b8e9b57472ba2c9c9189e6"],
+        ["objaverse/cup/cup_5/model.xml", 458043798, 755, 5907, "718ab5a857f02a0de818b23930e1bd150ab37c36bff1e2b8bbaf17bc334dfeaf"]
+      ],
+      [
+        ["objaverse/water_bottle/water_bottle_10/visual/model_normalized_1.obj", 1959339775, 34437, 144756, "354a4bc4502081a80ef2198248cab2df53ab8b8671da019420bc183663f16d94"],
+        ["objaverse/water_bottle/water_bottle_10/visual/model_normalized_3.obj", 1959374338, 67052, 344018, "47529c22d462b8f575f2158836e801028321f37f178a4d636cc82a500d27ca57"],
+        ["objaverse/water_bottle/water_bottle_10/visual/model_normalized_0.obj", 1959441516, 58363, 424278, "6f0ced06a88ea082e92e30e6b7285b004e9555416ee1f53eb481a2c1f0cb309b"],
+        ["objaverse/water_bottle/water_bottle_10/visual/model_normalized_4.obj", 1959500005, 64206, 334207, "ed08989b1f218d9ccfb54e0ad11cc8d3560a86b36ee875b9c4a444c7892b4e15"],
+        ["objaverse/water_bottle/water_bottle_10/visual/model_normalized_2.obj", 1959564337, 6435, 35673, "442756d38c59091834badccde65b2e2a7d324604e4098c6ed72a753de59d9d5a"],
+        ["objaverse/water_bottle/water_bottle_10/collision/collision_mesh_collision_12.obj", 1959571240, 1148, 3393, "e7438feeab1299530ba6ebf8292cfa1786d77bae79431a110b8a488513dbf546"],
+        ["objaverse/water_bottle/water_bottle_10/collision/collision_mesh_collision_14.obj", 1959574552, 815, 2362, "ff458cf450f27cd804dea399e50838cd9b078454a7ff6537841a8abf3507d2f5"],
+        ["objaverse/water_bottle/water_bottle_10/collision/collision_mesh_collision_1.obj", 1959575504, 1883, 5954, "000240fa09519375516f68db2af832c79458cd3a5d5dfe001f636075aa890df9"],
+        ["objaverse/water_bottle/water_bottle_10/collision/collision_mesh_collision_11.obj", 1959579440, 418, 1212, "cf06f853fef5c44d17821c1cd775292a4a97a33d004a6e675dbdf012dfdc856e"],
+        ["objaverse/water_bottle/water_bottle_10/collision/collision_mesh_collision_3.obj", 1959581316, 1044, 2994, "e9935d2745ac405f26f17651d7e65229a84d8834eedbb69497c84f38e66bf648"],
+        ["objaverse/water_bottle/water_bottle_10/collision/collision_mesh_collision_13.obj", 1959583760, 686, 2155, "bd5294093c6de52c043082c88ebce9438d22bb6450057ce0c34c84e0e569c609"],
+        ["objaverse/water_bottle/water_bottle_10/collision/collision_mesh_collision_7.obj", 1959587194, 1137, 3281, "90fc143f64e9be2c689693a8d8947864c061fd8aee8e564fb93d11b3e1e6fd6b"],
+        ["objaverse/water_bottle/water_bottle_10/collision/collision_mesh_collision_0.obj", 1959588468, 8944, 30107, "0a845a91ec37cd1fbe97476a09b22bef604e3e3f059844f6b4eb7d1d6124b7bd"],
+        ["objaverse/water_bottle/water_bottle_10/collision/collision_mesh_collision_15.obj", 1959599092, 818, 2333, "27798fc362b65bc9ad3fd63ac6d1bf641cf84ca223c45c9eeb71f4a116b71c9e"],
+        ["objaverse/water_bottle/water_bottle_10/collision/collision_mesh_collision_2.obj", 1959602314, 2291, 7748, "f18419987ed39613c99453193cdf14198b77ae4604b725655338d2fddb9b76a3"],
+        ["objaverse/water_bottle/water_bottle_10/collision/collision_mesh_collision_8.obj", 1959606172, 420, 1200, "e32f18caa6456e0c7151cda280719eb29eefb7823bf16d4385fa1f03e5631f89"],
+        ["objaverse/water_bottle/water_bottle_10/collision/collision_mesh_collision_9.obj", 1959607472, 364, 1023, "357ed3f3e0e4bf3868aee9408ea42f3d430f2a130fdfe991d074b8a9fb14fdaf"],
+        ["objaverse/water_bottle/water_bottle_10/collision/collision_mesh_collision_5.obj", 1959608544, 352, 973, "b28d58a200cda1888092b873ac2cd43d8c0f95e08613a2e0e865e55f67b4920f"],
+        ["objaverse/water_bottle/water_bottle_10/collision/collision_mesh_collision_10.obj", 1959609592, 583, 1721, "c564c5852fc23a7cf8dfafbec911ed55f0e6ee4991e262e4f6eed96ab4265d5c"],
+        ["objaverse/water_bottle/water_bottle_10/collision/collision_mesh_collision_4.obj", 1959612169, 992, 2838, "714cac8f4e0cc6a080d8b9de595048c1d0237b880a3d0cef5fc4ff82acf26eb2"],
+        ["objaverse/water_bottle/water_bottle_10/collision/collision_mesh_collision_6.obj", 1959613777, 998, 3035, "198f810ca999ac48538b440d779a3a9f2ddb766682a41fba6b8a1cca86a9161f"],
+        ["objaverse/water_bottle/water_bottle_10/model.xml", 1959614881, 831, 6442, "c521056ee722b87d7bf9cc4d87660bee6cec8fe39a7b283f4da2af1634b1d18e"]
+      ],
+      [
+        ["objaverse/water_bottle/water_bottle_1/visual/model_normalized_1.obj", 1959978622, 11502, 88248, "182aa0d43146adc677cd81a72bd2f1508842c4fb73ee47de674e7d6ecd1c789f"],
+        ["objaverse/water_bottle/water_bottle_1/visual/model_normalized_0.obj", 1959990249, 26008, 117754, "fbf02f08f3ec7d5382ab887212d9d4e43d18d8b67bb77f404a91d17450e5b83a"],
+        ["objaverse/water_bottle/water_bottle_1/collision/collision_mesh_collision_1.obj", 1960018990, 2947, 8314, "646ccb04fa972541a50272683a231097692d11826f38471e2a5da1a67e108a6c"],
+        ["objaverse/water_bottle/water_bottle_1/collision/collision_mesh_collision_3.obj", 1960025555, 7870, 24221, "0626b1db2b0c7121006fe4071be69ee7e969d114f2a8a433ee2b6d103d0fa426"],
+        ["objaverse/water_bottle/water_bottle_1/collision/collision_mesh_collision_7.obj", 1960037439, 1811, 5254, "267f9bcb9d0285d3e62bf157a103269490b8474357fdd8d43b8a8405710f1d41"],
+        ["objaverse/water_bottle/water_bottle_1/collision/collision_mesh_collision_0.obj", 1960039386, 5985, 17345, "fe76c2b12cdd59ef6dc348f10c44a60ea8711e0b0f3c0224621d9bee611c84ff"],
+        ["objaverse/water_bottle/water_bottle_1/collision/collision_mesh_collision_2.obj", 1960049458, 488, 1330, "8415dd51d3dbe9b28f6e2ffaa54db84dbbfb30d2b3734ec709c34b3fc5a5ee65"],
+        ["objaverse/water_bottle/water_bottle_1/collision/collision_mesh_collision_8.obj", 1960051183, 310, 854, "30c3b12933a9858b2fc51e1f38e3ae0f5d27f410b979e6d8b468bd7948fdae1b"],
+        ["objaverse/water_bottle/water_bottle_1/collision/collision_mesh_collision_9.obj", 1960052185, 680, 1974, "23102082615ee54753884a9c1f640bf30c77d59111535b6cf6b0fded7db27ee5"],
+        ["objaverse/water_bottle/water_bottle_1/collision/collision_mesh_collision_5.obj", 1960053743, 759, 2231, "a445c1e4b4efa0ba03a1df764cde05fa5e5fefe0c21ca47cace61b79857cd04d"],
+        ["objaverse/water_bottle/water_bottle_1/collision/collision_mesh_collision_10.obj", 1960055590, 1437, 4312, "c5dbec74d9a409d6eef7d885f7d4927dabef213ebab3bec6f708810fcf7e876e"],
+        ["objaverse/water_bottle/water_bottle_1/collision/collision_mesh_collision_4.obj", 1960059016, 9746, 30194, "68c4b7210753baba3ade48d44d9484eb2290fda1a81d725c0cd247230d00d04d"],
+        ["objaverse/water_bottle/water_bottle_1/collision/collision_mesh_collision_6.obj", 1960069303, 8570, 24632, "4eac1726700836a65762c43f5c3ba623efc214955a3b2c5b6e9d723a82df896a"],
+        ["objaverse/water_bottle/water_bottle_1/model.xml", 1960077978, 689, 4403, "44ad2842d4f5f65055f65e3d511b22e687e7028555fe03b4a5aa0ec33921e21f"]
+      ]
+    ]
+  }
+}

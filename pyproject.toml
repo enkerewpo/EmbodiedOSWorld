@@ -8,6 +8,8 @@ dependencies = [
     "mink>=1.4",
     "qpsolvers[daqp]",
     "numpy",
+    "scipy",
+    "imageio-ffmpeg>=0.6",
     "pillow",
     "bddl>=3.6.0",
     "grpcio>=1.86.0",

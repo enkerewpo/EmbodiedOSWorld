@@ -114,3 +114,16 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+## Liquid predicates
+
+On a [PBF scene](liquid.md), `filled vessel water` and `no_spill vessel`
+use current particle membership. They require at least 80% and exactly 100%
+of the initial sample count in that vessel, respectively. `spilled water`
+tests whether any particles currently rest outside the vessels on a support.
+It excludes the airborne fraction. A final-state test alone cannot detect a spill that later reenters a vessel.
+`Predicates.volume_ml("bowl")` returns a continuous amount in mL.
+An episode rule can use `["volume_at_least", "bowl", 64]`. Within BDDL
+bind a declared threshold object to a number in mL via the task bindings.
+The [three new problems](showcase.md) use final 200 ms holds.

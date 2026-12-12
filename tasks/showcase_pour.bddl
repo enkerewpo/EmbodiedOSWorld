@@ -1,0 +1,11 @@
+(define (problem showcase_pour)
+    (:domain kitchen)
+    (:objects glass - glass.n.02 bowl - bowl.n.01 table - table.n.02 water - water.n.06)
+    (:init (ontop glass table) (filled glass water) (ontop bowl table))
+    (:goal (and
+        (grasped glass)
+        (lifted glass table)
+        (filled bowl water)
+        (ontop bowl table)
+        (upright bowl)
+        (released bowl))))

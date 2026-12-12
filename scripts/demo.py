@@ -28,7 +28,7 @@ def _pour(sim, folder, quat):
         _save(sim, folder, f"0{5+i}_tilt")
     sim.step(600)
     _save(sim, folder, "07_result")
-    counts = particle_counts(sim.data)
+    counts = sim.liquid.counts() if sim.liquid else particle_counts(sim.data)
     print("After pour", counts)
     if not counts["bowl"]:
         raise RuntimeError("No particles reached the bowl")
@@ -37,8 +37,13 @@ def _pour(sim, folder, quat):
 def _demo(name, args):
     folder = Path("out") / ("pour" if args.pour else "cloth" if args.cloth else name)
     folder.mkdir(exist_ok=True, parents=True)
-    with Simulation(name, particles=args.particles if args.pour else 0,
-                    radius=args.radius, cloth=args.cloth) as sim:
+    options = {}
+    if args.pour:
+        if args.radius is not None:
+            options.update(particles=args.particles or 48, radius=args.radius)
+        else:
+            options["liquid"] = dict(particles=args.particles or 512, volume_ml=80.)
+    with Simulation(name, cloth=args.cloth, **options) as sim:
         if args.cloth:
             for i in range(5):
                 _save(sim, folder, f"cloth_{i}")
@@ -51,7 +56,7 @@ def _demo(name, args):
         arm.move_tcp(origin+[0, 0, .14], quat)
         _save(sim, folder, "01_approach")
         if args.pour:
-            print("Before pour", particle_counts(sim.data))
+            print("Before pour", sim.liquid.counts() if sim.liquid else particle_counts(sim.data))
         arm.move_tcp(origin+[0, 0, .046], quat)
         sim.gripper.close(14)
         _save(sim, folder, "02_grasp")
@@ -82,9 +87,11 @@ if __name__ == "__main__":
     mode.add_argument("--robot", choices=ROBOTS)
     mode.add_argument("--pour", action="store_true")
     mode.add_argument("--cloth", action="store_true")
-    parser.add_argument("--particles", type=int, default=48)
-    parser.add_argument("--radius", type=float, default=.005)
+    parser.add_argument("--particles", type=int)
+    parser.add_argument("--radius", type=float, help="Use legacy beads of this radius in metres")
     options = parser.parse_args()
+    if options.particles is not None and options.particles < 1:
+        parser.error("Expected a positive particle count")
     names = ["panda"] if options.pour or options.cloth else (
         [options.robot] if options.robot else ROBOTS)
     for robot in names:

@@ -26,7 +26,7 @@ def _mobile(spec, robot):
         finger.geoms[0].contype = finger.geoms[0].conaffinity = 0
         sign = 1 if "left" in body else -1
         for x, z, size in ((.009, -.094, [.014, .015, .037]),
-                           (-.00375, -.173, [.00375, .024, .039])):
+                           (-.00375, -.1765, [.00375, .025, .0425])):
             finger.add_geom(type=mj.mjtGeom.mjGEOM_BOX, pos=[sign*x, 0, z],
                             size=size, mass=0, group=3, rgba=[0]*4, contype=1)
 
@@ -77,6 +77,10 @@ def install(spec, robot, root):
     for name in robot.gripper:
         for geom in spec.body(name).geoms:
             if geom.contype or geom.conaffinity:
+                if robot.hand in ("panda", "tiago") and geom.type == mj.mjtGeom.mjGEOM_BOX:
+                    # Allow for the Panda pad mesh extending 84 µm beyond its
+                    # collision boxes and the soft contacts compressing under load.
+                    geom.margin = .0002
                 geom.condim = 4
                 geom.friction = [1.5, .008, .0001]
                 geom.solref = [.004, 1]

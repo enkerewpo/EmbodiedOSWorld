@@ -51,7 +51,8 @@ class World(rpc.WorldServicer):
         inbox = Queue(maxsize=64)
         Thread(target=_read, args=(request_iterator, inbox), daemon=True).start()
         try:
-            with Simulation(self.cfg["robot"], kitchen=True,
+            with Simulation(self.cfg["robot"], kitchen=self.cfg.get("kitchen", True),
+                            liquid=self.cfg.get("liquid"),
                             particles=self.cfg.get("particles", 0)) as sim:
                 state = settle(sim, self.cfg)
                 hardware = Hardware(sim, self.cfg, self.clock)
@@ -59,7 +60,10 @@ class World(rpc.WorldServicer):
                 epoch = secrets.randbits(63) + 1
                 with Recorder(self.output, self.path, self.cfg, sim, state,
                               hardware.hello, epoch) as recorder:
-                    yield from self._run(inbox, hardware, checker, recorder, epoch)
+                    finished = yield from self._run(inbox, hardware, checker, recorder, epoch)
+            # Client may close the stream as soon as it sees finished. Release
+            # GPU contexts and flush the recording before advertising completion.
+            yield finished
         except Exception as exc:
             self.error = exc
             traceback.print_exc()
@@ -187,7 +191,7 @@ class World(rpc.WorldServicer):
         if not lockstep and late > cfg.get("max_lag_s", .1):
             result.update(invalid="worker clock overrun", success=False)
         rec.finish(result)
-        yield output(end, finished=True, receipts=hw.receipts)
+        return output(end, finished=True, receipts=hw.receipts)
 
 
 def serve(world, address):

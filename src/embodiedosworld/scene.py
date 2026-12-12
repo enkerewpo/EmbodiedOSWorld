@@ -16,6 +16,26 @@ _contact = dict(solref=[.004, 1], solimp=[.95, .99, .001, .5, 2])
 _vessels = {"cup": (.026, .082), "bowl": (.088, .055), "mug": (.032, .075)}
 
 
+def _liquid_options(liquid, particles=0):
+    if liquid is None or liquid is False:
+        return None
+    if particles:
+        raise ValueError("liquid and legacy particles are mutually exclusive")
+    if liquid is True:
+        return {}
+    if not isinstance(liquid, dict) or liquid.keys() - {
+            "source", "particles", "volume_ml", "backend"}:
+        raise ValueError("Expected liquid options or a boolean")
+    count = liquid.get("particles", 1024)
+    volume = liquid.get("volume_ml", 110.)
+    if (type(count) is not int or count <= 0
+            or type(volume) not in (float, int) or not 0 < volume < np.inf
+            or liquid.get("backend", "auto") not in ("cpu", "cuda", "auto")
+            or not isinstance(liquid.get("source", "cup"), str)):
+        raise ValueError("Invalid liquid configuration")
+    return liquid.copy()
+
+
 def _container(world, name, pos, color, fixed=False):
     radius, height = _vessels[name]
     b = world.add_body(name=name, pos=pos)
@@ -68,6 +88,10 @@ def particle_counts(data):
 
 def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False):
     """Return a compiled model and initialized data, ready for mj_step."""
+    if kitchen not in (False, True, "real"):
+        raise ValueError("kitchen must be a boolean or 'real'")
+    if kitchen == "real" and particles:
+        raise ValueError("Use liquid with the real kitchen, not legacy particles")
     robot = ROBOTS[name]
     root = Path(os.getenv("EMBODIEDOSWORLD_ASSETS", Path(__file__).resolve().parents[2] /
                           "third_party/menagerie"))
@@ -98,9 +122,21 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False):
     world.add_geom(name="table", type=_G.mjGEOM_BOX, pos=[x+.045, y, z-.022],
                    size=[.235, .36, .022], rgba=[.69, .59, .47, 1], **_contact)
     floor = 0 if name == "tiago" else -.025
+    if kitchen == "real" and name != "tiago":
+        # Fixed arms have a base at z=0, TIAGo has wheels on the floor.
+        # Keep the calibrated robot and work coordinates while lowering the room.
+        floor = z - .83
     world.add_geom(name="floor", type=_G.mjGEOM_PLANE, pos=[0, 0, floor],
                    size=[0, 0, .1], rgba=[.27, .32, .39, 1])
-    if name != "tiago":
+    if kitchen == "real" and name != "tiago":
+        base = spec.body(robot.base).pos[2]
+        width = x-.19
+        world.add_geom(type=_G.mjGEOM_BOX, pos=[width-.22, y, base-.022],
+                       size=[.22, .36, .022], material="oak")
+        h = (base-.044-floor)/2
+        world.add_geom(type=_G.mjGEOM_BOX, pos=[width-.22, y, floor+h],
+                       size=[.205, .335, h], rgba=_ink)
+    elif name != "tiago":
         h = (spec.body(robot.base).pos[2] - floor)/2
         world.add_geom(type=_G.mjGEOM_CYLINDER, pos=[0, 0, floor+h],
                        size=[.105, h, 0], rgba=_ink)
@@ -109,14 +145,18 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False):
         for dy in (-.32, .32):
             world.add_geom(type=_G.mjGEOM_BOX, pos=[x+dx, y+dy, floor+h],
                            size=[.018, .018, h], rgba=_ink)
-    _container(world, "cup", origin, [.9, .26, .09, 1])
-    _container(world, "bowl", origin+[.02, .235, 0], _blue, fixed=not kitchen)
-    _container(world, "mug", origin+[-.11, .11, 0], [.28, .65, .49, 1])
+    if kitchen != "real":
+        _container(world, "cup", origin, [.9, .26, .09, 1])
+        _container(world, "bowl", origin+[.02, .235, 0], _blue, fixed=not kitchen)
+        _container(world, "mug", origin+[-.11, .11, 0], [.28, .65, .49, 1])
     for i, color in enumerate(([.92, .67, .08, 1], [.77, .1, .19, 1])):
         b = world.add_body(name=f"block{i}", pos=origin+[.12, -.13+.08*i, .024])
         b.add_freejoint()
         b.add_geom(type=_G.mjGEOM_BOX, size=[.024]*3, rgba=color, mass=.08, **_contact)
-    if kitchen:
+    if kitchen == "real":
+        from .kitchen import add_real
+        add_real(spec, origin)
+    elif kitchen:
         from .kitchen import add
         add(spec, origin)
     # Particles collide with each other and rigid scene surfaces. Exclude the

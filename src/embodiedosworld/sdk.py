@@ -4,12 +4,13 @@ import numpy as np
 
 from .camera import Camera
 from .robots import ROBOTS
-from .scene import build
+from .scene import _liquid_options, build
 from .tools import BASE_JOINTS
 
 
 class Simulation:
-    def __init__(self, name="panda", **options):
+    def __init__(self, name="panda", *, liquid=None, **options):
+        params = _liquid_options(liquid, options.get("particles"))
         self.robot = ROBOTS[name]
         self.model, self.data = build(name, **options)
         self._renderer = None
@@ -19,6 +20,11 @@ class Simulation:
         self.gripper = Gripper(self)
         self.camera = Camera(self, "external")
         self.wrist = Camera(self, "wrist")
+        self.on_step = None
+        self.liquid = None
+        if params is not None:
+            from .liquid import Liquid
+            self.liquid = Liquid(self.model, self.data, **params)
 
     def _advance(self, steps):
         for _ in range(steps):
@@ -27,13 +33,21 @@ class Simulation:
                 self.data.ctrl[self.arm._ctrl] = q
             if self.base is not None:
                 self.base._update()
-            mj.mj_step(self.model, self.data)
+            if self.liquid is None:
+                mj.mj_step(self.model, self.data)
+            else:
+                self.liquid.step()
+            if self.on_step is not None:
+                self.on_step()
 
     def step(self, steps=1):
         self._advance(steps)
         mj.mj_forward(self.model, self.data)
 
     def close(self):
+        if self.liquid is not None:
+            self.liquid.close()
+            self.liquid = None
         if self._renderer is not None:
             self._renderer.close()
             self._renderer = None

@@ -1,11 +1,15 @@
 """Pinhole RGB-D. Optical axes are right, down, forward."""
+from functools import cache
+import logging
+import os
+import subprocess
 import sys
 
 import mujoco as mj
 import numpy as np
 
 
-def _renderer(model):
+def _classic(model):
     try:
         return mj.Renderer(model, height=480, width=640)
     except RuntimeError:
@@ -32,6 +36,134 @@ def _software_renderer(model):
 
     with patch.object(gl_context, "GLContext", SoftwareContext):
         return mj.Renderer(model, height=480, width=640)
+
+
+@cache
+def _vulkan_error():
+    """A failed native driver initialization can abort instead of raising."""
+    if sys.platform != "linux":
+        return f"Filament Vulkan is disabled on {sys.platform}"
+    probe = """
+import mujoco as mj
+from mujoco import mjrf as rf
+ctx = rf.Context(rf.ContextConfig(graphics_api=rf.GraphicsApi.GRAPHICS_API_VULKAN))
+info = mj.MjrRendererInfo()
+ctx.get_renderer_info(info)
+assert info.backend == 'vulkan', info.backend
+"""
+    try:
+        result = subprocess.run([sys.executable, "-c", probe], capture_output=True,
+                                text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return str(error)
+    if result.returncode:
+        return f"Vulkan probe exited {result.returncode} {result.stderr.strip()[-300:]}"
+    return None
+
+
+def _water_rgb(rgb, depth, camera, fovy, mesh):
+    """Composite surface triangles on a classic RGB frame, leaving depth untouched."""
+    vertices, normals, faces = mesh
+    height, width = depth.shape
+    local = (vertices - camera.xpos) @ camera.xmat.reshape(3, 3) * [1, -1, -1]
+    # Reject faces crossing the eye plane before perspective division.
+    faces = faces[(local[faces, 2] > 1e-5).all(axis=1)]
+    if not len(faces):
+        return
+    z = local[faces, 2]
+    focal = height / (2 * np.tan(np.deg2rad(fovy)/2))
+    xy = local[faces, :2] * (focal/z[..., None]) + [(width-1)/2, (height-1)/2]
+    lo = np.ceil(xy.min(axis=1)).clip([0, 0], [width, height]).astype(int)
+    hi = np.floor(xy.max(axis=1)).clip([-1, -1], [width-1, height-1]).astype(int)
+    sizes = np.maximum(hi-lo+1, 0)
+    counts = sizes.prod(axis=1)
+    # Rasterize in bounded batches, including when the wrist is very close.
+    starts = np.r_[0, counts.cumsum()]
+    nearest = depth.copy()
+    light = (.4 + .6 * np.abs(normals @ [-.5, -.5, .707]))[faces]
+    shade = np.zeros_like(depth)
+    first = 0
+    while first < len(faces):
+        last = min(len(faces), starts.searchsorted(starts[first]+width*height))
+        idx = np.repeat(np.arange(first, last), counts[first:last])
+        offset = np.arange(starts[first], starts[last]) - starts[idx]
+        first = last
+        x = lo[idx, 0] + offset % sizes[idx, 0]
+        y = lo[idx, 1] + offset // sizes[idx, 0]
+        a, b, c = xy[idx].transpose(1, 2, 0)
+        u, v, w = b-a, c-a, np.array([x, y])-a
+        det = u[0]*v[1] - u[1]*v[0]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            s = (w[0]*v[1] - w[1]*v[0])/det
+            t = (u[0]*w[1] - u[1]*w[0])/det
+            keep = (s >= 0) & (t >= 0) & (s+t <= 1)
+        x, y, idx, s, t = x[keep], y[keep], idx[keep], s[keep], t[keep]
+        weights = np.column_stack([1-s-t, s, t])/z[idx]
+        distance = (1 / weights.sum(axis=1)).astype(depth.dtype)
+        np.minimum.at(nearest, (y, x), distance)
+        visible = distance == nearest[y, x]
+        intensity = (weights * light[idx]).sum(axis=1) * distance
+        shade[y[visible], x[visible]] = intensity[visible]
+    hit = nearest < depth
+    rgb[hit] = .37*rgb[hit] + .63*shade[hit, None]*[44, 180, 250]
+
+
+class _Renderer:
+    """Share one retained RGB scene and one classic depth target per simulation."""
+
+    def __init__(self, model, data):
+        mode = os.environ.get("EOW_RENDERER", "auto")
+        if mode not in ("auto", "filament", "classic"):
+            raise ValueError("EOW_RENDERER must be auto, filament or classic")
+        self.classic = self.filament = None
+        if mode != "classic":
+            error = _vulkan_error()
+            if not error:
+                try:
+                    from ._filament import Filament
+                    self.filament = Filament(model, data)
+                except (ImportError, RuntimeError) as exc:
+                    if mode == "filament":
+                        raise
+                    error = str(exc)
+            if error:
+                if mode == "filament":
+                    raise RuntimeError(error)
+                logging.getLogger(__name__).warning("%s. Using classic RGB-D.", error)
+        self.model = model
+
+    def render(self, sim, name, depth):
+        if not depth and self.filament is not None:
+            return self.filament.render(sim.data, name, getattr(sim, "liquid", None))
+        if self.classic is None:
+            self.classic = _classic(self.model)
+        r = self.classic
+        r.update_scene(sim.data, camera=name)
+        if depth:
+            # Keep MuJoCo's optical-axis metres and clipping exactly, including
+            # for RGB produced by a separate Vulkan context.
+            r.enable_depth_rendering()
+            return r.render()
+        r.disable_depth_rendering()
+        rgb = r.render()
+        if getattr(sim, "liquid", None) is not None:
+            r.enable_depth_rendering()
+            _water_rgb(rgb, r.render(), sim.data.camera(name),
+                       self.model.camera(name).fovy[0], sim.liquid.mesh())
+        return rgb
+
+    def close(self):
+        if self.classic is not None:
+            self.classic.close()
+            self.classic = None
+        if self.filament is not None:
+            self.filament = None
+            # On NVIDIA, destruction of the Filament context may terminate
+            # the EGL display cached by mujoco.egl across classic renderers.
+            # eglInitialize is idempotent if the display is still live.
+            egl = sys.modules.get("mujoco.egl")
+            if egl is not None and egl.EGL_DISPLAY is not None:
+                egl.EGL.eglInitialize(egl.EGL_DISPLAY, None, None)
 
 
 def _pose(obj):
@@ -71,15 +203,8 @@ class Camera:
     def render(self, depth=False):
         sim = self._sim
         if sim._renderer is None:
-            sim._renderer = _renderer(sim.model)
-        r = sim._renderer
-        r.update_scene(sim.data, camera=self.name)
-        if depth:
-            # Renderer already inverts the reverse-Z buffer to metric axial depth.
-            r.enable_depth_rendering()
-        else:
-            r.disable_depth_rendering()
-        return r.render()
+            sim._renderer = _Renderer(sim.model, sim.data)
+        return sim._renderer.render(sim, self.name, depth)
 
     def capture(self):
         return self.render(), self.render(depth=True), self.K.copy(), self.T_world_camera

@@ -1,0 +1,139 @@
+"""Render integration tests, including a live classic depth reference."""
+from contextlib import closing
+import gzip
+import json
+import os
+from types import SimpleNamespace
+
+import mujoco as mj
+import numpy as np
+import pytest
+
+from embodiedosworld.camera import Camera, _classic
+from embodiedosworld.export import Exporter
+
+
+def _scene():
+    model = mj.MjModel.from_xml_string("""
+    <mujoco>
+      <visual><quality offsamples="0"/></visual>
+      <worldbody>
+        <geom name="table" type="box" size=".5 .5 .025"/>
+        <camera name="external" pos="0 0 .65"/>
+        <camera name="kitchen" pos=".15 .15 .8"/>
+        <body pos=".1 .1 .1">
+          <freejoint/>
+          <geom type="sphere" size=".057" rgba="1 .1 .01 1"/>
+          <camera name="wrist" pos="0 0 .65"/>
+        </body>
+      </worldbody>
+    </mujoco>
+    """)
+    data = mj.MjData(model)
+    mj.mj_forward(model, data)
+    return SimpleNamespace(model=model, data=data, _renderer=None)
+
+
+def test_classic_depth_parity():
+    sim = _scene()
+    cameras = [Camera(sim, name) for name in ("external", "wrist", "kitchen")]
+    qpos = sim.data.qpos.copy()
+    reference = {}
+    with closing(_classic(sim.model)) as classic:
+        classic.enable_depth_rendering()
+        for cam in cameras:
+            classic.update_scene(sim.data, camera=cam.name)
+            reference[cam.name] = classic.render().copy()
+    try:
+        images = []
+        for cam in cameras:
+            rgb, depth, _, _ = cam.capture()
+            assert rgb.dtype == np.uint8 and rgb.shape == (480, 640, 3)
+            assert np.ptp(rgb) > 0 and depth.dtype == np.float32
+            np.testing.assert_array_equal(depth, reference[cam.name])
+            images.append(rgb)
+        assert not np.shares_memory(images[0], images[-1])
+        if os.environ.get("EOW_RENDERER") == "filament":
+            assert sim._renderer.filament is not None
+        np.testing.assert_array_equal(sim.data.qpos, qpos)
+    finally:
+        if sim._renderer:
+            sim._renderer.close()
+
+
+def test_auto_fallback(monkeypatch, caplog):
+    from embodiedosworld import camera
+
+    sim = _scene()
+    monkeypatch.setenv("EOW_RENDERER", "auto")
+    monkeypatch.setattr(camera, "_vulkan_error", lambda: "no device")
+    with closing(camera._Renderer(sim.model, sim.data)) as renderer:
+        assert renderer.filament is None
+    assert "no device" in caplog.text and "classic" in caplog.text
+    monkeypatch.setenv("EOW_RENDERER", "filament")
+    with pytest.raises(RuntimeError, match="no device"):
+        camera._Renderer(sim.model, sim.data)
+
+
+def test_sparse_water_and_wrist(tmp_path):
+    sim = _scene()
+    points, faces = np.eye(3), np.array([[0, 1, 2]])
+    liquid = SimpleNamespace(mesh=lambda: (points.copy(), None, faces))
+    with closing(Exporter(sim.model, tmp_path)) as export:
+        export.record(sim.data, 0, liquid=liquid)
+        sim.data.qpos[0] += .125
+        export.record(sim.data, 40)
+        points *= 2
+        export.record(sim.data, 80, liquid=liquid)
+    with gzip.open(tmp_path/"poses.jsonl.gz", "rt") as f:
+        start, middle, end = map(json.loads, f)
+    assert middle["wrist"][0] == pytest.approx(start["wrist"][0] + .125)
+    assert end["tick"] == 80
+    assert sorted(p.stem for p in (tmp_path/"liquid").iterdir()) == ["000000000", "000000080"]
+    with np.load(tmp_path/"liquid/000000080.npz") as water:
+        np.testing.assert_array_equal(water["vertices"], points)
+        np.testing.assert_array_equal(water["faces"], faces)
+    doc = json.loads((tmp_path/"scene.gltf").read_text())
+    wood = doc["materials"][0]
+    assert "normalTexture" in wood
+    assert "metallicRoughnessTexture" in wood["pbrMetallicRoughness"]
+
+
+def test_classic_water_respects_occlusion():
+    from embodiedosworld.camera import _water_rgb
+
+    camera = SimpleNamespace(xpos=np.zeros(3), xmat=np.eye(3))
+    rgb = np.zeros((80, 100, 3), dtype=np.uint8)
+    depth = np.ones((80, 100), dtype=np.float32)
+    depth[:, :50] = .2
+    reference = depth.copy()
+    vertices = np.array([[-.3, -.3, -.5], [.3, -.3, -.5], [0, .3, -.5]])
+    normals = np.tile([0., 0., 1.], (3, 1))
+    _water_rgb(rgb, depth, camera, 90, (vertices, normals, np.array([[0, 1, 2]])))
+    assert not rgb[:, :50].any()
+    assert rgb[40, 52, 2] > rgb[40, 52, 1] > rgb[40, 52, 0]
+    np.testing.assert_array_equal(depth, reference)
+
+
+def test_textured_glass_transmission(tmp_path):
+    model = mj.MjModel.from_xml_string("""
+    <mujoco>
+      <asset>
+        <texture name="check" type="2d" builtin="checker" width="8" height="8"/>
+        <material name="glass_body" rgba=".6 .9 1 .3" texture="check"/>
+        <mesh name="tetra" vertex="0 0 0  1 0 0  0 1 0  0 0 1"
+              face="0 2 1  0 1 3  0 3 2  1 2 3" texcoord="0 0  1 0  0 1  1 1"/>
+      </asset>
+      <worldbody>
+        <body name="glass">
+          <geom type="mesh" mesh="tetra" material="glass_body"/>
+        </body>
+      </worldbody>
+    </mujoco>
+    """)
+    with closing(Exporter(model, tmp_path)) as export:
+        export.record(mj.MjData(model), 0)
+    doc = json.loads((tmp_path/"scene.gltf").read_text())
+    assert "KHR_materials_transmission" in doc["materials"][0]["extensions"]
+    attributes = doc["meshes"][0]["primitives"][0]["attributes"]
+    assert doc["accessors"][attributes["TEXCOORD_0"]]["count"] == doc["accessors"][attributes["POSITION"]]["count"]

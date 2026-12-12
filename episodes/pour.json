@@ -1,0 +1,24 @@
+{
+  "schema": "episode.v1",
+  "instance": "kitchen-01/pour-001",
+  "robot": "panda",
+  "kitchen": "real",
+  "seed": 17,
+  "liquid": {"source": "glass", "particles": 5000, "volume_ml": 80, "backend": "auto"},
+  "physics_hz": 1000,
+  "settle_ticks": 250,
+  "end_tick": 9000,
+  "decision_ticks": 50,
+  "camera_ticks": 100,
+  "video_ticks": 40,
+  "trace_ticks": 20,
+  "task_ack_limit_ticks": 150,
+  "events": [
+    {"seq": 1, "tick": 0, "op": "add", "task": "pour", "rev": 1,
+     "text": "Pick up the glass and pour the water into the bowl. Keep holding the glass."}
+  ],
+  "checks": [
+    {"for": "pour@1", "final": "../tasks/showcase_pour.bddl", "hold_ticks": 200},
+    {"always": ["upright", "bowl"]}
+  ]
+}

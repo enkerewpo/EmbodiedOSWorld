@@ -81,8 +81,8 @@ def _options(fast, room=True):
             "shadows.type": "hard" if fast else "soft", "ao.quality": "high",
             "ao.upsampling": "high"}
     # Open tabletop scenes receive unobstructed sun and have no ceiling.
-    numeric = {"cg.exposure": .79 if room else -1., "ao.enabled": int(not fast), "ao.radius": .15,
-               "ao.power": 1.6, "ao.strength": 1.4, "ao.ssct": int(not fast),
+    numeric = {"cg.exposure": .82 if room else -1., "ao.enabled": int(not fast), "ao.radius": .15,
+               "ao.power": 1.6, "ao.strength": 1. if room else 1.4, "ao.ssct": int(not fast),
                "aa.fxaa": 1}
     fields = "".join(f'<{tag} name="filament.{key}" data="{value}"/>'
                      for tag, values in (("text", text), ("numeric", numeric))
@@ -140,16 +140,19 @@ class Filament:
         probe = sky
         self.baked = False
         self.optics = None
-        if self.room and not fast:
-            from ._optics import Optics
+        if self.room:
             floor = float(model.geom("floor").pos[2])
-            path = _lightmap.resolve(draws, images, data, floor) if sky == PARK else None
+            path = None
+            if not fast and sky == PARK:
+                path = _lightmap.resolve(draws, images, data, floor)
+            _lightmap.apply(draws, images, path)
             if path:
-                _lightmap.apply(draws, images, path)
                 probe = path/"probe.hdr"
                 self.baked = True
-            detail(draws, images, model)
-            self.optics = Optics(draws, floor, probe if self.baked else None)
+            if not fast:
+                from ._optics import Optics
+                detail(draws, images, model)
+                self.optics = Optics(draws, floor, probe if self.baked else None)
         self.textures = {"ibl": _texture(ctx, "ibl", probe)}
         if self.room:
             self.textures["sky"] = (self.textures["ibl"] if sky == probe
@@ -211,15 +214,20 @@ class Filament:
             scene.add_light(light)
             self.lights.append(light)
 
-        add(rf.LightType.LIGHT_DIRECTIONAL, 116000, [1., .91, .8],
+        # Studio uses illuminance for the directional light and luminous
+        # flux for the spots. Match the Cycles source chromaticities, then
+        # balance the visible sky independently of its diffuse contribution.
+        sun = (156000, [1., .89, .73]) if self.room else (116000, [1., .91, .8])
+        spot = (37000, [1., .84, .68]) if self.room else (54000, [1., .88, .76])
+        add(rf.LightType.LIGHT_DIRECTIONAL, *sun,
             [3., -1., floor+2.], SUN, cast_shadow=True, bulb_radius=.025,
             shadow_map_size=1024 if fast else 2048)
         for x, y, z in LAMPS:
-            add(rf.LightType.LIGHT_SPOT, 54000, [1., .88, .76],
+            add(rf.LightType.LIGHT_SPOT, *spot,
                 [x, y, floor+z], [0., 0., -1.], range=6., cutoff=63, softness=.5,
                 cast_shadow=not fast, bulb_radius=.12, shadow_map_size=1024)
-        add(rf.LightType.LIGHT_IMAGE, 17800, [1.]*3, [0.]*3, [0., 0., -1.],
-            texture=self.textures["ibl"], image_diffuse_scale=.40)
+        add(rf.LightType.LIGHT_IMAGE, 25000 if self.room else 17800, [1.]*3, [0.]*3, [0., 0., -1.],
+            texture=self.textures["ibl"], image_diffuse_scale=.29 if self.room else .40)
 
     def _mask_texture(self, pixels):
         ctx = self.renderer.context

@@ -76,8 +76,47 @@ def test_studio_options():
         rf.model_render_opts(settings, _options(fast))
         assert settings.color_grading.tone_mapper == rf.ToneMapper.TONE_MAPPER_ACES
         assert settings.color_grading.output_color_space == rf.ColorSpace.COLORSPACE_SRGB
+        assert settings.color_grading.exposure == pytest.approx(.82)
         assert (settings.shadow.type == rf.ShadowType.SHADOW_TYPE_SOFT) == (not fast)
         assert settings.ambient_occlusion.ssct_enable == (not fast)
+        rf.model_render_opts(settings, _options(fast, room=False))
+        assert settings.color_grading.exposure == pytest.approx(-1.)
+
+
+def test_indirect_is_additive_and_linear(tmp_path):
+    from embodiedosworld._lightmap import apply
+    from embodiedosworld._studio_scene import Part
+    from embodiedosworld.export import _box
+
+    p, f, n, uv = _box(np.array([.5, .5, .02]), [1., 1.])
+    original = np.full((8, 8, 3), 128, np.uint8)
+    for indirect in (0., .5):
+        part = Part("wood", (p, n, uv, f), (1., .5, 1., 1.), .4, maps={"color": "oak"})
+        draws, images = [part], {"oak": original.copy()}
+        np.savez(tmp_path/"light.npz", indirect=np.full((64, 64, 3), indirect),
+                 ao=np.ones((64, 64)))
+        apply(draws, images, tmp_path)
+        face = draws[-1]
+        assert face.glow > 0
+        assert len(face.mesh[3]) + len(part.mesh[3]) == len(f)
+        assert np.all(images[face.maps["color"]] == 128)
+        assert np.all(images[face.maps["occlusion"]] == 255)
+        # 128 sRGB decodes to 0.216. Half irradiance gives 28 in linear RGB8.
+        expected = [28, 14, 28] if indirect else [0, 0, 0]
+        assert np.all(images[face.maps["emissive"]] == expected)
+
+
+def test_unbaked_daylight_keeps_source_texture(kitchen):
+    from embodiedosworld._lightmap import apply
+
+    draws, images = parts(kitchen.model)
+    floor = next(p for p in draws if p.name == "world/planks")
+    source = images[floor.maps["color"]].copy()
+    apply(draws, images, None)
+    np.testing.assert_array_equal(images[floor.maps["color"]], source)
+    fill = images[floor.maps["emissive"]]
+    assert fill.shape == source.shape and fill.dtype == np.uint8
+    assert 0 < fill.max() < 255
 
 
 def test_appliance_maps(kitchen):

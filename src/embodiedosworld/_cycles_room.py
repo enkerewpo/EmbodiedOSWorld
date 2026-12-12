@@ -73,21 +73,36 @@ def geometry(name, points, triangles, uv, normals=None):
 
 def construct():
     points, triangles, coords = [], [], []
+    materials, surface_uv = [], []
     for record in cfg["objects"]:
         with np.load(work/f"mesh{record['id']}.npz") as geo:
             p, n, uv, f = [geo[k] for k in ("p", "n", "uv", "faces")]
         uv[:, 1] = 1-uv[:, 1]
+        mat = surface(record)
         if record["atlas"] and not cfg["views"]:
             face, (x, y, w, h) = record["atlas"]
+            materials.append(mat)
+            surface_uv.extend(uv[face*4:face*4+4])
             triangles.extend(f[face*2:face*2+2]-face*4+len(points))
             points.extend(p[face*4:face*4+4])
             coords.extend([[x, y], [x+w, y], [x+w, y+h], [x, y+h]])
             f = np.delete(f, [2*face, 2*face+1], axis=0)
         ob = geometry(record["name"], p, f, uv, n)
-        ob.data.materials.append(surface(record))
+        ob.data.materials.append(mat)
     if points:
-        return geometry("Diffuse receivers", np.array(points), np.array(triangles),
-                        np.array(coords)/cfg["size"])
+        # Keep the material UVs for bounce rays and the reflection panorama.
+        # Only bake writes use the second, non-overlapping UV layer.
+        faces = np.array(triangles)
+        target = geometry("Diffuse receivers", np.array(points), faces, np.array(surface_uv))
+        mesh = target.data
+        for index, mat in enumerate(materials):
+            mesh.materials.append(mat)
+            for poly in mesh.polygons[2*index:2*index+2]:
+                poly.material_index = index
+        atlas = mesh.uv_layers.new(name="Atlas")
+        atlas.data.foreach_set("uv", (np.array(coords, np.float32)[faces].ravel()/cfg["size"]))
+        mesh.uv_layers[0].active_render = True
+        return target
 
 
 def lighting():
@@ -115,19 +130,21 @@ def render(path, size):
 
 def bake(target):
     size = cfg["size"]
-    mat = bpy.data.materials.new("Receiver")
-    target.data.materials.append(mat)
-    mat.use_nodes = True
-    node = mat.node_tree.nodes.new("ShaderNodeTexImage")
-    mat.node_tree.nodes.active = node
+    destinations = []
+    for mat in target.data.materials:
+        nodes = mat.node_tree.nodes
+        node = nodes.new("ShaderNodeTexImage")
+        nodes.active = node
+        destinations.append(node)
     target.select_set(True)
     bpy.context.view_layer.objects.active = target
     values = {}
     for mode in ("DIFFUSE", "AO"):
         image = bpy.data.images.new(mode, size, size, float_buffer=True, is_data=True)
-        node.image = image
+        for node in destinations:
+            node.image = image
         bpy.ops.object.bake(type=mode, pass_filter={"INDIRECT"} if mode == "DIFFUSE" else set(),
-                            margin=3, margin_type="EXTEND")
+                            uv_layer="Atlas", margin=3, margin_type="EXTEND")
         pixels = np.empty(size*size*4, "f")
         image.pixels.foreach_get(pixels)
         rgba = pixels.reshape(size, size, 4)

@@ -13,8 +13,8 @@ performance from camera input.
 | [TIAGo](media/tiago.mp4) | [Room](media/tiago-kitchen.jpg) | [Mug](media/tiago-pick.jpg) | [Glass](media/tiago-pour.jpg) | [Cups](media/tiago-stack.jpg) |
 
 The 1280 × 720 stills and videos use Filament with the quality preset.
-The two room stills show the latest appliance finishes. The action stills
-and videos predate the box-projected reflections and refraction pass.
+The room views, action stills and videos share the same daylight settings,
+baked indirect lighting, appliance reflections and refraction pass.
 Both pours started with 80 mL in 5,000 particles. The checker measured
 80 mL in the bowl at the end of each recorded take.
 

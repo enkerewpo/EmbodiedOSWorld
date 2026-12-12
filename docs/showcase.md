@@ -12,9 +12,11 @@ performance from camera input.
 | [Panda](media/panda.mp4) | [Room](media/panda-kitchen.jpg) | [Mug](media/panda-pick.jpg) | [Glass](media/panda-pour.jpg) | [Cups](media/panda-stack.jpg) |
 | [TIAGo](media/tiago.mp4) | [Room](media/tiago-kitchen.jpg) | [Mug](media/tiago-pick.jpg) | [Glass](media/tiago-pour.jpg) | [Cups](media/tiago-stack.jpg) |
 
-The original recordings predate the [TIAGo finish update](robots.md#tiago-appearance-and-reset).
-Both pours started with 80 mL in 5,000 particles. Panda transferred 80 mL
-and TIAGo transferred 79.984 mL. These volumes describe those two takes.
+The 1280 × 720 stills and videos use Filament with the quality preset.
+The two room stills show the latest appliance finishes. The action stills
+and videos predate the box-projected reflections and refraction pass.
+Both pours started with 80 mL in 5,000 particles. The checker measured
+80 mL in the bowl at the end of each recorded take.
 
 ## Record and replay
 
@@ -24,11 +26,12 @@ The following recipe requires [Filament Vulkan](rendering.md) and CUDA.
 ```sh
 uv run scripts/fetch_assets.py
 uv run scripts/fetch_kitchen.py --real
+uv run scripts/fetch_render.py
 export EOW_RENDERER=filament
 for robot in panda tiago; do
   for task in pick pour stack; do
     uv run scripts/showcase.py --robot "$robot" --task "$task" \
-      --backend cuda --particles 5000 --output "out/$robot/$task"
+      --hd --backend cuda --particles 5000 --output "out/$robot/$task"
   done
 done
 ```
@@ -38,6 +41,8 @@ Only `pour` uses the solver and `--particles`. The initial volume is 80 mL.
 The `external` camera frames the action by default. Use `--camera wide`
 for the original external view or `--camera kitchen` for a room view.
 `--video-ticks 40` gives 25 frames per simulated second at 1 kHz.
+The HD observer uses the same scene and vertical field of view as sensor
+RGB, with a wider horizontal field of view. Omit `--hd` for 640 × 480.
 The camera choice does not change the trajectory.
 
 The recorder writes `observer.mp4`, `result.json` and the

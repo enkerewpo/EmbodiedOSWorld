@@ -54,12 +54,14 @@ def settle(sim, cfg):
 class ShowcaseRecorder(ExitStack):
     """Capture sampled poses and RGB for an SDK trajectory, including replay assets."""
 
-    def __init__(self, sim, output, camera="external", video_ticks=40):
+    def __init__(self, sim, output, camera="external", video_ticks=40, *, hd=False):
         super().__init__()
         if video_ticks <= 0:
             raise ValueError("Expected positive video_ticks")
         self.root, self.sim, self.video_ticks = Path(output), sim, video_ticks
         self.camera = Camera(sim, camera)
+        self.hd = hd
+        self.observer = None
         self.root.mkdir(parents=True, exist_ok=False)
 
     def __enter__(self):
@@ -67,10 +69,16 @@ class ShowcaseRecorder(ExitStack):
             self.export = Exporter(self.sim.model, self.root)
             self.callback(self.export.close)
             hz = round(1 / self.sim.model.opt.timestep)
+            width, height = self.camera.width, self.camera.height
+            if self.hd:
+                from ._filament import Filament
+                width, height = 1280, 720
+                self.observer = Filament(self.sim.model, self.sim.data, width, height)
+                self.callback(setattr, self, "observer", None)
             self.video = self.enter_context(subprocess.Popen([
                 imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error",
                 "-f", "rawvideo", "-pix_fmt", "rgb24",
-                "-s", f"{self.camera.width}x{self.camera.height}", "-r",
+                "-s", f"{width}x{height}", "-r",
                 f"{hz}/{self.video_ticks}", "-i", "-",
                 "-c:v", "libx264", "-threads", "1", "-preset", "veryfast",
                 "-pix_fmt", "yuv420p", str(self.root/"observer.mp4")], stdin=subprocess.PIPE))
@@ -81,7 +89,9 @@ class ShowcaseRecorder(ExitStack):
 
     def sample(self, tick):
         self.export.record(self.sim.data, tick, liquid=self.sim.liquid)
-        self.video.stdin.write(self.camera.render().tobytes())
+        rgb = (self.observer.render(self.sim.data, self.camera.name, self.sim.liquid)
+               if self.observer else self.camera.render())
+        self.video.stdin.write(rgb.tobytes())
 
     def _finalize(self):
         self.close()

@@ -1,5 +1,6 @@
 """Retained MuJoCo Filament RGB scene. Classic supplies calibrated depth."""
-from pathlib import Path
+import logging
+import os
 
 import mujoco as mj
 from mujoco import mjrf as rf
@@ -8,11 +9,9 @@ import numpy as np
 from PIL import Image
 
 from ._ibl import cubemap
-from .export import _geometry, _appearance, _pixels, _texture_id
+from . import _contact, _lightmap
+from ._studio_scene import LAMPS, PARK, STUDIO, SUN, detail, parts, real_room
 
-ASSETS = Path(__file__).with_name("render_assets")
-WOOD = "wood_table_001_{}_1k.jpg"
-HDR = ASSETS / "brown_photostudio_02_1k.hdr"
 _PF = rf.PixelFormat
 
 
@@ -41,17 +40,22 @@ def _upload(ctx, mesh, gpu=None):
     return gpu
 
 
-def _texture(ctx, kind, pixels=None, *, linear=False):
+def _texture(ctx, kind, pixels):
     if kind == "ibl":
-        raw = cubemap(HDR)
+        raw = cubemap(pixels, size=512 if pixels == PARK else 256)
         cfg = rf.TextureConfig(
             width=len(raw),
             height=0,
             format=_PF.PIXEL_FORMAT_KTX,
             sampler_type=rf.SamplerType.TEXTURE_CUBE,
         )
+    elif kind in ("metallic", "roughness", "occlusion"):
+        im = Image.fromarray(pixels).convert("L")
+        raw = im.tobytes()
+        cfg = rf.TextureConfig(width=im.width, height=im.height, format=_PF.PIXEL_FORMAT_R8,
+                               color_space=rf.ColorSpace.COLORSPACE_LINEAR)
     else:
-        im = Image.open(ASSETS / WOOD.format(kind)) if pixels is None else Image.fromarray(pixels)
+        im = Image.fromarray(pixels)
         im = im.convert("RGB")
         raw = im.tobytes()
         cfg = rf.TextureConfig(
@@ -59,7 +63,7 @@ def _texture(ctx, kind, pixels=None, *, linear=False):
             height=im.height,
             format=_PF.PIXEL_FORMAT_RGB8,
             color_space=(
-                rf.ColorSpace.COLORSPACE_SRGB if kind == "diff" or (pixels is not None and not linear)
+                rf.ColorSpace.COLORSPACE_SRGB if kind == "color"
                 else rf.ColorSpace.COLORSPACE_LINEAR
             ),
         )
@@ -70,14 +74,20 @@ def _texture(ctx, kind, pixels=None, *, linear=False):
     return tex
 
 
-def _mesh(m, i):
-    p, f, n, uv = _geometry(m, i)
-    if n is None:  # plane
-        n = np.tile([0., 0., 1.], (len(p), 1))
-    n = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-10)
-    if uv is None:
-        uv = np.zeros((len(p), 2))
-    return p, n, uv, np.asarray(f).reshape(-1, 3)
+def _options(fast, room=True):
+    # Configure a separate, empty model. These custom values belong only
+    # to Studio and must never affect physics, depth or recorded models.
+    text = {"cg.tone_mapping": "aces", "cg.output_color_space": "srgb",
+            "shadows.type": "hard" if fast else "soft", "ao.quality": "high",
+            "ao.upsampling": "high"}
+    # Open tabletop scenes receive unobstructed sun and have no ceiling.
+    numeric = {"cg.exposure": .79 if room else -1., "ao.enabled": int(not fast), "ao.radius": .15,
+               "ao.power": 1.6, "ao.strength": 1.4, "ao.ssct": int(not fast),
+               "aa.fxaa": 1}
+    fields = "".join(f'<{tag} name="filament.{key}" data="{value}"/>'
+                     for tag, values in (("text", text), ("numeric", numeric))
+                     for key, value in values.items())
+    return mj.MjModel.from_xml_string(f"<mujoco><custom>{fields}</custom></mujoco>")
 
 
 def _cloth_mesh(m, d, i):
@@ -107,119 +117,158 @@ class Filament:
         ctx = rf.Context(rf.ContextConfig(graphics_api=rf.GraphicsApi.GRAPHICS_API_VULKAN))
         self.renderer = Renderer(ctx)
         scene = self.renderer.scene("lab")
-        scene.set_msaa(4)
-        self.buffer = np.empty((height, width, 3), np.uint8)
+        preset = os.environ.get("EOW_RENDER_QUALITY", "quality")
+        if preset not in ("quality", "fast"):
+            raise ValueError("EOW_RENDER_QUALITY must be quality or fast")
+        fast = preset == "fast"
+        self.room = real_room(model)
+        self.settings = _options(fast, self.room)
+        scene.configure_from_model(self.settings)
+        scene.set_msaa(1 if fast else 4)
+        self.scale = 1 if fast else 2
+        self.buffer = np.empty((height*self.scale, width*self.scale, 3), np.uint8)
         self.renderer.target("rgb", self.buffer, _PF.PIXEL_FORMAT_RGB8)
         self.objects = []
         self.cloth = []
-        self.water = self.surface = None
-        self.textures = {k: _texture(ctx, k) for k in ["diff", "nor_gl", "rough", "ibl"]}
+        self.water = self.surface = self.glass = None
+        draws, images = parts(model)
+        sky = PARK if self.room and PARK.is_file() else STUDIO
+        if self.room and sky == STUDIO:
+            logging.getLogger(__name__).warning(
+                "No kitchen HDR. Using studio lighting without the bake. "
+                "Run python scripts/fetch_render.py to install kitchen lighting and finishes.")
+        probe = sky
+        self.baked = False
+        self.optics = None
+        if self.room and not fast:
+            from ._optics import Optics
+            floor = float(model.geom("floor").pos[2])
+            path = _lightmap.resolve(draws, images, data, floor) if sky == PARK else None
+            if path:
+                _lightmap.apply(draws, images, path)
+                probe = path/"probe.hdr"
+                self.baked = True
+            detail(draws, images, model)
+            self.optics = Optics(draws, floor, probe if self.baked else None)
+        self.textures = {"ibl": _texture(ctx, "ibl", probe)}
+        if self.room:
+            self.textures["sky"] = (self.textures["ibl"] if sky == probe
+                                    else _texture(ctx, "ibl", sky))
+            scene.set_skybox(self.textures["sky"])
+        self.fixed = []
+        # mjrf provides opacity but no transmission shader. Modulate the
+        # amount of reflected light at grazing angles using Schlick's curve.
+        for label, ior, absorption in (("glass", 1.5, .14), ("water", 1.333, .34)):
+            cos = np.linspace(0, 1, 256)
+            f0 = ((ior-1)/(ior+1))**2
+            reflect = f0+(1.-f0)*(1.-cos)**5
+            alpha = np.uint8(255*(absorption + (1-absorption)*reflect))
+            self.textures[label] = self._mask_texture(np.tile(alpha, (4, 1)))
         visible = mj.MjvOption()
-        for i in range(model.ngeom):
-            if not visible.geomgroup[model.geom_group[i]]:
-                continue
-            rgba, rough, metal = _appearance(model, i)
-            if rgba[3] <= 0:
-                continue
-            material = rf.Material(color=rgba, roughness=rough, metallic=metal)
-            tex = _texture_id(model, i)
-            if tex >= 0:
-                if tex not in self.textures:
-                    self.textures[tex] = _texture(ctx, tex, _pixels(model, tex))
-                material.color_texture = self.textures[tex]
-                orm = model.mat_texid[model.geom_matid[i], mj.mjtTextureRole.mjTEXROLE_ORM]
-                if orm >= 0:
-                    if orm not in self.textures:
-                        self.textures[orm] = _texture(ctx, orm, _pixels(model, orm), linear=True)
-                    material.orm_texture = self.textures[orm]
-            elif model.geom(i).name == "table":
-                material.color = [1., 1., 1., 1.]
-                material.color_texture = self.textures["diff"]
-                material.normal_texture = self.textures["nor_gl"]
-                material.roughness = 1.0
-                material.roughness_texture = self.textures["rough"]
-            self.objects.append((i, *self._add(_mesh(model, i), material)))
+        for part in draws:
+            material = rf.Material(color=part.color, roughness=part.rough,
+                                   metallic=part.metal, emissive=part.glow)
+            for role, key in part.maps.items():
+                cache = (role, key)
+                if cache not in self.textures:
+                    self.textures[cache] = _texture(ctx, role, images[key])
+                setattr(material, role+"_texture", self.textures[cache])
+            glass = part.name.startswith("glass/") and self.room
+            if glass:
+                material.color = [.08, .16, .18, .78 if fast else .50]
+                material.opacity_texture = self.textures["glass"]
+            draw = self._add(part.mesh, material, transparent=glass)
+            if glass:
+                self.glass = (part.geom, part.mesh, draw[1])
+            if part.geom is None:
+                self.fixed.append(draw)
+            else:
+                self.objects.append((part.geom, *draw))
         for i in range(model.nflex):
             if not visible.flexgroup[model.flex_group[i]]:
                 continue
             material = rf.Material(color=model.flex_rgba[i], roughness=.85)
             self.cloth.append((i, *self._add(_cloth_mesh(model, data, i), material)))
+        self.contacts = self.base = None
+        if self.room and not fast:
+            self.contacts = _contact.Contacts(model)
+            self.contact_map = self._shadow(_contact.plane(self.contacts.center, self.contacts.size),
+                                            self.contacts.mask(data))[1]
+            if mj.mj_name2id(model, mj.mjtObj.mjOBJ_CAMERA, "head_camera") >= 0:
+                v = np.linspace(-.48, .48, 192)
+                radius = np.hypot(v, v[:, None])
+                mask = np.clip(1.2*np.exp(-(radius/.292)**4), 0, 1)
+                self.base = self._shadow(_contact.plane([0., 0., model.geom("floor").pos[2]],
+                                                       [.48, .48]), (mask*255).astype("uint8"))[0]
         self.lights = []
-        for position, power, color in [
-            ([1.5, -1.4, 2.1], 115000, [0.90, 0.95, 1.0]),
-            ([-0.6, 1.0, 2.4], 75000, [1.0, 0.92, 0.81]),
-            ([0.6, 0.2, -1.3], 21000, [1.0, 0.9, 0.80]),
-        ]:
-            params = rf.LightParams(
-                type=rf.LightType.LIGHT_POINT,
-                color=color,
-                intensity=power * 0.95,
-                range=8.0,
-                cast_shadow=False,
-                bulb_radius=0.4,
-            )
+        floor = model.geom("floor").pos[2] if self.room else -.8
+
+        def add(kind, power, color, position, direction, **kwargs):
+            params = rf.LightParams(type=kind, intensity=power, color=color, **kwargs)
             light = ctx.create_light(params)
             light.set_active(True)
-            light.set_pose(position, [0.0, 0.0, -1.0])
-            scene.add_light(light)
-            self.lights.append(light)
-        # Four shadow maps sample a rectangular light near the window.
-        for x, y in [(-1.1, -0.9), (-0.62, -0.9), (-1.1, -0.44), (-0.62, -0.44)]:
-            params = rf.LightParams(
-                type=rf.LightType.LIGHT_SPOT,
-                color=[1.0, 0.96, 0.91],
-                intensity=51000,
-                range=6.0,
-                cutoff=48,
-                softness=0.4,
-                cast_shadow=True,
-                bulb_radius=0.22,
-                shadow_map_size=1024,
-            )
-            light = ctx.create_light(params)
-            light.set_active(True)
-            light.set_pose([x, y, 2.0], [0.4 - x, -y, -1.8])
-            scene.add_light(light)
-            self.lights.append(light)
-        for params in [
-            rf.LightParams(
-                type=rf.LightType.LIGHT_DIRECTIONAL,
-                color=[1.0, 0.95, 0.87],
-                intensity=25500,
-                cast_shadow=True,
-                bulb_radius=0.14,
-                softness=0.5,
-                shadow_map_size=2048,
-            ),
-            rf.LightParams(
-                type=rf.LightType.LIGHT_IMAGE,
-                texture=self.textures["ibl"],
-                intensity=13000,
-                image_diffuse_scale=1.0,
-            ),
-        ]:
-            light = ctx.create_light(params)
-            light.set_active(True)
-            if params.type == rf.LightType.LIGHT_DIRECTIONAL:
-                light.set_pose([-1.0, -0.4, 2.0], [0.62, 0.32, -1.0])
+            light.set_pose(position, direction)
             scene.add_light(light)
             self.lights.append(light)
 
-    def _add(self, mesh, material):
+        add(rf.LightType.LIGHT_DIRECTIONAL, 116000, [1., .91, .8],
+            [3., -1., floor+2.], SUN, cast_shadow=True, bulb_radius=.025,
+            shadow_map_size=1024 if fast else 2048)
+        for x, y, z in LAMPS:
+            add(rf.LightType.LIGHT_SPOT, 54000, [1., .88, .76],
+                [x, y, floor+z], [0., 0., -1.], range=6., cutoff=63, softness=.5,
+                cast_shadow=not fast, bulb_radius=.12, shadow_map_size=1024)
+        add(rf.LightType.LIGHT_IMAGE, 17800, [1.]*3, [0.]*3, [0., 0., -1.],
+            texture=self.textures["ibl"], image_diffuse_scale=.40)
+
+    def _mask_texture(self, pixels):
+        ctx = self.renderer.context
+        tex = ctx.create_texture(rf.TextureConfig(width=pixels.shape[1], height=pixels.shape[0],
+                                                  format=_PF.PIXEL_FORMAT_R8))
+        self._update_mask(tex, pixels)
+        return tex
+
+    def _shadow(self, mesh, pixels):
+        tex = self._mask_texture(pixels)
+        mat = rf.Material(color=[.001, .001, .001, .76], roughness=1.)
+        mat.opacity_texture = tex
+        self.textures[("contact", len(self.fixed))] = tex
+        draw = self._add(mesh, mat, transparent=True)
+        self.fixed.append(draw)
+        return draw[0], tex
+
+    @staticmethod
+    def _update_mask(texture, pixels):
+        upload = rf.TextureData()
+        upload.set_image(pixels.tobytes())
+        texture.upload(upload)
+
+    def _add(self, mesh, material, transparent=False):
         ctx = self.renderer.context
         gpu = _upload(ctx, mesh)
-        obj = ctx.create_renderable(rf.RenderableParams(cast_shadow=True, receive_shadow=True))
+        obj = ctx.create_renderable(rf.RenderableParams(
+            cast_shadow=not transparent and material.color[3] >= .5, receive_shadow=True))
         obj.set_mesh(gpu, 0, mesh[-1].size)
         obj.set_material(material)
         obj.set_pose(np.zeros(3), np.eye(3).ravel())
         self.renderer.scene("lab").add_renderable(obj)
         return obj, gpu, material
 
-    def _liquid(self, liquid):
+    @staticmethod
+    def _incidence(p, n, eye):
+        delta = eye-p
+        cosine = np.abs(np.einsum("ij,ij->i", n, delta))/np.maximum(
+            np.linalg.norm(delta, axis=1), 1.e-8)
+        return np.column_stack((np.clip(cosine, .003, .997), np.full(len(p), .5)))
+
+    def _liquid(self, liquid, eye):
         # Surface nets change topology. Replace the previous draw, including
         # when the new frame is empty, so vanished droplets leave no ghosts.
         surface = None if liquid is None else liquid.mesh()
         if surface is self.surface:
+            if self.water is not None:
+                p, n, f = surface
+                _upload(self.renderer.context, (p, n, self._incidence(p, n, eye), f), self.water[1])
             return
         self.surface = surface
         if self.water is not None:
@@ -228,20 +277,34 @@ class Filament:
         if surface is not None:
             p, n, f = surface
             if len(f):
-                material = rf.Material(color=[.07, .55, .86, .7], roughness=.055)
-                self.water = self._add((p, n, np.zeros((len(p), 2)), f), material)
+                material = rf.Material(color=[.105, .54, .69, .86], roughness=.045)
+                material.opacity_texture = self.textures["water"]
+                self.water = self._add((p, n, self._incidence(p, n, eye), f), material,
+                                       transparent=True)
 
     def render(self, data, camera, liquid=None):
         for i, obj, _, _ in self.objects:
             obj.set_pose(data.geom_xpos[i], data.geom_xmat[i])
         for i, _, gpu, _ in self.cloth:
             _upload(self.renderer.context, _cloth_mesh(self.model, data, i), gpu)
-        self._liquid(liquid)
+        if self.contacts:
+            mask = self.contacts.mask(data)
+            if mask is not None:
+                self._update_mask(self.contact_map, mask)
+        if self.base is not None:
+            x, y, _ = data.body("base_link").xpos
+            self.base.set_pose([x, y, 0.], np.eye(3).ravel())
         i = self.model.camera(camera).id
+        eye = data.cam_xpos[i]
+        if self.glass is not None:
+            geom, (p, n, _, f), gpu = self.glass
+            local = (eye-data.geom_xpos[geom]) @ data.geom_xmat[geom].reshape(3, 3)
+            _upload(self.renderer.context, (p, n, self._incidence(p, n, local), f), gpu)
+        self._liquid(liquid, eye)
         mat = data.cam_xmat[i].reshape(3, 3)
         extent = self.model.stat.extent
         near = self.model.vis.map.znear * extent
-        far = self.model.vis.map.zfar * extent
+        far = min(14., self.model.vis.map.zfar * extent) if self.room else self.model.vis.map.zfar * extent
         top = near * np.tan(np.deg2rad(self.model.cam_fovy[i]) / 2)
         cam = rf.Camera(
             pos=data.cam_xpos[i],
@@ -252,7 +315,15 @@ class Filament:
             frustum_near=near,
             frustum_far=far,
         )
+        optics = None
+        if self.optics:
+            optics = self.optics.prepare(self.buffer, data, i, near, self.model.cam_fovy[i],
+                                         self.surface)
         self.renderer.render([View("lab", "rgb", camera=cam, post_processing=True,
-                                   skybox=False, haze=False, shadows=True, reflections=True)])
+                                   skybox=self.room, haze=False, shadows=True, reflections=True)])
         # Sensor callers may retain an image across draws of another camera.
-        return self.buffer.copy()
+        if self.scale == 1:
+            return self.buffer.copy()
+        if optics is not None:
+            return self.optics.resolve(self.buffer, optics)
+        return np.array(Image.fromarray(self.buffer).reduce(self.scale))

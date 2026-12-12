@@ -15,10 +15,10 @@ every millisecond, so even a brief violation counts.
 | Panda pouring water | TIAGo stacking cups |
 | --- | --- |
 | [![Panda pouring from a glass into a bowl](docs/media/panda-pour.jpg)](docs/media/panda.mp4) | [![TIAGo releasing the upper cup](docs/media/tiago-stack.jpg)](docs/media/tiago.mp4) |
-| [Watch Panda · 19 s](docs/media/panda.mp4) | [Watch TIAGo · 23 s](docs/media/tiago.mp4) |
+| [Watch Panda · 18 s](docs/media/panda.mp4) | [Watch TIAGo · 22 s](docs/media/tiago.mp4) |
 
-The stills are path-traced replays from the original kitchen recordings,
-before the TIAGo [material update](docs/robots.md#tiago-appearance-and-reset). Each video shows three separate scripted
+The stills and videos use the same [live Filament renderer](docs/rendering.md)
+as sensor RGB. Each 1280 × 720 video shows three separate scripted
 [demonstrations](docs/showcase.md) in Filament. The scripts read simulator
 state and demonstrate the physics and scoring.
 
@@ -133,9 +133,15 @@ for all commands.
 
 ```sh
 uv run scripts/fetch_kitchen.py --real
+uv run scripts/fetch_render.py
 uv run scripts/showcase.py --robot tiago --task pick --output out/tiago-pick
 uv run pytest -q
 ```
+
+The [render asset fetcher](docs/rendering.md#assets) is optional. The first
+quality draw can take about 45 seconds with Blender on a laptop CPU. Set
+`EOW_AUTO_BAKE=0` to skip baking and use real-time lighting on a cache miss.
+See [baking and verification](docs/rendering.md#bake-and-verify) for GPU setup.
 
 Open `out/tiago-pick/observer.mp4` and `result.json`. The mug must stay grasped,
 upright and at least 60 mm off the table for the final 200 ms. Use a fresh
@@ -188,7 +194,15 @@ import to its first RGB frame. It ran at 70,464 physics steps/s without liquid
 and 46.36 RGB frames/s at 640 × 480. The timing used 2,000 steps and ten
 frames per mode with assets already downloaded.
 
-The [kitchen benchmark](scripts/bench_kitchen.py) timed scene construction
+With [window lighting and supersampling](docs/rendering.md#kitchen-lighting),
+the 1280 × 720 room view averaged 15.96 to 21.20 ms per frame across
+six robots in quality mode and 7.79 to 8.64 ms in fast mode. External and
+wrist RGB at 640 × 480 took 12.05 and 9.67 ms on Panda and 12.63 and
+9.90 ms on TIAGo in quality mode. These are synchronous means over 40
+draws following five warmups on a shared GB10. They exclude scene setup,
+baking and video encoding.
+
+Before this lighting update, the [kitchen benchmark](scripts/bench_kitchen.py) timed scene construction
 after import, 100 warm RGB and depth frames separately, and 1,000 coupled
 steps with a stationary glass of water. RGB used Filament, depth used EGL
 and liquid used CUDA. Depth matched the classic reference at all three views.
@@ -227,5 +241,5 @@ media credit the RoboCasa Team, Lightwheel AI and Objaverse contributors
 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 See the [fixture credits](docs/kitchen.md#attribution-and-modifications),
 [mesh sources and modifications](docs/kitchen-assets.md) and
-[Poly Haven lighting and textures](docs/rendering.md#assets).
+[Poly Haven and ambientCG assets](docs/rendering.md#assets).
 No BEHAVIOR scene download is required.

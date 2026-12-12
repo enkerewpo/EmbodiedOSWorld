@@ -1,0 +1,38 @@
+"""Prepare Cycles input from the live RGB geometry, then bake or render views."""
+import argparse
+import json
+from pathlib import Path
+
+from embodiedosworld import _lightmap
+from embodiedosworld._studio_scene import parts
+from embodiedosworld.sdk import Simulation
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--robot", default="tiago")
+    parser.add_argument("--blender", default="blender")
+    parser.add_argument("--samples", type=int, default=_lightmap.SAMPLES)
+    parser.add_argument("--cameras", type=Path, help="Render references instead of baking")
+    parser.add_argument("--output", type=Path, default=Path("out/cycles"))
+    parser.add_argument("--device", choices=("CPU", "CUDA", "OPTIX", "METAL", "HIP"), default="CPU")
+    args = parser.parse_args()
+    views = {}
+    if args.cameras:
+        cameras = json.loads(args.cameras.read_text())
+        views = {k: cameras[k] for k in ("room", "robot", "table", "head_camera") if k in cameras}
+    with Simulation(args.robot, kitchen="real") as sim:
+        sim.step(250)
+        draws, images = parts(sim.model)
+        path = args.output if views else _lightmap.cache_path(draws, images, sim.data, args.samples)
+        if not views and _lightmap.ready(path):
+            print("Using", path.name)
+            return
+        _lightmap.generate(draws, images, sim.data, float(sim.model.geom("floor").pos[2]),
+                           path, blender=args.blender, device=args.device, samples=args.samples,
+                           views=views)
+        print("Created", path.name)
+
+
+if __name__ == "__main__":
+    main()

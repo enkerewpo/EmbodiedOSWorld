@@ -13,7 +13,8 @@ effects that disappear before the final frame.
 
 ## Run the example
 
-Install Git, [uv](https://docs.astral.sh/uv/) and FFmpeg with the libx264 encoder.
+Install Git and [uv](https://docs.astral.sh/uv/). The recorder uses the
+`imageio-ffmpeg` wheel and its bundled H.264 encoder.
 On Linux with a working EGL driver and OpenGL runtime, set `MUJOCO_GL=egl`
 before launching Python. Use a fresh output directory for each trial.
 
@@ -38,7 +39,38 @@ server command. The default `lockstep` pauses at decision boundaries.
 
 Run `uv run pytest -q` for physics, calibration, task, protocol and replay checks.
 The integration test starts a local gRPC worker and runs the client as a
-separate process. The test requires both asset fetches, offscreen GL and FFmpeg.
+separate process. The test requires both base asset fetches and offscreen GL. Fetch the full kitchen below for all checks.
+
+## Textured kitchen and water
+
+For the full [RoboCasa365 kitchen](docs/kitchen-assets.md), fetch the additional
+assets once. The controller and the original v1 gRPC schema stay the same.
+The optional [liquid solver](docs/liquid.md) compiles at first use with a
+C++17 compiler or CUDA toolkit. Linux uses [Filament Vulkan](docs/rendering.md)
+for live RGB when available. macOS falls back to classic. Depth always uses
+classic MuJoCo. Cycles replay needs Blender 4.x or a separate bpy interpreter.
+
+```sh
+uv run scripts/fetch_kitchen.py --real
+uv run scripts/showcase.py --robot panda --task pour --particles 5000 --output out/pour-panda
+uv run scripts/replay.py --cycles out/pour-panda --start 132 --stop 133 --samples 64
+uv run scripts/bench_kitchen.py --robot panda
+```
+
+For a Mac CPU run start with `--particles 512 --backend cpu`. See
+[showcase commands](docs/showcase.md) for both robots and the other tasks,
+[rendering](docs/rendering.md) and [liquid](docs/liquid.md) for measurements and limitations, and
+[the private episode](episodes/pour.json) to connect your own controller.
+The example client is scripted for `episodes/changes.json` only.
+
+## Measured on an NVIDIA GB10 (Linux aarch64)
+
+Full kitchen scene, `EOW_RENDERER=filament`, `MUJOCO_GL=egl`, CUDA liquid, from `scripts/bench_kitchen.py`.
+
+| Robot | Scene load | RGB 640×480 | Depth | Steps/s, 5k particles | Steps/s, 10k particles |
+|---|---:|---:|---:|---:|---:|
+| Panda | 0.13 s | 129 fps | 1276 fps | 1859 | 1699 |
+| TIAGo | 0.10 s | 184 fps | 2313 fps | 1807 | 1677 |
 
 ## Integrate a system
 
@@ -100,7 +132,7 @@ uv run scripts/profile_particles.py --steps 2000
 uv run scripts/bench.py --robot panda --steps 2000 --frames 5
 ```
 
-## Measurements
+## Historical B1 and B2 measurements
 
 These are local observations on an Apple M3, 8 CPU cores, 16 GB, macOS 27.2.1
 arm64, Python 3.12.13 and MuJoCo 4.1.0. GL reported Apple Software Renderer
@@ -165,7 +197,7 @@ contacts and exclude robot meshes. A spilled bead can pass through a robot link.
 
 MuJoCo sleeps stationary contact islands in the particle tabletop. The robot
 wakes the cup and beads on contact. Other idle objects can sleep too, explaining
-the result above the empty rate. The default pour transferred 48 of 48 beads
+the result above the empty rate. The old pour transferred 48 of 48 beads
 of radius 5 mm into the bowl. Moving particles still incur solver cost.
 Kitchen and cloth scenes stay awake because the checker needs support contacts
 that sleep removes. The idle speedup does not apply to active pouring or scored
@@ -177,13 +209,14 @@ tension.
 The [Menagerie fetcher](scripts/fetch_assets.py) pins seven model directories.
 Git packs occupied 23,890,113 bytes in the updated sparse checkout. Each directory
 contains its upstream LICENSE. The [kitchen fetcher](scripts/fetch_kitchen.py)
-downloaded five files totaling 75,752 bytes. The RoboCasa Team distributes
+uses five base files totaling 75,752 bytes and an optional
+[hash-verified mesh and texture subset](docs/kitchen-assets.md). The RoboCasa Team distributes
 [code under MIT](https://github.com/robocasa/robocasa/blob/8471065f52d088a0070d310c0d6ed599d099089e/LICENSE)
 and [assets under CC BY 4.0](https://github.com/robocasa/robocasa/blob/8471065f52d088a0070d310c0d6ed599d099089e/README.md#license).
 See [credits, licenses and modifications](docs/kitchen.md#attribution-and-modifications).
 No BEHAVIOR scene assets are required.
 
-For this Mac environment the 46 selected locked wheels total 82,385,028 bytes
+For the earlier B2 Mac environment the 46 selected locked wheels total 82,385,028 bytes
 and the [BDDL 3.6.0](https://pypi.org/project/bddl/3.6.0/) source archive
 adds 2,338,616 bytes. These are distribution sizes from the lockfile for the
 installed packages including development dependencies. They exclude build

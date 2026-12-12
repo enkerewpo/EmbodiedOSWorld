@@ -7,6 +7,7 @@ import subprocess
 from time import monotonic_ns
 
 from google.protobuf.json_format import MessageToDict
+import imageio_ffmpeg
 import mujoco as mj
 import numpy as np
 
@@ -16,7 +17,10 @@ from .export import Exporter
 
 def _digest(path):
     with path.open("rb") as f:
-        return sha256(f.read()).hexdigest()
+        digest = sha256()
+        for block in iter(lambda: f.read(1024 * 1024), b""):
+            digest.update(block)
+        return digest.hexdigest()
 
 
 def _save(path, payload):
@@ -47,15 +51,61 @@ def settle(sim, cfg):
     return state
 
 
-class Recorder(ExitStack):
-    def __init__(self, root, episode, cfg, sim, state, hello, epoch):
+class ShowcaseRecorder(ExitStack):
+    """Capture sampled poses and RGB for an SDK trajectory, including replay assets."""
+
+    def __init__(self, sim, output, camera="external", video_ticks=40):
         super().__init__()
-        self.root, self.sim, self.cfg = Path(root), sim, cfg
-        self.trace, self.ticks, self.logs = [], [], {}
+        if video_ticks <= 0:
+            raise ValueError("Expected positive video_ticks")
+        self.root, self.sim, self.video_ticks = Path(output), sim, video_ticks
+        self.camera = Camera(sim, camera)
         self.root.mkdir(parents=True, exist_ok=False)
+
+    def __enter__(self):
+        try:
+            self.export = Exporter(self.sim.model, self.root)
+            self.callback(self.export.close)
+            hz = round(1 / self.sim.model.opt.timestep)
+            self.video = self.enter_context(subprocess.Popen([
+                imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error",
+                "-f", "rawvideo", "-pix_fmt", "rgb24",
+                "-s", f"{self.camera.width}x{self.camera.height}", "-r",
+                f"{hz}/{self.video_ticks}", "-i", "-",
+                "-c:v", "libx264", "-threads", "1", "-preset", "veryfast",
+                "-pix_fmt", "yuv420p", str(self.root/"observer.mp4")], stdin=subprocess.PIPE))
+            return self
+        except BaseException:
+            self.close()
+            raise
+
+    def sample(self, tick):
+        self.export.record(self.sim.data, tick, liquid=self.sim.liquid)
+        self.video.stdin.write(self.camera.render().tobytes())
+
+    def _finalize(self):
+        self.close()
+        if self.video.returncode:
+            raise RuntimeError("Observer encoding failed")
+
+    def _result(self, verdict):
+        verdict["sha256"] = {str(p.relative_to(self.root)): _digest(p)
+                             for p in sorted(self.root.rglob("*")) if p.is_file()}
+        _save(self.root/"result.json", verdict)
+
+    def finish(self, verdict):
+        self._finalize()
+        self._result(verdict)
+
+
+class Recorder(ShowcaseRecorder):
+    def __init__(self, root, episode, cfg, sim, state, hello, epoch):
+        super().__init__(sim, root, "kitchen", cfg["video_ticks"])
+        self.cfg = cfg
+        self.trace, self.ticks, self.logs, self.volumes = [], [], {}, []
         np.save(self.root/"start.npy", state)
         package = Path(__file__).parent
-        files = [*package.glob("*.py"), package/"world.proto", Path(episode)]
+        files = [*package.glob("*.py"), *package.glob("*.cpp"), package/"world.proto", Path(episode)]
         files.extend(Path(episode).parent/c["final"] for c in cfg["checks"] if "final" in c)
         lock = package.parents[1]/"uv.lock"
         if lock.is_file():
@@ -66,20 +116,12 @@ class Recorder(ExitStack):
             episode=cfg, epoch=epoch, hello=MessageToDict(hello),
             mujoco=mj.__version__, model_sha256=sha256(binary).hexdigest(),
             sha256={p.name: _digest(p) for p in [*files, self.root/"start.npy"]}))
-        self.camera = Camera(sim, "kitchen")
 
     def __enter__(self):
+        super().__enter__()
         try:
-            self.export = Exporter(self.sim.model, self.root)
-            self.callback(self.export.close)
             for name in ("events", "commands", "sensors"):
                 self.logs[name] = self.enter_context((self.root/f"{name}.jsonl").open("w"))
-            self.video = self.enter_context(subprocess.Popen([
-                "ffmpeg", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
-                "-s", f"{self.camera.width}x{self.camera.height}", "-r",
-                f"{self.cfg['physics_hz']}/{self.cfg['video_ticks']}", "-i", "-",
-                "-c:v", "libx264", "-threads", "1", "-preset", "veryfast",
-                "-pix_fmt", "yuv420p", str(self.root/"observer.mp4")], stdin=subprocess.PIPE))
             return self
         except BaseException:
             self.close()
@@ -90,17 +132,20 @@ class Recorder(ExitStack):
               file=self.logs[name])
 
     def sample(self, tick):
-        self.export.record(self.sim.data, tick)
+        video = tick % self.video_ticks == 0 and tick < self.cfg["end_tick"]
+        self.export.record(self.sim.data, tick, liquid=(
+            self.sim.liquid if video or tick == self.cfg["end_tick"] else None))
         if tick % self.cfg["trace_ticks"] == 0 or tick == self.cfg["end_tick"]:
             self.ticks.append(tick)
             self.trace.append(integration(self.sim))
-        if tick % self.cfg["video_ticks"] == 0 and tick < self.cfg["end_tick"]:
+            if self.sim.liquid is not None:
+                self.volumes.append(self.sim.liquid.volumes())
+        if video:
             self.video.stdin.write(self.camera.render().tobytes())
 
     def finish(self, verdict):
-        self.close()
-        if self.video.returncode:
-            raise RuntimeError("Observer encoding failed")
+        self._finalize()
         np.savez_compressed(self.root/"truth.npz", tick=self.ticks, integration=self.trace)
-        verdict["sha256"] = {p.name: _digest(p) for p in sorted(self.root.iterdir()) if p.is_file()}
-        _save(self.root/"result.json", verdict)
+        if self.volumes:
+            _save(self.root/"volumes.json", dict(tick=self.ticks, volumes_ml=self.volumes))
+        self._result(verdict)

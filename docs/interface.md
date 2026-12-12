@@ -123,6 +123,8 @@ as `max_lag_s`.
 | `commands.jsonl` | Commands and receipts in Protobuf JSON form, including ticks |
 | `sensors.jsonl` | Capture and delivery ticks, camera validity and digest of each deterministic SensorFrame |
 | `truth.npz` | Arrays `tick` and `integration`, sampled at `trace_ticks` and the final tick |
+| `volumes.json` | Optional liquid `tick` and `volumes_ml` arrays at trace ticks and the final tick |
+| `liquid/<nine-digit-tick>.npz` | Optional surface samples at video ticks and the final tick |
 | `observer.mp4` | H.264 preview from the fixed kitchen camera, sampled every `video_ticks` |
 | `scene.gltf`, `scene.bin`, `poses.jsonl.gz` | [Offline scene and every-tick transforms](replay.md) |
 | `result.json` | Private `verdict.v1` with event outcomes, violations, timing and artifact hashes |
@@ -131,3 +133,9 @@ The JSON Lines logs pair simulation ticks with monotonic host nanoseconds. The
 downsampled trace and preview cannot independently regrade transient contacts.
 Sensor images go to the client. The worker stores their frame hashes and timing,
 without archiving the RGB-D arrays.
+
+The optional private episode fields `kitchen` and `liquid` are shown in
+[pour.json](../episodes/pour.json). The MuJoCo integration vector excludes
+the native fluid solver. Replay uses the stored surfaces. A liquid verdict
+also reports the final `volumes_ml` partition. These additions leave the
+stream, descriptors and calibration messages unchanged.

@@ -63,6 +63,64 @@ def _round_mesh(kind, size, segments=32):
     return np.asarray(points)*scale, faces, np.asarray(normals)/scale
 
 
+def _box(size, repeat):
+    p, n, uv, f = [], [], [], []
+    for axis in range(3):
+        for sign in [-1, 1]:
+            k = len(p)
+            for u, v in [(-1, -1), (1, -1), (1, 1), (-1, 1)]:
+                p.append(np.roll([sign, sign * u, v], axis) * size)
+                n.append(np.roll([sign, 0, 0], axis))
+                uv.append(
+                    ((u + 1) * size[(axis + 1) % 3] * repeat[0], (v + 1) * size[(axis + 2) % 3] * repeat[1])
+                )
+            f.extend([[k, k + 1, k + 2], [k, k + 2, k + 3]])
+    return tuple(map(np.asarray, (p, f, n, uv)))
+
+
+def _appearance(model, i):
+    mat, rgba = model.geom_matid[i], model.geom_rgba[i]
+    body = model.body(model.geom_bodyid[i]).name
+    if mat >= 0 and np.array_equal(rgba, [.5, .5, .5, 1]):
+        rgba = model.mat_rgba[mat]
+    rough, metal = .37, 0.
+    if mat >= 0:
+        name = model.mat(mat).name.lower()
+        metal = .78 if any(k in name for k in ("silver", "metal", "gray70")) else .04
+        rough = .28 if min(rgba[:3]) > .55 else .47
+        if model.mat_metallic[mat] >= 0:
+            metal = float(model.mat_metallic[mat])
+        if model.mat_roughness[mat] >= 0:
+            rough = float(model.mat_roughness[mat])
+    if body == "glass":
+        rough, metal = .09, 0.
+    elif body.startswith("block"):
+        rough = .29
+    elif body in ("cup", "mug", "bowl"):
+        rough = .22
+    return rgba, rough, metal
+
+
+def _texture_id(model, i):
+    mat = model.geom_matid[i]
+    if mat < 0:
+        return -1
+    tex = model.mat_texid[mat, mj.mjtTextureRole.mjTEXROLE_RGB]
+    if tex < 0 or model.tex_type[tex] != mj.mjtTexture.mjTEXTURE_2D:
+        return -1
+    if model.geom_type[i] == _G.mjGEOM_BOX:
+        return tex
+    if model.geom_type[i] == _G.mjGEOM_MESH and model.mesh_texcoordadr[model.geom_dataid[i]] >= 0:
+        return tex
+    return -1
+
+
+def _pixels(model, tex):
+    w, h = int(model.tex_width[tex]), int(model.tex_height[tex])
+    c, start = int(model.tex_nchannel[tex]), model.tex_adr[tex]
+    return model.tex_data[start:start+w*h*c].reshape(h, w, c)
+
+
 def _geometry(model, i):
     kind, size = _G(model.geom_type[i]), model.geom_size[i]
     if kind == _G.mjGEOM_MESH:
@@ -72,31 +130,36 @@ def _geometry(model, i):
         # MuJoCo indexes vertex positions and normals independently, glTF jointly.
         vertices = model.mesh_face[faces].ravel().astype(np.int64)
         normals = model.mesh_facenormal[faces].ravel()
+        if _texture_id(model, i) >= 0:
+            # UVs split vertices independently of normals, including at seams.
+            uv = model.mesh_facetexcoord[faces].ravel()
+            keys, indices = np.unique(np.stack((vertices, normals, uv), axis=1),
+                                      axis=0, return_inverse=True)
+            points = model.mesh_vert[model.mesh_vertadr[mesh] + keys[:, 0]]
+            directions = model.mesh_normal[model.mesh_normaladr[mesh] + keys[:, 1]]
+            coords = model.mesh_texcoord[model.mesh_texcoordadr[mesh] + keys[:, 2]]
+            return points, indices, directions, coords * model.mat_texrepeat[model.geom_matid[i]]
         pairs, indices = np.unique((vertices << 32) | normals, return_inverse=True)
         points = model.mesh_vert[model.mesh_vertadr[mesh] + (pairs >> 32)]
         directions = model.mesh_normal[model.mesh_normaladr[mesh] + (pairs & 0xffffffff)]
-        return points, indices, directions
-    if kind in (_G.mjGEOM_BOX, _G.mjGEOM_PLANE):
+        return points, indices, directions, None
+    if kind == _G.mjGEOM_BOX:
+        repeat = model.mat_texrepeat[model.geom_matid[i]] if _texture_id(model, i) >= 0 else [1/.85]*2
+        return _box(size, repeat)
+    if kind == _G.mjGEOM_PLANE:
         corners = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]])
-        if kind == _G.mjGEOM_PLANE:
-            xy = corners * np.where(size[:2] > 0, size[:2], 5.)
-            return np.column_stack([xy, np.zeros(4)]), [0, 1, 2, 0, 2, 3], None
-        points = np.column_stack([np.tile(corners, (2, 1)), np.repeat([-1, 1], 4)])
-        faces = [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7]]
-        for a in range(4):
-            b = (a+1) % 4
-            faces.extend([[a, b, a+4], [a+4, b, b+4]])
-        return points*size, faces, None
+        xy = corners * np.where(size[:2] > 0, size[:2], 5.)
+        return np.column_stack([xy, np.zeros(4)]), [0, 1, 2, 0, 2, 3], None, None
     if kind in (_G.mjGEOM_SPHERE, _G.mjGEOM_ELLIPSOID, _G.mjGEOM_CAPSULE,
                 _G.mjGEOM_CYLINDER):
-        return _round_mesh(kind, size)
+        return (*_round_mesh(kind, size), None)
     raise ValueError(f"Unsupported visible geometry: {kind.name}")
 
 
 class _Scene:
     def __init__(self, model, binary):
         self.model, self.binary = model, binary
-        self.materials, self.meshes = {}, {}
+        self.materials, self.meshes, self.textures = {}, {}, {}
         self.doc = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": []}],
                     "nodes": [], "meshes": [], "materials": [], "accessors": [],
                     "bufferViews": [], "buffers": [{"uri": "scene.bin"}]}
@@ -128,36 +191,51 @@ class _Scene:
     def texture(self, tex):
         from PIL import Image
 
-        model = self.model
-        w, h = int(model.tex_width[tex]), int(model.tex_height[tex])
-        c, start = int(model.tex_nchannel[tex]), model.tex_adr[tex]
-        pixels = model.tex_data[start:start+w*h*c].reshape(h, w, c)
-        png = io.BytesIO()
-        Image.fromarray(pixels).save(png, format="PNG")
-        uri = "data:image/png;base64," + base64.b64encode(png.getvalue()).decode()
+        if tex in self.textures:
+            return self.textures[tex]
+        if isinstance(tex, str):
+            asset = Path(__file__).with_name("render_assets") / f"wood_table_001_{tex}_1k.jpg"
+            uri = "data:image/jpeg;base64," + base64.b64encode(asset.read_bytes()).decode()
+        else:
+            png = io.BytesIO()
+            Image.fromarray(_pixels(self.model, tex)).save(png, format="PNG")
+            uri = "data:image/png;base64," + base64.b64encode(png.getvalue()).decode()
         index = len(self.doc.setdefault("images", []))
         self.doc["images"].append({"uri": uri})
         self.doc.setdefault("textures", []).append({"source": index})
-        return {"index": index}
+        self.textures[tex] = {"index": index}
+        return self.textures[tex]
 
-    def material(self, mat, rgba, cloth=False, box=False):
+    def material(self, mat, rgba, geom=None):
         model = self.model
-        if mat >= 0 and np.array_equal(rgba, [.5, .5, .5, 1]):
-            rgba = model.mat_rgba[mat]
+        cloth = geom is None
+        if cloth:
+            if mat >= 0:
+                rgba = model.mat_rgba[mat]
+            rough, metal, tex, wood = .85, 0., -1, False
+        else:
+            rgba, rough, metal = _appearance(model, geom)
+            tex = _texture_id(model, geom)
+            wood = tex < 0 and model.geom(geom).name == "table"
         if rgba[3] == 0:
             return None
-        role = int(mj.mjtTextureRole.mjTEXROLE_RGB)
-        tex = model.mat_texid[mat, role] if mat >= 0 and box else -1
-        key = mat, tuple(rgba), cloth, tex
+        key = mat, tuple(rgba), rough, metal, cloth, tex, wood
         if key not in self.materials:
-            metal = float(model.mat_metallic[mat]) if mat >= 0 else -1
-            rough = float(model.mat_roughness[mat]) if mat >= 0 else -1
-            pbr = {"baseColorFactor": rgba.tolist(), "metallicFactor": max(0., metal),
-                   "roughnessFactor": rough if rough >= 0 else .65}
-            if tex >= 0 and int(model.tex_type[tex]) == int(mj.mjtTexture.mjTEXTURE_2D):
-                pbr["baseColorTexture"] = self.texture(tex)
+            pbr = {"baseColorFactor": rgba.tolist(), "metallicFactor": metal,
+                   "roughnessFactor": rough}
             item = {"pbrMetallicRoughness": pbr, "doubleSided": cloth}
-            if rgba[3] < 1:
+            if tex >= 0:
+                pbr["baseColorTexture"] = self.texture(tex)
+            elif wood:
+                pbr.update(baseColorFactor=[1., 1., 1., 1.], baseColorTexture=self.texture("diff"),
+                           roughnessFactor=1., metallicRoughnessTexture=self.texture("rough"))
+                item["normalTexture"] = self.texture("nor_gl")
+            if mat >= 0 and model.mat(mat).name.startswith("glass_") and rgba[3] < 1:
+                # The real kitchen glass uses alpha live and refraction offline.
+                self.doc["extensionsUsed"] = ["KHR_materials_transmission"]
+                item["extensions"] = {"KHR_materials_transmission": {"transmissionFactor": .98}}
+                pbr["baseColorFactor"][3] = 1.
+            elif rgba[3] < 1:
                 item["alphaMode"] = "BLEND"
             if mat >= 0:
                 item["name"] = model.mat(mat).name
@@ -165,15 +243,9 @@ class _Scene:
             self.doc["materials"].append(item)
         return self.materials[key]
 
-    def mesh(self, material, points, faces, normals=None, mat=-1):
+    def mesh(self, material, points, faces, normals=None, uv=None):
         attributes = {}
-        if "baseColorTexture" in self.doc["materials"][material]["pbrMetallicRoughness"]:
-            # Project each box face onto its two in-plane axes. Split the UV seams.
-            triangles = points[faces]
-            uv = [tri[:, np.ptp(tri, axis=0) > 0] for tri in triangles]
-            points = triangles.reshape(-1, 3)
-            faces = np.arange(len(points))
-            uv = np.vstack(uv) * self.model.mat_texrepeat[mat]
+        if uv is not None and "baseColorTexture" in self.doc["materials"][material]["pbrMetallicRoughness"]:
             attributes["TEXCOORD_0"] = self.accessor(uv)
         attributes["POSITION"] = self.accessor(_y_up(points))
         if normals is not None:
@@ -193,8 +265,7 @@ class _Scene:
             if not visible.geomgroup[model.geom_group[i]]:
                 continue
             mat = model.geom_matid[i]
-            material = self.material(mat, model.geom_rgba[i],
-                                     box=int(model.geom_type[i]) == int(_G.mjGEOM_BOX))
+            material = self.material(mat, model.geom_rgba[i], geom=i)
             if material is None:
                 continue
             body = int(model.geom_bodyid[i])
@@ -205,7 +276,7 @@ class _Scene:
                     bodies[name] = body
             key = model.geom_type[i], model.geom_dataid[i], tuple(model.geom_size[i]), material
             if key not in self.meshes:
-                self.meshes[key] = self.mesh(material, *_geometry(model, i), mat=mat)
+                self.meshes[key] = self.mesh(material, *_geometry(model, i))
             self.node(f"geom_{i}_{model.geom(i).name}", parents[body], mesh=self.meshes[key],
                       **_transform(model.geom_pos[i], model.geom_quat[i]))
 
@@ -215,7 +286,7 @@ class _Scene:
             if model.flex_dim[i] != 2:
                 raise ValueError("Only triangular surface flexes can be exported")
             material = self.material(model.flex_matid[model.flex_elemadr[i]],
-                                     model.flex_rgba[i], cloth=True)
+                                     model.flex_rgba[i])
             if material is None:
                 continue
             label = mj.mj_id2name(model, mj.mjtObj.mjOBJ_FLEX, i) or ""
@@ -228,7 +299,7 @@ class _Scene:
 
         for i in range(model.ncam):
             name = model.camera(i).name
-            if name in ("external", "kitchen"):
+            if name in ("external", "kitchen", "wrist"):
                 # Both camera conventions look down local -Z with +Y up.
                 quat = np.empty(4)
                 axes = data.cam_xmat[i].reshape(3, 3).T
@@ -255,7 +326,7 @@ class Exporter:
         self._track = io.TextIOWrapper(stream, encoding="utf-8")
         self._first = True
 
-    def record(self, data, tick):
+    def record(self, data, tick, liquid=None):
         # mj_step can leave derived positions one integration step behind qpos.
         d = self._data
         d.qpos[:] = data.qpos
@@ -271,6 +342,17 @@ class Exporter:
                "bodies": {k: d.xpos[i].tolist() + d.xquat[i].tolist()
                           for k, i in self._bodies.items()},
                "flex": {k: d.flexvert_xpos[s].tolist() for k, s in self._flex.items()}}
+        if mj.mj_name2id(self.model, mj.mjtObj.mjOBJ_CAMERA, "wrist") >= 0:
+            wrist = d.camera("wrist")
+            quat = np.empty(4)
+            mj.mju_mat2Quat(quat, wrist.xmat)
+            row["wrist"] = wrist.xpos.tolist() + quat.tolist()
+        if liquid is not None:
+            vertices, normals, faces = liquid.mesh()
+            directory = self.directory / "liquid"
+            directory.mkdir(exist_ok=True)
+            extra = {"normals": normals} if normals is not None else {}
+            np.savez(directory / f"{tick:09d}.npz", vertices=vertices, faces=faces, **extra)
         self._track.write(json.dumps(row, separators=(",", ":"), allow_nan=False) + "\n")
 
     def close(self):

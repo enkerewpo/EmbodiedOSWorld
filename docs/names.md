@@ -1,4 +1,6 @@
-# B2 name inventory
+# Name inventory
+
+The last section lists the names added for rendering, the full kitchen, liquid and showcases.
 
 The wire schema and trial files are the integration boundary. Python simulator
 and evaluator symbols below are listed separately for review.
@@ -77,3 +79,19 @@ Run the Python entries with `uv run` in a checkout.
   JSON, `manifest.json`, `start.npy`, `events.jsonl`, `commands.jsonl`,
   `sensors.jsonl`, `truth.npz`, `result.json`, `observer.mp4`,
   `scene.gltf`, `scene.bin`, `poses.jsonl.gz` and optional replay PNGs.
+
+## Rendering, kitchen, liquid and showcase
+
+No new RPC, Protobuf message, field, service, enum, package or wire version.
+The generated bindings are unchanged. Existing bead configurations remain
+available for reproducing historical trials.
+
+| Area | Added names or values |
+| --- | --- |
+| SDK and episodes | `Simulation(..., liquid=...)`, `Simulation.liquid`, `Simulation.on_step` (no-argument callback after each integrated tick, before final forward kinematics), `kitchen="real"` in `Simulation` and `scene.build`, episode keys `kitchen`, `liquid` with `source`, `particles`, `volume_ml`, `backend` (`auto`, `cpu`, `cuda`), `episodes/pour.json` |
+| [Fluid](liquid.md) | `embodiedosworld.liquid.Liquid`, `surface`, `Liquid.model`, `data`, `particles`, `volume_ml`, `source`, `backend`, `spacing`, `positions`, `wrenches`, `counts()`, `volumes()`, `mesh()`, `reset()`, `step()`, `close()`, bins `flight` and `spilled`, compiler variable `CXX` |
+| Checker | `Predicates.liquid`, `Predicates.volume_ml(container)`, `spilled water`, `volume_at_least container mL`, optional verdict `volumes_ml`. Existing `filled` and `no_spill` now read PBF state when enabled. |
+| [Kitchen](kitchen-assets.md) | `kitchen.add_real`, `scripts/fetch_kitchen.py --real`, `fetch_real()`, `scripts/kitchen_assets.json`, `glass`, `cup2`, `bottle2`, `stove`, `microwave`, `freezer`, `stove_door`, `microwave_door`, `sink_spout`, `glass_inside`, `cup_inside`, `cup2_inside`, `mug_inside`, `bowl_inside`, `stove_inside`, `microwave_inside` |
+| [Rendering and replay](rendering.md) | `EOW_RENDERER` (`auto`, `classic`, `filament`), `EOW_BLENDER_PYTHON`, `scripts/replay.py --cycles`, `--size WIDTH HEIGHT`, `--camera wrist`, `Exporter.record(..., liquid=...)`, pose key `wrist`, `liquid/<tick>.npz` with `vertices`, `faces`, optional `normals`, `volumes.json` with `tick`, `volumes_ml` |
+| [Demos](showcase.md) | `scripts/demo.py --pour` defaults to PBF, explicit `--radius` retains legacy beads. `record.ShowcaseRecorder(sim, output, camera, video_ticks)` with `sample`, `finish`, `scripts/showcase.py`, `main()`, `run(sim, task, recorder, video_ticks)`, `--robot`, `--task pick\|pour\|stack`, `--camera` including `wide`, `--output`, `--video-ticks`, `--particles`, `--backend`. BDDL problems `showcase_pick`, `showcase_pour`, `showcase_stack`. Extra verdict keys `stage_ticks` (markers `grasp`, `lift`, `above_bowl`, `tilt_85`, `tilt_113`, `release`), `end_tick`, `min_glass_clearance_mm`, `min_frame_clearance_mm`, `max_finger_overlap_mm`. |
+| Performance | `scripts/bench_kitchen.py`, `--robot`, `--steps`, `--frames`, `--backend`, output `robot`, `mujoco`, `frames`, `steps`, `scene_load_s`, `meshes`, `geoms`, `max_depth_error_m`, `rgb_backend`, `rgb_fps`, `depth_fps`, `liquid`, `particles`, `backend`, `steps_s`, `volumes_ml`, `step_mesh_rgb_fps` |

@@ -1,0 +1,8 @@
+(define (problem showcase_pick)
+    (:domain kitchen)
+    (:objects mug - mug.n.04 table - table.n.02)
+    (:init (ontop mug table) (upright mug) (released mug))
+    (:goal (and
+        (grasped mug)
+        (upright mug)
+        (lifted mug table))))

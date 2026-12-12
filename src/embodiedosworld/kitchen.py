@@ -2,12 +2,12 @@
 
 See docs/kitchen.md for asset credits, modifications and joint conventions.
 """
-import os
-from pathlib import Path
 from xml.etree import ElementTree
 
 import mujoco as mj
 import numpy as np
+
+from ._kitchen_assets import add_object, appliance, root as _asset_root, texture
 
 _G = mj.mjtGeom
 _PAINT = [.24, .39, .39, 1]
@@ -89,7 +89,7 @@ def _cabinet(world, floor, fixture, shaker, handle, degree):
         _handle(door, handle, -sign*.32, -.010)
 
 
-def _drawers(world, floor, fixture, handle):
+def _drawers(world, floor, fixture, handle, travel=.42):
     inner = fixture.find("body[@name='inner_box']")
     slide = inner.find("joint")
     for name, z in (("drawer_top", .64), ("drawer_bottom", .34)):
@@ -97,7 +97,7 @@ def _drawers(world, floor, fixture, handle):
         _case(case, fixture, [1, 1, .5], _PAINT)
         drawer = case.add_body(name=name)
         drawer.add_joint(name=name, type=mj.mjtJoint.mjJNT_SLIDE,
-                         axis=-_vec(slide, "axis"), range=[0, .42], limited=True,
+                         axis=-_vec(slide, "axis"), range=[0, travel], limited=True,
                          damping=float(slide.attrib["damping"]), frictionloss=.5)
         _case(drawer, inner, [.8, .84, .41], _INNER, [0, -.051, 0])
         _inside(drawer, [0, -.0678, 0], [.144, .2352, .1066])
@@ -121,7 +121,7 @@ def _fridge(world, floor, handle, degree):
     _handle(door, handle, .71, -.056, .15)
 
 
-def _counter(spec, floor, marble):
+def _counter(spec, floor, marble, real=False):
     spec.add_texture(type=mj.mjtTexture.mjTEXTURE_2D, name="marble", file=str(marble))
     material = spec.add_material(name="countertop", texuniform=True, texrepeat=[3, 3])
     material.textures[mj.mjtTextureRole.mjTEXROLE_RGB] = "marble"
@@ -131,9 +131,16 @@ def _counter(spec, floor, marble):
     _box(counter, [.62, -.32, -.34], [.42, .02, .30], _PAINT)
     _box(counter, [1.02, 0, -.19], [.02, .30, .15], _PAINT)
     _box(counter, [.62, -.35, -.34], [.37, .01, .25], _TRIM)
-    for x, y, w, d in ((-.345, 0, .695, .355), (.965, 0, .075, .355),
-                       (.62, -.2875, .27, .0675), (.62, .2875, .27, .0675)):
+    # Leave the basin open through the slab, including its physical walls.
+    w0, d0 = (.234, .250) if real else (.27, .22)
+    left, right = .62-w0, .62+w0
+    for x, y, w, d in (((left-1.04)/2, 0, (left+1.04)/2, .355),
+                       ((right+1.04)/2, 0, (1.04-right)/2, .355),
+                       (.62, -(.355+d0)/2, w0, (.355-d0)/2),
+                       (.62, (.355+d0)/2, w0, (.355-d0)/2)):
         _box(counter, [x, y, -.02], [w, d, .02], [1]*4, material="countertop")
+    if real:
+        return
     sink = counter.add_body(name="sink", pos=[.62, 0, 0])
     _box(sink, [0, 0, -.19], [.27, .22, .01], _STEEL)
     for sign in (-1, 1):
@@ -148,8 +155,7 @@ def _counter(spec, floor, marble):
 
 def add(spec, origin):
     """Add the kitchen to a tabletop MjSpec before compilation."""
-    root = Path(os.getenv("EMBODIEDOSWORLD_KITCHEN", Path(__file__).resolve().parents[2] /
-                          "third_party/kitchen")).resolve()
+    root = _asset_root()
     marble = root / "counters/counter_with_opening/visuals/marble.png"
     try:
         handle = _fixture(root, "handles/bar_handle.xml")
@@ -187,3 +193,62 @@ def add(spec, origin):
                     ambient=[.10]*3, diffuse=[.43]*3, specular=[.10]*3, castshadow=False)
     world.add_camera(name="kitchen", pos=[1.45, -2.39, 1.63],
                      xyaxes=[1, .395, 0, -.395*.33, .33, 1.156], fovy=46)
+
+
+def add_real(spec, origin):
+    """Build a textured kitchen with RoboCasa365 appliances and free vessels."""
+    floor = spec.geom("floor").pos[2]
+    try:
+        _room(spec, floor)
+        for name, x, y in (("glass", 0, 0), ("cup", -.12, 0), ("cup2", -.12, -.16),
+                           ("mug", 0, -.16), ("bowl", .02, .235)):
+            add_object(spec, "cup" if name == "cup2" else name, name,
+                       np.asarray(origin)+[x, y, 0])
+        for name, x in (("bottle", .39), ("bottle2", .51)):
+            add_object(spec, name, name, [x, 1.24, floor+.831])
+    except FileNotFoundError as exc:
+        raise FileNotFoundError("Run python scripts/fetch_kitchen.py --real") from exc
+
+
+def _room(spec, floor):
+    root = _asset_root()
+    world = spec.worldbody
+    handle = _fixture(root, "handles/bar_handle.xml")
+    cabinet = _fixture(root, "cabinets/cabinet_hinge.xml")
+    shaker = _fixture(root, "cabinets/cabinet_panels/shaker.xml")
+    drawer = _fixture(root, "cabinets/drawer.xml")
+    _cabinet(world, floor, cabinet, shaker, handle, spec.compiler.degree)
+    # Leave a gap between extended handles and the elevated tabletop.
+    _drawers(world, floor, drawer, handle, travel=.39)
+    _counter(spec, floor, root / "counters/counter_with_opening/visuals/marble.png", real=True)
+    appliance(spec, "fridge", "fridges/Refrigerator032", [-.82, 1.10, floor+.909])
+    appliance(spec, "stove", "stoves/Stove069", [-1.62, 1.14, floor+.465], .91)
+    appliance(spec, "sink", "sinks/Sink002", [1.26, 1.16, floor+.892])
+    appliance(spec, "microwave", "microwaves/Microwave040", [.46, 1.213, floor+1.51])
+    texture(spec, "oak", root / "textures/wood/wood_grain_1.png", [1.4, 1.4])
+    texture(spec, "planks", root / "textures/wood/wood_planks_wall.png", [.55, .55])
+    texture(spec, "tile", root / "textures/tiles/white_square_tiles.png", [.85, .85])
+    spec.geom("floor").size = [5, 5, .15]
+    spec.geom("floor").rgba = [0]*4
+    _box(world, [0, -1.5, floor-.026], [4, 3.1, .026], [1]*4,
+         material="planks", contype=0, conaffinity=0)
+    _box(world, [0, -1.5, floor+3.03], [4, 3.1, .03], [.96, .95, .90, 1])
+    for side in (-1, 1):
+        _box(world, [side*3.1, -1.5, floor+1.5], [.045, 3.1, 1.5], [.83, .86, .84, 1])
+        _box(world, [side*3.05, -1.5, floor+.055], [.01, 3.1, .055], [.94, .93, .9, 1])
+    spec.geom("table").material = "oak"
+    spec.geom("table").rgba = [1]*4
+    _box(world, [0, 1.57, floor+1.5], [4, .045, 1.5], [.88, .85, .79, 1])
+    _box(world, [.64, 1.49, floor+1.08], [1.04, .028, .25], [1]*4, material="tile")
+    _box(world, [.46, 1.215, floor+1.33], [.36, .26, .018], [1]*4, material="oak")
+    for x, width in ((-.155, .24), (1.25, .425)):
+        _box(world, [x, 1.305, floor+1.64], [width, .21, .34], _PAINT)
+        for side in (-1, 1):
+            panel = x+side*width/2
+            _box(world, [panel, 1.08, floor+1.64], [width/2-.003, .015, .337],
+                 [1]*4, material="oak")
+            _handle(world, handle, x+side*.042, 1.043, floor+1.50)
+    world.add_light(type=mj.mjtLightType.mjLIGHT_DIRECTIONAL, dir=[-.3, .8, -.8],
+                    ambient=[.10]*3, diffuse=[.43]*3, specular=[.10]*3, castshadow=False)
+    world.add_camera(name="kitchen", pos=[1.26, -3.04, floor+2.06],
+                     xyaxes=[1, .30, 0, -.30*.34, .34, 1.09], fovy=44)

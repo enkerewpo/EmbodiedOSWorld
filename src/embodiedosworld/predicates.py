@@ -15,7 +15,7 @@ from .scene import _vessels, particle_counts
 _ARITY = {
     "ontop": 2, "inside": 2, "nextto": 2, "touching": 2, "lifted": 2,
     "open": 1, "closed": 1, "grasped": 1, "released": 1, "upright": 1,
-    "filled": 2, "no_spill": 1,
+    "filled": 2, "no_spill": 1, "spilled": 1, "volume_at_least": 2,
 }
 _SIGNS = np.array(list(product((-1, 1), repeat=3)))
 
@@ -26,6 +26,7 @@ class Predicates:
     def __init__(self, sim):
         self.model, self.data = sim.model, sim.data
         self.fingers = sim.robot.gripper
+        self.liquid = getattr(sim, "liquid", None)
         self._geom_masks = {}
         self.drops = sum(self.model.body(i).name.startswith("drop")
                          for i in range(self.model.nbody))
@@ -88,7 +89,8 @@ class Predicates:
 
     def _inside(self, item, container):
         points = self._corners(item)
-        if container in _vessels:
+        site_id = mj.mj_name2id(self.model, mj.mjtObj.mjOBJ_SITE, container + "_inside")
+        if container in _vessels and site_id < 0:
             radius, height = _vessels[container]
             body = self.data.body(container)
             local = (points - body.xpos) @ body.xmat.reshape(3, 3)
@@ -98,6 +100,10 @@ class Predicates:
                     and np.all(local[:, 2] >= .005) and np.all(local[:, 2] <= height + .001))
         site = self.data.site(container + "_inside")
         local = (points - site.xpos) @ site.xmat.reshape(3, 3)
+        if self.model.site_type[site.id] == mj.mjtGeom.mjGEOM_CYLINDER:
+            radius, half_height = self.model.site_size[site.id, :2]
+            return (np.all(np.linalg.norm(local[:, :2], axis=1) <= radius + .001)
+                    and np.all(np.abs(local[:, 2]) <= half_height + .001))
         return np.all(np.abs(local) <= self.model.site_size[site.id] + .001)
 
     def _opening(self, name):
@@ -106,6 +112,12 @@ class Predicates:
         if not joint.limited[0] or high <= low:
             raise ValueError(f"{name} needs a bounded opening joint")
         return (self.data.joint(name).qpos[0] - low) / (high - low)
+
+    def volume_ml(self, container):
+        """Instantaneous PBF water volume, including the 'flight' and 'spilled' bins."""
+        if self.liquid is None:
+            raise ValueError("Volume measurement requires liquid")
+        return self.liquid.volumes()[container]
 
     def test(self, predicate, *args):
         """Evaluate a single grounded atom. Missing entities and unknown atoms fail loudly."""
@@ -137,8 +149,22 @@ class Predicates:
             return bool(self._ontop(*args))
         if predicate == "inside":
             return bool(self._inside(*args))
+        if predicate == "volume_at_least":
+            threshold = float(args[1])
+            if not 0 <= threshold < np.inf:
+                raise ValueError("Expected a nonnegative finite volume in mL")
+            return bool(self.volume_ml(a) >= threshold)
+        if predicate == "spilled":
+            if a != "water":
+                raise ValueError(f"Unknown liquid {a}")
+            return self.volume_ml("spilled") > 0
         if predicate == "filled" and args[1] != "water":
             raise ValueError(f"Unknown particle group {args[1]}")
+        if self.liquid is not None:
+            counts = self.liquid.counts()
+            if a in ("flight", "spilled"):
+                raise ValueError(f"{a} is not a container")
+            return counts[a] * 5 >= sum(counts.values()) * (5 if predicate == "no_spill" else 4)
         count = particle_counts(self.data)[a]
         return self.drops > 0 and count >= self.drops * (1 if predicate == "no_spill" else .8)
 

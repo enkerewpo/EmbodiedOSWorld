@@ -3,12 +3,18 @@ import json
 from pathlib import Path
 
 from .predicates import Predicates, load_task
+from .scene import _liquid_options
 
 
 def load_episode(path):
     cfg = json.loads(Path(path).read_text())
     if not cfg["instance"].startswith("kitchen-01/"):
         raise ValueError("Unknown scene instance")
+    if cfg.get("kitchen", True) not in (True, "real"):
+        raise ValueError("Expected kitchen=true or kitchen='real'")
+    _liquid_options(cfg.get("liquid"), cfg.get("particles"))
+    if cfg.get("kitchen") == "real" and cfg.get("particles"):
+        raise ValueError("Use liquid in the real kitchen")
     if cfg["schema"] != "episode.v1" or cfg["physics_hz"] != 1000:
         raise ValueError("Expected episode.v1 and the 1 ms controller")
     for key in ("end_tick", "decision_ticks", "camera_ticks", "video_ticks",
@@ -143,6 +149,9 @@ class Checker:
         rules = [{k: v for k, v in c.items() if k != "previous"} for c in self.rules]
         for rule in rules:
             rule.setdefault("outcome", "require" not in rule)
-        return dict(schema="verdict.v1", success=success, active=len(active), passed=passed,
-                    progress=sum(atoms)/len(atoms) if atoms else None, events=events,
-                    violations=self.violations, checks=rules)
+        result = dict(schema="verdict.v1", success=success, active=len(active), passed=passed,
+                      progress=sum(atoms)/len(atoms) if atoms else None, events=events,
+                      violations=self.violations, checks=rules)
+        if self.state.liquid is not None:
+            result["volumes_ml"] = self.state.liquid.volumes()
+        return result

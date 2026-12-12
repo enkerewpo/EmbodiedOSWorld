@@ -1,0 +1,13 @@
+[project]
+name = "embodiedosworld"
+version = "0.1.0"
+description = "Tabletop manipulation with MuJoCo and differential IK"
+requires-python = ">=3.11"
+dependencies = ["mujoco>=4.1", "mink>=1.4", "qpsolvers[daqp]", "numpy", "pillow"]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[build-system]
+requires = ["uv_build>=0.10,<0.13"]
+build-backend = "uv_build"

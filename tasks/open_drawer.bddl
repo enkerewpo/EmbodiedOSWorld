@@ -1,0 +1,5 @@
+(define (problem open_drawer)
+    (:domain kitchen)
+    (:objects drawer_top - drawer.n.01)
+    (:init (closed drawer_top))
+    (:goal (open drawer_top)))

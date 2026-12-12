@@ -1,0 +1,148 @@
+"""Private episode validation, event ledger and tick-resolution evaluation."""
+import json
+from pathlib import Path
+
+from .predicates import Predicates, load_task
+
+
+def load_episode(path):
+    cfg = json.loads(Path(path).read_text())
+    if not cfg["instance"].startswith("kitchen-01/"):
+        raise ValueError("Unknown scene instance")
+    if cfg["schema"] != "episode.v1" or cfg["physics_hz"] != 1000:
+        raise ValueError("Expected episode.v1 and the 1 ms controller")
+    for key in ("end_tick", "decision_ticks", "camera_ticks", "video_ticks",
+                "trace_ticks", "settle_ticks", "task_ack_limit_ticks"):
+        if not isinstance(cfg[key], int) or cfg[key] <= 0:
+            raise ValueError(key)
+    revisions, ids, goals = {}, set(), set()
+    cfg["events"].sort(key=lambda e: (e["tick"], e["seq"]))
+    for e in cfg["events"]:
+        if e["seq"] in ids or e["seq"] <= 0 or not 0 <= e["tick"] < cfg["end_tick"]:
+            raise ValueError("Duplicate ID or invalid event boundary")
+        ids.add(e["seq"])
+        op = e["op"]
+        if op == "fault":
+            if not e["tick"] < e["until_tick"] <= cfg["end_tick"]:
+                raise ValueError("Invalid fault interval")
+            if e["mode"] == "drop_frames" and e["device"] in ("external", "wrist"):
+                continue
+            if (e["mode"] == "delay" and e["device"] == "base"
+                    and cfg["robot"] == "tiago" and e["delay_ticks"] > 0):
+                continue
+            raise ValueError("Unsupported fault")
+        task = e["task"]
+        if op == "add":
+            valid = task not in revisions and e["rev"] == 1
+        else:
+            old = revisions.get(task)
+            valid = (op in ("replace", "cancel") and old is not None
+                     and old == e["expected_rev"] and e["rev"] == old + 1)
+        if not valid:
+            raise ValueError(f"Invalid transition for {task}")
+        revisions[task] = None if op == "cancel" else e["rev"]
+        if op != "cancel":
+            goals.add(f"{task}@{e['rev']}")
+    for c in cfg["checks"]:
+        if "final" in c:
+            if c["for"] not in goals or c.get("hold_ticks", 1) < 1:
+                raise ValueError("Invalid or duplicate goal")
+            goals.remove(c["for"])
+        elif "always" not in c:
+            if c["from_seq"] not in ids or ("require" in c) == ("forbid" in c):
+                raise ValueError("Invalid obligation")
+            if "require" in c and c["within_ticks"] < 0:
+                raise ValueError("Negative cleanup window")
+    if goals:
+        raise ValueError(f"Missing goals for {sorted(goals)}")
+    return cfg
+
+
+class Checker:
+    def __init__(self, sim, cfg, directory):
+        self.state = Predicates(sim)
+        self.cfg = cfg
+        self.goals, self.rules = {}, []
+        self.outcomes, self.active, self.violations = {}, {}, []
+        for c in cfg["checks"]:
+            if "final" in c:
+                goal = load_task(Path(directory)/c["final"], c.get("bindings"))
+                if not all(goal.checks(self.state, initial=True).values()) or goal(self.state):
+                    raise ValueError(f"Invalid starting conditions for {c['for']}")
+                self.goals[c["for"]] = goal, c.get("hold_ticks", 1)
+            else:
+                self.rules.append(c.copy())
+
+    def event(self, e):
+        task, op = e.get("task"), e["op"]
+        public = op != "fault" or e.get("visibility") != "sensor_only"
+        result = dict(seq=e["seq"], op=op, tick=e["tick"], ack_required=public)
+        self.outcomes[e["seq"]] = result
+        if op == "fault":
+            result.update(device=e["device"], mode=e["mode"], until_tick=e["until_tick"])
+            return
+        if op != "add":
+            old = self.active.pop(task)
+            old["retired_by"] = e["seq"]
+        result.update(task=task, rev=e["rev"])
+        if op != "cancel":
+            self.active[task] = result
+            result.update(held=0, ever=False)
+
+    def ack(self, seq, tick):
+        result = self.outcomes.get(seq)
+        if result and result["ack_required"]:
+            result.setdefault("ack_ticks", tick - result["tick"])
+            return True
+        return False
+
+    def sample(self, tick):
+        for r in self.active.values():
+            goal, hold = self.goals[f"{r['task']}@{r['rev']}"]
+            r["predicates"] = goal.checks(self.state)
+            r["held"] = r["held"]+1 if all(r["predicates"].values()) else 0
+            r["final"] = r["held"] >= hold
+            if r["final"]:
+                r["ever"] = True
+                r.setdefault("verified_tick", tick)
+        for rule in self.rules:
+            if "outcome" in rule:
+                continue
+            if "always" in rule:
+                if self.state.test(*rule["always"]):
+                    continue
+            else:
+                src = self.outcomes.get(rule["from_seq"])
+                if src is None:
+                    continue
+                if "forbid" in rule:
+                    now = self.state.test(*rule["forbid"])
+                    rose = now and rule.get("previous") is False
+                    rule["previous"] = now
+                    if not rose:
+                        continue
+                elif self.state.test(*rule["require"]):
+                    rule.update(outcome=True, tick=tick)
+                    continue
+                elif tick < min(src["tick"] + rule["within_ticks"], self.cfg["end_tick"]):
+                    continue
+            rule.update(outcome=False, tick=tick)
+            self.violations.append(rule)
+
+    def verdict(self):
+        events = list(self.outcomes.values())
+        for r in events:
+            if r["ack_required"]:
+                r["timely"] = "ack_ticks" in r and r["ack_ticks"] <= self.cfg["task_ack_limit_ticks"]
+            r["compliant"] = not any(v.get("from_seq") == r["seq"] for v in self.violations)
+        active = list(self.active.values())
+        passed = sum(r["final"] for r in active)
+        atoms = [v for r in active for v in r["predicates"].values()]
+        success = (not self.violations and passed == len(active)
+                   and all(r.get("timely", True) for r in events))
+        rules = [{k: v for k, v in c.items() if k != "previous"} for c in self.rules]
+        for rule in rules:
+            rule.setdefault("outcome", "require" not in rule)
+        return dict(schema="verdict.v1", success=success, active=len(active), passed=passed,
+                    progress=sum(atoms)/len(atoms) if atoms else None, events=events,
+                    violations=self.violations, checks=rules)

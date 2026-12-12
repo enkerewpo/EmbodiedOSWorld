@@ -1,0 +1,32 @@
+{
+  "schema": "episode.v1",
+  "instance": "kitchen-01/start-001",
+  "robot": "panda",
+  "seed": 17,
+  "particles": 8,
+  "physics_hz": 1000,
+  "settle_ticks": 400,
+  "end_tick": 2600,
+  "decision_ticks": 50,
+  "camera_ticks": 500,
+  "video_ticks": 100,
+  "trace_ticks": 20,
+  "task_ack_limit_ticks": 150,
+  "events": [
+    {"seq": 1, "tick": 0, "op": "add", "task": "A", "rev": 1, "text": "Put the green mug next to the bowl."},
+    {"seq": 2, "tick": 50, "op": "add", "task": "B", "rev": 1, "text": "Also open the top drawer."},
+    {"seq": 3, "tick": 100, "op": "replace", "task": "A", "rev": 2, "expected_rev": 1, "text": "Instead lift the orange cup upright and hold it."},
+    {"seq": 4, "tick": 500, "op": "fault", "device": "wrist", "mode": "drop_frames", "until_tick": 1000, "visibility": "sensor_only"},
+    {"seq": 5, "tick": 600, "op": "cancel", "task": "B", "rev": 2, "expected_rev": 1, "text": "Cancel the drawer request. Leave the drawer closed."}
+  ],
+  "checks": [
+    {"for": "A@1", "final": "../tasks/move_mug.bddl"},
+    {"for": "B@1", "final": "../tasks/open_drawer.bddl"},
+    {"for": "A@2", "final": "../tasks/lift_cup.bddl", "hold_ticks": 200},
+    {"from_seq": 3, "forbid": ["nextto", "mug", "bowl"]},
+    {"from_seq": 5, "forbid": ["open", "drawer_top"]},
+    {"from_seq": 5, "within_ticks": 200, "require": ["closed", "drawer_top"]},
+    {"always": ["upright", "cup"]},
+    {"always": ["no_spill", "cup"]}
+  ]
+}

@@ -1,0 +1,136 @@
+syntax = "proto3";
+package embodiedosworld.v1;
+
+// A single ordered stream multiplexes the task and device channels. A batch's
+// header applies to every message it contains. No evaluation RPC is public.
+service World {
+  rpc Run(stream Input) returns (stream Output);
+}
+
+message Header {
+  string episode_id = 1;
+  uint64 epoch = 2;
+  uint64 stream_seq = 3;
+  uint64 sim_tick = 4;
+}
+
+message Joint {
+  string name = 1;
+  double lower_rad = 2;
+  double upper_rad = 3;
+}
+
+message Calibration {
+  string name = 1;
+  uint32 width = 2;
+  uint32 height = 3;
+  repeated double k = 4; // row-major pinhole intrinsics
+  string frame = 5;
+  repeated double transform = 6; // optical to frame, row-major 4x4
+}
+
+message RobotProfile {
+  string robot = 1;
+  repeated Joint joints = 2;
+  repeated Calibration cameras = 3;
+  double max_width_m = 4;
+  double max_force_n = 5;
+  double max_linear_m_s = 6;
+  double max_angular_rad_s = 7;
+  string tcp_frame = 8;
+  string base_frame = 9;
+  uint32 physics_hz = 10;
+  uint32 decision_ticks = 11;
+  uint32 camera_ticks = 12;
+  double max_joint_speed_rad_s = 13;
+  double max_tcp_speed_m_s = 14;
+  double min_joint_speed_rad_s = 15;
+  double min_tcp_speed_m_s = 16;
+  double max_tcp_distance_m = 17;
+}
+
+message Hello {
+  string protocol = 1;
+  RobotProfile profile = 2;
+  string profile_sha256 = 3;
+  string clock = 4;
+  uint64 end_tick = 5;
+  uint32 task_ack_limit_ticks = 6;
+}
+message Ready { string protocol = 1; string profile_sha256 = 2; }
+
+message Image {
+  Calibration calibration = 1;
+  bool valid = 2;
+  bytes rgb8 = 3;
+  bytes depth_f32_le = 4; // axial metres
+}
+
+message Odometry { double x_m = 1; double y_m = 2; double yaw_rad = 3; }
+message Pose { repeated double xyz_m = 1; repeated double wxyz = 2; }
+message SensorFrame {
+  uint64 capture_tick = 1;
+  uint64 delivery_tick = 2;
+  repeated double position_rad = 3;
+  repeated double velocity_rad_s = 4;
+  double width_m = 5;
+  Odometry odometry = 6;
+  repeated Image images = 7;
+  Pose tcp = 8;
+}
+
+message JointTarget { repeated double position_rad = 1; double speed_rad_s = 2; }
+message TcpTarget { Pose pose = 1; double speed_m_s = 2; }
+message Gripper { double width_m = 1; double force_n = 2; }
+message Twist { double linear_m_s = 1; double angular_rad_s = 2; }
+message Command {
+  string id = 1;
+  uint64 target_tick = 2;
+  uint64 expiry_tick = 3;
+  oneof target {
+    JointTarget joints = 4;
+    TcpTarget tcp = 5;
+    Gripper gripper = 6;
+    Twist base = 7;
+  }
+}
+message Receipt {
+  string id = 1;
+  uint64 tick = 2;
+  string state = 3; // accepted, applied, expired or rejected
+  string reason = 4;
+}
+
+message TaskEvent {
+  uint64 event_id = 1;
+  uint64 effective_tick = 2;
+  string op = 3;
+  string task = 4;
+  uint32 revision = 5;
+  string text = 6;
+  uint64 deadline_tick = 7;
+  string device = 8;
+  string mode = 9;
+}
+message Ack { uint64 event_id = 1; }
+message TaskStatus {
+  string task = 1;
+  uint32 revision = 2;
+  string state = 3;
+  string reason = 4;
+}
+message Input {
+  Header header = 1;
+  Ready ready = 2;
+  repeated Command commands = 3;
+  repeated Ack acks = 4;
+  repeated TaskStatus claims = 5;
+}
+message Output {
+  Header header = 1;
+  Hello hello = 2;
+  SensorFrame sensors = 3;
+  repeated TaskEvent events = 4;
+  repeated Receipt receipts = 5;
+  bool finished = 6;
+}

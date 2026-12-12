@@ -1,0 +1,10 @@
+(define (problem stow_bottle)
+    (:domain kitchen)
+    (:objects bottle - bottle.n.01 fridge - electric_refrigerator.n.01
+              fridge_door - door.n.01)
+    (:init (closed fridge_door) (not (inside bottle fridge)))
+    (:goal (and
+        (inside bottle fridge)
+        (upright bottle)
+        (released bottle)
+        (closed fridge_door))))

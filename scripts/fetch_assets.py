@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[1] / "third_party" / "menagerie"
 URL = "https://github.com/google-deepmind/mujoco_menagerie.git"
 REV = "526cc497b73413ecd990200b926be9357c6e6b26"
 FOLDERS = ("franka_emika_panda", "universal_robots_ur5e", "kinova_gen3",
-           "ufactory_xarm7", "agilex_piper", "pal_tiago")
+           "ufactory_xarm7", "agilex_piper", "pal_tiago", "robotiq_2f85")
 
 
 def _git(*args):

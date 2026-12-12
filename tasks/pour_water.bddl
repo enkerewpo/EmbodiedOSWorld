@@ -1,0 +1,9 @@
+(define (problem pour_water)
+    (:domain kitchen)
+    (:objects cup - cup.n.01 bowl - bowl.n.01 table - table.n.02 water - water.n.06)
+    (:init (no_spill cup) (filled cup water) (ontop bowl table))
+    (:goal (and
+        (filled bowl water)
+        (ontop bowl table)
+        (upright bowl)
+        (released bowl))))

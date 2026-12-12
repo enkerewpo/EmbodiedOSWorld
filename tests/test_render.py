@@ -137,3 +137,28 @@ def test_textured_glass_transmission(tmp_path):
     assert "KHR_materials_transmission" in doc["materials"][0]["extensions"]
     attributes = doc["meshes"][0]["primitives"][0]["attributes"]
     assert doc["accessors"][attributes["TEXCOORD_0"]]["count"] == doc["accessors"][attributes["POSITION"]]["count"]
+
+
+def test_realtime_snapshot_matches_synchronous_rgbd(monkeypatch):
+    from embodiedosworld import realtime, world_pb2 as pb
+
+    monkeypatch.setenv("EOW_RENDERER", "classic")
+    sim = _scene()
+    sim.camera, sim.wrist = (Camera(sim, name) for name in ("external", "wrist"))
+    try:
+        reference = {c.name: c.capture()[:2] for c in (sim.camera, sim.wrist)}
+        with realtime.Capture(sim) as capture:
+            capture.start(sim.data, reference)
+            # Advancing physics before readback must not change the captured scene.
+            sim.data.qpos[0] += .1
+            mj.mj_forward(sim.model, sim.data)
+            frame = pb.SensorFrame()
+            for name in reference:
+                frame.images.add(valid=True, calibration=pb.Calibration(name=name))
+            capture.finish(frame)
+            for image in frame.images:
+                rgb, depth = reference[image.calibration.name]
+                assert image.rgb8 == rgb.tobytes()
+                assert image.depth_f32_le == depth.astype("<f4", copy=False).tobytes()
+    finally:
+        sim._renderer.close()

@@ -1,0 +1,25 @@
+#!/bin/sh
+# Check the host before uv installs Python or the locked environment.
+set -eu
+cd "$(dirname "$0")"
+if ! command -v uv >/dev/null; then
+    echo 'Install uv, then retry in this shell:
+curl -LsSf https://astral.sh/uv/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
+./quickstart' >&2
+    exit 2
+fi
+if [ "$(uname)" = Linux ]; then
+    if [ -d third_party/mesa/usr/lib ]; then
+        export LD_LIBRARY_PATH="$PWD/third_party/mesa/usr/lib/$(uname -m)-linux-gnu:${LD_LIBRARY_PATH:-}"
+    fi
+    if [ "${EOW_RENDERER:-classic}" = filament ]; then
+        export MUJOCO_GL=egl
+    else
+        export MUJOCO_GL="${MUJOCO_GL:-osmesa}"
+    fi
+fi
+if command -v python3 >/dev/null; then
+    python3 src/embodiedosworld/cli.py
+fi
+exec uv run --locked eow quickstart "$@"

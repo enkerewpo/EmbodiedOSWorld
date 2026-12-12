@@ -12,11 +12,12 @@ import traceback
 from google.protobuf.json_format import MessageToDict
 import grpc
 
-from . import world_pb2 as pb, world_pb2_grpc as rpc
+from . import realtime, world_pb2 as pb, world_pb2_grpc as rpc
 from .episode import Checker, load_episode
 from .hardware import Hardware, PROTOCOL
 from .record import Recorder, settle
 from .sdk import Simulation
+from .verdict import report
 
 
 def _read(requests, inbox):
@@ -51,19 +52,11 @@ class World(rpc.WorldServicer):
         inbox = Queue(maxsize=64)
         Thread(target=_read, args=(request_iterator, inbox), daemon=True).start()
         try:
-            with Simulation(self.cfg["robot"], kitchen=self.cfg.get("kitchen", True),
-                            liquid=self.cfg.get("liquid"),
-                            particles=self.cfg.get("particles", 0)) as sim:
-                state = settle(sim, self.cfg)
-                hardware = Hardware(sim, self.cfg, self.clock)
-                checker = Checker(sim, self.cfg, self.path.parent)
-                epoch = secrets.randbits(63) + 1
-                with Recorder(self.output, self.path, self.cfg, sim, state,
-                              hardware.hello, epoch) as recorder:
-                    finished = yield from self._run(inbox, hardware, checker, recorder, epoch)
-            # Client may close the stream as soon as it sees finished. Release
-            # GPU contexts and flush the recording before advertising completion.
-            yield finished
+            trial = self._trial(inbox)
+            if self.clock == "realtime":
+                yield from realtime.stream(trial)
+            else:
+                yield from trial
         except Exception as exc:
             self.error = exc
             traceback.print_exc()
@@ -71,10 +64,26 @@ class World(rpc.WorldServicer):
         finally:
             self.done.set()
 
+    def _trial(self, inbox):
+        with Simulation(self.cfg["robot"], kitchen=self.cfg.get("kitchen", True),
+                        liquid=self.cfg.get("liquid"),
+                        particles=self.cfg.get("particles", 0)) as sim:
+            state = settle(sim, self.cfg)
+            hardware = Hardware(sim, self.cfg, self.clock)
+            checker = Checker(sim, self.cfg, self.path.parent)
+            epoch = secrets.randbits(63) + 1
+            with Recorder(self.output, self.path, self.cfg, sim, state,
+                          hardware.hello, epoch) as recorder:
+                finished = yield from self._run(inbox, hardware, checker, recorder, epoch)
+        # Client may close the stream as soon as it sees finished. Release
+        # GPU contexts and flush the recording before advertising completion.
+        yield finished
+
     def _run(self, inbox, hw, checker, rec, epoch):
         cfg = self.cfg
         end = cfg["end_tick"]
         sequence = 0
+        in_flight = None
         episode_id = secrets.token_hex(12)
 
         def output(tick, **fields):
@@ -94,8 +103,9 @@ class World(rpc.WorldServicer):
             if msg is None:
                 raise ConnectionError("submission disconnected")
             h = msg.header
+            issued = sequence - int(in_flight is not None)
             if (h.episode_id != episode_id or h.epoch != epoch
-                    or h.stream_seq != receive.expected or h.stream_seq > sequence
+                    or h.stream_seq != receive.expected or h.stream_seq > issued
                     or h.sim_tick > tick or (wait and h.sim_tick != tick)):
                 raise ValueError("out of order or stale response")
             receive.expected += 1
@@ -106,7 +116,11 @@ class World(rpc.WorldServicer):
         if self.clock == "realtime":
             import mink  # noqa: F401
             import daqp  # noqa: F401
-            hw.sim.camera.capture()
+            if hw.sim.liquid is None and hw.sim._renderer.filament is None:
+                hw.capture = rec.enter_context(realtime.Capture(hw.sim))
+                rec.defer_video()
+            else:
+                hw.sim.camera.capture()
         receive.expected = 1
         yield output(0, hello=hw.hello)
         ready = receive(0, True).ready
@@ -115,8 +129,25 @@ class World(rpc.WorldServicer):
         pending, faults, current = {}, [], {}
         schedule = iter(cfg["events"])
         event = next(schedule, None)
+
+        def deliver(packet, tick):
+            nonlocal frame_delay
+            frame = packet.sensors
+            frame.delivery_tick = tick
+            if hw.capture and frame.images:
+                hw.capture.finish(frame)
+            rec.log("sensors", tick, capture=frame.capture_tick, delivery=tick,
+                    images={i.calibration.name: i.valid for i in frame.images},
+                    sha256=sha256(frame.SerializeToString(deterministic=True)).hexdigest())
+            if frame.images and not lockstep:
+                delay = time.monotonic() - start - frame.capture_tick/cfg["physics_hz"]
+                frame_delay = max(frame_delay, delay)
+            return packet
+
+        frame_delay = 0.
         start = time.monotonic()
         late = 0.
+        limit = cfg.get("max_lag_s", .1)
         lockstep = self.clock == "lockstep"
         try:
             for tick in range(end+1):
@@ -125,7 +156,18 @@ class World(rpc.WorldServicer):
                     remaining = target-time.monotonic()
                     if remaining > 0:
                         time.sleep(remaining)
-                    late = max(late, time.monotonic()-target)
+                    lag = time.monotonic()-target
+                    if late <= limit < lag:
+                        print(f"INVALID — worker clock overrun at tick {tick} "
+                              f"({lag*1000:.1f} ms > {limit*1000:g} ms)", flush=True)
+                    late = max(late, lag)
+                # Complete an earlier camera packet before any new observation.
+                # Its scene, telemetry and receipts were frozen at capture_tick.
+                if in_flight is not None and (
+                        hw.capture.ready() or tick == end or tick % cfg["decision_ticks"] == 0
+                        or tick % cfg["camera_ticks"] == 0 or (event and event["tick"] == tick)):
+                    yield deliver(in_flight, tick)
+                    in_flight = None
                 for fault in faults[:]:
                     if tick == fault["until_tick"]:
                         rec.log("events", tick, restored=fault["seq"])
@@ -148,15 +190,15 @@ class World(rpc.WorldServicer):
                 send = tick < end and (delivery or tick % cfg["decision_ticks"] == 0
                                       or tick % cfg["camera_ticks"] == 0)
                 if send:
-                    frame = hw.sensors(tick, faults)
-                    rec.log("sensors", tick, capture=frame.capture_tick, delivery=frame.delivery_tick,
-                            images={i.calibration.name: i.valid for i in frame.images},
-                            sha256=sha256(frame.SerializeToString(deterministic=True)).hexdigest())
+                    packet = output(tick, sensors=hw.sensors(tick, faults),
+                                    events=list(pending.values()), receipts=hw.receipts)
+                    hw.receipts.clear()
                     if pending:
                         rec.log("events", tick, delivered=list(pending))
-                    yield output(tick, sensors=frame, events=list(pending.values()),
-                                 receipts=hw.receipts)
-                    hw.receipts.clear()
+                    if hw.capture and packet.sensors.images and not pending and tick:
+                        in_flight = packet
+                    else:
+                        yield deliver(packet, tick)
                 if tick < end and (send or not lockstep):
                     while (msg := receive(tick, lockstep)) is not None:
                         for ack in msg.acks:
@@ -187,8 +229,13 @@ class World(rpc.WorldServicer):
             rec.finish(result)
             raise
         result = checker.verdict()
-        result.update(clock=self.clock, elapsed_s=time.monotonic()-start, max_lag_s=late)
-        if not lockstep and late > cfg.get("max_lag_s", .1):
+        elapsed = time.monotonic()-start
+        if not lockstep:
+            late = max(late, elapsed - end/cfg["physics_hz"])
+        result.update(clock=self.clock, elapsed_s=elapsed, max_lag_s=late)
+        if not lockstep:
+            result.update(lag_limit_s=limit, max_frame_delay_s=frame_delay)
+        if not lockstep and late > limit:
             result.update(invalid="worker clock overrun", success=False)
         rec.finish(result)
         return output(end, finished=True, receipts=hw.receipts)
@@ -217,7 +264,8 @@ def main():
     finally:
         server.stop(5).wait()
     if world.error:
-        raise SystemExit(1)
+        raise SystemExit(2)
+    raise SystemExit(report(world.output))
 
 
 if __name__ == "__main__":

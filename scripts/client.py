@@ -43,7 +43,8 @@ def run(address, noop=False):
                         print(tick, image.calibration.name, "missing", flush=True)
                 if actions and tick-start >= actions[0][0]:
                     _, name, height = actions.pop(0)
-                    cmd = reply.commands.add(id=name, target_tick=tick+lead, expiry_tick=end)
+                    target = packet.sensors.delivery_tick + lead
+                    cmd = reply.commands.add(id=name, target_tick=target, expiry_tick=end)
                     if height is None:
                         cmd.gripper.force_n = 14
                     else:

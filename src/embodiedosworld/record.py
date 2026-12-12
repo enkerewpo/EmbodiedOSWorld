@@ -1,5 +1,6 @@
 """Private trial artifacts. Files are never served by the public RPC."""
 from contextlib import ExitStack
+from copy import copy
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -111,6 +112,7 @@ class ShowcaseRecorder(ExitStack):
 class Recorder(ShowcaseRecorder):
     def __init__(self, root, episode, cfg, sim, state, hello, epoch):
         super().__init__(sim, root, "kitchen", cfg["video_ticks"])
+        self.snapshots = None
         self.cfg = cfg
         self.trace, self.ticks, self.logs, self.volumes = [], [], {}, []
         np.save(self.root/"start.npy", state)
@@ -137,6 +139,20 @@ class Recorder(ShowcaseRecorder):
             self.close()
             raise
 
+    def defer_video(self):
+        # Short classic episodes can retain exact states and render after the
+        # timed loop. Bound the snapshot count for longer recordings.
+        if self.cfg["end_tick"] <= 32 * self.video_ticks:
+            self.snapshots = []
+            self.callback(self._write_video)
+
+    def _write_video(self):
+        renderer = self.sim._renderer.classic
+        renderer.disable_depth_rendering()
+        for data in self.snapshots:
+            renderer.update_scene(data, camera=self.camera.name)
+            self.video.stdin.write(renderer.render().tobytes())
+
     def log(self, name, tick, **payload):
         print(json.dumps(dict(tick=tick, monotonic_ns=monotonic_ns(), **payload)),
               file=self.logs[name])
@@ -151,7 +167,10 @@ class Recorder(ShowcaseRecorder):
             if self.sim.liquid is not None:
                 self.volumes.append(self.sim.liquid.volumes())
         if video:
-            self.video.stdin.write(self.camera.render().tobytes())
+            if self.snapshots is not None:
+                self.snapshots.append(copy(self.sim.data))
+            else:
+                self.video.stdin.write(self.camera.render().tobytes())
 
     def finish(self, verdict):
         self._finalize()

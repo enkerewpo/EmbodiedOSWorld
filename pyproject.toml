@@ -1,12 +1,24 @@
 [project]
 name = "embodiedosworld"
-version = "0.1.0"
-description = "Tabletop manipulation with MuJoCo and differential IK"
+version = "0.2.0"
+description = "A MuJoCo test environment for embodied operating systems"
 requires-python = ">=3.11"
-dependencies = ["mujoco>=4.1", "mink>=1.4", "qpsolvers[daqp]", "numpy", "pillow"]
+dependencies = [
+    "mujoco>=4.1",
+    "mink>=1.4",
+    "qpsolvers[daqp]",
+    "numpy",
+    "pillow",
+    "bddl>=3.6.0",
+    "grpcio>=1.86.0",
+    "protobuf>=7.37.0",
+]
 
 [dependency-groups]
-dev = ["pytest"]
+dev = [
+    "grpcio-tools>=1.86.0",
+    "pytest",
+]
 
 [build-system]
 requires = ["uv_build>=0.10,<0.13"]

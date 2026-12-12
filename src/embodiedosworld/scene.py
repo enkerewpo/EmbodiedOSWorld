@@ -6,6 +6,7 @@ import mujoco as mj
 import numpy as np
 
 from .robots import ROBOTS
+from .tools import initialize, install
 
 _G = mj.mjtGeom
 _blue = [.09, .44, .72, 1]
@@ -15,60 +16,10 @@ _contact = dict(solref=[.004, 1], solimp=[.95, .99, .001, .5, 2])
 _vessels = {"cup": (.026, .082), "bowl": (.088, .055), "mug": (.032, .075)}
 
 
-def _tool(spec, robot):
-    for key in list(spec.keys):
-        spec.delete(key)
-    for a in list(spec.actuators):
-        if a.target in robot.joints or "gripper" in a.name:
-            spec.delete(a)
-    if robot.mount == "link6":
-        spec.delete(spec.equalities[0])
-        for name in ("link7", "link8"):
-            spec.delete(spec.body(name))
-        # Angled adapter keeps the wrist away from its pitch stop.
-        palm = spec.body("link6").add_body(name="palm", pos=[0, 0, .067],
-                                            quat=[.955336, 0, .29552, 0])
-    elif robot.mount == "arm_7_link":
-        spec.delete(spec.joint("reference"))
-        for pair in list(spec.excludes):
-            if "finger" in pair.bodyname1:
-                spec.delete(pair)
-        for side in ("left", "right"):
-            spec.delete(spec.body(f"gripper_{side}_finger_link"))
-        palm = spec.body(robot.mount).add_body(name="palm", pos=[0, 0, .145])
-    else:
-        site = spec.site(robot.mount)
-        palm = site.parent.add_body(name="palm", pos=site.pos, quat=site.quat)
-    if robot.base == "base_link" and robot.mount == "pinch_site":
-        # Adjacent collision meshes overlap at the fixed shoulder bearing.
-        spec.add_exclude(bodyname1="base_link", bodyname2="shoulder_link")
-    for joint in robot.joints:
-        a = spec.add_actuator(name=joint, target=joint, trntype=mj.mjtTrn.mjTRN_JOINT)
-        a.set_to_position(kp=2400, dampratio=1)
-    palm.add_geom(type=_G.mjGEOM_BOX, size=[.06, .019, .016], pos=[0, 0, .016],
-                  mass=.16, rgba=_ink)
-    palm.add_site(name=robot.tcp, pos=[0, 0, .11], size=[.002, 0, 0], rgba=[0]*4)
-    palm.add_camera(name="wrist", pos=[0, -.068, .015],
-                    xyaxes=[1, 0, 0, 0, -1, .48], fovy=68)
-    for sign, name in zip((-1, 1), robot.gripper):
-        finger = palm.add_body(name=name, pos=[sign*.006, 0, .11])
-        finger.add_joint(name=name, type=mj.mjtJoint.mjJNT_SLIDE,
-                         axis=[sign, 0, 0], damping=12, range=[0, .045], limited=True)
-        finger.add_geom(type=_G.mjGEOM_BOX, size=[.006, .014, .051],
-                        pos=[0, 0, -.027], mass=.065, rgba=_ink, condim=4,
-                        friction=[1.5, .008, .0001], **_contact)
-        a = spec.add_actuator(name=name, target=name, trntype=mj.mjtTrn.mjTRN_JOINT,
-                              forcerange=[-20, 20], forcelimited=True)
-        a.set_to_position(kp=3000, kv=28)
-    for body in spec.bodies:
-        if body.name != "world":
-            body.gravcomp = 1
-
-
-def _container(world, name, pos, color):
+def _container(world, name, pos, color, fixed=False):
     radius, height = _vessels[name]
     b = world.add_body(name=name, pos=pos)
-    if name != "bowl":
+    if not fixed:
         b.add_freejoint()
     b.add_geom(type=_G.mjGEOM_CYLINDER, size=[radius+.004, .003, 0],
                pos=[0, 0, .003], mass=.03, rgba=color, **_contact)
@@ -98,7 +49,7 @@ def _fill(world, origin, count, r):
             b.add_joint(type=mj.mjtJoint.mjJNT_SLIDE, axis=axis, armature=0,
                         damping=0, frictionloss=0, limited=False)
         b.add_geom(type=_G.mjGEOM_SPHERE, size=[r, 0, 0], rgba=[.05, .73, .88, 1],
-                   condim=1, priority=1, **_contact)
+                   contype=2, conaffinity=2, margin=0, condim=1, priority=1, **_contact)
 
 
 def particle_counts(data):
@@ -115,7 +66,7 @@ def particle_counts(data):
     return counts
 
 
-def build(name="panda", particles=0, radius=.005, cloth=False):
+def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False):
     """Return a compiled model and initialized data, ready for mj_step."""
     robot = ROBOTS[name]
     root = Path(os.getenv("EMBODIEDOSWORLD_ASSETS", Path(__file__).resolve().parents[2] /
@@ -130,7 +81,8 @@ def build(name="panda", particles=0, radius=.005, cloth=False):
     for camera in list(spec.cameras):
         if camera.name == "wrist":
             spec.delete(camera)
-    _tool(spec, robot)
+    install(spec, robot, root)
+    robot_geoms = set(spec.geoms)
     opt = spec.option
     opt.timestep = .001
     opt.integrator = mj.mjtIntegrator.mjINT_IMPLICITFAST
@@ -158,13 +110,25 @@ def build(name="panda", particles=0, radius=.005, cloth=False):
             world.add_geom(type=_G.mjGEOM_BOX, pos=[x+dx, y+dy, floor+h],
                            size=[.018, .018, h], rgba=_ink)
     _container(world, "cup", origin, [.9, .26, .09, 1])
-    _container(world, "bowl", origin+[.02, .235, 0], _blue)
+    _container(world, "bowl", origin+[.02, .235, 0], _blue, fixed=not kitchen)
     _container(world, "mug", origin+[-.11, .11, 0], [.28, .65, .49, 1])
     for i, color in enumerate(([.92, .67, .08, 1], [.77, .1, .19, 1])):
         b = world.add_body(name=f"block{i}", pos=origin+[.12, -.13+.08*i, .024])
         b.add_freejoint()
         b.add_geom(type=_G.mjGEOM_BOX, size=[.024]*3, rgba=color, mass=.08, **_contact)
+    if kitchen:
+        from .kitchen import add
+        add(spec, origin)
+    # Particles collide with each other and rigid scene surfaces. Exclude the
+    # robot's detailed link meshes and visual-only geoms from bead contacts.
+    for geom in set(spec.geoms) - robot_geoms:
+        if geom.contype or geom.conaffinity:
+            geom.conaffinity |= 2
     _fill(world, origin, particles, radius)
+    # Sleeping removes contacts from data.contact. Keep all bodies awake
+    # when grading support predicates and when simulating flex constraints.
+    if particles and not (cloth or kitchen):
+        opt.enableflags |= mj.mjtEnableBit.mjENBL_SLEEP
     if cloth:
         world.make_flex(name="cloth", type="grid", dim=2, count=[7, 7, 1],
                         spacing=[.016]*3, radius=.003, mass=.04, equality=1,
@@ -174,10 +138,6 @@ def build(name="panda", particles=0, radius=.005, cloth=False):
     world.add_light(pos=[x+.35, y-.4, z+1.25], dir=[-.35, .4, -1], castshadow=False)
     model = spec.compile()
     data = mj.MjData(model)
-    for j, q in zip(robot.joints + robot.gripper, (*robot.home, .045, .045)):
-        data.joint(j).qpos[0] = data.actuator(j).ctrl[0] = q
-    if name == "tiago":
-        data.joint("torso_lift_joint").qpos[0] = .15
-        data.actuator("torso_lift_joint_position").ctrl[0] = .15
+    initialize(model, data, robot)
     mj.mj_forward(model, data)
     return model, data

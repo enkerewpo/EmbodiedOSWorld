@@ -1,0 +1,9 @@
+(define (problem move_mug)
+    (:domain kitchen)
+    (:objects mug - mug.n.04 bowl - bowl.n.01 table - table.n.02)
+    (:init (ontop mug table) (ontop bowl table) (not (nextto mug bowl)))
+    (:goal (and
+        (ontop mug table)
+        (nextto mug bowl)
+        (upright mug)
+        (released mug))))

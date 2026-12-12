@@ -1,88 +1,194 @@
 # EmbodiedOSWorld
 
-A simulated world for testing embodied operating systems, built on MuJoCo. Different embodied OSes are deployed into the same world, given the same tasks, and judged from simulator state. This first release contains the simulation core: robots, calibrated cameras, an SDK-style control API, particle liquid and deformables.
+EmbodiedOSWorld gives embodied operating systems the same simulated robot,
+household scene and changing instructions. Each system supplies its own
+planner, skills and task manager. A MuJoCo worker sends calibrated sensor data,
+accepts device commands and checks the consequences against private simulator
+state. A completion claim by itself earns no credit.
 
-Tabletop manipulation with MuJoCo, mink and a small Python SDK. Load a Menagerie arm, command a gripper, capture calibrated RGB-D, or work directly with the compiled model and data.
+The included kitchen episode replaces a mug request with a cup lift, cancels a
+drawer request during the approach and drops a wrist-camera frame. The worker
+checks every millisecond for spills, tipping and prohibited effects, including
+effects that disappear before the final frame.
 
-## Run from a checkout
+## Run the example
 
-Install Git and [uv](https://docs.astral.sh/uv/). On Linux with an EGL driver and the EGL and OpenGL runtime libraries installed, set `export MUJOCO_GL=egl` before starting Python. macOS uses CGL. A headless Mac without a WindowServer connection can fall back to Apple's software renderer.
+Install Git, [uv](https://docs.astral.sh/uv/) and FFmpeg with the libx264 encoder.
+On Linux with a working EGL driver and OpenGL runtime, set `MUJOCO_GL=egl`
+before launching Python. Use a fresh output directory for each trial.
 
 ```sh
 uv sync --locked
 uv run scripts/fetch_assets.py
-uv run scripts/demo.py --robot panda
-uv run pytest -q
+uv run scripts/fetch_kitchen.py
+uv run python -m embodiedosworld.server episodes/changes.json out/example
 ```
 
-The fetcher makes a shallow, blob-filtered [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie) checkout pinned to a revision. It includes only the selected model folders' XML, meshes and licenses. Assets stay in `third_party/menagerie`. Each model has its own upstream license. Set `EMBODIEDOSWORLD_ASSETS` to use a different Menagerie root, including when running from an installed wheel.
+In another terminal, from the same checkout, run the fixed-layout Panda client.
 
-## Control
+```sh
+uv run scripts/client.py
+cat out/example/result.json
+```
+
+The server exits after one stream. Inspect `out/example/observer.mp4` for the
+fixed view. Repeat with a different output directory and `--noop` on the client
+for a negative control. For wall-clock pacing, add `--clock realtime` to the
+server command. The default `lockstep` pauses at decision boundaries.
+
+Run `uv run pytest -q` for physics, calibration, task, protocol and replay checks.
+The integration test starts a local gRPC worker and runs the client as a
+separate process. The test requires both asset fetches, offscreen GL and FFmpeg.
+
+## Integrate a system
+
+Use [world.proto](src/embodiedosworld/world.proto) and [the client](scripts/client.py)
+as the adapter boundary. One ordered bidirectional stream carries device and
+task messages. The profile advertises robot limits and camera calibration.
+Clients can command joint trajectories, a TCP pose through IK, gripper aperture
+and a mobile base twist. Only the private worker sees scene entities, future
+events and goal tests. This checkout supplies a loopback transport for trusted
+development. A competition deployment needs independent network and filesystem
+isolation.
+
+| Guide | Contents |
+| --- | --- |
+| [Interface and trial files](docs/interface.md) | Handshake, clocks, frames, command windows, faults, scoring and artifacts |
+| [Kitchen](docs/kitchen.md) | Fixture travel, movable objects, towel, asset provenance and changes |
+| [Tasks](docs/tasks.md) | Five standalone BDDL problems, activity references, bindings and geometric tolerances |
+| [Robot models](docs/robots.md) | Hands, actuators, TIAGo base, odometry and contact approximations |
+| [Replay](docs/replay.md) | glTF 2.0, per-tick body and flex poses and a Blender Cycles script |
+| [Name inventory](docs/names.md) | Modules, classes, RPC, messages, CLI, predicates and formats |
+
+Regenerate the Python bindings after changing the schema.
+
+```sh
+uv run python -m grpc_tools.protoc -Isrc --python_out=src --grpc_python_out=src src/embodiedosworld/world.proto
+```
+
+## Direct simulation
+
+The trusted Python SDK is useful for building scenes and checking trajectories.
+It exposes simulation state and is separate from the submission interface.
 
 ```python
 from embodiedosworld.camera import point_cloud
 from embodiedosworld.sdk import Simulation
 
-with Simulation("panda") as sim:
-    arm = sim.arm
-    arm.move_joints(sim.robot.home)
-    sim.gripper.open()
-    _, quaternion = arm.get_tcp_pose()
-    x, y, table_z = sim.robot.station
-    arm.move_tcp([x, y, table_z + 0.14], quaternion)
-    rgb, depth, K, T = sim.camera.capture()
-    xyz_world = point_cloud(depth, K, T)
+with Simulation("panda", kitchen=True) as sim:
+    sim.step(400)
+    _, rotation = sim.arm.get_tcp_pose()
+    x, y, z = sim.robot.station
+    sim.arm.move_tcp([x, y, z + .046], rotation)
+    sim.gripper.close()
+    sim.arm.move_tcp([x, y, z + .146], rotation)
+    rgb, depth, K, transform = sim.camera.capture()
+    cloud = point_cloud(depth, K, transform)
 ```
 
-Use `panda`, `ur5e`, `gen3`, `xarm7`, `piper` or `tiago`. The registry in [robots.py](src/embodiedosworld/robots.py) specifies joint order, ranges, wrist mount, tool and station. The base of the mobile TIAGo is parked and its torso is held up. The arms share a simulated parallel gripper and gravity-compensated position servos. Piper uses an angled adapter. These choices support comparable tasks across arms. Manufacturer gripper geometry, drive dynamics, torque limits and mobile navigation are outside the model's validation.
-
-TCP poses use world metres and scalar-first quaternions. Joint commands use radians and rad/s. TCP speed is in m/s. Gripper width is in metres and closing force caps each finger's actuator effort in newtons. The TCP is midway between the opposing pads. The controller samples a smooth time law, sets actuator targets and steps physics. With `blocking=False`, call `sim.step()` to advance. A new arm command supersedes pending samples.
-
-For Cartesian moves, mink builds a differential IK problem at each waypoint. Only arm DOFs enter the DAQP solve. Joint bounds and table/floor clearance constrain the plan. Other objects remain available for intentional contact. This local solver cannot guarantee a collision-free path through clutter or prevent self-collision. Direct joint moves check joint ranges only. A failed IK plan raises before execution. Blocking moves include a settling interval. Check the measured pose when contact or external loads could prevent tracking.
-
-## Cameras
-
-`sim.camera` is fixed in the world. `sim.wrist` follows the tool. Both return RGB, axial depth in metres, K and the **current** camera-to-world transform. MuJoCo's depth rendering already converts its nonlinear depth buffer to metres. Pixel coordinates refer to pixel centres, starting at the upper left. For vertical field of view θ, focal length in pixels is half the image height divided by tan(θ/2), equal on both axes. The principal point is the midpoint of the first and last pixel centres. Distortion is zero.
-
-Optical axes point right, down and forward. `T_base_camera` maps optical points into the named MJCF base. The base can be rotated or translated relative to the world. `point_cloud(depth, K)` preserves image layout in camera coordinates. Supply a transform to change frames. Background pixels may correspond to the far plane.
-
-`uv run scripts/calibrate.py` regenerates [home calibrations](calibration/) in JSON syntax, a YAML subset. Recompute wrist extrinsics after motion using the camera properties. The tests project the yellow block centre, check its pixel color and back-project the depth to its surface. A separate wrist check looks through the rim at the cup floor.
-
-## Scenes and demos
-
-[scene.py](src/embodiedosworld/scene.py) edits the loaded model with MjSpec. The cup and mug have separate base and wall geoms, so contacts can occur inside the vessels. The receiving bowl is fixed. Grasping depends on contact and friction throughout the lift. No grasp constraint is switched on.
-
-The compiled scenes use a 1 ms step with implicitfast integration to resolve short contacts and damp stiff servo motion. Newton solves the constraints. An elliptic friction cone avoids preferred sliding directions, and `impratio=10` stiffens friction relative to normal contact to reduce slow slip. Cup, pad and table contacts use `solref=[0.004, 1]`. Cup sliding friction is 1.0. Pads use 1.5 sliding friction and 0.008 m torsional friction with `condim=4` to resist twisting. These are simulation settings. No real-material fit was performed.
+The SDK uses world metres and scalar-first quaternions. Joint angles use radians.
+Set `blocking=False` and call `sim.step()` to advance asynchronously. The wrist
+transform changes with motion. `scripts/calibrate.py` regenerates the home
+matrices in [calibration](calibration/). The default scene is the compact
+tabletop, with a fixed receiving bowl. The kitchen has a free bowl.
 
 ```sh
 uv run scripts/demo.py
 uv run scripts/demo.py --pour
 uv run scripts/demo.py --cloth
+uv run scripts/profile_particles.py --steps 2000
+uv run scripts/bench.py --robot panda --steps 2000 --frames 5
 ```
-
-The default demo runs every robot, saves PNGs under `out/<robot>/` and checks for lift and upright placement. The Panda variants save to `out/pour/` and `out/cloth/`. For the pour, vary `--particles` and `--radius` (metres). The same settings work in the benchmark. The initializer rejects fills exceeding its grid capacity. Frictionless spheres approximate granular flow. They have no viscosity, surface tension or fluid pressure. `particle_counts(data)` tests each centre against the moving container's inner polygon, bottom and rim. The cloth uses a flex grid with edge constraints and drops onto a block.
-
-In the recorded run all six arms lifted the cup by 99.8–99.9 mm and placed it upright within 0.2 mm of the destination, measured at the cup base after retreat. The pour started with 48 spheres of radius 5 mm. The bowl retained 44, the source cup and spare mug held none, and 4 were outside. These results describe a single deterministic layout.
 
 ## Measurements
 
-Measured on an Apple M3 Mac (8 CPU cores, 16 GB RAM), macOS 27.2.1 arm64, Python 3.12.13, MuJoCo 4.1.0 and mink 1.4.0. This session used the CGL software renderer. Hardware rendering and Linux EGL were not measured. The software driver warned that ARB_clip_control was unavailable, limiting depth precision. The projection and metric depth tests passed at tabletop distances.
+These are local observations on an Apple M3, 8 CPU cores, 16 GB, macOS 27.2.1
+arm64, Python 3.12.13 and MuJoCo 4.1.0. GL reported Apple Software Renderer
+2.1. The driver warned about missing ARB_clip_control. Tabletop projection and
+depth tests passed. The host was heavily loaded. Linux aarch64 and accelerated
+EGL were not measured.
 
-```sh
-uv run --locked scripts/bench.py --steps 500 --frames 5
-```
+### Episode
 
-Each row starts a fresh interpreter. Startup runs from the first SDK import through a 640×480 external RGB frame, including model compilation and renderer setup. IK imports lazily on the first Cartesian move. Physics uses 500 timed steps after 250 warm-up steps with the arm holding home, first empty and then with 48 particles of radius 5 mm. Rendering times 5 frames per mode after warm-up with no particles. RGB and depth are separate passes.
+The [episode](episodes/changes.json) used 400 settling ticks and 2,600 physics
+steps with eight particles. The [recorded lockstep verdict](episodes/changes.result.json)
+passed one active revision. The two retired revisions are excluded. All four
+public events were acknowledged at delivery. The sensor-only fault disabled
+the wrist image at tick 500. The next image at tick 1000 was valid. The drawer
+was closed at cancellation. No invariant or prohibition failed.
 
-| Robot | First RGB (s) | Startup CPU (s) | Steps/s | Steps/s + 48 | RGB fps | Depth fps |
-|---|---:|---:|---:|---:|---:|---:|
-| panda | 2.51 | 1.71 | 21073 | 2742 | 2.32 | 7.76 |
-| ur5e | 8.85 | 1.89 | 2664 | 236 | 0.58 | 1.19 |
-| gen3 | 9.05 | 1.24 | 9802 | 1362 | 2.36 | 4.45 |
-| xarm7 | 1.19 | 0.77 | 14253 | 174 | 0.93 | 1.21 |
-| piper | 16.75 | 2.31 | 17027 | 159 | 1.51 | 4.95 |
-| tiago | 19.27 | 1.77 | 442 | 128 | 0.63 | 0.65 |
+| Run | Active goals | Elapsed wall seconds | Verdict |
+| --- | ---: | ---: | --- |
+| Scripted lockstep | 1/1 | 27.24 | Passed, first verified at tick 2102 |
+| Acknowledgments without motion | 0/1 | 33.27 | Failed, only upright was true |
+| Scripted realtime | 1/1 | 61.22 | Invalid, maximum lag 58.62 s |
 
-The benchmark ran separately from tests and demos. The initial one-minute system load average was 46.20. Timings varied substantially under contention. These are wall-clock observations from a short run, with startup CPU time shown separately. Consistently fast startup across the registry remains unverified. Comparing robots or estimating an intrinsic particle slowdown requires a quieter machine.
+Timing covers the episode loop after setup and handshake, including sensor,
+recording and client work. Each trial simulated 2.6 s. The successful lift
+measured 99.87 mm. All three runs had identical start and first sensor hashes.
+Reapplying their commands on this build reproduced all 131 saved integration
+vectors per run exactly. Each pose track contained 2,601 samples. The observer
+video had 26 frames at 640×480. Khronos validation reported zero errors or
+warnings for all six kitchen exports. Blender execution remains unverified.
 
-The sparse checkout stored 22,930,977 bytes of Git packs. The 19 locked wheels downloaded by uv for this environment, including test dependencies, totaled 56,691,851 bytes. The combined payload was 79,622,828 bytes (75.93 MiB), excluding index metadata, protocol overhead and any Python interpreter download.
+All six robots lifted the cup in the kitchen with measured rises of
+99.78–99.91 mm. In separate single builds without particles or rendering,
+kitchen construction took 0.235–1.590 s across the six robots, including
+1.170 s for Panda. No generic gripper remains. TIAGo uses planar servos and
+relative chassis odometry. The fixed arms cannot reach every fixture. The
+reference client demonstrates the lift only. The other four problems have
+predicate tests and no end-to-end robot solution here.
+
+### Particle profile
+
+The profile holds Panda at home, warms up for 500 steps and takes the median
+of three 2,000-step batches. CPU rates use process time. Wall rates vary with
+scheduling. The one-minute load averages at launch were 44.07 for B1 and 40.65
+for B2. B1 used the original shared hand. The last two rows isolate sleep with
+the same B2 hand.
+
+| Tabletop | Wall steps/s | CPU steps/s | Active contacts | Constraint rows |
+| --- | ---: | ---: | ---: | ---: |
+| B1 empty | 3,299 | 20,137 | 16 | 48 |
+| B1 with 48 beads | 538 | 2,688 | 165 | 197 |
+| B2 empty | 8,022 | 19,159 | 16 | 50 |
+| B2 with 48, forced awake | 1,389 | 2,786 | 165 | 199 |
+| B2 with 48, automatic sleep | 18,547 | 27,672 | 0 | 2 |
+
+The B1 contact increase made each solve more expensive. The maximum observed
+solver iteration count at the end of each batch was one. A separate 200-step
+instrumented sample measured B1 constraint time rising from 12.9 to 216.5 µs
+per step and collision time from 26.8 to 131.2 µs. Timer callbacks add overhead.
+The particles use translation-only spheres, zero margin and frictionless
+single-row contacts. Collision masks retain bead, vessel, table and floor
+contacts and exclude robot meshes. A spilled bead can pass through a robot link.
+
+MuJoCo sleeps stationary contact islands in the particle tabletop. The robot
+wakes the cup and beads on contact. Other idle objects can sleep too, explaining
+the result above the empty rate. The default pour transferred 48 of 48 beads
+of radius 5 mm into the bowl. Moving particles still incur solver cost.
+Kitchen and cloth scenes stay awake because the checker needs support contacts
+that sleep removes. The idle speedup does not apply to active pouring or scored
+kitchen episodes. Spheres model granular transfer with no viscosity or surface
+tension.
+
+## Downloads and attribution
+
+The [Menagerie fetcher](scripts/fetch_assets.py) pins seven model directories.
+Git packs occupied 23,890,113 bytes in the updated sparse checkout. Each directory
+contains its upstream LICENSE. The [kitchen fetcher](scripts/fetch_kitchen.py)
+downloaded five files totaling 75,752 bytes. The RoboCasa Team distributes
+[code under MIT](https://github.com/robocasa/robocasa/blob/8471065f52d088a0070d310c0d6ed599d099089e/LICENSE)
+and [assets under CC BY 4.0](https://github.com/robocasa/robocasa/blob/8471065f52d088a0070d310c0d6ed599d099089e/README.md#license).
+See [credits, licenses and modifications](docs/kitchen.md#attribution-and-modifications).
+No BEHAVIOR scene assets are required.
+
+For this Mac environment the 46 selected locked wheels total 82,385,028 bytes
+and the [BDDL 3.6.0](https://pypi.org/project/bddl/3.6.0/) source archive
+adds 2,338,616 bytes. These are distribution sizes from the lockfile for the
+installed packages including development dependencies. They exclude build
+isolation, interpreter, FFmpeg, metadata and transport overhead.
+
+## License
+
+Apache License 2.0, see [LICENSE](LICENSE). Robot models and kitchen assets keep their upstream licenses, listed above.

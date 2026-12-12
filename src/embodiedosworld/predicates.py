@@ -1,0 +1,215 @@
+"""Private, read-only predicates for a synchronized MuJoCo state and BDDL goals."""
+from functools import partial
+from itertools import product
+from pathlib import Path
+
+import mujoco as mj
+import numpy as np
+from bddl.backend_abc import BDDLBackend
+from bddl.condition_evaluation import compile_state, create_scope
+from bddl.logic_base import AtomicFormula
+from bddl.parsing import parse_problem, scan_tokens
+
+from .scene import _vessels, particle_counts
+
+_ARITY = {
+    "ontop": 2, "inside": 2, "nextto": 2, "touching": 2, "lifted": 2,
+    "open": 1, "closed": 1, "grasped": 1, "released": 1, "upright": 1,
+    "filled": 2, "no_spill": 1,
+}
+_SIGNS = np.array(list(product((-1, 1), repeat=3)))
+
+
+class Predicates:
+    """Reuse across steps of one simulation, after forward kinematics and contacts."""
+
+    def __init__(self, sim):
+        self.model, self.data = sim.model, sim.data
+        self.fingers = sim.robot.gripper
+        self._geom_masks = {}
+        self.drops = sum(self.model.body(i).name.startswith("drop")
+                         for i in range(self.model.nbody))
+
+    def _geoms(self, name):
+        # The tabletop is a named world geom. The floor shares its body.
+        i = mj.mj_name2id(self.model, mj.mjtObj.mjOBJ_BODY, name)
+        if i < 0:
+            return (self.model.geom(name).id,)
+        start = self.model.body_geomadr[i]
+        return range(start, start + self.model.body_geomnum[i])
+
+    def _geom_mask(self, name):
+        if name not in self._geom_masks:
+            # Flex contacts use geom = -1. The last entry is always false.
+            mask = np.zeros(self.model.ngeom + 1, dtype=bool)
+            mask[list(self._geoms(name))] = True
+            self._geom_masks[name] = mask
+        return self._geom_masks[name]
+
+    def _touching(self, a, b, *, upward=False):
+        ga, gb = self._geom_mask(a), self._geom_mask(b)
+        contact = self.data.contact
+        i, j = contact.geom.T
+        ab = ga[i] & gb[j]
+        ba = gb[i] & ga[j]
+        if upward:
+            # Contact frames point from the first geom toward the second.
+            ab &= contact.frame[:, 2] <= -.8
+            ba &= contact.frame[:, 2] >= .8
+        return bool(np.any((ab | ba) & (contact.efc_address >= 0) & (contact.dist <= .001)))
+
+    def _velocity(self, name):
+        body = self.model.geom_bodyid[self._geoms(name)[0]]
+        speed = np.empty(6)
+        mj.mj_objectVelocity(self.model, self.data, mj.mjtObj.mjOBJ_BODY, body, speed, 0)
+        return speed
+
+    def _ontop(self, a, b):
+        if not self._touching(a, b, upward=True):
+            return False
+        if b == "table":
+            table = self.data.geom(b)
+            centre = self.data.body(a).xipos
+            local = (centre - table.xpos) @ table.xmat.reshape(3, 3)
+            if np.any(np.abs(local[:2]) > self.model.geom_size[table.id, :2]):
+                return False
+        delta = self._velocity(a) - self._velocity(b)
+        return np.linalg.norm(delta[3:]) <= .03 and np.linalg.norm(delta[:3]) <= .3
+
+    def _corners(self, name):
+        ids = list(self._geoms(name))
+        if not ids:
+            raise ValueError(f"{name} has no rigid geometry")
+        bounds = self.model.geom_aabb[ids]
+        local = bounds[:, None, :3] + _SIGNS * bounds[:, None, 3:]
+        rotation = self.data.geom_xmat[ids].reshape(-1, 3, 3)
+        return (local @ rotation.transpose(0, 2, 1) +
+                self.data.geom_xpos[ids, None, :]).reshape(-1, 3)
+
+    def _inside(self, item, container):
+        points = self._corners(item)
+        if container in _vessels:
+            radius, height = _vessels[container]
+            body = self.data.body(container)
+            local = (points - body.xpos) @ body.xmat.reshape(3, 3)
+            angles = np.arange(16) * np.pi / 8
+            normals = np.stack([np.cos(angles), np.sin(angles)])
+            return (np.all(local[:, :2] @ normals <= radius + .001)
+                    and np.all(local[:, 2] >= .005) and np.all(local[:, 2] <= height + .001))
+        site = self.data.site(container + "_inside")
+        local = (points - site.xpos) @ site.xmat.reshape(3, 3)
+        return np.all(np.abs(local) <= self.model.site_size[site.id] + .001)
+
+    def _opening(self, name):
+        joint = self.model.joint(name)
+        low, high = joint.range
+        if not joint.limited[0] or high <= low:
+            raise ValueError(f"{name} needs a bounded opening joint")
+        return (self.data.joint(name).qpos[0] - low) / (high - low)
+
+    def test(self, predicate, *args):
+        """Evaluate a single grounded atom. Missing entities and unknown atoms fail loudly."""
+        if predicate not in _ARITY:
+            raise ValueError(f"Unsupported predicate {predicate}")
+        if predicate == "filled" and len(args) == 1:
+            args = (*args, "water")
+        if len(args) != _ARITY[predicate]:
+            raise ValueError(f"{predicate} expects {_ARITY[predicate]} arguments")
+        a = args[0]
+        if predicate == "touching":
+            return self._touching(*args)
+        if predicate == "grasped":
+            return all(self._touching(a, finger) for finger in self.fingers)
+        if predicate == "released":
+            return not any(self._touching(a, finger) for finger in self.fingers)
+        if predicate == "upright":
+            return bool(self.data.body(a).xmat[8] >= np.cos(np.deg2rad(15)))
+        if predicate == "nextto":
+            delta = self.data.body(a).xpos - self.data.body(args[1]).xpos
+            return bool(a != args[1] and np.linalg.norm(delta[:2]) <= .15 and abs(delta[2]) <= .05)
+        if predicate == "open":
+            return bool(self._opening(a) >= .8)
+        if predicate == "closed":
+            return bool(self._opening(a) <= .05)
+        if predicate == "lifted":
+            return bool(self._corners(a)[:, 2].min() >= self._corners(args[1])[:, 2].max() + .06)
+        if predicate == "ontop":
+            return bool(self._ontop(*args))
+        if predicate == "inside":
+            return bool(self._inside(*args))
+        if predicate == "filled" and args[1] != "water":
+            raise ValueError(f"Unknown particle group {args[1]}")
+        count = particle_counts(self.data)[a]
+        return self.drops > 0 and count >= self.drops * (1 if predicate == "no_spill" else .8)
+
+
+class _Atom(AtomicFormula):
+    """BDDL maps quantified variables to instance names before scene binding."""
+
+    def __init__(self, name, scope, backend, body, object_map, generate_ground_options):
+        super().__init__(scope, backend, body, object_map)
+        if len(body) != _ARITY[name]:
+            raise ValueError(f"{name} expects {_ARITY[name]} arguments")
+        self.name = name
+        try:
+            self.args = tuple(backend.bindings[scope[x.lstrip("?")]] for x in body)
+        except KeyError as exc:
+            raise ValueError(f"Undeclared BDDL object {exc}") from exc
+
+    def evaluate(self):
+        return self.backend.reader.test(self.name, *self.args)
+
+
+def _label(expression):
+    if isinstance(expression, str):
+        return expression
+    return "(" + " ".join(map(_label, expression)) + ")"
+
+
+class Task(BDDLBackend):
+    """Compiled for serial evaluation by one private episode checker."""
+
+    def __init__(self, name, objects, initial, goals, bindings):
+        self.name = name
+        scope = create_scope(objects)
+        if len(scope) != sum(map(len, objects.values())):
+            raise ValueError("Each BDDL instance must be declared exactly once")
+        if not scope or not goals:
+            raise ValueError("Tasks need declared objects and a nonempty goal")
+        if unknown := bindings.keys() - scope.keys():
+            raise ValueError(f"Unknown binding keys {sorted(unknown)}")
+        self.bindings = {key: bindings.get(key, key) for key in scope}
+        scope = {key: key for key in scope}
+        compile_terms = partial(compile_state, backend=self, scope=scope,
+                                object_map=objects, generate_ground_options=False)
+        self.initial = compile_terms(initial)
+        self.goals = compile_terms(goals)
+
+    def get_predicate_class(self, predicate_name):
+        if predicate_name not in _ARITY:
+            raise ValueError(f"Unsupported predicate {predicate_name}")
+        return partial(_Atom, predicate_name)
+
+    def checks(self, state, *, initial=False):
+        """Return each top-level conjunct's result. Initial conditions never set state."""
+        self.reader = state if isinstance(state, Predicates) else Predicates(state)
+        terms = self.initial if initial else self.goals
+        return {_label(term.body): bool(term.evaluate()) for term in terms}
+
+    def __call__(self, state):
+        return all(self.checks(state).values())
+
+
+def load_task(path, bindings=None):
+    """Parse a private kitchen problem with standalone BDDL and bind its object scope."""
+    path = Path(path)
+    text = path.read_text(encoding="utf-8")
+    # parse_problem otherwise silently discards additional expressions after :goal.
+    sections = scan_tokens(string=text)[1:]
+    keys = [s[0] for s in sections]
+    if sorted(keys) != sorted(["problem", ":domain", ":objects", ":init", ":goal"]):
+        raise ValueError("Expected problem, :domain, :objects, :init and :goal once each")
+    if len(sections[keys.index(":goal")]) != 2:
+        raise ValueError("Use a single :goal expression, e.g. (and ...)")
+    parsed = parse_problem(path.stem, 0, "kitchen", predefined_problem=text)
+    return Task(*parsed, bindings or {})

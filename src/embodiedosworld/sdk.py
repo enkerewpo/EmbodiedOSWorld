@@ -5,6 +5,7 @@ import numpy as np
 from .camera import Camera
 from .robots import ROBOTS
 from .scene import build
+from .tools import BASE_JOINTS
 
 
 class Simulation:
@@ -14,6 +15,7 @@ class Simulation:
         self._renderer = None
         self._motion = iter(())
         self.arm = Arm(self)
+        self.base = Base(self) if self.robot.hand == "tiago" else None
         self.gripper = Gripper(self)
         self.camera = Camera(self, "external")
         self.wrist = Camera(self, "wrist")
@@ -23,6 +25,8 @@ class Simulation:
             q = next(self._motion, None)
             if q is not None:
                 self.data.ctrl[self.arm._ctrl] = q
+            if self.base is not None:
+                self.base._update()
             mj.mj_step(self.model, self.data)
 
     def step(self, steps=1):
@@ -41,30 +45,101 @@ class Simulation:
         self.close()
 
 
+class Base:
+    """TIAGo planar velocity control and ground-truth relative odometry."""
+    max_linear = .45
+    max_angular = 1.5
+
+    def __init__(self, sim):
+        self._sim = sim
+        self._ctrl = [sim.model.actuator(n).id for n in BASE_JOINTS]
+        self._q = [sim.model.joint(n).qposadr[0] for n in BASE_JOINTS]
+        self.stop()
+        self.reset_odometry()
+
+    def set_velocity(self, linear, angular):
+        """Hold forward m/s and yaw rad/s until the next command."""
+        if not (abs(linear) <= self.max_linear and abs(angular) <= self.max_angular):
+            raise ValueError("Velocity exceeds the planar drive limits")
+        self._linear, self._angular = linear, angular
+        self._update()
+
+    def _update(self):
+        yaw = self._sim.data.qpos[self._q[2]]
+        self._sim.data.ctrl[self._ctrl] = (self._linear*np.cos(yaw),
+                                          self._linear*np.sin(yaw), self._angular)
+
+    def stop(self):
+        self.set_velocity(0., 0.)
+
+    def reset_odometry(self):
+        self._origin = self._sim.data.qpos[self._q]
+
+    def get_odometry(self):
+        """Return (x, y, unwrapped yaw) in the frame at the last reset."""
+        dx, dy, da = self._sim.data.qpos[self._q] - self._origin
+        c, s = np.cos(self._origin[2]), np.sin(self._origin[2])
+        return np.array([c*dx+s*dy, -s*dx+c*dy, da])
+
+
+# Empty-hand apertures at 0, 10, ..., 100% driver command, measured at
+# home after 800 steps per sample. The four-bar linkages are nonlinear.
+_APERTURES = {
+    "xarm": (.088708, .081337, .073490, .065243, .056657, .047792,
+             .038713, .029485, .020175, .010849, .001637),
+    "2f85": (.085152, .077863, .070144, .062043, .053612, .044903,
+             .035969, .026866, .017651, .008381, .001775),
+}
+_DRIVER_CTRL = np.linspace(255, 0, 11)
+
+
 class Gripper:
     def __init__(self, sim):
         self._sim = sim
-        self._ctrl = [sim.model.actuator(n).id for n in sim.robot.gripper]
+        self._ctrl = [sim.model.actuator(n).id for n in sim.robot.actuators]
+        if sim.robot.hand not in _APERTURES:
+            self._slides = [sim.model.jnt_qposadr[sim.model.body(name).jntadr[0]]
+                            for name in sim.robot.gripper]
+        self.max_width = sim.robot.max_width
 
     def get_width(self):
-        return float(sum(self._sim.data.joint(n).qpos[0] for n in self._sim.robot.gripper))
+        """Measured opening between the inner pad faces, in metres."""
+        sim = self._sim
+        if sim.robot.hand in _APERTURES:
+            a, b = (sim.data.body(name) for name in sim.robot.gripper)
+            y = sim.data.site(sim.robot.tcp).xmat.reshape(3, 3)[:, 1]
+            offset = .0066 if sim.robot.hand == "2f85" else .026003
+            return max(0., abs(float((a.xpos-b.xpos) @ y))-2*offset)
+        return float(np.abs(sim.data.qpos[self._slides]).sum())
+
+    def set_width(self, width, force=14):
+        """Set a nonblocking aperture target with a nominal per-jaw force cap."""
+        if not (0 <= width <= self.max_width and 0 < force < np.inf):
+            raise ValueError("Invalid gripper width or force")
+        sim = self._sim
+        hand = sim.robot.hand
+        if hand in _APERTURES:
+            # The tendon averages the two driver angles. Scale the per-jaw
+            # effort by the nominal motion of both pads per driver radian.
+            limit = force*self.max_width/(.8 if hand == "2f85" else .85)
+            ctrl = np.interp(width, _APERTURES[hand][::-1], _DRIVER_CTRL)
+        else:
+            limit = force if hand == "tiago" else 2*force
+            ctrl = 255*width/self.max_width if hand == "panda" else width/2
+        sim.model.actuator_forcerange[self._ctrl] = [-limit, limit]
+        sim.data.ctrl[self._ctrl] = ctrl
 
     def _drive(self, width, force):
-        if not np.isfinite(force) or force <= 0:
-            raise ValueError("Force must be positive")
-        sim = self._sim
-        sim.model.actuator_forcerange[self._ctrl] = [-force, force]
-        start = self.get_width()
+        start = np.clip(self.get_width(), 0, self.max_width)
         for u in np.linspace(0, 1, 200):
-            sim.data.ctrl[self._ctrl] = (start + (width-start)*u*u*(3-2*u))/2
-            sim._advance(1)
-        sim.step(100)
+            self.set_width(start + (width-start)*u*u*(3-2*u), force)
+            self._sim._advance(1)
+        self._sim.step(200)
 
     def open(self):
-        self._drive(.09, 20)
+        self._drive(self.max_width, 20)
 
     def close(self, force=14):
-        """Limit closing effort in newtons per jaw."""
         self._drive(0, force)
 
 
@@ -124,7 +199,9 @@ class Arm:
         cfg = mink.Configuration(m, sim.data.qpos)
         task = mink.FrameTask(sim.robot.tcp, "site", position_cost=1, orientation_cost=.25)
         arm_bodies = {m.joint(j).bodyid[0] for j in sim.robot.joints}
-        arm_bodies.update(m.body(j).id for j in (*sim.robot.gripper, "palm"))
+        for i, parent in enumerate(m.body_parentid):
+            if parent in arm_bodies:
+                arm_bodies.add(i)
         moving = [i for i, b in enumerate(m.geom_bodyid) if b in arm_bodies]
         limits = [mink.ConfigurationLimit(m), mink.CollisionAvoidanceLimit(
             m, [(moving, ["table", "floor"])], minimum_distance_from_collisions=.004)]

@@ -1,7 +1,7 @@
 # Device and task protocol
 
 [world.proto](../src/embodiedosworld/world.proto) defines the entire submission interface.
-The [reference client](../scripts/client.py) imports only its generated bindings, gRPC
+The [reference client](../examples/minimal_os/client.py) imports only its generated bindings, gRPC
 and the Python standard library. Give the submission the bindings and the service
 endpoint. Keep the episode, task files, simulation SDK and run directory private.
 
@@ -43,7 +43,12 @@ recorder, and issues observations. Eligible commands then drive the transition t
 t + 1. A decision packet is due at each decision stride, camera stride and public
 event boundary before the end tick. The final boundary is scored without another
 action. The sample configuration uses 50 ticks per decision and 500 per camera
-sample. A missing camera sample has `valid=false` and empty payloads. A packet
+sample. In realtime with classic rendering and no liquid solver, the worker
+freezes each camera scene at capture. It can advance physics during the draw,
+delivering the packet in order by the next decision, event or camera boundary.
+Packets with pending events go out synchronously. The header and
+`capture_tick` identify the sample. Use `delivery_tick` plus a transport
+and planning allowance for command targets. A missing camera sample has `valid=false` and empty payloads. A packet
 with no scheduled image has an empty image list.
 
 - Joint positions and velocities follow profile order in rad and rad/s.
@@ -111,7 +116,13 @@ retired revision history, ever and final status, first verification tick, hold
 count and final fraction of true active conjuncts. An empty active set has null
 progress. An infrastructure clock overrun invalidates the run independently of
 the goal score. The default tolerance for maximum lateness is 0.1 s, configurable
-as `max_lag_s`.
+as `max_lag_s`. The realtime result also reports `max_frame_delay_s` from
+the scheduled capture time to a complete packet before transport. A slow
+reader can delay receipt further. The worker queues up to 64 outgoing
+packets and aborts on overflow. In short classic episodes (up to 32 video
+frames, no liquid solver), it retains observer snapshots and finishes video
+encoding after the timed loop. Sensor frames, physical checks and command
+deadlines remain live.
 
 ## Trial files
 

@@ -29,6 +29,7 @@ def _pose_message(sim):
 class Hardware:
     def __init__(self, sim, cfg, clock):
         self.sim = sim
+        self.capture = None
         self.cameras = (sim.camera, sim.wrist)
         self.pending, self.seen, self.expiry, self.receipts = [], {}, {}, []
         robot = sim.robot
@@ -60,10 +61,14 @@ class Hardware:
             x, y, yaw = sim.base.get_odometry()
             frame.odometry.CopyFrom(pb.Odometry(x_m=x, y_m=y, yaw_rad=yaw))
         if tick % self.hello.profile.camera_ticks == 0:
+            missing = {e["device"] for e in faults}
+            if self.capture and tick:
+                names = [c.name for c in self.cameras if c.name not in missing]
+                self.capture.start(sim.data, names)
             for cam in self.cameras:
-                valid = not any(e["device"] == cam.name for e in faults)
+                valid = cam.name not in missing
                 image = frame.images.add(calibration=_calibration(cam), valid=valid)
-                if valid:
+                if valid and not self.capture:
                     rgb, depth, _, _ = cam.capture()
                     image.rgb8 = rgb.tobytes()
                     image.depth_f32_le = depth.astype("<f4", copy=False).tobytes()

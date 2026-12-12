@@ -101,6 +101,9 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False):
     root = Path(os.getenv("EMBODIEDOSWORLD_ASSETS", Path(__file__).resolve().parents[2] /
                           "third_party/menagerie"))
     path = root / robot.source
+    if name == "panda" and not path.exists() and not os.getenv("EMBODIEDOSWORLD_ASSETS"):
+        root = root.parent/"quickstart"
+        path = root / robot.source
     if not path.exists():
         raise FileNotFoundError(f"{robot.source} missing. Run scripts/fetch_assets.py")
     spec = mj.MjSpec.from_file(str(path))

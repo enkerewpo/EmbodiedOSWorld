@@ -92,6 +92,74 @@ def particle_counts(data):
     return counts
 
 
+def _menagerie(name, robot):
+    """The folder with the robot models. The quick start brings its own Panda."""
+    root = Path(os.getenv("EMBODIEDOSWORLD_ASSETS", Path(__file__).resolve().parents[3] /
+                          "third_party/menagerie"))
+    if (name == "panda" and not (root/robot.source).exists()
+            and not os.getenv("EMBODIEDOSWORLD_ASSETS")):
+        root = root.parent/"quickstart"
+    if not (root/robot.source).exists():
+        raise FileNotFoundError(f"{robot.source} missing. Run scripts/fetch_assets.py")
+    return root
+
+
+def _robot(name, outdoors):
+    """The robot with its gripper, and the physics that every scene shares."""
+    robot = ROBOTS[name]
+    root = _menagerie(name, robot)
+    spec = mj.MjSpec.from_file(str(root/robot.source))
+    spec.compiler.fusestatic = False
+    spec.default.geom.contype = 1
+    spec.default.geom.mass = np.nan
+    for camera in list(spec.cameras):
+        if camera.name == "wrist":
+            spec.delete(camera)
+    if name == "tiago":
+        from ..robots import tiago_finishes
+        tiago_finishes.install(spec)
+    install(spec, robot, root)
+    if outdoors:
+        wheels(spec, robot)
+    opt = spec.option
+    opt.timestep = .001
+    opt.integrator = mj.mjtIntegrator.mjINT_IMPLICITFAST
+    opt.solver = mj.mjtSolver.mjSOL_NEWTON
+    opt.cone = mj.mjtCone.mjCONE_ELLIPTIC
+    opt.impratio = 10
+    spec.visual.quality.offsamples = 0
+    spec.visual.global_.offwidth = 640
+    spec.visual.global_.offheight = 480
+    return spec, robot
+
+
+def _stand(world, station, top, floor, kind):
+    """What a fixed arm is bolted to: a kitchen counter, a bench beside the worktable or a pedestal."""
+    x, y, _ = station
+    width = x-.19
+    if kind == "counter":
+        world.add_geom(type=_G.mjGEOM_BOX, pos=[width-.22, y, top-.022],
+                       size=[.22, .36, .022], material="oak")
+        h = (top-.044-floor)/2
+        world.add_geom(type=_G.mjGEOM_BOX, pos=[width-.22, y, floor+h],
+                       size=[.205, .335, h], rgba=_ink)
+    elif kind == "bench":
+        world.add_geom(name="bench", type=_G.mjGEOM_BOX, pos=[width-.22, y, top-.022],
+                       size=[.22, .36, .022], rgba=[.69, .59, .47, 1])
+        h = (top-.044-floor)/2
+        for dy in (-.32, .32):
+            world.add_geom(type=_G.mjGEOM_BOX, pos=[width-.40, y+dy, floor+h],
+                           size=[.018, .018, h], rgba=_ink)
+            world.add_geom(type=_G.mjGEOM_BOX, pos=[x-.37, y+dy, floor+.16],
+                           size=[.202, .012, .018], rgba=_ink)
+        world.add_geom(type=_G.mjGEOM_BOX, pos=[width-.40, y, floor+.16],
+                       size=[.012, .302, .018], rgba=_ink)
+    else:
+        h = (top-floor)/2
+        world.add_geom(type=_G.mjGEOM_CYLINDER, pos=[0, 0, floor+h],
+                       size=[.105, h, 0], rgba=_ink)
+
+
 def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False,
           legacy_objects=False, domain=None, scene=None, blocks=None):
     """Return a compiled model and initialized data, ready for mj_step. `blocks` collects those of a scene."""
@@ -112,80 +180,29 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False,
         raise ValueError("kitchen must be a boolean, 'real' or 'modeled'")
     if type(legacy_objects) is not bool or (legacy_objects and kitchen != "modeled"):
         raise ValueError("legacy_objects is a boolean override for the modeled kitchen")
-    textured_objects = kitchen in ("real", "modeled") and not legacy_objects
+    furnished = kitchen in ("real", "modeled")
+    textured_objects = furnished and not legacy_objects
     if textured_objects and particles:
         raise ValueError("Use liquid with the real kitchen, not legacy particles")
-    robot = ROBOTS[name]
-    root = Path(os.getenv("EMBODIEDOSWORLD_ASSETS", Path(__file__).resolve().parents[3] /
-                          "third_party/menagerie"))
-    path = root / robot.source
-    if name == "panda" and not path.exists() and not os.getenv("EMBODIEDOSWORLD_ASSETS"):
-        root = root.parent/"quickstart"
-        path = root / robot.source
-    if not path.exists():
-        raise FileNotFoundError(f"{robot.source} missing. Run scripts/fetch_assets.py")
-    spec = mj.MjSpec.from_file(str(path))
-    spec.compiler.fusestatic = False
-    spec.default.geom.contype = 1
-    spec.default.geom.mass = np.nan
-    for camera in list(spec.cameras):
-        if camera.name == "wrist":
-            spec.delete(camera)
-    if name == "tiago":
-        from ..robots import tiago_finishes
-        tiago_finishes.install(spec)
-    install(spec, robot, root)
-    if outdoors:
-        wheels(spec, robot)
+    fixed = name != "tiago"
+    spec, robot = _robot(name, outdoors)
     robot_geoms = set(spec.geoms)
-    opt = spec.option
-    opt.timestep = .001
-    opt.integrator = mj.mjtIntegrator.mjINT_IMPLICITFAST
-    opt.solver = mj.mjtSolver.mjSOL_NEWTON
-    opt.cone = mj.mjtCone.mjCONE_ELLIPTIC
-    opt.impratio = 10
-    spec.visual.quality.offsamples = 0
-    spec.visual.global_.offwidth = 640
-    spec.visual.global_.offheight = 480
     world = spec.worldbody
     origin = np.array(robot.station)
     x, y, z = origin
     if not outdoors:
         world.add_geom(name="table", type=_G.mjGEOM_BOX, pos=[x+.045, y, z-.022],
                        size=[.235, .36, .022], rgba=[.69, .59, .47, 1], **_contact)
-    floor = 0 if name == "tiago" else -.025
-    if (scene or kitchen in ("real", "modeled")) and name != "tiago":
+    floor = -.025 if fixed else 0
+    if fixed and (scene or furnished):
         # Fixed arms have a base at z=0, TIAGo has wheels on the floor.
         # Keep the calibrated robot and work coordinates while lowering the room.
         floor = z - .83
     world.add_geom(name="floor", type=_G.mjGEOM_PLANE, pos=[0, 0, floor],
                    size=[0, 0, .1], rgba=[.27, .32, .39, 1])
-    if kitchen in ("real", "modeled") and name != "tiago":
-        base = spec.body(robot.base).pos[2]
-        width = x-.19
-        world.add_geom(type=_G.mjGEOM_BOX, pos=[width-.22, y, base-.022],
-                       size=[.22, .36, .022], material="oak")
-        h = (base-.044-floor)/2
-        world.add_geom(type=_G.mjGEOM_BOX, pos=[width-.22, y, floor+h],
-                       size=[.205, .335, h], rgba=_ink)
-    elif name != "tiago" and scene:
-        # The arm is bolted to a bench that continues the worktable.
-        top = spec.body(robot.base).pos[2]
-        width = x-.19
-        world.add_geom(name="bench", type=_G.mjGEOM_BOX, pos=[width-.22, y, top-.022],
-                       size=[.22, .36, .022], rgba=[.69, .59, .47, 1])
-        h = (top-.044-floor)/2
-        for dy in (-.32, .32):
-            world.add_geom(type=_G.mjGEOM_BOX, pos=[width-.40, y+dy, floor+h],
-                           size=[.018, .018, h], rgba=_ink)
-            world.add_geom(type=_G.mjGEOM_BOX, pos=[x-.37, y+dy, floor+.16],
-                           size=[.202, .012, .018], rgba=_ink)
-        world.add_geom(type=_G.mjGEOM_BOX, pos=[width-.40, y, floor+.16],
-                       size=[.012, .302, .018], rgba=_ink)
-    elif name != "tiago":
-        h = (spec.body(robot.base).pos[2] - floor)/2
-        world.add_geom(type=_G.mjGEOM_CYLINDER, pos=[0, 0, floor+h],
-                       size=[.105, h, 0], rgba=_ink)
+    if fixed:
+        _stand(world, origin, spec.body(robot.base).pos[2], floor,
+               "counter" if furnished else "bench" if scene else "pedestal")
     h = (z-.044-floor)/2
     for dx in () if outdoors else (-.15, .24):
         for dy in (-.32, .32):
@@ -206,7 +223,7 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False,
     elif scene:
         from .environments import build as populate
         populate(spec, scene, floor)
-    elif kitchen in ("real", "modeled"):
+    elif furnished:
         from .kitchen import add_real
         add_real(spec, origin, modeled=kitchen == "modeled", legacy_objects=legacy_objects)
     elif kitchen:
@@ -221,7 +238,7 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False,
     # Sleeping removes contacts from data.contact. Keep all bodies awake
     # when grading support predicates and when simulating flex constraints.
     if particles and not (cloth or kitchen or scene):
-        opt.enableflags |= mj.mjtEnableBit.mjENBL_SLEEP
+        spec.option.enableflags |= mj.mjtEnableBit.mjENBL_SLEEP
     if cloth:
         world.make_flex(name="cloth", type="grid", dim=2, count=[7, 7, 1],
                         spacing=[.016]*3, radius=.003, mass=.04, equality=1,

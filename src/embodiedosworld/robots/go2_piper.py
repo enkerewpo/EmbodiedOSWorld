@@ -16,8 +16,10 @@ TORQUE = np.array([32., 32., 32., 8., 8., 8.])
 RANGE = {"joint4": 1.745, "joint6": 2.094}
 SPEED = np.pi  # the slowest joints turn by 180 degrees per second
 GENTLE = 5.    # rad/s^2
+CLOSE = .01    # m, for the hand on its way. Near a stretched or aligned wrist the last millimeters take many steps.
 STIFFNESS, DAMPING = np.array([400., 400., 400., 100., 100., 50.]), np.array([12., 12., 12., 2., 2., 1.])
 CARRY = np.array([-np.pi/3, 1.2, -1.35, 0., .15, 0.])  # folded above the head
+OVER_TRAY = np.array([2.08, 1.4, -1., 0., 1.13, 0.])      # the hand points down above the box on the back
 MOUNT = (.12, 0., .075)  # on a plate above the front of the trunk
 # The first joint turns by 150 degrees to each side. With the base turned to the left, that covers ahead and behind.
 MOUNT_TURN = np.pi/3
@@ -57,9 +59,9 @@ def robot():
     trunk.add_frame(pos=MOUNT, quat=[np.cos(MOUNT_TURN/2), 0, 0, np.sin(MOUNT_TURN/2)]).attach_body(arm.body("base_link"), "arm_", "")
     trunk.add_geom(name="mount", type=mj.mjtGeom.mjGEOM_BOX, pos=[MOUNT[0], 0, .066], size=[.075, .06, .009], mass=.15,
                    rgba=[.14, .14, .14, 1], contype=0, conaffinity=0, group=2)
-    for (x, y, z), size in (((0, 0, .001), (.111, .041, .001)), ((0, .040, .0275), (.111, .0015, .0275)),
-                            ((0, -.040, .0275), (.111, .0015, .0275)), ((.1095, 0, .0275), (.0015, .04, .0275)),
-                            ((-.1095, 0, .0275), (.0015, .04, .0275))):
+    for (x, y, z), size in (((0, 0, .001), (.111, .048, .001)), ((0, .047, .0275), (.111, .0015, .0275)),
+                            ((0, -.047, .0275), (.111, .0015, .0275)), ((.1095, 0, .0275), (.0015, .047, .0275)),
+                            ((-.1095, 0, .0275), (.0015, .047, .0275))):
         trunk.add_geom(type=mj.mjtGeom.mjGEOM_BOX, pos=np.add(TRAY, (x, y, z)), size=size, mass=.05, group=2,
                        rgba=[.14, .14, .14, 1], friction=[.6, .005, .0001], solref=[.004, 1])
     for joint, torque in zip(ARM, TORQUE):
@@ -90,8 +92,9 @@ class Go2Piper(Go2):
     """A scene with the robot in it. Directions are unit vectors in the world, the hand is the end of the fingers."""
     gait, stiffness = "go2_piper_gait.npz", 40.
 
-    def __init__(self, scene, x=0., y=0., yaw=0.):
+    def __init__(self, scene, x=0., y=0., yaw=0., floor=0.):
         super().__init__(scene, x, y, yaw)
+        self.data.qpos[2] += floor
         m = self.model
         self.arm_q = [m.joint(j).qposadr[0] for j in ARM]
         self.arm_v = [m.joint(j).dofadr[0] for j in ARM]
@@ -99,7 +102,8 @@ class Go2Piper(Go2):
         self.limits = np.array([m.joint(j).range for j in ARM])+[.02, -.02]
         self.data.qpos[self.arm_q] = CARRY
         mj.mj_forward(m, self.data)
-        self.goal, self._now, self.arm_speed = CARRY.copy(), CARRY.copy(), 1.5
+        # Where the arm should end up, and where it should be right now on the way there.
+        self.goal, self.posture, self.arm_speed = CARRY.copy(), CARRY.copy(), 1.5
         self._rate, self._follow = 0., False
         self.height = self.pitch = 0.  # of the trunk, relative to its usual height and to the ground
         self._body = robot().compile()  # the robot alone, to solve for arm poses
@@ -114,15 +118,15 @@ class Go2Piper(Go2):
 
     def actuate(self):
         d, dt = self.data, self.model.opt.timestep
-        gap = self.goal-self._now
+        gap = self.goal-self.posture
         far = abs(gap).max()
         if self._follow:
             rate = min(SPEED, far*1000/PERIOD)
         else:  # Speed up and slow down gently, as the hand may hold something.
             rate = min(self._rate+GENTLE*dt, self.arm_speed, np.sqrt(2*GENTLE*far)+.01)
         self._rate = rate
-        self._now += gap*min(1, rate*dt/max(far, 1e-9))
-        torque = STIFFNESS*(self._now-d.qpos[self.arm_q])-DAMPING*d.qvel[self.arm_v]+d.qfrc_bias[self.arm_v]
+        self.posture += gap*min(1, rate*dt/max(far, 1e-9))
+        torque = STIFFNESS*(self.posture-d.qpos[self.arm_q])-DAMPING*d.qvel[self.arm_v]+d.qfrc_bias[self.arm_v]
         d.ctrl[self.arm_u] = np.clip(torque, -TORQUE, TORQUE)
 
     def grip(self, opening):
@@ -149,7 +153,7 @@ class Go2Piper(Go2):
         v = [m.joint(j).dofadr[0] for j in ARM]
         tip, jp, jr = d.site("tip"), np.zeros((3, m.nv)), np.zeros((3, m.nv))
         d.qpos[:7] = self.data.qpos[:7]
-        d.qpos[q] = self._now if start is None else start
+        d.qpos[q] = self.posture if start is None else start
         for _ in range(60):
             mj.mj_kinematics(m, d)
             mj.mj_comPos(m, d)
@@ -198,28 +202,38 @@ class Go2Piper(Go2):
             self.step(*speed, np.clip(2*turn, -.8, .8))
         raise RuntimeError(f"The robot cannot get to ({x:.2f}, {y:.2f})")
 
-    def move_arm(self, goal, speed=1.5, drive=(0, 0, 0)):
-        """Move all joints together."""
+    def move_arm(self, goal, speed=1.5, wait=True):
+        """Move all joints together. Without waiting, the arm moves during the next steps."""
         self.goal, self.arm_speed, self._follow = np.array(goal, float), speed, False
-        for _ in range(500):
-            self.step(*drive)
+        for _ in range(500 if wait else 0):
+            self.step()
             if abs(self.data.qpos[self.arm_q]-self.goal).max() < .03:
                 return
-        raise RuntimeError("Something holds the arm")
+        if wait:
+            raise RuntimeError("Something holds the arm")
 
-    def reach(self, point, along, across=None, speed=1.5, exact=False):
-        """Bring the hand near a point by the shortest motion of the joints. Returns False if it is out of reach."""
-        seeds = [self._now, CARRY, *np.random.default_rng(0).uniform(*self.limits.T, (40, 6))]
-        found = [q for seed in seeds if (q := self.solve(point, along, across, seed, exact)) is not None]
+    def reach(self, point, along, across=None, speed=1.5, exact=False, then=()):
+        """Bring the hand near a point by the shortest motion of the joints. Returns False if it is out of reach.
+
+        The arm bends so that it also gets to the poses in `then`, one after the other."""
+        seeds = [self.posture, CARRY, OVER_TRAY, *np.random.default_rng(0).uniform(*self.limits.T, (40, 6))]
+        found = [q for seed in seeds if (q := self.solve(point, along, across, seed, exact)) is not None
+                 and self._continues(q, then, exact)]
         if not found:
             return False
-        self.move_arm(min(found, key=lambda q: abs(q-self._now).max()), speed)
+        self.move_arm(min(found, key=lambda q: abs(q-self.posture).max()), speed)
+        return True
+
+    def _continues(self, joints, poses, exact):
+        for pose in poses:
+            joints = self.solve(*pose, start=joints, exact=exact, tolerance=CLOSE)
+            if joints is None:
+                return False
         return True
 
     def hold(self, point, along, across=None, drive=(0, 0, 0)):
         """Keep the hand at a point of the world for 20 ms, whatever the trunk does."""
-        # Near a stretched or aligned wrist the last millimeters take many steps.
-        q = self.solve(point, along, across, tolerance=.01)
+        q = self.solve(point, along, across, tolerance=CLOSE)
         if q is None:
             raise RuntimeError(f"The hand cannot get to {np.round(point, 2)}")
         self.goal, self._follow = q, True
@@ -227,7 +241,7 @@ class Go2Piper(Go2):
 
     def move_hand(self, point, along, across=None, speed=.15, until=None):
         """Move the hand in a straight line while the trunk stands."""
-        start = self._body_tip(self._now)
+        start = self._body_tip(self.posture)
         steps = max(1, round(np.linalg.norm(point-start)/speed*1000/PERIOD))
         for k in range(1, steps+1):
             self.hold(start+(point-start)*k/steps, along, across)

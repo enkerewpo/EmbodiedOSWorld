@@ -26,7 +26,7 @@ Put blocks into a scene file and you have a street, a factory floor or an office
 
 | Place | Blocks |
 | --- | --- |
-| Buildings | `building` with rooms, stories, entrance, stairs and elevator · `apartments` · `cafe` · `automatic_door` · `sliding_door` · `stairs` · `ramp` · `elevator` · `escalator` |
+| Buildings | `building` with rooms, stories, entrance, stairs and elevator · `apartments` · `cafe` · `automatic_door` · `sliding_door` · `hinged_door` · `stairs` · `ramp` · `elevator` · `escalator` |
 | Street | `intersection` · `road` · `crosswalk` · `traffic_light` · `street_lamp` · `parked_car` · `tree` · `hedge` · `bench` · `trash_can` · `bollard` · `hydrant` · `bike_rack` · `power_box` |
 | Devices | `coffee_machine` · `washing_machine` · `vending_machine` · `parcel_locker` · `access_gate` · `workstation` |
 | Industry | `conveyor` · `pallet_rack` |

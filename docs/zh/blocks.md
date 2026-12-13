@@ -26,7 +26,7 @@
 
 | 地点 | 积木 |
 | --- | --- |
-| 建筑 | `building`（含房间、楼层、入口、楼梯和电梯） · `apartments` · `cafe` · `automatic_door` · `sliding_door` · `stairs` · `ramp` · `elevator` · `escalator` |
+| 建筑 | `building`（含房间、楼层、入口、楼梯和电梯） · `apartments` · `cafe` · `automatic_door` · `sliding_door` · `hinged_door` · `stairs` · `ramp` · `elevator` · `escalator` |
 | 街道 | `intersection` · `road` · `crosswalk` · `traffic_light` · `street_lamp` · `parked_car` · `tree` · `hedge` · `bench` · `trash_can` · `bollard` · `hydrant` · `bike_rack` · `power_box` |
 | 设备 | `coffee_machine` · `washing_machine` · `vending_machine` · `parcel_locker` · `access_gate` · `workstation` |
 | 工业 | `conveyor` · `pallet_rack` |

@@ -62,6 +62,19 @@ Several recent benchmarks study one or more of these questions in depth.
 
 We did not find another benchmark that documents scored instruction changes, scheduled faults, a running clock and rules checked throughout the episode together. The search was not exhaustive. [Open an issue](https://github.com/enkerewpo/EmbodiedOSWorld/issues) if we missed one.
 
+## Indoors and outdoors in one run
+
+Several benchmarks join buildings and streets for navigation. In EmbodiedOSWorld the robot also operates what it meets on the way.
+
+| Benchmark | What it covers |
+| --- | --- |
+| [NavVerse](https://arxiv.org/abs/2607.19695) | Finding objects and places in 100 indoor, 50 outdoor and 50 connected scenes, on Isaac Sim |
+| [I2O2I-Nav](https://arxiv.org/abs/2610.18307) | Long routes that leave one building and enter another. Moving objects is outside its scope |
+| [SimWorld-Robotics](https://arxiv.org/abs/2512.10046) | Navigation and teamwork in generated cities, on Unreal Engine 5 |
+| **EmbodiedOSWorld** | [One street with an office](scenes.md#street-and-office). The robot presses the lift button with its finger, doors and lights run their own programs, and [satellite positioning](positioning.md) fades near walls |
+
+They have many more scenes and scored routes. EmbodiedOSWorld has few scenes, and anyone, or any coding agent, can [build more from blocks](blocks.md) without a GPU.
+
 ## When to use something else
 
 - **Training with reinforcement learning at scale:** ManiSkill3, Isaac Lab and MuJoCo Playground run thousands of worlds in parallel on a GPU.

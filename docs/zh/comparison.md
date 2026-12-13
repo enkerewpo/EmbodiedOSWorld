@@ -62,6 +62,19 @@
 
 我们没有找到另一个基准，在文档中同时写明计入评分的指令变更、按计划注入的故障、持续走动的时钟和贯穿整次测试的规则检查。我们的查找并不彻底。如果有遗漏，请[提交 issue](https://github.com/enkerewpo/EmbodiedOSWorld/issues)。
 
+## 一次运行里既有室内也有室外 {#indoors-and-outdoors-in-one-run}
+
+已有几个导航基准把楼房和街道连在一起。在 EmbodiedOSWorld 里，机器人还要操作途中遇到的东西。
+
+| 基准 | 覆盖内容 |
+| --- | --- |
+| [NavVerse](https://arxiv.org/abs/2607.19695) | 在 100 个室内、50 个室外和 50 个相连的场景里寻找物体和地点，基于 Isaac Sim |
+| [I2O2I-Nav](https://arxiv.org/abs/2610.18307) | 从一栋楼出来再进另一栋的长路线，不涉及移动物体 |
+| [SimWorld-Robotics](https://arxiv.org/abs/2512.10046) | 在自动生成的城市里导航和协作，基于 Unreal Engine 5 |
+| **EmbodiedOSWorld** | [一条街道和一栋办公楼](scenes.md#street-and-office)。机器人用手指按电梯按钮，门和灯各自运行自己的程序，[卫星定位](positioning.md)靠近墙时变差 |
+
+它们的场景和计分路线多得多。EmbodiedOSWorld 的场景还很少，但任何人或编程智能体都能[用积木继续搭](blocks.md)，不需要 GPU。
+
 ## 什么时候该用别的工具 {#when-to-use-something-else}
 
 - **比较大模型智能体的精细操作能力：** RoboARCade 公布了主流模型的得分。

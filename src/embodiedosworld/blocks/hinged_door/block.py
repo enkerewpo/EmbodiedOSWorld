@@ -5,7 +5,8 @@ from mujoco import mjtEq, mjtGeom
 from embodiedosworld.blocks import Block
 from embodiedosworld.blocks._detail import trim
 
-BOLT = 2  # collision bit of the bolt and its strike, as the other parts of a block pass through each other
+# Collision bit of the bolt and its strike, as the other parts of a block pass through each other. Liquids use bit 2.
+BOLT = 4
 
 
 class HingedDoor(Block):
@@ -42,6 +43,8 @@ class HingedDoor(Block):
             lever.rod("nickel", (x, 0, z), (x, side*.075, z), .010)
             lever.rod("nickel", (x, side*.075, z), (x-.125, side*.075, z), .010)
             lever.rod("nickel", (x-.125, side*.075, z), (x-.125, side*.045, z), .010)
+        for geom in lever.body.geoms:
+            geom.solref = [.004, 1]  # A hand must not sink into the metal.
         # Near its end the lever takes 12 N to hold down. The ADA standards allow up to 22 N.
         spring = lever.body.joints[0]
         spring.stiffness[0], spring.damping[0] = 1.2, .03

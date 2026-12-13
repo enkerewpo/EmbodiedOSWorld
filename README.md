@@ -4,7 +4,7 @@
 
 <p align="center"><a href="docs/modeled-kitchen.md"><img src="docs/media/gallery/modeled.jpg" width="720" alt="TIAGo reaching over the island in the modeled kitchen"></a></p>
 
-Robonix and the coding-agent harnesses connect to a MuJoCo world through vendor-level robot interfaces. The interfaces are also designed for systems such as OM1 and PhyAgentOS, which need their own adapters. The simulator owns the clock, changes instructions, injects faults and checks BDDL goals against privileged ground truth.
+Claude Code, Codex, OpenCode and Robonix drive robots in a MuJoCo world through vendor-level robot interfaces, by writing programs, calling MCP tools, using a shell or speaking gRPC. PhyAgentOS, OM1 and InsightOS connect through [their own MCP clients](docs/connect.md#operating-systems). The simulator owns the clock, changes instructions, injects faults and checks BDDL goals against privileged ground truth.
 
 [Documentation](https://enkerewpo.github.io/EmbodiedOSWorld/) · [Connect a system](docs/connect.md) · [Watch Robonix stow a bottle](docs/media/robonix.mp4) · [Explore the scenes](docs/scenes.md)
 
@@ -41,6 +41,25 @@ Most robot simulators ask whether a policy reached the goal at the end. Embodied
 A dash means we found nothing about it in that project's code or documentation on 13 December 2026. [The full comparison](docs/comparison.md) covers nine projects with a source for each entry, and says when another simulator is the better choice.
 
 Runs on Linux (x86 and Arm) and macOS. [GitHub's standard machines](https://github.com/enkerewpo/EmbodiedOSWorld/actions/workflows/quickstart.yml) run the quick start on all three.
+
+## Cite EmbodiedOSWorld
+
+If you use EmbodiedOSWorld in your work, please cite the GitHub project.
+
+```bibtex
+@software{han2026embodiedosworld,
+  author = {Han, Yulong},
+  title  = {{EmbodiedOSWorld}: A Test Environment for Agentic
+            Operating Systems for Embodied {AI}},
+  year   = {2026},
+  url    = {https://github.com/enkerewpo/EmbodiedOSWorld}
+}
+```
+
+- **APA:** Han, Y. (2026). EmbodiedOSWorld: A Test Environment for Agentic Operating Systems for Embodied AI [Computer software]. GitHub. https://github.com/enkerewpo/EmbodiedOSWorld
+- **MLA:** Han, Yulong. EmbodiedOSWorld: A Test Environment for Agentic Operating Systems for Embodied AI. 2026. GitHub, github.com/enkerewpo/EmbodiedOSWorld.
+- **IEEE:** Y. Han, “EmbodiedOSWorld: A Test Environment for Agentic Operating Systems for Embodied AI,” GitHub, 2026. [Online]. Available: https://github.com/enkerewpo/EmbodiedOSWorld
+- **GB/T 7714:** HAN Y. EmbodiedOSWorld: A Test Environment for Agentic Operating Systems for Embodied AI[CP/OL]. GitHub, 2026. https://github.com/enkerewpo/EmbodiedOSWorld.
 
 ## License
 

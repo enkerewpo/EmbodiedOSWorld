@@ -4,12 +4,26 @@ from pathlib import Path
 
 import numpy as np
 
+from . import SCENES
 from .predicates import Predicates, load_task
 from .scene import _liquid_options
 
 
-def load_episode(path):
-    return validate_episode(json.loads(Path(path).read_text()))
+def load_episode(path, *, modeled=False, scene=None):
+    """Apply worker overrides before recording the effective episode."""
+    cfg = validate_episode(json.loads(Path(path).read_text()))
+    if modeled:
+        if scene is not None:
+            raise ValueError("Choose either a scene or a modeled kitchen")
+        return modeled_episode(cfg)
+    if scene is not None:
+        if cfg.get("kitchen", True) is not True and not cfg.get("legacy_objects"):
+            raise ValueError("This episode requires kitchen-specific objects")
+        cfg.pop("kitchen", None)
+        cfg.pop("legacy_objects", None)
+        cfg["scene"] = scene
+        return validate_episode(cfg)
+    return cfg
 
 
 def modeled_episode(cfg):
@@ -20,8 +34,11 @@ def modeled_episode(cfg):
 
 
 def scene_options(cfg):
-    return dict(kitchen=cfg.get("kitchen", True), legacy_objects=cfg.get("legacy_objects", False),
-                particles=cfg.get("particles", 0), liquid=cfg.get("liquid"))
+    options = dict(particles=cfg.get("particles", 0), liquid=cfg.get("liquid"))
+    if "scene" in cfg:
+        return dict(options, scene=cfg["scene"])
+    return dict(options, kitchen=cfg.get("kitchen", True),
+                legacy_objects=cfg.get("legacy_objects", False))
 
 
 def _validate_rule(rule):
@@ -31,7 +48,15 @@ def _validate_rule(rule):
 
 def validate_episode(cfg):
     """Validate an episode and order its events in place."""
-    if not cfg["instance"].startswith("kitchen-01/"):
+    if "scene" in cfg:
+        if cfg["scene"] not in SCENES:
+            raise ValueError(f"Unknown scene: {cfg['scene']}")
+        if "kitchen" in cfg or "legacy_objects" in cfg:
+            raise ValueError("Choose either a scene or kitchen options")
+        # Allow an existing kitchen task to keep its start label in a new room.
+        if cfg["instance"].startswith("kitchen-01/"):
+            cfg["instance"] = f"{cfg['scene']}-01/" + cfg["instance"].split("/", 1)[1]
+    if not cfg["instance"].startswith(f"{cfg.get('scene', 'kitchen')}-01/"):
         raise ValueError("Unknown scene instance")
     if cfg.get("kitchen", True) not in (True, "real", "modeled"):
         raise ValueError("Expected kitchen=true, 'real' or 'modeled'")
@@ -146,7 +171,7 @@ class LiftHistory:
 class Checker:
     def __init__(self, sim, cfg, directory):
         self.state = Predicates(sim)
-        self.lift = (LiftHistory(sim) if cfg.get("instance") == "kitchen-01/lift_cup"
+        self.lift = (LiftHistory(sim) if cfg.get("instance", "").endswith("/lift_cup")
                      and cfg["robot"] == "panda" else None)
         self.cfg = cfg
         self.goals, self.rules = {}, []

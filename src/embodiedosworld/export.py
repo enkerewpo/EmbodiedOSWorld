@@ -322,7 +322,7 @@ class _Scene:
 
         for i in range(model.ncam):
             name = model.camera(i).name
-            if name in ("external", "kitchen", "wrist"):
+            if name in ("external", "kitchen", "wrist", "observer"):
                 # Both camera conventions look down local -Z with +Y up.
                 quat = np.empty(4)
                 axes = data.cam_xmat[i].reshape(3, 3).T

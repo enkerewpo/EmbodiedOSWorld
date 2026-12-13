@@ -166,7 +166,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--cycles", action="store_true", help="launch Blender in background mode")
-    parser.add_argument("--camera", default="external", choices=("external", "kitchen", "wrist"))
+    parser.add_argument("--camera", default="external", choices=("external", "kitchen", "wrist", "observer"))
     parser.add_argument("--start", type=int, default=0)
     parser.add_argument("--stop", type=int)
     parser.add_argument("--stride", type=int, default=1)

@@ -36,10 +36,11 @@ def integration(sim):
 
 
 def settle(sim, cfg):
-    # One small layout variation. All other initialization is deterministic.
-    rng = np.random.default_rng(cfg["seed"])
-    joint = sim.model.body("bottle").jntadr[0]
-    sim.data.joint(joint).qpos[:2] += rng.uniform(-.005, .005, 2)
+    # Only kitchens have a randomized bottle position.
+    if "scene" not in cfg:
+        rng = np.random.default_rng(cfg["seed"])
+        joint = sim.model.body("bottle").jntadr[0]
+        sim.data.joint(joint).qpos[:2] += rng.uniform(-.005, .005, 2)
     sim.step(cfg["settle_ticks"])
     state = integration(sim)
     mj.mj_resetData(sim.model, sim.data)
@@ -111,7 +112,8 @@ class ShowcaseRecorder(ExitStack):
 
 class Recorder(ShowcaseRecorder):
     def __init__(self, root, episode, cfg, sim, state, hello, epoch):
-        super().__init__(sim, root, "kitchen", cfg["video_ticks"])
+        camera = "observer" if "scene" in cfg else "kitchen"
+        super().__init__(sim, root, camera, cfg["video_ticks"])
         self.snapshots = None
         self.collection = None
         self.cfg = cfg

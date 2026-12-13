@@ -45,6 +45,41 @@ The [protocol reference](interface.md) lists every message. The [example client]
 3. **Keep reading while your model thinks.** Run the model in a separate task. If the instruction changes before the answer arrives, throw the answer away.
 4. **Replace motion that is no longer wanted.** Cancelling a task does not stop the arm. Your system has to send a new command.
 
+## Connect an agentic operating system {#operating-systems}
+
+You do not have to write a gRPC client for a system that already speaks MCP. Register the [robot tools](agents.md) in its own settings.
+
+**OM1**, in the JSON5 configuration:
+
+```json
+"mcp_servers": [{
+  "name": "robot", "transport": "stdio",
+  "command": "/usr/local/bin/robot", "args": ["mcp"]
+}]
+```
+
+**PhyAgentOS**, under `tools` in its configuration:
+
+```json
+"mcpServers": {"robot": {
+  "command": "/usr/local/bin/robot", "args": ["mcp"]
+}}
+```
+
+**InsightOS**, in `configs/semantic-server.yaml`:
+
+```yaml
+mcp_servers:
+  - name: robot
+    transport: stdio
+    command: /usr/local/bin/robot
+    args: [mcp]
+```
+
+On 13 December 2026 we connected the MCP client from each project, unmodified and without a model. Each one listed the 11 Panda tools and read the user's order. The clients of OM1 and InsightOS also read the joint angles and moved the gripper. That shows the connection works. It does not show how well these systems do a task.
+
+[Robonix](robonix.md) takes another route. Its model writes Python that calls the cameras and the arm.
+
 ## Keep the test fair
 
 Give your system only the address and the [message definitions](../src/embodiedosworld/world.proto). The task files, true object positions and scores stay with the worker. A system that can read them is no longer being tested.

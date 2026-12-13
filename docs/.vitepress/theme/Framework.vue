@@ -1,17 +1,32 @@
 <script setup>
 import room from '../../media/gallery/tiago-800.webp'
 import claude from '../../media/logos/claude.svg?raw'
+import cline from '../../media/logos/cline.svg?raw'
 import codex from '../../media/logos/codex.svg?raw'
+import copilot from '../../media/logos/copilot.svg?raw'
+import cursor from '../../media/logos/cursor.svg?raw'
+import gemini from '../../media/logos/gemini.svg?raw'
+import insightos from '../../media/logos/insightos.svg?raw'
+import om1 from '../../media/logos/om1.svg?raw'
 import opencode from '../../media/logos/opencode.svg?raw'
+import phyagentos from '../../media/logos/phyagentos.svg?raw'
+import qwen from '../../media/logos/qwen.svg?raw'
 import robonix from '../../media/logos/robonix.svg?raw'
 
 const systems = [
-  { names: [['Claude Code', claude], ['Codex', codex], ['OpenCode', opencode]],
-    does: 'Coding agents', via: 'Robot tools', how: 'MCP or a shell' },
-  { names: [['Robonix', robonix]],
-    does: 'Agentic operating system', via: 'Python', how: 'its model writes the calls' },
-  { names: [['Your own system', '']],
-    does: 'Any language', via: 'gRPC', how: 'one stream' }
+  { kind: 'Coding agents', does: 'Write and run whatever code the job needs',
+    names: [['Claude Code', claude], ['Codex', codex], ['OpenCode', opencode], ['Gemini CLI', gemini],
+      ['Cursor', cursor], ['Copilot', copilot], ['Qwen Code', qwen], ['Cline', cline]],
+    more: 'And any other agent that can run a command' },
+  { kind: 'Agentic operating systems', does: 'Plan the task and manage the robot',
+    names: [['Robonix', robonix], ['PhyAgentOS', phyagentos], ['OM1', om1], ['InsightOS', insightos]],
+    more: 'Also meant for ROSClaw, ABot-Claw, AEROS and the system you are building' }
+]
+const ways = [
+  ['Programs', 'Python, or any language the agent likes'],
+  ['MCP tools', 'Look, measure, move, read messages'],
+  ['Shell', 'The same tools as commands'],
+  ['gRPC', 'One interface file, every language']
 ]
 const world = [
   ['Robot', 'Cameras, joints, arm, gripper and wheels, with the limits of the real machine'],
@@ -27,23 +42,28 @@ const results = [
 </script>
 
 <template>
-  <figure class="framework" aria-label="Coding agents, Robonix and your own system connect to EmbodiedOSWorld, which runs the robot, the room, the surprises and the checks, and returns a verdict, a video and a recording.">
+  <figure class="framework" aria-label="Coding agents and agentic operating systems all connect through programs, MCP tools, a shell or gRPC. EmbodiedOSWorld runs the robot, the room, the surprises and the checks, and returns a verdict, a video and a recording.">
     <div class="systems">
-      <div v-for="s in systems" :key="s.via" class="row">
-        <div class="system">
-          <div class="names">
-            <span v-for="[name, logo] in s.names" :key="name"><i v-if="logo" aria-hidden="true" v-html="logo"></i><b>{{ name }}</b></span>
-          </div>
-          <small>{{ s.does }}</small>
-        </div>
-        <div class="link"><b>{{ s.via }}</b><span class="line" aria-hidden="true"></span><small>{{ s.how }}</small></div>
+      <div v-for="s in systems" :key="s.kind" class="card">
+        <strong>{{ s.kind }}</strong>
+        <small>{{ s.does }}</small>
+        <ul><li v-for="[name, logo] in s.names" :key="name"><i aria-hidden="true" v-html="logo"></i>{{ name }}</li></ul>
+        <small class="more">{{ s.more }}</small>
       </div>
     </div>
+    <div class="join"><span>Any system can use any of these, or mix them</span></div>
+    <dl class="links">
+      <div v-for="[part, text] in ways" :key="part"><dt>{{ part }}</dt><dd>{{ text }}</dd></div>
+    </dl>
+    <div class="join"><span>Camera images, joint readings and orders come out. Commands go in.</span></div>
     <div class="world">
       <img :src="room" alt="TIAGo at the kitchen island" width="800" height="450" loading="lazy">
-      <strong>EmbodiedOSWorld</strong>
-      <dl><div v-for="[part, text] in world" :key="part"><dt>{{ part }}</dt><dd>{{ text }}</dd></div></dl>
+      <div>
+        <strong>EmbodiedOSWorld</strong>
+        <dl><div v-for="[part, text] in world" :key="part"><dt>{{ part }}</dt><dd>{{ text }}</dd></div></dl>
+      </div>
     </div>
+    <div class="join down"><span>When the run ends, you get</span></div>
     <dl class="results">
       <div v-for="[part, text] in results" :key="part"><dt>{{ part }}</dt><dd>{{ text }}</dd></div>
     </dl>
@@ -51,58 +71,50 @@ const results = [
 </template>
 
 <style scoped>
-.framework { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); font-size: 1rem; line-height: 1.4; }
-small { font-size: .9rem; line-height: 1.35; color: var(--vp-c-text-2); }
-.systems { display: grid; grid-template-rows: repeat(3, 1fr); gap: 1rem; }
-.row { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; }
-.system {
-  height: 100%; display: flex; flex-direction: column; justify-content: center; gap: .35rem;
-  padding: .9rem 1.1rem; border: 1px solid var(--vp-c-divider); border-radius: .6rem; background: var(--vp-c-bg);
-}
-.names { display: grid; gap: .5rem; }
-.names span { display: flex; align-items: center; gap: .65rem; font-size: 1.08rem; }
-.names b { font-weight: 650; }
-.names i { display: grid; width: 1.9rem; height: 1.6rem; place-items: center; color: var(--vp-c-brand-1); }
-.names i :deep(svg) { display: block; max-width: 100%; height: 1.5rem; }
-.link { display: grid; gap: .3rem; padding: 0 .7rem; text-align: center; }
-.link b { font-weight: 650; }
-/* A line with a head at each end: both sides talk. */
-.line { position: relative; height: 2px; margin: 0 .45rem; background: var(--vp-c-brand-1); }
-.line::before, .line::after {
-  content: ''; position: absolute; top: 50%; border: .38rem solid transparent; transform: translateY(-50%);
-}
-.line::before { right: calc(100% - .1rem); border-right-color: var(--vp-c-brand-1); }
-.line::after { left: calc(100% - .1rem); border-left-color: var(--vp-c-brand-1); }
-.world { padding: 1.3rem 1.5rem; border: 1.5px solid var(--vp-c-brand-1); border-radius: .6rem; background: var(--vp-c-brand-soft); }
-.vp-doc .world img { width: 100%; height: 9.5rem; margin: 0 0 1rem; object-fit: cover; border-radius: .4rem; }
-.world strong { font-size: 1.25rem; font-weight: 650; }
+.framework { container-type: inline-size; font-size: 1rem; line-height: 1.4; }
+strong { font-size: 1.15rem; font-weight: 650; }
+small { display: block; font-size: .95rem; line-height: 1.4; color: var(--vp-c-text-2); }
 dl, dt, dd { margin: 0; }
-.world dl { display: grid; gap: .85rem; margin-top: .9rem; }
 dt { font-weight: 650; color: var(--vp-c-brand-1); }
 dd { color: var(--vp-c-text-1); }
-.results {
-  position: relative; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr);
-  margin-top: 2.2rem; border: 1px solid var(--vp-c-divider); border-radius: .6rem;
+.systems { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.card { display: flex; flex-direction: column; padding: 1.1rem 1.3rem 1.2rem; border: 1px solid var(--vp-c-divider); border-radius: .6rem; background: var(--vp-c-bg); }
+.vp-doc .card ul { display: grid; grid-template-columns: repeat(4, 1fr); flex: 1; align-content: center; gap: 1.2rem .4rem; margin: 1.2rem 0; padding: 0; list-style: none; }
+.card li { display: grid; justify-items: center; gap: .55rem; margin: 0; font-weight: 600; text-align: center; white-space: nowrap; }
+.card i { display: grid; height: 2.4rem; place-items: center; color: var(--vp-c-brand-1); }
+.card i :deep(svg) { display: block; width: auto; max-width: 3.4rem; height: 2.4rem; }
+/* A vertical line with a head at each end: both sides talk. */
+.join { position: relative; display: grid; min-height: 3.4rem; place-items: center start; padding-left: calc(50% + 1.1rem); color: var(--vp-c-text-2); font-size: .95rem; }
+.join::before {
+  content: ''; position: absolute; top: .4rem; bottom: .4rem; left: calc(50% - .4rem); width: .8rem; background: var(--vp-c-brand-1);
+  clip-path: polygon(50% 0, 100% .6rem, calc(50% + 1px) .6rem, calc(50% + 1px) calc(100% - .6rem), 100% calc(100% - .6rem), 50% 100%, 0 calc(100% - .6rem), calc(50% - 1px) calc(100% - .6rem), calc(50% - 1px) .6rem, 0 .6rem);
 }
-.results > div { padding: .9rem 1.2rem; }
-.results > div + div { border-left: 1px solid var(--vp-c-divider); }
-.results::before {
-  content: ''; position: absolute; right: 21%; bottom: calc(100% + .55rem); width: 2px; height: 1.65rem; background: var(--vp-c-brand-1);
+.down::before {
+  clip-path: polygon(calc(50% - 1px) 0, calc(50% + 1px) 0, calc(50% + 1px) calc(100% - .6rem), 100% calc(100% - .6rem), 50% 100%, 0 calc(100% - .6rem), calc(50% - 1px) calc(100% - .6rem));
 }
-.results::after {
-  content: ''; position: absolute; right: calc(21% + 1px); bottom: 100%; border: .38rem solid transparent; border-bottom: 0;
-  border-top: .6rem solid var(--vp-c-brand-1); transform: translateX(50%);
+.links { display: grid; grid-template-columns: repeat(4, 1fr); border: 1.5px solid var(--vp-c-brand-1); border-radius: .6rem; }
+.links > div, .results > div { padding: .9rem 1.2rem; }
+.links > div + div, .results > div + div { border-left: 1px solid var(--vp-c-divider); }
+.world {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 1.5rem; align-items: center;
+  padding: 1.3rem; border: 1.5px solid var(--vp-c-brand-1); border-radius: .6rem; background: var(--vp-c-brand-soft);
 }
-@media (max-width: 60rem) {
-  .framework { grid-template-columns: 1fr; gap: 1.2rem; }
-  .results { margin-top: 1rem; }
+.vp-doc .world img { width: 100%; height: 100%; min-height: 12rem; margin: 0; object-fit: cover; border-radius: .4rem; }
+.world dl { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem 1.4rem; margin-top: .9rem; }
+.results { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--vp-c-divider); border-radius: .6rem; }
+@container (max-width: 52rem) {
+  .systems { grid-template-columns: 1fr; }
+  .links { grid-template-columns: 1fr 1fr; }
+  .links > div:nth-child(odd) { border-left: 0; }
+  .links > div:nth-child(n + 3) { border-top: 1px solid var(--vp-c-divider); }
+  .world { grid-template-columns: 1fr; }
+  .vp-doc .world img { height: 13rem; }
 }
-@media (max-width: 38.75rem) {
-  .systems { grid-template-rows: none; }
-  .row { grid-template-columns: 1fr; }
-  .link { grid-template-columns: auto 1fr; align-items: baseline; gap: .1rem .6rem; padding: .5rem 1.1rem 0; text-align: left; }
-  .line { display: none; }
-  .results { grid-template-columns: 1fr; }
-  .results > div + div { border-left: 0; border-top: 1px solid var(--vp-c-divider); }
+@container (max-width: 34rem) {
+  .vp-doc .card ul { grid-template-columns: 1fr 1fr; }
+  .join { padding-left: calc(50% - 5.5rem); }
+  .join::before { left: calc(50% - 7rem); }
+  .links, .world dl, .results { grid-template-columns: 1fr; }
+  .links > div + div, .results > div + div { border-left: 0; border-top: 1px solid var(--vp-c-divider); }
 }
 </style>

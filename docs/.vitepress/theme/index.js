@@ -5,6 +5,7 @@ import '@fontsource-variable/jetbrains-mono'
 import './style.css'
 import Plate from './Plate.vue'
 import Exchange from './Exchange.vue'
+import Features from './Features.vue'
 import Film from './Film.vue'
 import Framework from './Framework.vue'
 import Speed from './Speed.vue'
@@ -16,6 +17,7 @@ export default {
   enhanceApp({ app }) {
     app.component('Plate', Plate)
     app.component('Exchange', Exchange)
+    app.component('Features', Features)
     app.component('Film', Film)
     app.component('Framework', Framework)
     app.component('Speed', Speed)

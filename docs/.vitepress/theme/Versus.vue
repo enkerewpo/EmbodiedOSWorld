@@ -10,45 +10,55 @@ const rows = [
   ['Coding agents build new scenes and tasks', 'y----y-'],
   ['Physics, camera pictures and scoring without a GPU', 'yxyxpxp']
 ]
+const shapes = { y: 'M4 10.5 8.3 15 16 5.5', p: 'M10 3a7 7 0 1 0 0 14a7 7 0 1 0 0-14v14', x: 'M5 5l10 10M15 5 5 15', '-': 'M6 10h8' }
 const words = { y: 'Yes', p: 'Partly', x: 'No', '-': 'Not found' }
 </script>
 
 <template>
-  <div class="versus" role="table" aria-label="EmbodiedOSWorld beside six other simulators">
-    <div role="row" class="head"><span role="columnheader"></span><span v-for="p in projects" :key="p" role="columnheader">{{ p }}</span></div>
-    <div v-for="[name, marks] in rows" :key="name" role="row">
-      <span role="rowheader">{{ name }}</span>
-      <span v-for="(m, i) in marks" :key="i" role="cell" :class="['m' + (m === '-' ? 'n' : m)]" :data-project="projects[i]">
-        <svg v-if="m === 'y'" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5 8.3 15 16 5.5" /></svg>
-        <em :class="{ hidden: m === 'y' || m === '-' }">{{ words[m] }}</em>
-        <template v-if="m === '-'"><i aria-hidden="true">–</i></template>
-      </span>
-    </div>
-  </div>
+  <table class="versus" aria-label="EmbodiedOSWorld beside six other simulators">
+    <thead><tr><td></td><th v-for="p in projects" :key="p" scope="col"><span>{{ p }}</span></th></tr></thead>
+    <tbody>
+      <tr v-for="[name, marks] in rows" :key="name">
+        <th scope="row">{{ name }}</th>
+        <td v-for="(m, i) in marks" :key="i">
+          <svg viewBox="0 0 20 20" :class="m" aria-hidden="true"><path :d="shapes[m]" /></svg>
+          <span :class="{ words: 'px'.includes(m), hidden: 'y-'.includes(m) }">{{ words[m] }}</span>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="legend">
+    <span v-for="m in 'ypx-'" :key="m"><svg viewBox="0 0 20 20" :class="m" aria-hidden="true"><path :d="shapes[m]" /></svg>{{ words[m] }}</span>
+  </p>
 </template>
 
 <style scoped>
-.versus { margin: 1.5rem 0 1rem; font-size: 1rem; line-height: 1.35; }
-.versus > div { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.4fr) repeat(6, minmax(0, 1fr)); }
-.versus > div + div { border-top: 1px solid var(--vp-c-divider); }
-.versus span { display: flex; align-items: center; justify-content: center; padding: .8rem .35rem; text-align: center; }
-.versus span:first-child { justify-content: start; padding-left: 0; padding-right: 1rem; text-align: left; font-weight: 550; }
-.head span { align-items: end; font-size: .92rem; font-weight: 600; color: var(--vp-c-text-2); }
-.versus span:nth-child(2) { background: var(--vp-c-brand-soft); }
-.head span:nth-child(2) { border-radius: .5rem .5rem 0 0; color: var(--vp-c-brand-1); }
-.versus > div:last-child span:nth-child(2) { border-radius: 0 0 .5rem .5rem; }
-svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: var(--vp-c-brand-1); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-em, i { font-style: normal; color: var(--vp-c-text-2); }
+.vp-doc .versus { display: table; width: 100%; margin: 1.5rem 0 1rem; border-collapse: collapse; table-layout: fixed; font-size: 1rem; line-height: 1.35; overflow: visible; }
+.vp-doc .versus tr { border: 0; background: none; }
+.vp-doc .versus tbody tr { border-top: 1px solid var(--vp-c-divider); }
+.vp-doc .versus :is(th, td) { min-width: 0; padding: .8rem .3rem; border: 0; text-align: center; vertical-align: middle; background: none; }
+.vp-doc .versus thead th { font-size: .92rem; font-weight: 600; vertical-align: bottom; color: var(--vp-c-text-2); }
+.vp-doc .versus :is(thead td, tbody th) { width: 28%; padding-left: 0; padding-right: .9rem; text-align: left; font-size: 1rem; font-weight: 550; color: var(--vp-c-text-1); }
+.vp-doc .versus thead th:nth-child(2) { width: 15%; border-radius: .5rem .5rem 0 0; color: var(--vp-c-brand-1); }
+.vp-doc .versus :is(th, td):nth-child(2) { background: var(--vp-c-brand-soft); }
+svg { display: inline-block; width: 1.35rem; height: 1.35rem; fill: none; stroke: var(--vp-c-text-2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+svg.y { stroke: var(--vp-c-brand-1); stroke-width: 2.8; }
+td svg:is(.p, .x) { display: none; }
+.words { color: var(--vp-c-text-2); }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-/* On a narrow screen each row becomes a question with the projects that answer it. */
-@media (max-width: 70rem) {
-  .versus .head { display: none; }
-  .versus > div { display: flex; flex-wrap: wrap; gap: .45rem; padding: 1rem 0; }
-  .versus span, .versus span:nth-child(2) { padding: .25rem .7rem; gap: .4rem; border-radius: 2rem; background: var(--vp-c-bg-soft); font-size: .92rem; }
-  .versus span:first-child { flex: 0 0 100%; padding: 0; background: none; font-size: 1.02rem; }
-  .versus span[data-project]::before { content: attr(data-project); }
-  .versus span:nth-child(2) { background: var(--vp-c-brand-soft); color: var(--vp-c-brand-1); font-weight: 600; }
-  .versus .mn { display: none; }
-  svg { width: 1.05rem; height: 1.05rem; }
+.legend { display: none; }
+/* The table stays a table. Only the project names turn upright. */
+@media (max-width: 74rem) {
+  .vp-doc .versus thead th { padding: .7rem 0; }
+  .versus thead span { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
+  .vp-doc .versus thead th:nth-child(2) { width: auto; }
+}
+@media (max-width: 48rem) {
+  .vp-doc .versus :is(thead td, tbody th) { width: 38%; padding-right: .5rem; }
+  .vp-doc .versus :is(tbody td, thead th) { padding-left: 0; padding-right: 0; }
+  td svg:is(.p, .x) { display: inline-block; }
+  .words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .vp-doc .legend { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; margin: 0 0 1rem; font-size: .95rem; color: var(--vp-c-text-2); }
+  .legend span { display: inline-flex; align-items: center; gap: .35rem; }
 }
 </style>

@@ -1,16 +1,9 @@
 #!/usr/bin/env python3
 """robot list | robot NAME '[JSON object]' | robot mcp (stdio)."""
 import json
-import socket
 import sys
 
-
-def request(method, params):
-    with socket.socket(socket.AF_UNIX) as conn:
-        conn.settimeout(60)
-        conn.connect("/bridge/robot")
-        conn.sendall(json.dumps([method, params]).encode() + b"\n")
-        return json.loads(conn.makefile("rb").readline())
+from embodiedosworld.robot import request
 
 
 def rpc(message):

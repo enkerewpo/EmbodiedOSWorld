@@ -2,7 +2,7 @@
 
 Claude Code, Codex, OpenCode and similar tools can drive the robot in three ways, and mix them freely:
 
-- **Write a program** in Python or any other language that calls the robot.
+- **Write a program** that imports the [robot library](#write-a-program) and uses the arm, gripper and cameras directly.
 - **Call tools** over [MCP](https://modelcontextprotocol.io/) to look at a camera, move the arm or read messages.
 - **Run commands** in a shell.
 
@@ -61,37 +61,86 @@ The answer is a position in the robot's base frame. If that pixel has no depth, 
 
 ## Write a program
 
-An agent does not have to make one tool call at a time. It can write a script that measures, calculates, moves and reacts, and run it. The `robot` command works from any language that can start a process.
-
-This Python program finds the yellow block in the external camera picture, picks it up and prints the orders that arrive while the arm is moving.
+The robot is a Python library. A program can take a picture, work with the pixels as NumPy arrays, calculate, move and check its own result. This one finds two blocks by their color and stacks them.
 
 ```python
-import json, subprocess
+import numpy as np
 
-def robot(tool, **args):
-    run = subprocess.run(["robot", tool, json.dumps(args)], capture_output=True, text=True)
-    return json.loads(json.loads(run.stdout)["content"][0]["text"])
+from embodiedosworld import Robot
 
-def finish(device):
-    while robot("wait", device=device, timeout_ms=4000)["reason"] == "inbox":
-        print("New message:", robot("inbox"))
-        robot("ack")
 
-def move(x, y, z):
-    robot("tcp", xyz_m=[x, y, z], wxyz=[0, 1, 0, 0], speed_m_s=0.2)
-    finish("arm")
+def find(picture, color):
+    """Middle of a block's top face, and its height."""
+    total = picture.rgb.sum(axis=2, keepdims=True).clip(1)
+    share = np.divide(color, sum(color))
+    error = abs(picture.rgb / total - share)
+    rows, columns = np.nonzero(error.max(axis=2) < .06)
+    points = np.array([picture.point(u, v)
+                       for u, v in zip(columns, rows)])
+    low, high = points[:, 2].min(), points[:, 2].max()
+    top = points[points[:, 2] > high - .004]
+    middle = (top.min(axis=0) + top.max(axis=0)) / 2
+    return middle, high - low
 
-picture = robot("camera", name_of_camera="external")
-x, y, z = robot("depth_point", name_of_camera="external",
-                frame_tick=picture["frame_tick"], u=350, v=341)["xyz_m"]
-move(x, y, z + 0.10)
-move(x, y, z - 0.02)
-robot("gripper", width_m=0.02, force_n=20)
-finish("gripper")
-move(x, y, z + 0.15)
+
+YELLOW, RED = (225, 160, 20), (170, 20, 40)
+
+with Robot("panda") as robot:
+    robot.gripper.open()
+    picture = robot.camera.capture()
+    yellow, size = find(picture, YELLOW)
+    red, _ = find(picture, RED)
+
+    grasp = yellow - [0, 0, size / 2]
+    robot.arm.move_tcp(grasp + [0, 0, .12])
+    robot.arm.move_tcp(grasp)
+    if not robot.gripper.close(force=20):
+        raise SystemExit("Missed the yellow block")
+    robot.arm.move_tcp(grasp + [0, 0, .12])
+
+    place = red + [0, 0, size / 2 + .004]
+    robot.arm.move_tcp(place + [0, 0, .08])
+    robot.arm.move_tcp(place, speed=.1)
+    robot.gripper.open()
+    robot.arm.move_tcp(place + [0, 0, .12])
+
+    yellow, _ = find(robot.camera.capture(), YELLOW)
+    rise = 1000 * (yellow - red)[2]
+    print(f"Yellow now sits {rise:.0f} mm above red")
 ```
 
-The pixel comes from looking at the picture first. `wait` returns early when a message arrives, so the program never misses a change of plan.
+Run it from the checkout with `uv run examples/stack_blocks.py`. It prints `Yellow now sits 48 mm above red`.
+
+| Part of the robot | What you can call |
+| --- | --- |
+| `robot.camera`, `robot.wrist` | `capture()` returns a picture with `rgb`, `depth` in meters, the calibration and `point(u, v)`, which turns a pixel into a position. |
+| `robot.arm` | `move_tcp(position, quaternion)`, `move_joints(angles)`, `get_tcp_pose()`, `get_joint_positions()` |
+| `robot.gripper` | `open()`, `set_width(width)`, `get_width()`, and `close()`, which is true if something is between the fingers. |
+| `robot.base`, `robot.head`, `robot.torso` | On TIAGo: `navigate(x, y, yaw)`, `turn(pan, tilt)`, `move(height)` |
+| `robot` | `read()` for the next message from the user, `state()`, `stop()` |
+
+A movement waits until it is finished. With `blocking=False` the program goes on and can `wait()` later. A movement that does not arrive raises `RobotError` and says why.
+
+### The same program in a trial {#library-in-a-trial}
+
+`Robot("panda")` starts a simulation in your own process, with the same options as [`Simulation`](api.md), such as `scene="my-scene.json"`. `Robot()` takes the robot of the trial that the program runs in. All other lines stay the same.
+
+In a trial the user can change the order while the arm moves. The program then gets a `NewMessage`.
+
+```python
+from embodiedosworld import NewMessage, Robot
+
+robot = Robot()
+print("Order:", robot.read())
+position, _ = robot.arm.get_tcp_pose()
+try:
+    robot.arm.move_tcp(position + [0, .1, 0])
+except NewMessage as order:
+    robot.stop()
+    print("New order:", order)
+```
+
+The container has Python, NumPy and Pillow. It has no network, and the simulator, the true positions and the score are not in it.
 
 ## A trial with a user who changes their mind {#trial}
 

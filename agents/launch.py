@@ -33,6 +33,7 @@ class Forward(socketserver.StreamRequestHandler):
 
 
 def command(agent, model, prompt):
+    """Agents may write and run programs. The container around them has no network and nothing to steal."""
     if agent == "script":
         return ["script", prompt]
     if agent == "claude":
@@ -42,13 +43,13 @@ def command(agent, model, prompt):
         config = {"mcpServers": {"robot": {"command": MCP[0], "args": MCP[1:]}}}
         return ["claude", "-p", "--verbose", "--output-format", "stream-json",
                 "--model", model, "--strict-mcp-config", "--mcp-config", json.dumps(config),
-                "--permission-mode", "dontAsk", "--allowedTools", "mcp__robot",
-                "--tools", "", "--no-session-persistence", "--max-budget-usd", "1", "--", prompt]
+                "--permission-mode", "dontAsk", "--allowedTools", "mcp__robot,Bash,Read,Write,Edit",
+                "--tools", "Bash,Read,Write,Edit", "--no-session-persistence", "--max-budget-usd", "1", "--", prompt]
     if agent == "opencode":
         config = {"enabled_providers": ["anthropic"], "autoupdate": False,
                   "provider": {"anthropic": {"options": {"baseURL": API + "/v1"}}},
                   "mcp": {"robot": {"type": "local", "command": MCP}},
-                  "permission": {"*": "deny", "robot_*": "allow"}}
+                  "permission": {"*": "deny", "robot_*": "allow", "bash": "allow", "read": "allow", "edit": "allow"}}
         os.environ.update(OPENCODE_CONFIG_CONTENT=json.dumps(config),
                           OPENCODE_DISABLE_MODELS_FETCH="true", OPENCODE_DISABLE_AUTOUPDATE="true")
         return ["opencode", "run", "--format", "json",
@@ -70,7 +71,7 @@ args = ["mcp"]
 required = true
 """)
     return ["codex", "exec", "--ephemeral", "--skip-git-repo-check", "--json",
-            "--sandbox", "read-only", "--model", model, "--", prompt]
+            "--sandbox", "danger-full-access", "--model", model, "--", prompt]
 
 
 if __name__ == "__main__":

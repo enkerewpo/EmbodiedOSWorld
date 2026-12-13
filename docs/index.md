@@ -122,36 +122,26 @@ Every way below is open to every system. A coding agent can look around with a t
 
 ### Write a program
 
-In Python or any other language. This one measures where a block is, picks it up and reads new orders on the way.
+Import the library and use the robot. Here it measures where the yellow block is and picks it up.
 
 ```python
-import json, subprocess
+from embodiedosworld import Robot
 
-def robot(tool, **args):
-    run = subprocess.run(["robot", tool, json.dumps(args)],
-                         capture_output=True, text=True)
-    return json.loads(json.loads(run.stdout)["content"][0]["text"])
+robot = Robot("panda")
+picture = robot.camera.capture()
+block = picture.point(350, 341)
+above = block + [0, 0, .12]
 
-def finish(device):
-    while robot("wait", device=device, timeout_ms=4000)["reason"] == "inbox":
-        print("New message:", robot("inbox"))
-        robot("ack")
-
-def move(x, y, z):
-    robot("tcp", xyz_m=[x, y, z], wxyz=[0, 1, 0, 0], speed_m_s=0.2)
-    finish("arm")
-
-picture = robot("camera", name_of_camera="external")
-x, y, z = robot("depth_point", name_of_camera="external",
-                frame_tick=picture["frame_tick"], u=350, v=341)["xyz_m"]
-move(x, y, z + 0.10)
-move(x, y, z - 0.02)
-robot("gripper", width_m=0.02, force_n=20)
-finish("gripper")
-move(x, y, z + 0.15)
+robot.gripper.open()
+robot.arm.move_tcp(above)
+robot.arm.move_tcp(block - [0, 0, .02])
+robot.gripper.close(force=20)
+robot.arm.move_tcp(above)
 ```
 
-[What a program can call](agents.md#write-a-program)
+`Robot("panda")` starts a simulation of your own. In a trial, write `Robot()` and leave the rest as it is.
+
+[More you can do in Python](agents.md#write-a-program)
 
 </div>
 
@@ -196,7 +186,7 @@ service World {
 
 | System | How it drives the robot | Tested so far |
 | --- | --- | --- |
-| Claude Code, Codex, OpenCode | Programs, MCP tools or a shell | [One full trial each](agent-measurements.md) |
+| Claude Code, Codex, OpenCode | Programs that import the library, MCP tools or a shell | [One full trial each, over MCP](agent-measurements.md) |
 | Gemini CLI, Cursor, GitHub Copilot, Qwen Code, Cline | The same three ways. Each one speaks MCP and runs commands | Not tried yet |
 | [Robonix](https://github.com/syswonder/robonix) | Its model writes Python that calls the cameras and the arm | [Puts a bottle in the fridge](robonix.md) |
 | [PhyAgentOS](https://github.com/PhyAgentOS/PhyAgentOS-core), [OM1](https://github.com/OpenMind/OM1), [InsightOS](https://github.com/insightos-community/Semantic-Framework) | MCP tools, through the client each one already has | [Connection only](connect.md#operating-systems), no full trial yet |

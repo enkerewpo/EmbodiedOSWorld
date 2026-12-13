@@ -6,11 +6,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 
 
+# All of the package that an agent gets. The simulator and the tasks stay outside.
+LIBRARY = [ROOT.parent / "src" / "embodiedosworld" / name for name in ("__init__.py", "robot.py")]
+
+
 def inputs(agent):
-    names = ["Dockerfile", "build.py", "launch.py", "robot.py"]
+    files = [ROOT / name for name in ("Dockerfile", "build.py", "launch.py", "robot.py")] + LIBRARY
     if agent == "script":
-        names.append("script.py")
-    return {name: hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in names}
+        files.append(ROOT / "script.py")
+    return {str(path.relative_to(ROOT.parent)): hashlib.sha256(path.read_bytes()).hexdigest() for path in files}
 
 
 def manifest(agent):

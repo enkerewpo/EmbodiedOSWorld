@@ -34,6 +34,9 @@ It requested two 20,000 ms waits. The generic errors it received now name
 the 12,000 ms limit. In a separate initial test all three clients asked
 which cups to stack and failed without moving.
 
+In these trials the clients could only call the MCP tools. Writing and
+running programs was not enabled yet.
+
 One observation per client and different request paths preclude ranking
 success, cost or time. Claude Code and OpenCode used Messages directly.
 Codex used a [local CLIProxyAPI v8.1.23 bridge](../agents/bridge/main.go)

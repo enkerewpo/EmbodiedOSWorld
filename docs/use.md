@@ -22,11 +22,14 @@ Robots other than the Panda arm need one more download, `uv run scripts/fetch_as
 
 ## Test a system {#test-a-system}
 
-**A coding agent** such as Claude Code or Codex gets the robot as tools. It can look, measure, move and read new orders, or write a program that does so.
+**A coding agent** such as Claude Code or Codex writes a program that imports the robot. It can also use the robot as MCP tools or shell commands.
 
-```sh
-robot camera '{"name_of_camera":"wrist"}'
-robot gripper '{"width_m":0.04,"force_n":10}'
+```python
+from embodiedosworld import Robot
+
+robot = Robot("panda")
+picture = robot.camera.capture()
+robot.arm.move_tcp(picture.point(350, 341) + [0, 0, .10])
 ```
 
 [Connect a coding agent](agents.md) sets this up in a container. A trial costs what your model provider charges.

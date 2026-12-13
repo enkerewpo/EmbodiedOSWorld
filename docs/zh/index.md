@@ -122,36 +122,26 @@ class WallLamp(Block):
 
 ### 编写程序 {#write-a-program}
 
-Python 或其他语言都可以。下面的程序测出方块的位置，把它拿起来，途中还会读取新指令。
+导入库，直接控制机器人。下面的程序量出黄色方块的位置，然后把它拿起来。
 
 ```python
-import json, subprocess
+from embodiedosworld import Robot
 
-def robot(tool, **args):
-    run = subprocess.run(["robot", tool, json.dumps(args)],
-                         capture_output=True, text=True)
-    return json.loads(json.loads(run.stdout)["content"][0]["text"])
+robot = Robot("panda")
+picture = robot.camera.capture()
+block = picture.point(350, 341)
+above = block + [0, 0, .12]
 
-def finish(device):
-    while robot("wait", device=device, timeout_ms=4000)["reason"] == "inbox":
-        print("New message:", robot("inbox"))
-        robot("ack")
-
-def move(x, y, z):
-    robot("tcp", xyz_m=[x, y, z], wxyz=[0, 1, 0, 0], speed_m_s=0.2)
-    finish("arm")
-
-picture = robot("camera", name_of_camera="external")
-x, y, z = robot("depth_point", name_of_camera="external",
-                frame_tick=picture["frame_tick"], u=350, v=341)["xyz_m"]
-move(x, y, z + 0.10)
-move(x, y, z - 0.02)
-robot("gripper", width_m=0.02, force_n=20)
-finish("gripper")
-move(x, y, z + 0.15)
+robot.gripper.open()
+robot.arm.move_tcp(above)
+robot.arm.move_tcp(block - [0, 0, .02])
+robot.gripper.close(force=20)
+robot.arm.move_tcp(above)
 ```
 
-[程序可以调用什么](agents.md#write-a-program)
+`Robot("panda")` 在你自己的进程里启动仿真。正式测试时写成 `Robot()`，其余代码不用改。
+
+[用 Python 还能做什么](agents.md#write-a-program)
 
 </div>
 
@@ -196,7 +186,7 @@ service World {
 
 | 系统 | 怎样控制机器人 | 目前测试到哪一步 |
 | --- | --- | --- |
-| Claude Code、Codex、OpenCode | 程序、MCP 工具或 shell | [各完成一次完整测试](agent-measurements.md) |
+| Claude Code、Codex、OpenCode | 写程序导入库、MCP 工具或 shell | [各完成一次完整测试，走 MCP](agent-measurements.md) |
 | Gemini CLI、Cursor、GitHub Copilot、Qwen Code、Cline | 同样的三种方式。它们都支持 MCP，也都能执行命令 | 还没有试过 |
 | [Robonix](https://github.com/syswonder/robonix) | 由模型编写 Python，调用相机和机械臂 | [把瓶子放进冰箱](robonix.md) |
 | [PhyAgentOS](https://github.com/PhyAgentOS/PhyAgentOS-core)、[OM1](https://github.com/OpenMind/OM1)、[InsightOS](https://github.com/insightos-community/Semantic-Framework) | MCP 工具，使用各自已有的客户端 | [只验证了连接](connect.md#operating-systems)，还没有完整测试 |

@@ -7,13 +7,18 @@ package = docs.parent / "src" / "embodiedosworld"
 lines = [
     "---\noutline: [2, 3]\neditLink: false\n---",
     "# Python API",
-    "Use `Simulation` for in-process control after [installation](setup.md#more-examples). "
-    "For an external system, use the [gRPC interface](interface.md).",
+    "`Robot` is what an agent's program uses, in [your own simulation or in a trial](agents.md#write-a-program). "
+    "`Simulation` gives you the whole world behind it, for tests, training and scripted demonstrations. "
+    "Both need the [installation](setup.md#more-examples). A system in another language uses the "
+    "[gRPC interface](interface.md).",
     """```python
-from embodiedosworld.sdk import Simulation
+from embodiedosworld import Robot, Simulation
+
+with Robot("panda") as robot:
+    picture = robot.camera.capture()
 
 with Simulation("panda") as sim:
-    sim.step()
+    sim.step(100)
     rgb = sim.camera.render()
 ```""",
 ]
@@ -31,7 +36,7 @@ def describe(node):
         lines.append(text)
 
 
-for module in ("sdk", "camera", "predicates"):
+for module in ("robot", "sdk", "camera", "predicates"):
     path = package / f"{module}.py"
     tree = ast.parse(path.read_text(encoding="utf-8"))
     lines.append(f"## embodiedosworld.{module}")
@@ -58,6 +63,7 @@ lines.append("[Edit this page on GitHub](https://github.com/enkerewpo/EmbodiedOS
 (docs / "api.md").write_text("\n\n".join(lines) + "\n", encoding="utf-8")
 
 # The docstrings stay English. Only the introduction changes.
-lines[2] = ("[安装](setup.md#more-examples)之后，在自己的 Python 程序里用 `Simulation` 控制仿真。"
-            "外部系统请用 [gRPC 接口](interface.md)。下面的说明直接取自源代码，所以是英文。")
+lines[2] = ("智能体的程序用 `Robot`，在[自己的仿真里或正式测试中](agents.md#write-a-program)都一样。"
+            "`Simulation` 提供背后的整个世界，用于测试、训练和脚本演示。两者都要先[安装](setup.md#more-examples)。"
+            "其他语言的系统请用 [gRPC 接口](interface.md)。下面的说明直接取自源代码，所以是英文。")
 (docs / "zh" / "api.md").write_text("\n\n".join(lines).replace("](../src/", "](../../src/") + "\n", encoding="utf-8")

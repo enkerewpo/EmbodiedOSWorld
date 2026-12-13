@@ -1,4 +1,4 @@
-"""RGB-aligned depth products derived only from a single calibrated observation."""
+"""A depth image that a model can read as a picture."""
 import numpy as np
 from PIL import Image, ImageDraw
 
@@ -33,22 +33,3 @@ def preview(mm):
         label = f"{.001/(1/lo - span*i/4):.3f} m"
         draw.text((x-draw.textlength(label)/2, height+28), label, fill="white")
     return np.asarray(canvas), [lo/1000, hi/1000]
-
-
-class Frame:
-    def __init__(self, cam, depth, tick, base, far):
-        self.tick, self.base = tick, base
-        self.K, self.T = cam.K.copy(), cam.T_base_camera.copy()
-        valid = np.isfinite(depth) & (depth > 0) & (depth < far*(1-1e-5)) & (depth <= 65.535)
-        self.mm = np.rint(np.where(valid, depth, 0)*1000).astype('uint16')
-
-    def point(self, frame_tick, u, v):
-        if frame_tick != self.tick:
-            raise ValueError("Frame replaced")
-        z = int(self.mm[v, u])/1000
-        result = dict(frame_tick=self.tick, u=u, v=v, frame=self.base,
-                      depth_m=None, xyz_m=None)
-        if z:
-            p = np.linalg.solve(self.K, [u, v, 1]) * z
-            result.update(depth_m=z, xyz_m=(self.T[:3, :3] @ p + self.T[:3, 3]).tolist())
-        return result

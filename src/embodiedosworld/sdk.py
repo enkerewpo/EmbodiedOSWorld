@@ -44,7 +44,8 @@ class Simulation:
     def _advance(self, steps):
         for _ in range(steps):
             q = next(self._motion, None)
-            if q is not None:
+            self.arm.moving = q is not None
+            if self.arm.moving:
                 self.data.ctrl[self.arm._ctrl] = q
             if self.base is not None:
                 self.base._update()
@@ -186,6 +187,7 @@ class Arm:
         self._ctrl = [sim.model.actuator(n).id for n in sim.robot.joints]
         self.joint_target = sim.data.ctrl[self._ctrl].copy()
         self.tcp_target = None
+        self.moving = False
 
     def get_joint_positions(self):
         return self._sim.data.qpos[self._q]
@@ -205,6 +207,7 @@ class Arm:
         knots = np.linspace(0, 1, len(path))
         sim._motion = iter(np.column_stack([np.interp(t, knots, q) for q in np.array(path).T]))
         self.joint_target = np.array(path[-1], copy=True)
+        self.moving = True
         self.tcp_target = tcp_target
         if blocking:
             sim.step(n + round(.22/dt))

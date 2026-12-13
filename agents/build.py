@@ -10,7 +10,7 @@ import tarfile
 import tempfile
 import urllib.request
 
-from images import ROOT, record
+from images import LIBRARY, ROOT, record
 
 PINS = {
     "claude": ("@anthropic-ai/claude-code-linux-arm64/-/claude-code-linux-arm64-2.1.332",
@@ -23,11 +23,25 @@ PINS = {
 }
 
 
+def library(target):
+    """The robot library with what it imports, in the versions and with the hashes of uv.lock."""
+    package = target / "embodiedosworld"
+    package.mkdir(parents=True)
+    for path in LIBRARY:
+        shutil.copy(path, package)
+    pins = subprocess.run(["uv", "export", "--frozen", "--no-header", "--only-emit-package", "numpy",
+                           "--only-emit-package", "pillow"], cwd=ROOT.parent, check=True, capture_output=True)
+    subprocess.run(["uv", "pip", "install", "--require-hashes", "--only-binary", ":all:", "--python-version", "3.12",
+                    "--python-platform", "aarch64-unknown-linux-gnu", "--target", target, "-r", "-"],
+                   input=pins.stdout, check=True)
+
+
 def build(agent):
     with tempfile.TemporaryDirectory() as tmp:
         ctx = Path(tmp)
         for name in ("Dockerfile", "robot.py", "launch.py"):
             shutil.copy(ROOT / name, ctx)
+        library(ctx / "library")
         binary = ctx / agent
         if agent == "script":
             shutil.copy(ROOT / "script.py", binary)

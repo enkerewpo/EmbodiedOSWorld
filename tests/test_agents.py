@@ -17,10 +17,10 @@ import accounting
 import budget
 import translate
 import egress
-import navigation
 import relay
 import run
 import worker
+from embodiedosworld import navigation, robot_tools
 from embodiedosworld.sdk import Simulation
 sys.path.pop(0)
 
@@ -673,7 +673,7 @@ def test_calibrated_pixel(monkeypatch, robot, camera):
     depth = np.full((480, 640), 1.2344)
     depth[0, :4] = [0, float("nan"), float("inf"), 1000]
     depth[20, 40] = .4128
-    monkeypatch.setattr(worker.Camera, "capture", lambda cam:
+    monkeypatch.setattr(robot_tools.Camera, "capture", lambda cam:
                         (np.zeros((480, 640, 3), dtype=np.uint8), depth, cam.K, cam.T_world_camera))
     with Simulation(robot, kitchen="real") as sim:
         w = worker.Worker(sim, robot)
@@ -762,7 +762,7 @@ def test_wait(robot):
             assert "timeout_ms" in message and "12000" in message
             assert w.tick == start
         result = call("wait", device="arm", timeout_ms=worker.END)
-        assert result["reason"] == "inbox" and w.messages == [2] and not w.read
+        assert result["reason"] == "inbox" and w.messages == [2] and not w.current
         call("inbox")
         start = w.tick
         result = call("wait", device="arm", timeout_ms=7)
@@ -797,7 +797,7 @@ def test_wait_wakes_at_exact_issue_and_terminal_ticks():
             return json.loads(result["content"][0]["text"])
         wake = wait()
         assert wake["reason"] == "inbox" and wake["elapsed_ms"] == w.tick == w.triggers[-1]["tick"] > 0
-        assert w.call("inbox", {}) == [worker.content(worker.TEXT[1])]
+        assert w.call("inbox", {}) == worker.TEXT[1]
         w.call("ack", {})
         done = wait()
         assert done["reason"] == "terminal" and done["status"] == "reached"

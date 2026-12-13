@@ -281,7 +281,7 @@ Seven robots: fixed arms, an arm on wheels and a robot dog. The six arms use the
 
 <Plate title="AgileX PiPER" photo="piper" alt="PiPER on its riser beside the cups" caption="6 joints, 70 mm gripper" link="/robots.html#agilex-piper" />
 
-<Plate title="Unitree Go2" clip="climb" alt="A Go2 climbs the stairs of the office" caption="Four legs, a camera, and stairs are no obstacle" link="/robots.html#unitree-go2" />
+<Plate title="Unitree Go2" clip="climb" alt="A Go2 walks down the stairs of the office" caption="Four legs, a camera, and stairs are no obstacle" link="/robots.html#unitree-go2" />
 
 </div>
 

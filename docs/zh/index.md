@@ -281,7 +281,7 @@ BEHAVIOR-1K 和 Isaac Lab-Arena 没有 NVIDIA GPU 就无法运行，ManiSkill3 �
 
 <Plate title="AgileX PiPER" photo="piper" alt="垫座上的 PiPER，旁边是杯子" caption="6 个关节，70 mm 夹爪" link="/zh/robots.html#agilex-piper" />
 
-<Plate title="宇树 Go2" clip="climb" alt="Go2 爬上写字楼的楼梯" caption="四条腿，带一个相机，能上下楼梯" link="/zh/robots.html#unitree-go2" />
+<Plate title="宇树 Go2" clip="climb" alt="Go2 走下写字楼的楼梯" caption="四条腿，带一个相机，能上下楼梯" link="/zh/robots.html#unitree-go2" />
 
 </div>
 

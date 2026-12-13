@@ -52,7 +52,7 @@ On the third floor, 7.14 m above the street, after 175 simulated seconds
 
 ### The robot dog takes the stairs
 
-<Plate clip="climb" alt="A Go2 climbs the stairs of the office" caption="Unitree Go2 in the stairwell of the same office" />
+<Plate clip="stairs" alt="A Go2 climbs the stairs of the office" caption="Unitree Go2 in the stairwell of the same office" />
 
 The [Unitree Go2](robots.md#unitree-go2) starts on the same street. It climbs the entrance steps, walks through the automatic door and takes the stairs to the second floor, then comes back down.
 

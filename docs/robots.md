@@ -52,6 +52,8 @@ A small six-joint arm. It stands on a riser and works closer to its base than th
 
 ## Unitree Go2
 
+<Plate photo="go2" alt="A Unitree Go2 climbs the steps in front of the office" caption="Unitree Go2 on the entrance steps of the office" />
+
 <Plate clip="stairs" alt="A Go2 climbs the stairs of the office, seen from the side" caption="Go2 on the stairs to the second floor" />
 
 A robot dog that walks outdoors, over curbs and up stairs. You give it a speed forward, sideways and in turning, and it places its feet on the steps by itself. It also has a camera in its head.

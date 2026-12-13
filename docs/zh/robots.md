@@ -52,6 +52,8 @@ EmbodiedOSWorld 有七种机器人：五种固定机械臂、一种[移动操作
 
 ## 宇树 Go2 {#unitree-go2}
 
+<Plate photo="go2" alt="宇树 Go2 走上写字楼门口的台阶" caption="宇树 Go2 走上写字楼门口的台阶" />
+
 <Plate clip="stairs" alt="Go2 爬上写字楼的楼梯" caption="Go2 正在上二楼" />
 
 机器狗，能在户外行走，能过路沿，能上下楼梯。你给出前进、侧移和转向的速度，它自己把脚踩在台阶上。它的头部还有一个相机。

@@ -66,6 +66,7 @@ Blocks are things that work: doors, elevators, traffic lights, machines, whole b
 - `"gnss": {"latitude": 51.4779, "longitude": 0}` gives the robot satellite positioning.
 - TIAGo has wheels. It takes ramps and elevators, never steps or curbs. Leave it 0.9 m.
 - The robot dog Unitree Go2 takes curbs, steps and stairs. It runs from Python with `embodiedosworld.robots.go2.Go2`, not in scored tasks yet. [`go2_stairs.py`](examples/street/go2_stairs.py) shows how.
+- The same dog with an arm is `embodiedosworld.robots.go2_piper.Go2Piper`. It opens hinged doors, presses buttons and carries small parcels. [`go2_delivery.py`](examples/street/go2_delivery.py) shows how.
 
 To write a new block, make a folder with `block.py` and `block.json`. Start from [`examples/blocks/wall_lamp`](examples/blocks/wall_lamp) and read the methods of `Builder` in [`blocks/__init__.py`](src/embodiedosworld/blocks/__init__.py).
 

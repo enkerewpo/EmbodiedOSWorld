@@ -75,6 +75,25 @@ uv run python examples/street/go2_stairs.py
 
 We trained this gait ourselves, on stairs of many sizes with steps of up to about 20 cm. It comes with the code. It reads the height of the ground around the dog from the simulator. A real robot would need a depth camera or a lidar for that. Walk at 0.3 to 0.8 m/s. The Go2 runs from Python for now. [Connecting it to episodes and gRPC](roadmap.md#help-wanted) is open.
 
+### With an arm
+
+`Go2Piper` is a Go2 with an AgileX PiPER arm and a small tray on its back. It opens doors by the lever, presses buttons, rides the elevator and carries a small parcel.
+
+```sh
+uv run python examples/street/go2_delivery.py
+```
+
+In this example the dog leaves a room on the third floor, walks down the stairs and fetches a parcel from the locker on the street. It takes the elevator back up and puts the parcel on a desk. The run takes about 300 simulated seconds. The dog finished all 50 runs we made. Their starts varied by up to 30 cm and 23 degrees either way, and the rest of the scene was the same.
+
+Everything moves by contact and friction, within the joint and torque limits that both makers state. Some things are easier than in a real building:
+
+- The robot gets the places of the lever, the buttons and the parcel from the simulator, and also the height of the ground. A real robot would have to find them with its cameras. The route is written in the example.
+- The parcel is a narrow box of 350 g. The gripper opens 7 cm.
+- The elevator has an additional panel with its buttons at 1.0 m. Accessibility rules limit the height of elevator buttons for wheelchair users, in the US to 1.22 m. The hall button keeps its usual 1.12 m.
+- The box of the locker stays open for 25 seconds. The default is 10.
+
+We trained a separate gait for the dog with the arm. [`go2_piper_skills.py`](../src/embodiedosworld/robots/go2_piper_skills.py) contains the single steps for use in your own scenes.
+
 ## What the cameras return
 
 Each image comes with depth in meters, the camera's intrinsics and its pose at the moment of capture. `Hello.profile` lists the cameras of the connected robot.

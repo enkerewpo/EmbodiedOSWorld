@@ -91,7 +91,7 @@ def particle_counts(data):
     return counts
 
 
-def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False):
+def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False, domain=None):
     """Return a compiled model and initialized data, ready for mj_step."""
     if kitchen not in (False, True, "real"):
         raise ValueError("kitchen must be a boolean or 'real'")
@@ -184,7 +184,14 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False):
     world.add_camera(name="external", pos=origin+[.77, -1., .85],
                      xyaxes=[1, .85, 0, -.85*.65, .65, .85**2+1], fovy=46)
     world.add_light(pos=[x+.35, y-.4, z+1.25], dir=[-.35, .4, -1], castshadow=False)
+    if domain:
+        if name != "panda" or kitchen is not True or particles or cloth:
+            raise ValueError("Lift randomization requires the standard Panda kitchen")
+        from .randomization import configure, calibrate
+        configure(spec, origin, domain)
     model = spec.compile()
+    if domain:
+        calibrate(model, domain)
     data = mj.MjData(model)
     initialize(model, data, robot)
     mj.mj_forward(model, data)

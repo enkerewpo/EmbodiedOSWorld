@@ -2,6 +2,8 @@
 import json
 from pathlib import Path
 
+import numpy as np
+
 from .predicates import Predicates, load_task
 from .scene import _liquid_options
 
@@ -80,9 +82,57 @@ def validate_episode(cfg):
     return cfg
 
 
+class LiftHistory:
+    """Diagnostics only. Preserve the original BDDL verdict and hold deadline."""
+
+    def __init__(self, sim):
+        self.first_grasp = self.last_grasp = self.first_collision = None
+        self.max_hold = 0
+        model = sim.model
+        bodies = model.geom_bodyid
+        base = model.body(sim.robot.base).id
+        arm = (model.body_rootid[bodies] == base) & (bodies != base)
+        environment = (model.body_rootid[bodies] != base) & (bodies != model.body("cup").id)
+        self.arm, self.environment = arm, environment
+
+    def sample(self, tick, event, state):
+        if event["predicates"]["(grasped cup)"]:
+            if self.first_grasp is None:
+                self.first_grasp = tick
+            self.last_grasp = tick
+        self.max_hold = max(self.max_hold, event["held"])
+        if self.first_collision is None:
+            contact = state.data.contact
+            a, b = contact.geom.T
+            forbidden = (self.arm[a] & self.environment[b]) | (self.environment[a] & self.arm[b])
+            hit = forbidden & (contact.efc_address >= 0) & (contact.dist <= .001)
+            if hit.any():
+                pair = contact.geom[hit.argmax()]
+                self.first_collision = dict(tick=tick, geoms=pair.tolist(),
+                                            bodies=[state.model.body(state.model.geom_bodyid[g]).name
+                                                    for g in pair])
+
+    def report(self, success, grasped):
+        category = None
+        if not success:
+            if self.first_collision is not None:
+                category = "collision"
+            elif self.first_grasp is None:
+                category = "never grasped"
+            elif not grasped:
+                category = "dropped"
+            else:
+                category = "missed hold"
+        return dict(failure_category=category, lift_history=dict(
+            first_grasp_tick=self.first_grasp, last_grasp_tick=self.last_grasp,
+            first_collision=self.first_collision, max_hold=self.max_hold))
+
+
 class Checker:
     def __init__(self, sim, cfg, directory):
         self.state = Predicates(sim)
+        self.lift = (LiftHistory(sim) if cfg.get("instance") == "kitchen-01/lift_cup"
+                     and cfg["robot"] == "panda" else None)
         self.cfg = cfg
         self.goals, self.rules = {}, []
         self.outcomes, self.active, self.violations = {}, {}, []
@@ -124,6 +174,8 @@ class Checker:
             goal, hold = self.goals[f"{r['task']}@{r['rev']}"]
             r["predicates"] = goal.checks(self.state)
             r["held"] = r["held"]+1 if all(r["predicates"].values()) else 0
+            if self.lift and "(grasped cup)" in r["predicates"]:
+                self.lift.sample(tick, r, self.state)
             r["final"] = r["held"] >= hold
             if r["final"]:
                 r["ever"] = True
@@ -169,6 +221,8 @@ class Checker:
         result = dict(schema="verdict.v1", success=success, active=len(active), passed=passed,
                       progress=sum(atoms)/len(atoms) if atoms else None, events=events,
                       violations=self.violations, checks=rules)
+        if self.lift and len(active) == 1 and "(grasped cup)" in active[0]["predicates"]:
+            result.update(self.lift.report(success, active[0]["predicates"]["(grasped cup)"]))
         if self.state.liquid is not None:
             result["volumes_ml"] = self.state.liquid.volumes()
         return result

@@ -9,16 +9,16 @@ import mujoco as mj
 import numpy as np
 
 
-def _classic(model):
+def _classic(model, width=640, height=480):
     try:
-        return mj.Renderer(model, height=480, width=640)
+        return mj.Renderer(model, height=height, width=width)
     except RuntimeError:
         if sys.platform != "darwin":
             raise
-        return _software_renderer(model)
+        return _software_renderer(model, width, height)
 
 
-def _software_renderer(model):
+def _software_renderer(model, width, height):
     # CGL can lack a WindowServer connection in a headless macOS session.
     import ctypes as ct
     from unittest.mock import patch
@@ -35,7 +35,7 @@ def _software_renderer(model):
             cgl.CGLCreateContext(self._pix, 0, ct.byref(self._context))
 
     with patch.object(gl_context, "GLContext", SoftwareContext):
-        return mj.Renderer(model, height=480, width=640)
+        return mj.Renderer(model, height=height, width=width)
 
 
 @cache
@@ -111,8 +111,9 @@ def _water_rgb(rgb, depth, camera, fovy, mesh):
 class _Renderer:
     """Share one retained RGB scene and one classic depth target per simulation."""
 
-    def __init__(self, model, data):
-        mode = os.environ.get("EOW_RENDERER", "auto")
+    def __init__(self, model, data, classic=False, size=(640, 480)):
+        self.size = size
+        mode = "classic" if classic else os.environ.get("EOW_RENDERER", "auto")
         if mode not in ("auto", "filament", "classic"):
             raise ValueError("EOW_RENDERER must be auto, filament or classic")
         self.classic = self.filament = None
@@ -136,7 +137,7 @@ class _Renderer:
         if not depth and self.filament is not None:
             return self.filament.render(sim.data, name, getattr(sim, "liquid", None))
         if self.classic is None:
-            self.classic = _classic(self.model)
+            self.classic = _classic(self.model, *self.size)
         r = self.classic
         r.update_scene(sim.data, camera=name)
         if depth:
@@ -185,6 +186,8 @@ class Camera:
 
     def __init__(self, sim, name):
         self._sim = sim
+        if getattr(sim, "camera_width", None) is not None:
+            self.width, self.height = sim.camera_width, sim.camera_width * 3 // 4
         self.name = name
         fovy = sim.model.camera(name).fovy[0]
         f = .5*self.height / np.tan(np.deg2rad(fovy)/2)
@@ -203,7 +206,8 @@ class Camera:
     def render(self, depth=False):
         sim = self._sim
         if sim._renderer is None:
-            sim._renderer = _Renderer(sim.model, sim.data)
+            classic = bool(getattr(sim, "domain", None) or getattr(sim, "camera_width", None))
+            sim._renderer = _Renderer(sim.model, sim.data, classic, (self.width, self.height))
         return sim._renderer.render(sim, self.name, depth)
 
     def capture(self):

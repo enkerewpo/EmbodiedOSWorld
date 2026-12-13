@@ -33,12 +33,16 @@ def run(sim, task, *, item=None):
     if mobile and task == "pour_water":
         # Align the jaws with the world X axis before tipping the cup.
         quat = _rotate(quat, 2, 90)
+    if task == "lift_cup" and sim.domain:
+        source = station.copy()
+        source[:2] = sim.data.body("cup").xpos[:2]
+        arm.move_tcp(source + [0, 0, .145], quat, speed=.60)
     if mug or (mobile and task == "pour_water"):
         arm.move_tcp(source + [0, 0, .16], quat, speed=.32)
     # Slow down over the wider mug so both pads clear the rim.
-    arm.move_tcp(source + [0, 0, .046], quat, speed=.13 if mug else .32)
+    arm.move_tcp(source + [0, 0, .046], quat, speed=.13 if mug else (.25 if sim.domain else .32))
     sim.gripper.close(18)
-    arm.move_tcp(source + [0, 0, .195], quat, speed=.28)
+    arm.move_tcp(source + [0, 0, .195], quat, speed=.42 if sim.domain else .28)
     if task == "lift_cup":
         return
     if task == "pour_water":

@@ -101,6 +101,7 @@ class ShowcaseRecorder(ExitStack):
 class Recorder(ShowcaseRecorder):
     def __init__(self, root, episode, cfg, sim, state, hello, epoch):
         super().__init__(sim, root, "kitchen", cfg["video_ticks"])
+        self.collection = None
         self.cfg = cfg
         self.trace, self.ticks, self.logs, self.volumes = [], [], {}, []
         np.save(self.root/"start.npy", state)
@@ -144,6 +145,8 @@ class Recorder(ShowcaseRecorder):
             self.video.stdin.write(self.camera.render().tobytes())
 
     def finish(self, verdict):
+        if self.collection:
+            self.collection.finish(verdict.copy())
         self._finalize()
         np.savez_compressed(self.root/"truth.npz", tick=self.ticks, integration=self.trace)
         if self.volumes:

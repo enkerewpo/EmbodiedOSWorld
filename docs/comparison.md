@@ -36,6 +36,16 @@ Notes on the entries:
 - **Genesis** can delay some sensors, but not cameras.
 - **MuJoCo Playground** moves the target position during one task and adds up to 4 ms of control delay. It installs on a CPU, with no statement about drawing images without a GPU.
 
+## Coding agents
+
+Two of these projects also work with coding agents, each from one side.
+
+- **MuJoCo Playground** lets an agent control a tabletop arm. The agent [reads a wrist picture and answers with a Python plan](https://github.com/google-deepmind/mujoco_playground/blob/5b407ae3cf9c84d77ff4fac4503ef0e1c1846c8f/mujoco_playground/tasks/agentic/tabletop_v0/README.md), in simulation or on a real arm.
+- **Isaac Lab-Arena** lets an agent [turn a task description into an environment](https://github.com/isaac-sim/IsaacLab-Arena/blob/c0538a1b4195e6d989e8ff0037b11ed9c7b0d249/docs/pages/example_workflows/agentic_authoring/index.rst) and check that the task can be completed.
+- **EmbodiedOSWorld** does both. An agent can [control the robot](agents.md) and [build the scene and the task](author.md).
+
+We found nothing about either in the documentation of the other projects in the table.
+
 ## Newer benchmarks
 
 Several recent benchmarks study one of these questions in depth.

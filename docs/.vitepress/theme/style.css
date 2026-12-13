@@ -201,3 +201,16 @@ html { font-size: 103%; }
 }
 .Layout .VPHome { margin-bottom: 2rem; }
 .vp-doc .home-edit { margin: 2rem 0 0; font-size: .875rem; }
+
+/* Landing page: what it does, and the ways to connect. */
+.features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6rem 2.2rem; margin: 1.6rem 0 1rem; }
+.vp-doc .features p { margin: 0; padding-top: .9rem; border-top: 2px solid var(--vp-c-brand-1); line-height: 1.55; color: var(--vp-c-text-2); }
+.vp-doc .features strong { display: block; margin-bottom: .3rem; font-size: 1.22rem; font-weight: 650; line-height: 1.3; color: var(--vp-c-text-1); }
+.ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 2.2rem; margin: 1.5rem 0; }
+.ways > div { display: flex; flex-direction: column; }
+.vp-doc .ways h3 { margin: 0; font-size: 1.22rem; }
+.vp-doc .ways p { margin: .4rem 0 0; }
+.vp-doc .ways div[class*='language-'] { flex: 1; margin: .8rem 0 .2rem; }
+@media (max-width: 60rem) { .features { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 51rem) { .ways { grid-template-columns: 1fr; } }
+@media (max-width: 38.75rem) { .features { grid-template-columns: 1fr; gap: 1.1rem; } }

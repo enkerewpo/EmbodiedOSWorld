@@ -311,14 +311,16 @@ class Filament:
         spot = (37000, [1., .84, .68]) if self.room else (54000, [1., .88, .76])
         direction, lamps = SUN, LAMPS
         if space:
-            direction, lamps = environments.SUN, environments.lamps(space)
+            direction, lamps = environments.SUN, environments.lamps(space, model)
             sun = (108000 if space == "patio" else 252000, [1., .92, .79])
             spot = (environments.LUMENS, [1., .84, .66])
             if space != "patio":
                 # Skylight on unbaked furniture and moving objects. The
                 # receiver atlas already accounts for most of this fill.
-                add(rf.LightType.LIGHT_SPOT, 18000, [.76, .87, 1.],
-                    [3.36, -.43, floor+1.65], [-1., .08, -.42], range=5.6,
+                window, aim = [3.36, -.43, floor+1.65], [-1., .08, -.42]
+                if any(model.site(i).name == "skylight" for i in range(model.nsite)):
+                    window, aim = data.site("skylight").xpos.tolist(), data.site("skylight").xmat[2::3].tolist()
+                add(rf.LightType.LIGHT_SPOT, 18000, [.76, .87, 1.], window, aim, range=5.6,
                     cutoff=78, softness=.8, cast_shadow=False, bulb_radius=.65)
             if space == "connected":
                 add(rf.LightType.LIGHT_SPOT, 18000, [.76, .87, 1.],

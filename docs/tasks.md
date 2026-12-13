@@ -32,8 +32,12 @@ A task says what should be true at the end. For example, the bottle stands uprig
 Goals use [BDDL](https://pypi.org/project/bddl/3.6.0/), the language of the BEHAVIOR benchmark. This is the goal of `open_drawer`.
 
 ```lisp
-(:goal (open drawer_top))
+(:goal (and
+    (open ?cabinet.n.01_1)
+))
 ```
+
+`cabinet.n.01_1` is the name of one drawer. Names follow WordNet, as in BEHAVIOR, and end with a number.
 
 Conditions combine with `and`, `or`, `not` and quantifiers. The [predicate list](predicates.md) explains what `open`, `ontop` or `upright` measure in millimetres and degrees.
 
@@ -48,6 +52,8 @@ with Simulation("panda", kitchen=True, particles=8) as sim:
     goal = load_task("tasks/open_drawer.bddl")
     print(goal(Predicates(sim)))
 ```
+
+To write your own, [let a model build the test](author.md).
 
 ## How an episode is scored {#score-an-episode}
 

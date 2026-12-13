@@ -1,9 +1,22 @@
-(define (problem move_mug)
-    (:domain kitchen)
-    (:objects mug - mug.n.04 bowl - bowl.n.01 table - table.n.02)
-    (:init (ontop mug table) (ontop bowl table) (not (nextto mug bowl)))
+(define (problem move_mug-0)
+    (:domain embodiedosworld)
+    (:objects
+        mug.n.04_1 - mug.n.04
+        bowl.n.01_1 - bowl.n.01
+        table.n.02_1 - table.n.02
+        floor.n.01_1 - floor.n.01
+        agent.n.01_1 - agent.n.01
+    )
+    (:init
+        (ontop agent.n.01_1 floor.n.01_1)
+        (ontop mug.n.04_1 table.n.02_1)
+        (ontop bowl.n.01_1 table.n.02_1)
+        (not (nextto mug.n.04_1 bowl.n.01_1))
+    )
     (:goal (and
-        (ontop mug table)
-        (nextto mug bowl)
-        (upright mug)
-        (released mug))))
+        (ontop ?mug.n.04_1 ?table.n.02_1)
+        (nextto ?mug.n.04_1 ?bowl.n.01_1)
+        (upright ?mug.n.04_1)
+        (not (touching ?agent.n.01_1 ?mug.n.04_1))
+    ))
+)

@@ -41,6 +41,7 @@ export default defineConfig({
         events: 'Instructions and faults', world: 'Simulated time', recording: 'Recordings'
       }),
       group('Guides', {
+        author: 'Let a model build the test',
         robonix: 'Robonix stows a bottle', agents: 'Connect a coding agent', motion: 'Script a robot',
         showcase: 'Scripted demonstrations', liquid: 'Pour liquid', rendering: 'Rendering',
         replay: 'Replay a recording', data: 'Collect data', training: 'Train a policy'

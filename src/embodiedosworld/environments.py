@@ -20,7 +20,13 @@ def layout(model):
         model, mj.mjtObj.mjOBJ_SITE, "scene:"+s) >= 0), None)
 
 
-def lamps(scene):
+def lamps(scene, model=None):
+    # Rooms from a scene file carry their own lamps, fixed to the world.
+    sites = [] if model is None else map(model.site, range(model.nsite))
+    own = [s for s in sites if s.name.startswith("lamp:")]
+    if own:
+        floor = model.geom("floor").pos[2]
+        return tuple((float(s.pos[0]), float(s.pos[1]), float(s.pos[2]-floor)) for s in own)
     if scene == "patio":
         return ()
     if scene == "apartment":
@@ -60,7 +66,8 @@ def _sideboard(a, x, y):
     planter(a, x+.52, y+.22, .806, .50)
 
 
-def build(spec, scene, floor):
+def prepare(spec, scene, floor):
+    """Ground, sun and sky shared by the built-in rooms and those from scene files."""
     # One continuous collision plane. Finish layers stop at the threshold.
     spec.stat.extent = 12.46
     spec.visual.quality.numslices = 16
@@ -69,6 +76,20 @@ def build(spec, scene, floor):
     spec.geom("floor").size = [5, 8, .1]
     a = Assembly(spec, spec.worldbody, (0, 0, -floor), count())
     a.body.add_site(name="scene:"+scene, pos=-a.origin, size=[.001]*3, rgba=[0]*4)
+    a.body.add_light(type=mj.mjtLightType.mjLIGHT_DIRECTIONAL, dir=SUN,
+                     ambient=[.16]*3, diffuse=[.53, .50, .45], castshadow=False)
+    # Classic GL shows display colors directly. Studio reads linear reflectance
+    # from the finish schedule and uses its own radiance probe and sky.
+    spec.add_texture(name="daylight", type=mj.mjtTexture.mjTEXTURE_SKYBOX,
+                     builtin=mj.mjtBuiltin.mjBUILTIN_GRADIENT, width=256, height=1536,
+                     rgb1=[.28, .49, .74], rgb2=[.88, .91, .95])
+    spec.visual.headlight.ambient = [.25, .25, .26]
+    _robot_finish.detail(spec)
+    return a
+
+
+def build(spec, scene, floor):
+    a = prepare(spec, scene, floor)
     if scene == "connected":
         for name, y, dx, dy in (("doorway", 1.85, .90, .06), ("delivery", 4.5, 1.3, 1.1),
                                 ("indoors", 0, 1.3, 1.)):
@@ -82,18 +103,9 @@ def build(spec, scene, floor):
     for x, y, z in lamps(scene):
         a.disc("brass", x, y, 2.665, .035, .11)
         a.disc("light", x, y, 2.66, .005, .094)
-    a.body.add_light(type=mj.mjtLightType.mjLIGHT_DIRECTIONAL, dir=SUN,
-                     ambient=[.16]*3, diffuse=[.53, .50, .45], castshadow=False)
-    # Classic GL shows display colors directly. Studio reads linear reflectance
-    # from the finish schedule and uses its own radiance probe and sky.
-    spec.add_texture(name="daylight", type=mj.mjtTexture.mjTEXTURE_SKYBOX,
-                     builtin=mj.mjtBuiltin.mjBUILTIN_GRADIENT, width=256, height=1536,
-                     rgb1=[.28, .49, .74], rgb2=[.88, .91, .95])
-    spec.visual.headlight.ambient = [.25, .25, .26]
     for geom in spec.geoms:
         if geom.name.startswith("fixture:"):
             geom.rgba[:3] = geom.rgba[:3]**.60
-    _robot_finish.detail(spec)
     if scene == "patio":
         _camera(a, "observer", (2.72, -2.85, 1.55), (-.60, 1.10, .72), 42)
     else:

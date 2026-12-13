@@ -1,10 +1,24 @@
-(define (problem stow_bottle)
-    (:domain kitchen)
-    (:objects bottle - bottle.n.01 fridge - electric_refrigerator.n.01
-              fridge_door - door.n.01)
-    (:init (closed fridge_door) (not (inside bottle fridge)))
+(define (problem stow_bottle-0)
+    (:domain embodiedosworld)
+    (:objects
+        bottle.n.01_1 - bottle.n.01
+        electric_refrigerator.n.01_1 - electric_refrigerator.n.01
+        door.n.01_1 - door.n.01
+        floor.n.01_1 - floor.n.01
+        agent.n.01_1 - agent.n.01
+    )
+    (:init
+        (ontop agent.n.01_1 floor.n.01_1)
+        (close door.n.01_1)
+        (not (inside bottle.n.01_1 electric_refrigerator.n.01_1))
+        (inroom electric_refrigerator.n.01_1 kitchen)
+        (inroom door.n.01_1 kitchen)
+        (inroom floor.n.01_1 kitchen)
+    )
     (:goal (and
-        (inside bottle fridge)
-        (upright bottle)
-        (released bottle)
-        (closed fridge_door))))
+        (inside ?bottle.n.01_1 ?electric_refrigerator.n.01_1)
+        (upright ?bottle.n.01_1)
+        (not (touching ?agent.n.01_1 ?bottle.n.01_1))
+        (close ?door.n.01_1)
+    ))
+)

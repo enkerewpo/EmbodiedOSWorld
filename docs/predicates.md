@@ -16,7 +16,7 @@ with Simulation("panda", kitchen=True) as sim:
 | Atom | Condition |
 | --- | --- |
 | `touching a b` | Active rigid contact within 1 mm on named geoms or direct body geoms. Excludes flex. |
-| `ontop a b` | Contact normal from b to a has z ≥ 0.8. Relative speeds ≤ 3 cm/s and 0.3 rad/s. On the table, a's center of mass projects inside its footprint. |
+| `ontop a b` | Contact normal from b to a has z ≥ 0.8. Relative speeds ≤ 3 cm/s and 0.3 rad/s. On tables and other fixed surfaces, a's center of mass projects inside the footprint. |
 | `in a b` | Stable support on the interior floor. The cylinder or box base fits the 16-sided opening within 1 mm. The top may protrude. |
 | `inside a b` | Every geom bounding-box corner fits the moving `<b>_inside` site or vessel interior from floor to rim within 1 mm. Conservative for curves. No shelf collision test. |
 | `grasped a`, `released a` | Both fingers touch, or neither touches. One finger satisfies neither. |

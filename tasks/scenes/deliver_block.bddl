@@ -1,8 +1,26 @@
-(define (problem deliver_block)
-    (:domain kitchen)
-    (:objects block0 - block.n.01 table patio_table - table.n.02
-              base_link - robot.n.01 indoors delivery - region.n.01)
-    (:init (in_region base_link indoors) (ontop block0 table) (released block0)
-           (not (in_region block0 delivery)))
-    (:goal (and (in_region block0 delivery) (ontop block0 patio_table)
-                (upright block0) (released block0) (in_region base_link indoors))))
+(define (problem deliver_block-0)
+    (:domain embodiedosworld)
+    (:objects
+        block.n.01_1 - block.n.01
+        table.n.02_1 table.n.02_2 - table.n.02
+        floor.n.01_1 - floor.n.01
+        agent.n.01_1 - agent.n.01
+        location.n.01_1 location.n.01_2 - location.n.01
+    )
+    (:init
+        (inroom table.n.02_1 dining_room)
+        (inroom table.n.02_2 garden)
+        (ontop agent.n.01_1 floor.n.01_1)
+        (in_region agent.n.01_1 location.n.01_1)
+        (ontop block.n.01_1 table.n.02_1)
+        (not (touching agent.n.01_1 block.n.01_1))
+        (not (in_region block.n.01_1 location.n.01_2))
+    )
+    (:goal (and
+        (in_region ?block.n.01_1 ?location.n.01_2)
+        (ontop ?block.n.01_1 ?table.n.02_2)
+        (upright ?block.n.01_1)
+        (not (touching ?agent.n.01_1 ?block.n.01_1))
+        (in_region ?agent.n.01_1 ?location.n.01_1)
+    ))
+)

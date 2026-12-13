@@ -4,14 +4,24 @@ from pathlib import Path
 
 import numpy as np
 
-from . import SCENES
+from . import SCENES, scene_files
 from .predicates import Predicates, load_task
 from .scene import _liquid_options
 
 
+def _scene_file(scene, directory=""):
+    """Put the contents of a scene file into the episode, so that a recording is complete."""
+    if isinstance(scene, str) and scene.endswith(".json"):
+        return scene_files.read(Path(directory)/scene)
+    return scene
+
+
 def load_episode(path, *, modeled=False, scene=None):
     """Apply worker overrides before recording the effective episode."""
-    cfg = validate_episode(json.loads(Path(path).read_text()))
+    cfg = json.loads(Path(path).read_text())
+    if "scene" in cfg:
+        cfg["scene"] = _scene_file(cfg["scene"], Path(path).parent)
+    cfg = validate_episode(cfg)
     if modeled:
         if scene is not None:
             raise ValueError("Choose either a scene or a modeled kitchen")
@@ -21,7 +31,7 @@ def load_episode(path, *, modeled=False, scene=None):
             raise ValueError("This episode requires kitchen-specific objects")
         cfg.pop("kitchen", None)
         cfg.pop("legacy_objects", None)
-        cfg["scene"] = scene
+        cfg["scene"] = _scene_file(scene)
         return validate_episode(cfg)
     return cfg
 
@@ -49,14 +59,18 @@ def _validate_rule(rule):
 def validate_episode(cfg):
     """Validate an episode and order its events in place."""
     if "scene" in cfg:
-        if cfg["scene"] not in SCENES:
+        own = isinstance(cfg["scene"], dict)
+        if own:
+            cfg["scene"] = scene_files.read(cfg["scene"])
+        elif cfg["scene"] not in SCENES:
             raise ValueError(f"Unknown scene: {cfg['scene']}")
         if "kitchen" in cfg or "legacy_objects" in cfg:
             raise ValueError("Choose either a scene or kitchen options")
         # Allow an existing kitchen task to keep its start label in a new room.
-        if cfg["instance"].startswith("kitchen-01/"):
+        if not own and cfg["instance"].startswith("kitchen-01/"):
             cfg["instance"] = f"{cfg['scene']}-01/" + cfg["instance"].split("/", 1)[1]
-    if not cfg["instance"].startswith(f"{cfg.get('scene', 'kitchen')}-01/"):
+    if not isinstance(cfg.get("scene"), dict) and not cfg["instance"].startswith(
+            f"{cfg.get('scene', 'kitchen')}-01/"):
         raise ValueError("Unknown scene instance")
     if cfg.get("kitchen", True) not in (True, "real", "modeled"):
         raise ValueError("Expected kitchen=true, 'real' or 'modeled'")

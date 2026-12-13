@@ -17,7 +17,7 @@ def main():
     parser.add_argument("--output", type=Path, default=Path("out/cycles"))
     parser.add_argument("--device", choices=("CPU", "CUDA", "OPTIX", "METAL", "HIP"), default="CPU")
     room = parser.add_mutually_exclusive_group()
-    room.add_argument("--scene", choices=SCENES)
+    room.add_argument("--scene", help=f"{', '.join(SCENES)} or a scene file")
     room.add_argument("--kitchen", choices=("real", "modeled"), default="real")
     args = parser.parse_args()
     if args.samples is None:

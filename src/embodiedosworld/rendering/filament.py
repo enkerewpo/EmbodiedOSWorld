@@ -188,11 +188,11 @@ class Filament:
         preset = os.environ.get("EOW_RENDER_QUALITY", "quality")
         if preset not in ("quality", "fast"):
             raise ValueError("EOW_RENDER_QUALITY must be quality or fast")
-        fast = preset == "fast"
+        self.fast = fast = preset == "fast"
         self.room = real_room(model)
         from ..scenes import environments
         self.space = space = environments.layout(model)
-        kitchen = modeled(model)
+        self.kitchen = kitchen = modeled(model)
         # Fast uses the baked HDR for gloss without tracing reflections
         # in screen space. Retain live reflections for the other scenes.
         self.reflections = not (kitchen and fast)
@@ -201,14 +201,28 @@ class Filament:
         scene.set_msaa(1 if fast else 4)
         # Modeled rooms retain FXAA and quality 4x MSAA at output resolution.
         # Avoid a second 4x increase in pixel and readback cost from supersampling.
-        self.scale = 1 if fast or modeled(model) else 2
+        self.scale = 1 if fast or kitchen else 2
         self.buffer = np.empty((height*self.scale, width*self.scale, 3), np.uint8)
         self.renderer.target("rgb", self.buffer, _PF.PIXEL_FORMAT_RGB8)
         self.objects = []
         self.cloth = []
         self.water = self.surface = self.glass = None
         self.glass_eye = None
+        self.fixed = []
         draws, images = parts(model)
+        draws, sky, probe = self._bake(model, data, draws, images)
+        self.textures = {"ibl": _texture(ctx, "ibl", probe)}
+        if self.room:
+            self.textures["sky"] = (self.textures["ibl"] if sky == probe
+                                    else _texture(ctx, "ibl", sky))
+            scene.set_skybox(self.textures["sky"])
+        self._fresnel()
+        self._fill(model, data, draws, images)
+        self._contact_shadows(model, data)
+        self._light(model, data)
+
+    def _bake(self, model, data, draws, images):
+        """Apply baked light where there is some, and reduce the parts to what the preset can afford."""
         sky = PARK if self.room and PARK.is_file() else STUDIO
         if self.room and sky == STUDIO:
             logging.getLogger(__name__).warning(
@@ -220,29 +234,27 @@ class Filament:
         if self.room:
             floor = float(model.geom("floor").pos[2])
             path = None
-            if (not fast or modeled(model)) and sky == PARK:
+            if (not self.fast or self.kitchen) and sky == PARK:
                 path = lightmap.resolve(draws, images, data, floor)
-            lightmap.apply(draws, images, path, space=space)
+            lightmap.apply(draws, images, path, space=self.space)
             if path:
                 probe = path/"probe.hdr"
                 self.baked = True
-            if modeled(model):
-                budget(draws, images, model, fast)
-            if not fast:
+            if self.kitchen:
+                budget(draws, images, model, self.fast)
+            if not self.fast:
                 from .optics import Optics
                 detail(draws, images, model)
-                if not space or (space != "patio" and self.baked):
+                if not self.space or (self.space != "patio" and self.baked):
                     self.optics = Optics(draws, floor, probe if self.baked else None,
-                                         self.scale, space=space)
-            if modeled(model):
+                                         self.scale, space=self.space)
+            if self.kitchen:
                 from .studio import batch_stock
                 draws = list(batch_stock(draws, data, articulated=True))
-        self.textures = {"ibl": _texture(ctx, "ibl", probe)}
-        if self.room:
-            self.textures["sky"] = (self.textures["ibl"] if sky == probe
-                                    else _texture(ctx, "ibl", sky))
-            scene.set_skybox(self.textures["sky"])
-        self.fixed = []
+        return draws, sky, probe
+
+    def _fresnel(self):
+        """Opacity curves for glass and water."""
         # mjrf provides opacity but no transmission shader. Modulate the
         # amount of reflected light at grazing angles using Schlick's curve.
         for label, ior, absorption in (("glass", 1.5, .14), ("water", 1.333, .34)):
@@ -251,6 +263,8 @@ class Filament:
             reflect = f0+(1.-f0)*(1.-cos)**5
             alpha = np.uint8(255*(absorption + (1-absorption)*reflect))
             self.textures[label] = self._mask_texture(np.tile(alpha, (4, 1)))
+
+    def _fill(self, model, data, draws, images):
         visible = mj.MjvOption()
         for part in draws:
             material = rf.Material(color=part.color, roughness=part.rough,
@@ -258,14 +272,14 @@ class Filament:
             for role, key in part.maps.items():
                 cache = (role, key)
                 if cache not in self.textures:
-                    self.textures[cache] = _texture(ctx, role, images[key])
+                    self.textures[cache] = _texture(self.renderer.context, role, images[key])
                 setattr(material, role+"_texture", self.textures[cache])
             glass = part.name.startswith("glass/") and self.room
             if glass:
-                material.color = [.08, .16, .18, .78 if fast else .50]
+                material.color = [.08, .16, .18, .78 if self.fast else .50]
                 material.opacity_texture = self.textures["glass"]
             casts = "/fixture:horizon:" not in part.name
-            if fast and kitchen and "/fixture:" in part.name:
+            if self.fast and self.kitchen and "/fixture:" in part.name:
                 # Keep window, foliage, countertops and articulated shadows.
                 # Tiny fittings and folded textiles retain their baked AO.
                 casts &= part.name.split(":")[1] not in {
@@ -283,8 +297,10 @@ class Filament:
                 continue
             material = rf.Material(color=model.flex_rgba[i], roughness=.85)
             self.cloth.append((i, *self._add(_cloth_mesh(model, data, i), material)))
+
+    def _contact_shadows(self, model, data):
         self.contacts = self.base = None
-        if self.room and not fast and mj.mj_name2id(model, mj.mjtObj.mjOBJ_GEOM, "table") >= 0:
+        if self.room and not self.fast and mj.mj_name2id(model, mj.mjtObj.mjOBJ_GEOM, "table") >= 0:
             self.contacts = contact.Contacts(model)
             self.contact_map = self._shadow(contact.plane(self.contacts.center, self.contacts.size),
                                             self.contacts.mask(data))[1]
@@ -294,6 +310,10 @@ class Filament:
                 mask = np.clip(1.2*np.exp(-(radius/.292)**4), 0, 1)
                 self.base = self._shadow(contact.plane([0., 0., model.geom("floor").pos[2]],
                                                        [.48, .48]), (mask*255).astype("uint8"))[0]
+
+    def _light(self, model, data):
+        from ..scenes import environments
+        ctx, scene, fast, space = self.renderer.context, self.renderer.scene("lab"), self.fast, self.space
         self.lights = []
         floor = model.geom("floor").pos[2] if self.room else -.8
 
@@ -327,7 +347,7 @@ class Filament:
                 add(rf.LightType.LIGHT_SPOT, 18000, [.76, .87, 1.],
                     [0., 1.80, floor+1.98], [0., -1., -.5], range=5.,
                     cutoff=78, softness=.8, cast_shadow=False, bulb_radius=.65)
-        elif kitchen:
+        elif self.kitchen:
             from .patina import SUN as direction, DOWNLIGHTS as lamps
             sun = (131000, [1., .91, .69])
             spot = (5500, [1., .79, .59])
@@ -347,9 +367,9 @@ class Filament:
         for x, y, z in lamps:
             add(rf.LightType.LIGHT_SPOT, *spot,
                 [x, y, floor+z], [0., 0., -1.], range=6., cutoff=63, softness=.5,
-                cast_shadow=not fast and (not modeled(model) or y > -1.),
-                bulb_radius=.12, shadow_map_size=512 if modeled(model) else 1024)
-        diffuse = .21 if kitchen else (.29 if self.room else .40)
+                cast_shadow=not fast and (not self.kitchen or y > -1.),
+                bulb_radius=.12, shadow_map_size=512 if self.kitchen else 1024)
+        diffuse = .21 if self.kitchen else (.29 if self.room else .40)
         if space:
             # The indoor probe includes the ceiling and much less sky than
             # the park HDR. Keep this gain fixed across the open doorway.

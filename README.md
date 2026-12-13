@@ -22,6 +22,10 @@ becomes a cup lift and the user cancels a drawer request. The scripted Panda
 adapter lifts the cup upright and leaves the drawer closed. Its log shows
 `500 wrist missing`. The fixed-layout skill can finish without that image.
 
+[Record and inspect demonstrations](docs/data.md) from scripts, teleoperation
+or a running OS. Export LeRobot v3, RLDS or robomimic datasets and
+[train a policy](docs/training.md) on Panda lifts.
+
 ## Connect your OS
 
 1. Copy [the adapter](examples/minimal_os/client.py) or generate bindings

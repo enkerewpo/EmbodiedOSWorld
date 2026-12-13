@@ -1,5 +1,6 @@
 ---
 layout: home
+title: EmbodiedOSWorld，面向智能体的具身智能 benchmark 和机器人仿真器
 titleTemplate: false
 ---
 

@@ -4,7 +4,7 @@ English · [简体中文](README.zh-CN.md)
 
 **Build streets and buildings from blocks that work. Let any agent drive a robot from the pavement into the lift. Change its orders and break its sensors on the way.**
 
-EmbodiedOSWorld is a test environment for agentic operating systems for embodied AI, indoors and outdoors. It does for them what [OSWorld](https://osworld-v1.xlang.ai/) does for computer-use agents.
+EmbodiedOSWorld is an open-source simulator and benchmark environment for embodied AI. It tests LLM agents, coding agents, agentic operating systems, VLA and VLN policies that control robots, indoors and outdoors. It does for them what [OSWorld](https://osworld-v1.xlang.ai/) does for computer-use agents.
 
 <p align="center"><a href="https://embodiedos.world/"><img src="docs/media/gallery/street.jpg" width="860" alt="A crossroads with an office cut open to show its floors, a café, traffic lights, trees and a robot on the zebra crossing"></a></p>
 
@@ -29,7 +29,7 @@ One open world in which any robot system can be tested as a whole, before it mee
 
 Claude Code, Codex, OpenCode and Robonix have driven robots in it. PhyAgentOS, OM1 and InsightOS connect through [their own MCP clients](docs/connect.md#operating-systems).
 
-[Documentation](https://embodiedos.world/) · [How to use it](docs/use.md) · [Connect a system](docs/connect.md) · [Watch Robonix stow a bottle](docs/media/robonix.mp4) · [Explore the scenes](docs/scenes.md)
+[Documentation](https://embodiedos.world/) · [Questions and answers](docs/about.md) · [How to use it](docs/use.md) · [Connect a system](docs/connect.md) · [Watch Robonix stow a bottle](docs/media/robonix.mp4) · [Explore the scenes](docs/scenes.md)
 
 ## Quick start
 
@@ -48,7 +48,7 @@ Panda lifts the orange cup and leaves the drawer closed. Look for **VALID — PA
 - [Let a model build the test](docs/author.md). Ask Codex, Claude Code or another coding agent for a new room and a BDDL task. It checks the scene, solves the task and shows you the video.
 - [Record demonstrations](docs/data.md) and export LeRobot v3, RLDS/TFDS or robomimic HDF5.
 
-## What it tests that others do not
+## What it tests on the way to the goal
 
 Most robot simulators ask whether a policy reached the goal at the end. EmbodiedOSWorld tests the whole system around the model: does it follow a changed instruction, notice a broken camera, keep up with a running clock and avoid side effects on the way?
 

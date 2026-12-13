@@ -48,11 +48,13 @@ We found nothing about either in the documentation of the other projects in the 
 
 ## Newer benchmarks
 
-Several recent benchmarks study one of these questions in depth.
+Several recent benchmarks study one or more of these questions in depth.
 
 | Benchmark | What it tests |
 | --- | --- |
 | [DTU-Bench](https://arxiv.org/abs/2611.34538) | 40 tasks whose goal is revised while the robot is working |
+| [RoboARCade](https://arxiv.org/abs/2611.08209) | LLM agents acting as robot policies in long manipulation tasks, also on MuJoCo |
+| [EmbodiedWorldBench](https://arxiv.org/abs/2607.10350) | Agent operating systems in 16 indoor, outdoor and mixed scenes, with dialogue and dynamic events |
 | [vla-eval](https://arxiv.org/abs/2603.13966) | A live mode where the world does not wait for the model |
 | [VLALagBench](https://arxiv.org/abs/2611.03103) | Moving targets under measured model delay |
 | [SafeVLA-Bench](https://arxiv.org/abs/2606.00773) | Safety rules over the whole recorded path |
@@ -64,6 +66,7 @@ We did not find another benchmark that documents scored instruction changes, sch
 
 - **Training with reinforcement learning at scale:** ManiSkill3, Isaac Lab and MuJoCo Playground run thousands of worlds in parallel on a GPU.
 - **Many household activities and demonstrations:** BEHAVIOR-1K and RoboCasa have far more tasks and recorded data.
+- **Ranking LLM agents on precise manipulation:** RoboARCade publishes scores for leading models.
 - **People in the scene:** Habitat 3 simulates humans working beside the robot.
 
 EmbodiedOSWorld fits when you want to know whether a complete system, with its model, planner and drivers, copes with a day that does not go to plan.

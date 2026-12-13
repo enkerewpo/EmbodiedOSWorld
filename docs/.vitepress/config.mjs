@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { defineConfig } from 'vitepress'
 
@@ -10,7 +10,7 @@ const downloads = new Set()
 // Every page exists in English and in Chinese: [file, English title, Chinese title].
 const menu = [
   ['Get started', '开始', [
-    ['use', 'How to use it', '怎么用'], ['setup', 'Installation', '安装'], ['first-episode', 'Your first episode', '第一次测试'],
+    ['about', 'What is it?', '这是什么'], ['use', 'How to use it', '怎么用'], ['setup', 'Installation', '安装'], ['first-episode', 'Your first episode', '第一次测试'],
     ['connect', 'Connect your system', '接入你的系统']]],
   ['Join in', '参与建设', [
     ['contribute', 'Contribute', '怎样贡献'], ['roadmap', 'Goal and roadmap', '目标和路线图'], ['block-spec', 'Block specification', '积木规范']]],
@@ -37,6 +37,19 @@ const menu = [
 ]
 const top = [['use', 'Get started', '开始'], ['blocks', 'Blocks', '积木'], ['scenes', 'Scenes', '场景'], ['robots', 'Robots', '机器人'],
   ['tasks', 'Tasks', '任务'], ['contribute', 'Contribute', '参与贡献'], ['roadmap', 'Roadmap', '路线图']]
+const summary = 'An open-source simulator and benchmark environment for embodied AI. It tests LLM agents, coding agents, agentic operating systems, VLA and VLN policies that control robots, in streets, buildings and homes built from working blocks. Instructions change and sensors fail during a run, and BDDL goals are checked at every simulated millisecond. Built on MuJoCo, no GPU needed.'
+
+// The first paragraph of a page says what it is about. Agents and search engines see it before the page.
+const opening = source => {
+  const text = source.replace(/^---[\s\S]*?---/, '').replace(/<script[\s\S]*?<\/script>/g, '')
+  const first = text.split(/\n\s*\n/).map(part => part.trim()).find(part => /^[\p{L}*`\[]/u.test(part) && !part.startsWith('[!'))
+  return (first ?? '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*`]/g, '').replace(/\s+/g, ' ')
+}
+// The same page as plain Markdown, with links that also work outside the site.
+const plain = (source, zh) => source.replace(/<script[\s\S]*?<\/script>\n*/g, '').replace(/^---[\s\S]*?---\n+/, '')
+  .replace(/\]\((?:\.\.\/)*(media\/[^)]+)\)/g, `](${repo}/raw/main/docs/$1)`)
+  .replace(zh ? /\]\(\.\.\/\.\.\/([^)]+)\)/g : /\]\(\.\.\/([^)]+)\)/g, `](${repo}/blob/main/$1)`)
+
 const links = (pages, zh) => pages.map(([file, ...names]) => ({ text: names[zh], link: (zh ? '/zh/' : '/') + file }))
 const navigation = zh => ({
   nav: links(top, zh),
@@ -49,7 +62,7 @@ const navigation = zh => ({
 
 export default defineConfig({
   title: 'EmbodiedOSWorld',
-  description: 'Build streets and buildings from working blocks, let any agent drive a robot from the pavement into the lift, and change its orders and break its sensors on the way. A test environment for agentic operating systems for embodied AI.',
+  description: summary,
   base,
   ignoreDeadLinks: false,
   sitemap: { hostname: site },
@@ -59,15 +72,31 @@ export default defineConfig({
     ['meta', { property: 'og:image', content: site + '/card.jpg' }]
   ],
   // The preview of a link on GitHub, in forums and in chats.
-  transformHead: ({ title, description }) => [
-    ['meta', { property: 'og:title', content: title }],
-    ['meta', { property: 'og:description', content: description }]
-  ],
+  transformHead: ({ title, description, page }) => {
+    const path = page.replace(/(index)?\.md$/, name => name === '.md' ? '.html' : '')
+    return [
+      ['meta', { property: 'og:title', content: title }],
+      ['meta', { property: 'og:description', content: description }],
+      ['link', { rel: 'canonical', href: `${site}/${path}` }],
+      ['link', { rel: 'alternate', type: 'text/markdown', href: `${site}/${page}` }],
+      ...(page === 'index.md' ? [['script', { type: 'application/ld+json' }, JSON.stringify({
+        '@context': 'https://schema.org', '@type': 'SoftwareSourceCode', name: 'EmbodiedOSWorld', description: summary,
+        url: site + '/', codeRepository: repo, license: 'https://www.apache.org/licenses/LICENSE-2.0', programmingLanguage: 'Python',
+        author: { '@type': 'Person', name: 'Yulong Han' }, datePublished: '2026-12-12', isAccessibleForFree: true,
+        keywords: 'embodied AI benchmark, robot simulator, LLM agents, coding agents, agentic operating system, VLA, VLN, MuJoCo, BDDL, MCP, fault injection'
+      })]] : [])
+    ]
+  },
+  transformPageData(page, { siteConfig }) {
+    if (/^(zh\/)?index\.md$/.test(page.relativePath) || page.description) return
+    const text = opening(readFileSync(join(siteConfig.srcDir, page.relativePath), 'utf8'))
+    if (text) return { description: text.length > 300 ? text.slice(0, 297) + '…' : text }
+  },
   locales: {
     root: { label: 'English', lang: 'en', themeConfig: navigation(0) },
     zh: {
       label: '简体中文', lang: 'zh-CN', link: '/zh/',
-      description: '用能运转的积木搭出街道和楼房，让任何智能体控制机器人从马路走进电梯，途中改指令、让设备出故障。面向具身智能的智能体操作系统测试环境。',
+      description: '开源的具身智能仿真器和评测环境（benchmark），测试控制机器人的大模型智能体、编程智能体、智能体操作系统、VLA 和 VLN 策略。用能运转的积木搭出街道、楼房和住宅，途中改指令、让传感器出故障，BDDL 目标每个仿真毫秒检查一次。基于 MuJoCo，不需要 GPU。',
       themeConfig: {
         ...navigation(1),
         editLink: { pattern: repo + '/edit/main/docs/:path', text: '在 GitHub 上编辑此页' },
@@ -134,6 +163,18 @@ export default defineConfig({
     for (const index of indexes) {
       if (readFileSync(join(outDir, 'assets/chunks', index), 'utf8').includes('"documentCount":0')) throw new Error('A search index is empty')
     }
+    // Agents read llms.txt first, and every page without its layout at the same address ending in .md.
+    const pages = menu.flatMap(([, , list]) => list)
+    for (const zh of [0, 1]) {
+      for (const [file] of [['index'], ...pages]) {
+        const name = (zh ? 'zh/' : '') + file + '.md'
+        writeFileSync(join(outDir, name), plain(readFileSync(name, 'utf8'), zh))
+      }
+    }
+    const read = file => readFileSync(join(outDir, file + '.md'), 'utf8')
+    writeFileSync(join(outDir, 'llms.txt'), `# EmbodiedOSWorld\n\n> ${summary}\n\nSource: ${repo}\nChinese: ${site}/zh/\nEverything in one file: ${site}/llms-full.txt\n\n` +
+      menu.map(([title, , list]) => `## ${title}\n\n` + list.map(([file, name]) => `- [${name}](${site}/${file}.md): ${opening(read(file))}`).join('\n')).join('\n\n') + '\n')
+    writeFileSync(join(outDir, 'llms-full.txt'), pages.filter(([file]) => file !== 'api').map(([file]) => `<!-- ${site}/${file}.html -->\n\n${read(file)}`).join('\n\n'))
     // Vite bundles inline images, but videos and plain download links need their original paths.
     mkdirSync(join(outDir, 'media'), { recursive: true })
     for (const file of readdirSync('media')) if (file.endsWith('.mp4')) downloads.add('media/' + file)

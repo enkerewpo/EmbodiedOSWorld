@@ -7,9 +7,9 @@ import mujoco as mj
 import numpy as np
 import pytest
 
-from embodiedosworld.collection import sample_tick
-from embodiedosworld.episode import LiftHistory
-from embodiedosworld.randomization import FACTORS, sample
+from embodiedosworld.episodes.collection import sample_tick
+from embodiedosworld.episodes.episode import LiftHistory
+from embodiedosworld.scenes.randomization import FACTORS, sample
 from embodiedosworld.sdk import Simulation
 
 

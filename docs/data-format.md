@@ -11,7 +11,7 @@
 | `frames/000000.npz`, … | Per camera `_rgb` (uint8 HWC), `_depth` (float32 axial meters), `_valid`, `_K`, `_T_world_camera`. Invalid images contain zeros. |
 | `privileged/` | Optional glTF, poses, liquid surfaces and object ID/type masks. Never exported. |
 
-Set integer `--fps` or `--record-fps` (1–1000). [Sampling](../src/embodiedosworld/collection.py) rounds to the nearest tick, ties up, excluding the deadline. At 30 Hz, 2.6 seconds yield 78 frames (ticks 0, 33, 67, …, 2567). Observations follow events. Labels capture applied controls after interpolation, before integration.
+Set integer `--fps` or `--record-fps` (1–1000). [Sampling](../src/embodiedosworld/episodes/collection.py) rounds to the nearest tick, ties up, excluding the deadline. At 30 Hz, 2.6 seconds yield 78 frames (ticks 0, 33, 67, …, 2567). Observations follow events. Labels capture applied controls after interpolation, before integration.
 
 World poses use meters and WXYZ quaternions. Angles use radians. Odometry reports reset-relative XY and yaw. `ctrl` stores actuator setpoints, `joint_target` the endpoint. `tcp_valid` identifies Cartesian goals. Labels default to open width until `gripper_valid`. `gripper_force` is newtons per jaw. `progress` averages active predicates (NaN if none).
 

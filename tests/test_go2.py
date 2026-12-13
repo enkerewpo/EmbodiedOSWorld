@@ -1,6 +1,6 @@
 import numpy as np
 
-from embodiedosworld.go2 import Go2
+from embodiedosworld.robots.go2 import Go2
 
 
 def test_go2_climbs_over_a_flight_of_stairs_on_its_own_legs():

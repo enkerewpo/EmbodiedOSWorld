@@ -9,7 +9,7 @@ import numpy as np
 from PIL import Image
 import pytest
 
-from embodiedosworld.policy_tools.world import World
+from scripts.policy_tools.world import World
 
 
 def test_camera_clock_and_artifacts(tmp_path):

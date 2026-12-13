@@ -2,20 +2,20 @@
 import mujoco as mj
 import numpy as np
 
-from . import scene_files
+from .scenes import files
 from .blocks import Running
 from .camera import Camera
 from .gnss import Receiver
 from .robots import ROBOTS
-from .scene import _liquid_options, build
-from .tools import BASE_JOINTS
+from .scenes.compose import _liquid_options, build
+from .robots.grippers import BASE_JOINTS
 
 
 class Simulation:
     def __init__(self, name="panda", *, liquid=None, camera_width=None, **options):
         params = _liquid_options(liquid, options.get("particles"))
         if str(options.get("scene")).endswith(".json"):
-            options["scene"] = scene_files.read(options["scene"])
+            options["scene"] = files.read(options["scene"])
         if camera_width is not None and (type(camera_width) is not int or
                                          not 8 <= camera_width <= 640 or camera_width % 8):
             raise ValueError("camera_width must be a multiple of 8 in [8, 640]")

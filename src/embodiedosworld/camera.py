@@ -123,7 +123,7 @@ class _Renderer:
     """Share one retained RGB scene and one classic depth target per simulation."""
 
     def __init__(self, model, data, classic=False, size=(640, 480)):
-        from ._studio_scene import modeled
+        from .rendering.studio import modeled
         self.modeled = modeled(model)
         self.size = size
         mode = "classic" if classic else os.environ.get("EOW_RENDERER", "auto")
@@ -134,7 +134,7 @@ class _Renderer:
             error = _vulkan_error()
             if not error:
                 try:
-                    from ._filament import Filament
+                    from .rendering.filament import Filament
                     self.filament = Filament(model, data)
                 except (ImportError, RuntimeError) as exc:
                     if mode == "filament":

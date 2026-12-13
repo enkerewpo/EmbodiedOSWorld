@@ -3,10 +3,10 @@ import mujoco as mj
 import numpy as np
 import pytest
 
-from embodiedosworld import _robot_finish
-from embodiedosworld._kitchen_assets import root
-from embodiedosworld._studio_scene import parts
-from embodiedosworld.scene import build
+from embodiedosworld.robots import finishes
+from embodiedosworld.scenes.kitchen_assets import root
+from embodiedosworld.rendering.studio import parts
+from embodiedosworld.scenes.compose import build
 
 
 @pytest.mark.skipif(not (root()/"textures/wood/wood_grain_1.png").exists(),
@@ -30,7 +30,7 @@ def test_hardware(robot, count, monkeypatch):
         assert (torso.mesh[2][:, 1] > .5).any()
         assert by_name["base_link/base"].maps["color"] == "pal-base"
         assert by_name["head_2_link/head_2"].maps["color"] != torso.maps["color"]
-    monkeypatch.setattr(_robot_finish, "detail", lambda spec: None)
+    monkeypatch.setattr(finishes, "detail", lambda spec: None)
     baseline, reset = build(robot, kitchen="modeled")
     assert m.ngeom == baseline.ngeom + count
     for field in ("body_mass", "body_inertia", "body_ipos", "jnt_range", "cam_fovy"):

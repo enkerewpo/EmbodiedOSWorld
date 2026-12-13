@@ -14,14 +14,15 @@ import traceback
 from google.protobuf.json_format import MessageToDict
 import grpc
 
-from . import realtime, world_pb2 as pb, world_pb2_grpc as rpc
+from .episodes import realtime
+from . import world_pb2 as pb, world_pb2_grpc as rpc
 from .cli import add_scene_arguments
-from .collection import Collection
-from .episode import Checker, load_episode, scene_options
-from .hardware import Hardware, PROTOCOL
-from .record import Recorder, settle
+from .episodes.collection import Collection
+from .episodes.episode import Checker, load_episode, scene_options
+from .episodes.hardware import Hardware, PROTOCOL
+from .episodes.record import Recorder, settle
 from .sdk import Simulation
-from .verdict import report
+from .episodes.verdict import report
 
 
 def _read(requests, inbox):

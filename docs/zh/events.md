@@ -58,4 +58,4 @@
 
 ## 添加一种故障 {#add-a-fault}
 
-每种故障都是 [`faults.py`](../../src/embodiedosworld/faults.py) 中 `FAULTS` 的一个条目。条目写明适用的设备，检查事件自己的字段，并通过一个钩子函数定义故障的效果：`picture` 用于相机，`delay` 用于推迟命令的开始时间，`tick` 用于每毫秒都要执行的操作。要让已有的故障适用于另一种设备，把设备加进对应条目即可。然后仿照 [`test_episode.py`](../../tests/test_episode.py) 里的 `test_odometry_drift` 写一个测试，它检查故障期间和故障结束后的效果。最后在上面的表格里加一行。
+每种故障都是 [`faults.py`](../../src/embodiedosworld/episodes/faults.py) 中 `FAULTS` 的一个条目。条目写明适用的设备，检查事件自己的字段，并通过一个钩子函数定义故障的效果：`picture` 用于相机，`delay` 用于推迟命令的开始时间，`tick` 用于每毫秒都要执行的操作。要让已有的故障适用于另一种设备，把设备加进对应条目即可。然后仿照 [`test_episode.py`](../../tests/test_episode.py) 里的 `test_odometry_drift` 写一个测试，它检查故障期间和故障结束后的效果。最后在上面的表格里加一行。

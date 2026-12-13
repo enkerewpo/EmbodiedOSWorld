@@ -7,8 +7,8 @@ import mujoco as mj
 import numpy as np
 import pytest
 
-from embodiedosworld.export import Exporter
-from embodiedosworld.scene import build
+from embodiedosworld.rendering.export import Exporter
+from embodiedosworld.scenes.compose import build
 
 
 def _read(scene, binary, index):

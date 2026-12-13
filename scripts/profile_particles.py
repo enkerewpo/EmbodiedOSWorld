@@ -6,7 +6,7 @@ import time
 import mujoco as mj
 import numpy as np
 
-from embodiedosworld.scene import build, particle_counts
+from embodiedosworld.scenes.compose import build, particle_counts
 
 
 def measure(n, steps, awake):

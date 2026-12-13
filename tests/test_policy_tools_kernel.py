@@ -6,7 +6,7 @@ import sys
 
 import numpy as np
 
-from embodiedosworld.policy_tools import kernel
+from scripts.policy_tools import kernel
 
 
 def test_persistent_cells_and_camera(monkeypatch):

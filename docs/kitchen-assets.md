@@ -61,7 +61,7 @@ and the original Objaverse contributors for their objects. Retain the
 [license](https://creativecommons.org/licenses/by/4.0/) and notices of
 these and subsequent changes when sharing the assets or derivatives.
 
-The [adapter](../src/embodiedosworld/_kitchen_assets.py) and [layout](../src/embodiedosworld/kitchen.py)
+The [adapter](../src/embodiedosworld/scenes/kitchen_assets.py) and [layout](../src/embodiedosworld/scenes/kitchen.py)
 modify assets in memory.
 
 - [Lightwheel](https://utexas.box.com/s/idbncsadpnaz1jfl4i6m8qejawk7p9pi)

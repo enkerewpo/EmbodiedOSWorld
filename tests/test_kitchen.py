@@ -3,7 +3,7 @@ import mujoco as mj
 import numpy as np
 import pytest
 
-from embodiedosworld.scene import build
+from embodiedosworld.scenes.compose import build
 
 
 def test_kitchen_travel():

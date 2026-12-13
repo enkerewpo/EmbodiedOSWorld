@@ -10,7 +10,7 @@ from bddl.condition_evaluation import compile_state, create_scope
 from bddl.logic_base import AtomicFormula
 from bddl.parsing import parse_domain, parse_predicates, parse_problem, scan_tokens
 
-from .scene import _vessels, particle_counts
+from .scenes.compose import _vessels, particle_counts
 
 # parse_domain only looks inside the installed package. Use its public tokenizer
 # and predicate parser for our separate, packaged domain, without changing bddl.

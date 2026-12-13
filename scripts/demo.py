@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 
 from embodiedosworld.robots import ROBOTS
-from embodiedosworld.scene import particle_counts
+from embodiedosworld.scenes.compose import particle_counts
 from embodiedosworld.sdk import Simulation
 
 

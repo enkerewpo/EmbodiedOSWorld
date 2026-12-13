@@ -3,9 +3,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from embodiedosworld import scene_files
-from embodiedosworld.episode import load_episode
-from embodiedosworld.hardware import Hardware
+from embodiedosworld.scenes import files
+from embodiedosworld.episodes.episode import load_episode
+from embodiedosworld.episodes.hardware import Hardware
 from embodiedosworld.sdk import Simulation
 
 EPISODE = Path(__file__).parents[1]/"episodes/changes.json"
@@ -64,7 +64,7 @@ class Roof(Block):
 
 def test_fault_on_the_wire(sim):
     cfg = load_episode(EPISODE)
-    cfg.update(robot="tiago", scene=scene_files.read(SCENE), checks=[])
+    cfg.update(robot="tiago", scene=files.read(SCENE), checks=[])
     cfg.pop("legacy_objects", None)
     jam = dict(seq=1, tick=100, op="fault", device="gnss", mode="jam", until_tick=500, visibility="sensor_only")
     cfg["events"] = [jam]
@@ -80,4 +80,4 @@ def test_fault_on_the_wire(sim):
 
 def test_position_must_be_on_earth():
     with pytest.raises(ValueError, match="latitude"):
-        scene_files.read(dict(SCENE, gnss=dict(latitude=120, longitude=0)))
+        files.read(dict(SCENE, gnss=dict(latitude=120, longitude=0)))

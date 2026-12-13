@@ -2,7 +2,6 @@
 from functools import lru_cache
 import hashlib
 import importlib.util
-from itertools import count
 import io
 import json
 import os
@@ -14,8 +13,8 @@ import urllib.request
 import mujoco as mj
 import numpy as np
 
-from .. import _joinery
-from .._joinery import Assembly
+from ..scenes import joinery
+from ..scenes.joinery import Assembly
 
 HERE = Path(__file__).parent
 CACHE = Path(os.getenv("EMBODIEDOSWORLD_CACHE", Path.home()/".cache/embodiedosworld"))
@@ -308,9 +307,9 @@ class Builder(Assembly):
         name = f"{'lit_' if glow else ''}{name}"
         if isinstance(color, (str, Path)):
             maps, color = dict(maps, color=color), (1, 1, 1)
-        _joinery.FINISH[name] = (tuple(color), rough, metal)
+        joinery.FINISH[name] = (tuple(color), rough, metal)
         if maps:
-            _joinery.MAPS[name] = (maps, tile)
+            joinery.MAPS[name] = (maps, tile)
         return name
 
     def picture(self, file, xyz, width, height, glow=False):
@@ -329,9 +328,9 @@ class Builder(Assembly):
 
     def scan(self, files, path, xyz=(0, 0, 0), scale=1., turn=0.):
         """A model from a glTF file named in block.json. It does not collide, see `collide`."""
-        from .. import _gltf
+        from ..scenes import gltf
         yaw = np.deg2rad(turn)
-        for index, (key, p, n, uv, f) in enumerate(_gltf.read(path, tuple(sorted(files.items())))):
+        for index, (key, p, n, uv, f) in enumerate(gltf.read(path, tuple(sorted(files.items())))):
             name = f"scan_{path}_{index}_{scale}"
             if self.spec.mesh(name) is None:
                 self.spec.add_mesh(name=name, uservert=(scale*p).ravel(), usernormal=n.ravel(), usertexcoord=uv.ravel(),

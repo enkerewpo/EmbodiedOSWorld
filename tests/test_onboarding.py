@@ -6,8 +6,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from embodiedosworld import cli, realtime, world_pb2 as pb
-from embodiedosworld.verdict import report
+from embodiedosworld import cli, world_pb2 as pb
+from embodiedosworld.episodes import realtime
+from embodiedosworld.episodes.verdict import report
 
 ROOT = Path(__file__).parents[1]
 

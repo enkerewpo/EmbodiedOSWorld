@@ -2,7 +2,7 @@ from math import cos, pi, sin, sqrt
 
 from mujoco import mjtGeom
 
-from embodiedosworld._scene_assets import model, planter, proxy
+from embodiedosworld.scenes.furniture import model, planter, proxy
 from embodiedosworld.blocks import Block
 
 from embodiedosworld.blocks._detail import scan, pipe, specimen, texture, trim

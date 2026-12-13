@@ -15,10 +15,10 @@ import torch
 import check_tasks as refs
 from collect_data import instructions, setup
 from embodiedosworld import world_pb2 as pb
-from embodiedosworld import randomization
-from embodiedosworld.collection import Collection, sample_tick
-from embodiedosworld.episode import Checker, modeled_episode, scene_options
-from embodiedosworld.hardware import Hardware
+from embodiedosworld.scenes import randomization
+from embodiedosworld.episodes.collection import Collection, sample_tick
+from embodiedosworld.episodes.episode import Checker, modeled_episode, scene_options
+from embodiedosworld.episodes.hardware import Hardware
 from embodiedosworld.sdk import Simulation
 
 

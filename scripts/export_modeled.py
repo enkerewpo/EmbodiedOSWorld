@@ -6,8 +6,8 @@ from pathlib import Path
 import mujoco as mj
 import numpy as np
 
-from embodiedosworld._joinery import fixtures
-from embodiedosworld.scene import build
+from embodiedosworld.scenes.joinery import fixtures
+from embodiedosworld.scenes.compose import build
 
 
 def export(path, robot=None):

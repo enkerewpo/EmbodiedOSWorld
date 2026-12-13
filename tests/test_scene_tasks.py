@@ -1,7 +1,7 @@
 """Physical references and near misses for the three scene manifests."""
 import pytest
 
-from embodiedosworld.episode import load_episode, scene_options
+from embodiedosworld.episodes.episode import load_episode, scene_options
 from embodiedosworld.sdk import Simulation
 from scripts.check_scenes import CONTROLS, EPISODES, run
 

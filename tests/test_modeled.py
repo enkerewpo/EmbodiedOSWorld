@@ -3,8 +3,8 @@ import mujoco as mj
 import numpy as np
 import pytest
 
-from embodiedosworld._kitchen_assets import root
-from embodiedosworld.scene import build
+from embodiedosworld.scenes.kitchen_assets import root
+from embodiedosworld.scenes.compose import build
 
 pytestmark = pytest.mark.skipif(
     not (root()/"textures/wood/wood_grain_1.png").exists(), reason="needs real task assets")
@@ -42,8 +42,8 @@ def test_modeled(robot):
 
 
 def test_modeled_draws_and_motion():
-    from embodiedosworld._studio_scene import batch_stock, detail, parts
-    from embodiedosworld._lightmap import receivers
+    from embodiedosworld.rendering.studio import batch_stock, detail, parts
+    from embodiedosworld.rendering.lightmap import receivers
 
     m, d = build("tiago", kitchen="modeled")
     draws, images = parts(m)
@@ -72,8 +72,8 @@ def test_modeled_draws_and_motion():
 
 
 def test_finite_garden_and_budget():
-    from embodiedosworld._filament import budget
-    from embodiedosworld._studio_scene import parts
+    from embodiedosworld.rendering.filament import budget
+    from embodiedosworld.rendering.studio import parts
 
     model, data = build("tiago", kitchen="modeled")
     head = data.camera("head_camera")
@@ -106,8 +106,8 @@ def test_finite_garden_and_budget():
 
 
 def test_moving_batches_preserve_vertices():
-    from embodiedosworld._studio_scene import batch_stock, parts
-    from embodiedosworld._filament import budget
+    from embodiedosworld.rendering.studio import batch_stock, parts
+    from embodiedosworld.rendering.filament import budget
 
     model, data = build("tiago", kitchen="modeled")
     draws, images = parts(model)
@@ -207,7 +207,7 @@ def test_island_uses_finished_floor(robot):
 
 
 def test_brushed_steel_has_grain_without_clouds():
-    from embodiedosworld._patina import maps
+    from embodiedosworld.rendering.patina import maps
 
     images = {}
     maps(images)
@@ -221,8 +221,8 @@ def test_brushed_steel_has_grain_without_clouds():
 
 
 def test_pastry_finishes_and_fast_budget():
-    from embodiedosworld._filament import budget
-    from embodiedosworld._studio_scene import parts
+    from embodiedosworld.rendering.filament import budget
+    from embodiedosworld.rendering.studio import parts
 
     m, _ = build("tiago", kitchen="modeled")
     draws, images = parts(m)
@@ -249,7 +249,7 @@ def test_pastry_finishes_and_fast_budget():
 
 
 def test_legacy_station_contact_mask():
-    from embodiedosworld._contact import Contacts
+    from embodiedosworld.rendering.contact import Contacts
 
     m, d = build("panda", kitchen="modeled", legacy_objects=True)
     assert Contacts(m).mask(d).max() > 0

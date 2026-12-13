@@ -4,9 +4,9 @@ name: Blocks
 on:
   push:
     branches: [main]
-    paths: ["src/embodiedosworld/blocks/**", "examples/**", "tests/test_blocks.py", "src/embodiedosworld/go2.py"]
+    paths: ["src/embodiedosworld/blocks/**", "examples/**", "tests/test_blocks.py", "src/embodiedosworld/robots/go2.py"]
   pull_request:
-    paths: ["src/embodiedosworld/blocks/**", "examples/**", "tests/test_blocks.py", "src/embodiedosworld/go2.py"]
+    paths: ["src/embodiedosworld/blocks/**", "examples/**", "tests/test_blocks.py", "src/embodiedosworld/robots/go2.py"]
   workflow_dispatch:
 
 permissions:

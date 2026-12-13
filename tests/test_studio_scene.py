@@ -3,10 +3,10 @@ import mujoco as mj
 import numpy as np
 import pytest
 
-from embodiedosworld._contact import Contacts
-from embodiedosworld._kitchen_assets import root
-from embodiedosworld._lightmap import SIZE, cache_path, receivers
-from embodiedosworld._studio_scene import PARK, detail, parts
+from embodiedosworld.rendering.contact import Contacts
+from embodiedosworld.scenes.kitchen_assets import root
+from embodiedosworld.rendering.lightmap import SIZE, cache_path, receivers
+from embodiedosworld.rendering.studio import PARK, detail, parts
 from embodiedosworld.sdk import Simulation
 
 
@@ -69,7 +69,7 @@ def test_grasp_removes_contact(kitchen):
 
 
 def test_studio_options():
-    from embodiedosworld._filament import _options, rf
+    from embodiedosworld.rendering.filament import _options, rf
 
     for fast in (False, True):
         settings = rf.RenderOpts()
@@ -84,9 +84,9 @@ def test_studio_options():
 
 
 def test_indirect_is_additive_and_linear(tmp_path):
-    from embodiedosworld._lightmap import apply
-    from embodiedosworld._studio_scene import Part
-    from embodiedosworld.export import _box
+    from embodiedosworld.rendering.lightmap import apply
+    from embodiedosworld.rendering.studio import Part
+    from embodiedosworld.rendering.export import _box
 
     p, f, n, uv = _box(np.array([.5, .5, .02]), [1., 1.])
     original = np.full((8, 8, 3), 128, np.uint8)
@@ -107,7 +107,7 @@ def test_indirect_is_additive_and_linear(tmp_path):
 
 
 def test_unbaked_daylight_keeps_source_texture(kitchen):
-    from embodiedosworld._lightmap import apply
+    from embodiedosworld.rendering.lightmap import apply
 
     draws, images = parts(kitchen.model)
     floor = next(p for p in draws if p.name == "world/planks")

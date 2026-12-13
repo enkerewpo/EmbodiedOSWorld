@@ -55,7 +55,7 @@ def elapsed(fn, n):
 
 
 def capture(robot, out, n, kitchen="real", rates=True):
-    from embodiedosworld._filament import Filament
+    from embodiedosworld.rendering.filament import Filament
     out.mkdir(parents=True, exist_ok=True)
     stats, poses = {}, {}
     with Simulation(robot, kitchen=kitchen) as sim:
@@ -99,7 +99,7 @@ def capture(robot, out, n, kitchen="real", rates=True):
             poses[key] = pose(sim, "kitchen", HD)
             Image.fromarray(hd.render(sim.data, "kitchen")).save(out/f"{key}.png")
             if n and (kitchen == "modeled" or key != "portrait"):
-                stats[key+"_ms"] = elapsed(lambda: hd.render(sim.data, "kitchen"), n)
+                stats[key+"_ms"] = elapsed(lambda: hd.render(sim.data, "kitchen"), n)  # noqa: F821
         del hd
     (out/"cameras.json").write_text(json.dumps(poses, indent=2))
     (out/"timings.json").write_text(json.dumps(dict(frames=n, **stats), indent=2))

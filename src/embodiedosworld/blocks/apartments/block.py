@@ -1,4 +1,4 @@
-from embodiedosworld._scene_assets import planter
+from embodiedosworld.scenes.furniture import planter
 from embodiedosworld.blocks import Block
 from embodiedosworld.blocks._detail import texture, trim
 

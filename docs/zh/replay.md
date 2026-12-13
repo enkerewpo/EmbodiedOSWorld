@@ -30,8 +30,8 @@ blender --background --factory-startup --python-exit-code 1 \
 ```python
 from contextlib import closing
 import mujoco as mj
-from embodiedosworld.export import Exporter
-from embodiedosworld.scene import build
+from embodiedosworld.rendering.export import Exporter
+from embodiedosworld.scenes.compose import build
 
 model, data = build("panda", cloth=True)
 with closing(Exporter(model, "out/drop")) as output:

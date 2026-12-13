@@ -8,8 +8,8 @@ import numpy as np
 from PIL import Image
 
 from depth import preview
-from embodiedosworld.episode import Checker
-from embodiedosworld.instructions import PICK, STACK
+from embodiedosworld.episodes.episode import Checker
+from embodiedosworld.episodes.instructions import PICK, STACK
 from embodiedosworld.robot import Picture
 from embodiedosworld.robot_tools import HEAD, LIFT, InvalidWait, RobotTools
 

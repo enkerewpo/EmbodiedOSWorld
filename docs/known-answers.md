@@ -8,8 +8,8 @@ latency, policy reliability or comparative OS performance.
 
 ## Reproduce
 
-Follow the [quick start](../README.md#quick-start), including the real kitchen
-assets and a working RGB-D renderer. For a headless NVIDIA machine with EGL
+Follow the [quick start](../README.md#quick-start), then install the [real kitchen
+assets](setup.md#textured-kitchen-and-tests) and a working RGB-D renderer. For a headless NVIDIA machine with EGL
 and the CUDA toolkit, run the following from the repository root.
 
 ```sh

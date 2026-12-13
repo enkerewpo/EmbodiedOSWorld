@@ -23,7 +23,7 @@ def label(x, y, text, size, bold=False, color=ink):
     ax.text(x, y, text, fontproperties=font, va="center", color=color)
 
 
-label(28, 35, "Panda manipulation on one Spark CPU core", 19, True)
+label(28, 35, "Panda manipulation on one CPU core", 19, True)
 label(28, 85, "Scene", 13, True)
 label(302, 85, "Physics steps/s   ↑ faster", 13, True)
 label(756, 85, "720p RGB-D pair   ↓ faster", 13, True)

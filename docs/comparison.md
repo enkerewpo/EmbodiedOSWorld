@@ -1,56 +1,63 @@
-# Environment comparison
+# Compared with other simulators
 
-Use this comparison to choose an evaluation workflow. For example, [Panda](first-episode.md) must lift the cup and avoid opening a cancelled drawer. The [verdict](../scripts/compare/results/verdict.json) records both checks. A [one-tick violation](../tests/test_episode.py#L26-L46) fails even if the drawer ends closed.
+Most robot simulators ask one question: did the policy reach the goal? EmbodiedOSWorld asks how the whole system behaves on the way there. Instructions change, cameras fail, time keeps running and every moment is checked.
 
-## Evaluation and data
+## What each project supports
 
-| Workflow | What earns credit | Interface and data |
+1. **New orders midway.** Instructions change or are cancelled during the episode, and the score follows the new ones.
+2. **Planned faults.** A camera goes dark or the wheels respond late, at a set time.
+3. **Clock never waits.** The world keeps moving while the model thinks.
+4. **Rules at every step.** A forbidden act fails the run, even if it is undone later.
+5. **Network access.** Your system stays a separate program and connects to the simulator.
+6. **No GPU needed.** Physics, camera images and scoring run on an ordinary computer.
+
+Each "Partly" is explained below the table. A dash means we found nothing about it in that project's code or documentation on 13 December 2026. It does not mean the project cannot be extended to do it.
+
+| | New orders midway | Planned faults | Clock never waits | Rules at every step | Network access | No GPU needed |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **EmbodiedOSWorld** | [**Yes**](events.md) | [**Yes**](events.md) | [**Yes**](world.md) | [**Yes**](tasks.md) | [**Yes**](interface.md) | [**Yes**](setup.md) |
+| BEHAVIOR-1K | – | – | [Partly](https://github.com/StanfordVL/BEHAVIOR-1K/blob/149a118cf88613513c212cd89814d6bb71b898c2/docs/challenge/evaluation.md?plain=1#L115) | – | [Yes](https://github.com/StanfordVL/BEHAVIOR-1K/blob/149a118cf88613513c212cd89814d6bb71b898c2/docs/challenge/evaluation.md?plain=1#L37) | [No](https://github.com/StanfordVL/BEHAVIOR-1K/blob/149a118cf88613513c212cd89814d6bb71b898c2/docs/getting_started/installation.md?plain=1#L7-L10) |
+| Habitat 3 | – | – | – | [Partly](https://github.com/facebookresearch/habitat-lab/blob/0fb6f43ffe806a8088a171b036336c093bcf604e/habitat-lab/habitat/tasks/rearrange/multi_agent_sensors.py#L236-L238) | [Partly](https://github.com/facebookresearch/habitat-lab/blob/0fb6f43ffe806a8088a171b036336c093bcf604e/habitat-lab/habitat/core/benchmark.py#L44-L77) | – |
+| robosuite and RoboCasa | – | [Partly](https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/docs/algorithms/sim2real.md?plain=1#L92) | – | [Partly](https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/robosuite/environments/manipulation/wipe.py#L707-L741) | [Partly](https://github.com/robocasa/robocasa/blob/8471065f52d088a0070d310c0d6ed599d099089e/docs/benchmarking/policy_learning_algorithms.md?plain=1#L61-L78) | [Yes](https://github.com/ARISE-Initiative/robosuite/blob/5ce6643f3092639d08f7b0f90ed1c6a84f50552c/docs/installation.md?plain=1#L2) |
+| LIBERO-Pro2.0 | [Partly](https://github.com/LIBERO-Pro-Team/LIBERO-Pro2.0/blob/4e77e7649b9b946fe6e1c15603fc2e6b502da259/PERTURBATIONS.md?plain=1#L74) | [Yes](https://github.com/LIBERO-Pro-Team/LIBERO-Pro2.0/blob/4e77e7649b9b946fe6e1c15603fc2e6b502da259/PERTURBATIONS.md?plain=1#L62) | – | – | [Yes](https://github.com/LIBERO-Pro-Team/LIBERO-Pro2.0/blob/4e77e7649b9b946fe6e1c15603fc2e6b502da259/README.md?plain=1#L113-L140) | [No](https://github.com/LIBERO-Pro-Team/LIBERO-Pro2.0/blob/4e77e7649b9b946fe6e1c15603fc2e6b502da259/docs/remote-evaluation-guide.md) |
+| ManiSkill3 | – | – | – | [Partly](https://github.com/haosulab/ManiSkill/blob/62ff3a5896b4d5b4cf0ac4c8d79afe600c9404a3/mani_skill/envs/tasks/quadruped/quadruped_reach.py#L107) | – | [Partly](https://github.com/haosulab/ManiSkill/blob/62ff3a5896b4d5b4cf0ac4c8d79afe600c9404a3/docs/source/user_guide/getting_started/installation.md?plain=1#L19) |
+| Isaac Lab-Arena | – | – | – | [Partly](https://github.com/isaac-sim/IsaacLab-Arena/blob/c0538a1b4195e6d989e8ff0037b11ed9c7b0d249/isaaclab_arena/tasks/pick_and_place_task.py#L152-L184) | [Yes](https://github.com/isaac-sim/IsaacLab-Arena/blob/c0538a1b4195e6d989e8ff0037b11ed9c7b0d249/docs/pages/concepts/policy/server_client_policies.rst?plain=1#L4-L8) | [No](https://github.com/isaac-sim/IsaacLab-Arena/blob/c0538a1b4195e6d989e8ff0037b11ed9c7b0d249/README.md?plain=1#L80-L81) |
+| Genesis | – | [Partly](https://github.com/Genesis-Embodied-AI/Genesis/blob/1091d8891b08b5e9c3cf450429ffa000391ca69c/genesis/options/sensors/options.py#L121-L133) | – | – | – | [Yes](https://genesis-world.readthedocs.io/en/latest/user_guide/overview/installation.html) |
+| MuJoCo Playground | [Partly](https://github.com/google-deepmind/mujoco_playground/blob/5b407ae3cf9c84d77ff4fac4503ef0e1c1846c8f/mujoco_playground/tasks/manipulation/pick_cube/reset.py#L139-L165) | [Partly](https://github.com/google-deepmind/mujoco_playground/blob/5b407ae3cf9c84d77ff4fac4503ef0e1c1846c8f/mujoco_playground/tasks/manipulation/pick_cube/so101/task.py#L138-L143) | – | – | [Partly](https://github.com/google-deepmind/mujoco_playground/blob/5b407ae3cf9c84d77ff4fac4503ef0e1c1846c8f/mujoco_playground/tasks/agentic/tabletop_v0/README.md?plain=1#L62-L65) | [Partly](https://github.com/google-deepmind/mujoco_playground/blob/5b407ae3cf9c84d77ff4fac4503ef0e1c1846c8f/README.md?plain=1#L182-L186) |
+
+Notes on the entries:
+
+- **BEHAVIOR-1K** stops the world while the policy computes and charges that time to the episode.
+- **Habitat 3** ends an episode when the robot hits a person. Its network path is for the Habitat Challenge.
+- **robosuite** can delay and blur images, and its wiping task ends when the arm touches the table. One RoboCasa task fails if the stove is turned off too early. RoboCasa's policy training fork has a network client.
+- **LIBERO-Pro2.0** restates the instruction during a run. The goal stays the same. Its reference setup uses an NVIDIA GPU.
+- **ManiSkill3** fails a walking task when the robot falls. Physics runs on a CPU, but its documentation asks for a GPU to draw images.
+- **Isaac Lab-Arena** fails a run when the object is dropped.
+- **Genesis** can delay some sensors, but not cameras.
+- **MuJoCo Playground** moves the target position during one task and adds up to 4 ms of control delay. It installs on a CPU, with no statement about drawing images without a GPU.
+
+## Newer benchmarks
+
+Several recent benchmarks study one of these questions in depth.
+
+| Benchmark | What it tests |
 | --- | --- |
-| **EmbodiedOSWorld** | Final hold, acknowledgments and temporal rules. | [gRPC](interface.md) or [MCP](agents.md). [Action replay](../src/embodiedosworld/policy_tools/README.md), LeRobot v3, RLDS/TFDS and robomimic HDF5. |
-| Habitat 3 | Both objects placed within step budget. Relative efficiency reported separately. | Robot and humanoid actions. |
-| BEHAVIOR-1K / OmniGibson | Fraction of BDDL goal predicates true at the end. Default timeout scales with human demos. | WebSocket policy, HDF5 replay and 20,000 demos. |
-| ManiSkill3 | PickCube checks cube placement and whether the robot is still. | Vectorized actions, trajectory conversion and RGB-D demos. |
-| robosuite / RoboCasa | Lift checks cube height. RoboCasa supplies task-specific kitchen evaluations. | Controller actions, state playback and HDF5. |
-| Isaac Lab / Arena | Predicate-based subtask progress and episode metrics. | Policy evaluation, request timings and Lab action replay. |
-| Genesis | Our scene has no goal checker. Users define the task. | Python control, checkpoints and trajectories. |
-| MuJoCo Playground | PickCube rewards proximity to the cube and progress to the target after reaching it. | JAX state and actions. |
-| OSWorld 2.0 · desktop | Workflow rewards plus separate side-effect checks. | Desktop screenshots and input actions. |
+| [DTU-Bench](https://arxiv.org/abs/2611.34538) | 40 tasks whose goal is revised while the robot is working |
+| [vla-eval](https://arxiv.org/abs/2603.13966) | A live mode where the world does not wait for the model |
+| [VLALagBench](https://arxiv.org/abs/2611.03103) | Moving targets under measured model delay |
+| [SafeVLA-Bench](https://arxiv.org/abs/2606.00773) | Safety rules over the whole recorded path |
+| [ForesightSafety-VLA](https://arxiv.org/abs/2606.27079) | Safe and unsafe successes, checked at every step |
 
-An external instruction can change during an episode in EmbodiedOSWorld and OSWorld 2.0. In the Panda example, the first acknowledgment must arrive within 150 ticks. The checker samples forbidden transitions and required cleanup at 1 kHz. The other cited workflows do not document this combination. Their extensibility is outside this comparison.
+We did not find another benchmark that documents scored instruction changes, scheduled faults, a running clock and rules checked throughout the episode together. The search was not exhaustive. [Open an issue](https://github.com/enkerewpo/EmbodiedOSWorld/issues) if we missed one.
 
-[39 positive and 55 negative cases](../scripts/compare/results/checks.txt) check scoring at one seed. [Agent trials](agent-measurements.md) measure individual attempts. [Replay](replay.md) reconstructs motion but cannot regrade every contact.
+## When to use something else
 
-## Spark CPU measurements
+- **Training with reinforcement learning at scale:** ManiSkill3, Isaac Lab and MuJoCo Playground run thousands of worlds in parallel on a GPU.
+- **Many household activities and demonstrations:** BEHAVIOR-1K and RoboCasa have far more tasks and recorded data.
+- **People in the scene:** Habitat 3 simulates humans working beside the robot.
 
-[![Panda scenes, median raw physics steps per second and RGB-D time](media/comparison.png)](media/comparison.svg)
+EmbodiedOSWorld fits when you want to know whether a complete system, with its model, planner and drivers, copes with a day that does not go to plan.
 
-| EmbodiedOSWorld · table | robosuite · Lift | Playground · PandaPickCube |
-| --- | --- | --- |
-| ![Panda with cups and blocks](../scripts/compare/results/eow.png) | ![Panda and cube in a walled room](../scripts/compare/results/robosuite.png) | ![Panda and cube on a reflective floor](../scripts/compare/results/playground.png) |
+## How we checked
 
-The probes used Ubuntu 24.04.5 on NVIDIA DGX Spark (GB10, aarch64), Python 3.12.3 and no GPU. Different models and step sizes prevent a direct ranking.
-
-| Scene | Geoms | Step | Raw steps/s | RGB-D ms |
-| --- | ---: | ---: | ---: | ---: |
-| [EmbodiedOSWorld table](../scripts/compare/results/eow.json) | 141 | 1 ms | 70,415 | 73.9 |
-| [robosuite Lift](../scripts/compare/results/robosuite.json) | 90 | 2 ms | 56,225 | 128.2 |
-| [Playground PandaPickCube](../scripts/compare/results/playground.json) | 83 | 5 ms | 136,214 | 393.9 |
-
-- **Physics** uses native `mj_step` with fixed controls on one core. Median of five 2,000-step blocks after 250 warmups. MuJoCo 4.1.0 for EmbodiedOSWorld and 3.3.7 for the others.
-- **RGB-D** uses OSMesa at 1280 × 720, reset pose, 45° field of view and MSAA off. Median of ten pairs after three warmups, including scene update and readback.
-- **Scored episodes** reached [906 ticks/s](../scripts/compare/results/lockstep.json) (898–916) over five unpinned Panda lockstep runs. Each covered 2,600 ticks with eight beads, sensing, client exchange and checking. Setup and final flush are excluded.
-- **Other units** include [Genesis](../scripts/compare/results/genesis.json) at 7,604 Python scene steps/s (1 ms, approximate finger tendons) and Playground at 1,848 JIT MJX policy steps/s (20 ms, zero actions).
-- **Setup** took [105.76 s on Linux arm64](../scripts/compare/results/linux.times) and [49.35 s on Apple silicon](../scripts/compare/results/mac.times) from clone to pass in earlier fresh environments, including local OSMesa setup on Linux. Those trials used a development launcher. Current installation time is unmeasured. [Package probes](../scripts/compare/results/install.txt) document unavailable ARM wheels, GPU requirements and unreachable RoboCasa assets. These apply only to the tested installation paths.
-
-See [scene and image measurements](scene-measurements.md), [training throughput](data-measurements.md#measured-scaling) and [reproduction instructions](../scripts/compare/README.md) with the [measurement script](../scripts/compare/measure.py), [samples](../scripts/compare/results/) and [chart generator](../scripts/compare/chart.py).
-
-## Sources
-
-- Habitat 3 · [paper v1, collaborative rearrangement and Fig. 12](https://arxiv.org/html/2310.13724v1) · [Habitat-Lab install](https://github.com/facebookresearch/habitat-lab/blob/0fb6f43ffe806a8088a171b036336c093bcf604e/README.md#L82-L101) · [Habitat-Sim 0.3.3 channel](https://anaconda.org/aihabitat/habitat-sim)
-- BEHAVIOR-1K · [challenge rules](https://github.com/StanfordVL/BEHAVIOR-1K/blob/149a118cf88613513c212cd89814d6bb71b898c2/docs/challenge/evaluation.md) · [dataset and replay](https://github.com/StanfordVL/BEHAVIOR-1K/blob/149a118cf88613513c212cd89814d6bb71b898c2/docs/challenge/dataset.md) · [OmniGibson installation](https://behavior.stanford.edu/omnigibson/getting_started/installation.html)
-- ManiSkill3 · [paper v1, §§3–4 and Fig. 10](https://arxiv.org/html/2410.00425v1) · [PickCube implementation](https://github.com/haosulab/ManiSkill/blob/a4a4f9272ad64b1564035874b605ceb687b63ed8/mani_skill/envs/tasks/tabletop/pick_cube.py) · [3.0.1 package](https://pypi.org/project/mani-skill/3.0.1/)
-- robosuite and RoboCasa · [Lift](https://github.com/ARISE-Initiative/robosuite/blob/824ac14cefcfb7ec125fe5eb2e0bad7364466154/robosuite/environments/manipulation/lift.py) · [HDF5 playback](https://github.com/ARISE-Initiative/robosuite/blob/824ac14cefcfb7ec125fe5eb2e0bad7364466154/robosuite/scripts/playback_demonstrations_from_hdf5.py) · [scope and setup](https://github.com/robocasa/robocasa/blob/8471065f52d088a0070d310c0d6ed599d099089e/README.md) · [asset downloader](https://github.com/robocasa/robocasa/blob/8471065f52d088a0070d310c0d6ed599d099089e/robocasa/scripts/download_kitchen_assets.py)
-- Isaac Lab and Arena · [v2.2.0 action replay](https://github.com/isaac-sim/IsaacLab/blob/v2.2.0/scripts/tools/replay_demos.py#L173-L192) · [evaluation](https://github.com/isaac-sim/IsaacLab-Arena/blob/c0538a1b4195e6d989e8ff0037b11ed9c7b0d249/README.md#L31-L46) · [performance tables](https://github.com/isaac-sim/IsaacLab-Arena/blob/c0538a1b4195e6d989e8ff0037b11ed9c7b0d249/docs/pages/references/performance.rst) · [Isaac Sim 5.1 supports DGX Spark](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/requirements.html)
-- Genesis · [1.5.1 package](https://pypi.org/project/genesis-world/1.5.1/) · [1.4.0 checkpoint and trajectory API](https://genesis-world.readthedocs.io/en/v1.4.0/user_guide/configuration/checkpoints.html)
-- Playground · [v0.0.5 PandaPickCube](https://github.com/google-deepmind/mujoco_playground/blob/81dfe512c9f2f03107fda1e31de585d04bb30bc4/mujoco_playground/_src/manipulation/franka_emika_panda/pick.py)
-- OSWorld · [OSWorld v2 paper, §§2.1–2.4](https://arxiv.org/html/2404.07972v2) · [OSWorld 2.0 paper v1, Fig. 12 and Table 13](https://arxiv.org/html/2606.29537v1)
+We read each project's code and documentation at the version linked in the table. We did not run the other projects for it. [Scene measurements](scene-measurements.md#speed-beside-other-simulators) compares physics and camera speed with two of them.

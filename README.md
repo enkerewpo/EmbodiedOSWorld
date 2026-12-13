@@ -24,21 +24,22 @@ Panda lifts the orange cup and leaves the drawer closed. Look for **VALID — PA
 - [Connect an agent](docs/agents.md) or start from the [minimal gRPC client](examples/minimal_os/client.py). Claude Code, OpenCode and Codex are examples of connected clients.
 - [Record demonstrations](docs/data.md) and export LeRobot v3, RLDS/TFDS or robomimic HDF5.
 
-## Environment comparison
+## What it tests that others do not
 
-| Environment | Example evaluation or workflow |
-| --- | --- |
-| EmbodiedOSWorld | Score task outcomes, response deadlines and physical effects in one robot episode. |
-| OSWorld | Evaluate computer-use agents on desktop workflows. |
-| Habitat 3 | Coordinate a robot and a person rearranging a home. |
-| BEHAVIOR-1K / OmniGibson | Measure progress on household goals. |
-| ManiSkill3 | Train manipulation policies in parallel. |
-| robosuite / RoboCasa | Replay robot actions and evaluate kitchen tasks. |
-| Isaac Lab / Arena | Evaluate policies in parallel and measure model wait times. |
-| Genesis | Save scene checkpoints and replay trajectories. |
-| MuJoCo Playground | Train control policies with JAX and MJX. |
+Most robot simulators ask whether a policy reached the goal at the end. EmbodiedOSWorld tests the whole system around the model: does it follow a changed instruction, notice a broken camera, keep up with a running clock and avoid side effects on the way?
 
-See [versions, sources and CPU measurements](docs/comparison.md) for the scope of each comparison.
+| | EmbodiedOSWorld | BEHAVIOR-1K | RoboCasa | LIBERO-Pro2.0 | ManiSkill3 | Isaac Lab-Arena |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Instructions change or are cancelled mid-episode, and the score follows | **Yes** | – | – | Partly | – | – |
+| Cameras go dark and commands arrive late on a schedule | **Yes** | – | Partly | Yes | – | – |
+| The world keeps moving while the model thinks | **Yes** | Partly | – | – | – | – |
+| A forbidden act fails the run, even if it is undone later | **Yes** | – | Partly | – | Partly | Partly |
+| Your system connects over the network, in any language | **Yes** | Yes | Partly | Yes | – | Yes |
+| Runs without a GPU | **Yes** | No | Yes | No | Partly | No |
+
+A dash means we found nothing about it in that project's code or documentation on 13 December 2026. [The full comparison](docs/comparison.md) covers nine projects with a source for each entry, and says when another simulator is the better choice.
+
+Runs on Linux (x86 and Arm) and macOS. [GitHub's standard machines](https://github.com/enkerewpo/EmbodiedOSWorld/actions/workflows/quickstart.yml) run the quick start on all three.
 
 ## License
 

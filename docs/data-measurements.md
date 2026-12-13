@@ -2,7 +2,7 @@
 
 ## Measured scaling
 
-Four NVIDIA DGX Spark hosts sustained **3.87×** the single-host update rate for SmolVLA. Each GB10 host (aarch64) ran one BF16 worker. All runs used 200 demonstrations, cached vision features and a global batch of 64.
+Four computers with one GPU each trained SmolVLA **3.87×** as fast as one. Each ran one BF16 worker on an NVIDIA GB10. All runs used 200 demonstrations, cached vision features and a global batch of 64.
 
 | Hosts | Mean seconds per step |
 | ---: | ---: |

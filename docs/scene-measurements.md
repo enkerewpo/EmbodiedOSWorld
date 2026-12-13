@@ -1,7 +1,8 @@
 # Scene measurements
 
 Lockstep rates cover a scored episode. Frame times cover one RGB draw.
-The lockstep and live RGB tables use NVIDIA DGX Spark GB10 on Linux aarch64.
+Tables without another note are from one 20-core Arm Linux computer (NVIDIA GB10).
+Expect other numbers on your x86 Linux or macOS machine.
 
 ## Lockstep
 
@@ -20,7 +21,7 @@ The initial cup position depends on the robot. Values are median ticks/s.
 | Modeled kitchen | Panda | 506 | 510 | 646 |
 | Modeled kitchen | TIAGo | 510 | 517 | 667 |
 
-The [CPU interval](comparison.md#spark-cpu-measurements) includes gRPC, device
+The [CPU interval](#speed-beside-other-simulators) includes gRPC, device
 exchange, classic RGB-D, physics, checking and video writes. It excludes
 setup and final encoder flush. Each OSMesa context uses one thread.
 `--pipeline-video` overlaps one observer frame in a second context and
@@ -132,3 +133,27 @@ python -m scripts.render_rates episodes/changes.json out/rates.json \
 The benchmark waits for two readings below 30% before setup and each
 ten-draw burst. Use `--burst 40` for one interval. The rates command
 measures the full camera schedule.
+
+## Speed beside other simulators
+
+[![Panda scenes, median raw physics steps per second and RGB-D time](media/comparison.png)](media/comparison.svg)
+
+| EmbodiedOSWorld · table | robosuite · Lift | Playground · PandaPickCube |
+| --- | --- | --- |
+| ![Panda with cups and blocks](../scripts/compare/results/eow.png) | ![Panda and cube in a walled room](../scripts/compare/results/robosuite.png) | ![Panda and cube on a reflective floor](../scripts/compare/results/playground.png) |
+
+One CPU core, no GPU. Different models and step sizes prevent a direct ranking.
+
+| Scene | Geoms | Step | Raw steps/s | RGB-D ms |
+| --- | ---: | ---: | ---: | ---: |
+| [EmbodiedOSWorld table](../scripts/compare/results/eow.json) | 141 | 1 ms | 70,415 | 73.9 |
+| [robosuite Lift](../scripts/compare/results/robosuite.json) | 90 | 2 ms | 56,225 | 128.2 |
+| [Playground PandaPickCube](../scripts/compare/results/playground.json) | 83 | 5 ms | 136,214 | 393.9 |
+
+- **Physics** uses native `mj_step` with fixed controls on one core. Median of five 2,000-step blocks after 250 warmups. MuJoCo 4.1.0 for EmbodiedOSWorld and 3.3.7 for the others.
+- **RGB-D** uses OSMesa at 1280 × 720, reset pose, 45° field of view and MSAA off. Median of ten pairs after three warmups, including scene update and readback.
+- **Scored episodes** reached [906 ticks/s](../scripts/compare/results/lockstep.json) (898–916) over five unpinned Panda lockstep runs. Each covered 2,600 ticks with eight beads, sensing, client exchange and checking. Setup and final flush are excluded.
+- **Other units** include [Genesis](../scripts/compare/results/genesis.json) at 7,604 Python scene steps/s (1 ms, approximate finger tendons) and Playground at 1,848 JIT MJX policy steps/s (20 ms, zero actions).
+- **Setup** took [105.76 s on Linux arm64](../scripts/compare/results/linux.times) and [49.35 s on Apple silicon](../scripts/compare/results/mac.times) from clone to pass in earlier fresh environments, including local OSMesa setup on Linux. Those trials used a development launcher. Current installation time is unmeasured. [Package probes](../scripts/compare/results/install.txt) document unavailable ARM wheels, GPU requirements and unreachable RoboCasa assets. These apply only to the tested installation paths.
+
+Follow the [reproduction instructions](../scripts/compare/README.md) with the [measurement script](../scripts/compare/measure.py), [samples](../scripts/compare/results/) and [chart generator](../scripts/compare/chart.py).

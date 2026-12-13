@@ -118,7 +118,7 @@ def parts(m):
                     part.maps[role] = int(ix)
             for key in part.maps.values():
                 images[key] = _pixels(m, key)
-        if m.geom(i).name == "table" and (space or not custom):
+        if m.geom(i).name in ("table", "bench") and (space or not custom):
             part.color, part.rough, part.metal = (1., 1., 1., 1.), 1., 0.
             for role, channel in (("color", "diff"), ("normal", "nor_gl"), ("roughness", "rough")):
                 if room and not space and role == "color":
@@ -288,7 +288,7 @@ def detail(draws, images, model=None):
                     part.mesh = _bevel(part.mesh, radius.get(key, .002), preserve_outline=True)
             continue
         if part.mesh[0].shape == (24, 3) and part.mesh[3].shape == (12, 3) and (
-                body.startswith(("drawer_", "block", "cabinet_")) or part.name == "world/table"):
+                body.startswith(("drawer_", "block", "cabinet_")) or part.name in ("world/table", "world/bench")):
             part.mesh = _bevel(part.mesh, .0016 if body.startswith("block") else .002)
     if model is not None and modeled(model):
         return  # The modeled room supplies its own finish maps.

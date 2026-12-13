@@ -154,6 +154,20 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False,
         h = (base-.044-floor)/2
         world.add_geom(type=_G.mjGEOM_BOX, pos=[width-.22, y, floor+h],
                        size=[.205, .335, h], rgba=_ink)
+    elif name != "tiago" and scene:
+        # The arm is bolted to a bench that continues the worktable.
+        top = spec.body(robot.base).pos[2]
+        width = x-.19
+        world.add_geom(name="bench", type=_G.mjGEOM_BOX, pos=[width-.22, y, top-.022],
+                       size=[.22, .36, .022], rgba=[.69, .59, .47, 1])
+        h = (top-.044-floor)/2
+        for dy in (-.32, .32):
+            world.add_geom(type=_G.mjGEOM_BOX, pos=[width-.40, y+dy, floor+h],
+                           size=[.018, .018, h], rgba=_ink)
+            world.add_geom(type=_G.mjGEOM_BOX, pos=[x-.37, y+dy, floor+.16],
+                           size=[.202, .012, .018], rgba=_ink)
+        world.add_geom(type=_G.mjGEOM_BOX, pos=[width-.40, y, floor+.16],
+                       size=[.012, .302, .018], rgba=_ink)
     elif name != "tiago":
         h = (spec.body(robot.base).pos[2] - floor)/2
         world.add_geom(type=_G.mjGEOM_CYLINDER, pos=[0, 0, floor+h],

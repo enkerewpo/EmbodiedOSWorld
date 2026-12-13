@@ -8,6 +8,8 @@ EmbodiedOSWorld is an open-source simulator and benchmark environment for embodi
 
 <p align="center"><a href="https://embodiedos.world/"><img src="docs/media/gallery/street.jpg" width="860" alt="An intersection with an office cut open to show its floors, a café, traffic lights, trees and a robot on the crosswalk"></a></p>
 
+<p align="center"><img src="docs/media/moves.webp" width="860" alt="Unitree Go2 climbs the entrance steps and the stairs, TIAGo presses the elevator button and drives in through the automatic door"></p>
+
 - **The scenes and tasks are yours.** Design any place, choose the robot and write down the result you want. The streets, rooms and tasks that come with it are [examples](docs/tasks.md) to copy from.
 - **Build with [blocks](docs/blocks.md).** A block joins the shape of a thing, its materials, its moving parts and the program that runs it. Elevators, automatic doors, traffic lights, conveyors and whole buildings go into a short text file. No 3D editor and no huge download.
 - **One world, indoors and outdoors.** [TIAGo](docs/scenes.md#street-and-office) crosses the street, takes the ramp, passes the automatic door, calls the elevator with its finger and gets out on the third floor, in one physical scene. A [Unitree Go2](docs/robots.md#unitree-go2) takes the stairs.

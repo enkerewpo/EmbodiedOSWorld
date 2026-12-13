@@ -209,3 +209,7 @@ html { font-size: 103%; }
 .vp-doc .ways div[class*='language-'] { flex: 1; margin: .8rem 0 .2rem; }
 @media (max-width: 51rem) { .ways { grid-template-columns: 1fr; } }
 .vp-doc blockquote { border-left: 0; padding: .8rem 1.1rem; border-radius: .5rem; background: var(--vp-c-bg-soft); }
+
+/* The page's scrollbar takes the page's own colours. The menu scrolls without one. */
+html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--vp-c-text-3) 55%, transparent) transparent; }
+.VPSidebar { scrollbar-width: none; }

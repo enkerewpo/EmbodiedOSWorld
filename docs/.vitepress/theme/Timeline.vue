@@ -8,7 +8,7 @@ const t = (en, cn) => zh ? cn : en
 const rows = [
   { name: t('Task A', '任务 A'), bars: [[0, 100, 'gone'], [100, END, 'on', t('Lift the orange cup and hold it', '拿起橙色杯子，举住')]],
     text: t('It starts as “put the mug beside the bowl”. At 0.1 s the user wants the cup instead.', '一开始是“把马克杯放到碗旁边”，0.1 s 时用户改要杯子。') },
-  { name: t('Task B', '任务 B'), bars: [[50, 600, 'gone', t('Drawer', '抽屉')], [600, END, 'off', t('Cancelled', '已取消')]],
+  { name: t('Task B', '任务 B'), bars: [[50, 600, 'gone', t('Drawer', '抽屉')], [600, END, 'off', t('Canceled', '已取消')]],
     text: t('At 0.6 s the user no longer wants the drawer open.', '0.6 s 时用户不再需要打开抽屉。') },
   { name: t('Wrist camera', '腕部相机'), bars: [[0, 500, 'on', t('Sees', '正常')], [500, 1000, 'bad', t('Dark', '黑屏')], [1000, END, 'on', t('Sees again', '恢复')]],
     text: t('Nobody announces it. The system has to notice.', '没有人通知，系统要自己发现。') },

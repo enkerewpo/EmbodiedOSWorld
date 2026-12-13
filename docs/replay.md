@@ -69,7 +69,7 @@ Copy the following files together. Blender replay also needs the script's
   children and the fixed world. `wrist` faces −Z with +Y up.
 - Replace world flex vertices in mesh order and recompute two-sided normals.
   Liquid arrays are `vertices`, `faces` and optional `normals`.
-- Convert Z-up metres to native glTF with `[x,z,-y]` and `[qx,qz,-qy,qw]`.
+- Convert Z-up meters to native glTF with `[x,z,-y]` and `[qx,qz,-qy,qw]`.
   Blender handles this conversion.
 
 Exports omit hidden groups and sites, truncate unlimited axes at ±5 m and

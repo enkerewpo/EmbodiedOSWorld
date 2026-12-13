@@ -25,7 +25,7 @@ with Simulation("panda", kitchen=True) as sim:
     points = point_cloud(depth, K, pose)
 ```
 
-Positions are in metres in the world frame. Rotations are quaternions with the scalar first. `move_tcp` returns when the arm arrives. Pass `blocking=False` to continue at once, and call `sim.step()` to let time pass.
+Positions are in meters in the world frame. Rotations are quaternions with the scalar first. `move_tcp` returns when the arm arrives. Pass `blocking=False` to continue at once, and call `sim.step()` to let time pass.
 
 ## Open the gripper part of the way
 
@@ -40,7 +40,7 @@ with Simulation("ur5e") as sim:
     hand.open()
 ```
 
-`set_width` takes metres and returns immediately. `open` and `close` wait until the fingers have settled. If something is between the fingers, `get_width` returns its size, which tells you whether the grasp worked.
+`set_width` takes meters and returns immediately. `open` and `close` wait until the fingers have settled. If something is between the fingers, `get_width` returns its size, which tells you whether the grasp worked.
 
 ## Drive TIAGo
 

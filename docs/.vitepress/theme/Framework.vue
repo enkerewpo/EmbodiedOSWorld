@@ -33,8 +33,8 @@ const ways = [
 ]
 const world = [
   [t('Robot', '机器人'), t('Cameras, joints, arm, gripper and wheels, with the limits of the real machine', '相机、关节、机械臂、夹爪和轮子，限制与真机相同')],
-  [t('World', '世界'), t('Streets, buildings and rooms in MuJoCo physics, at 1 ms steps. Doors open, lifts run and water pours', '街道、楼宇和房间，MuJoCo 物理，每步 1 ms。门能开，电梯能坐，水能倒')],
-  [t('Surprises', '意外'), t('New orders, cancelled orders, a dark camera and late wheels, each at a set time', '新指令、取消指令、相机黑屏、轮子变慢，都在设定的时刻发生')],
+  [t('World', '世界'), t('Streets, buildings and rooms in MuJoCo physics, at 1 ms steps. Doors open, elevators run and water pours', '街道、楼宇和房间，MuJoCo 物理，每步 1 ms。门能开，电梯能坐，水能倒')],
+  [t('Surprises', '意外'), t('New orders, canceled orders, a dark camera and late wheels, each at a set time', '新指令、取消指令、相机黑屏、轮子变慢，都在设定的时刻发生')],
   [t('Checks', '检查'), t('Goals and rules tested at every step against what really happened', '每一步都按真实情况检查目标和规则')]
 ]
 const results = [

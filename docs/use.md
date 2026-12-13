@@ -41,7 +41,7 @@ Open the repository in your coding agent and ask.
 
 ```text
 Read AGENTS.md. Build a street corner with a crossing, a café and an
-office with three storeys. Check it and show me the pictures.
+office with three stories. Check it and show me the pictures.
 ```
 
 Or write the scene yourself.

@@ -63,7 +63,7 @@ was timed above. The table gives CLIP-IQA scores.
 | Room · 1280 × 720 | 0.0414 | 0.0437 | 0.0399 |
 | Head · 640 × 480 | 0.2307 | 0.2263 | 0.3274 |
 
-CLIP-IQA uses ViT-B/32 on a 224-pixel centre crop. Scores give the softmax
+CLIP-IQA uses ViT-B/32 on a 224-pixel center crop. Scores give the softmax
 probability of “Natural photo.” against “Synthetic photo.” using cosine
 similarities × 100. The room crop misses much of the window. Scores vary
 with framing and wording and cannot assess depth or grasping.

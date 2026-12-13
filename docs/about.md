@@ -6,11 +6,11 @@ EmbodiedOSWorld is an open-source simulator and benchmark environment for embodi
 | --- | --- |
 | **Tests** | LLM and VLM agents, coding agents, agentic operating systems, navigation (VLN) and manipulation (VLA) policies |
 | **Connects through** | Programs in any language, MCP, a shell, gRPC |
-| **World** | Streets, an office with a working lift, a factory hall, an apartment, a patio and kitchens, built from 33 blocks |
+| **World** | Streets, an office with a working elevator, a factory hall, an apartment, a patio and kitchens, built from 33 blocks |
 | **Robots** | Franka Panda, PAL TIAGo (mobile), UR5e, Kinova Gen3, xArm7, AgileX PiPER |
 | **Sensors** | RGB-D cameras, joints, gripper, odometry, GNSS with RTK |
 | **Tasks** | Goals in BDDL and rules, checked at every simulated millisecond |
-| **Surprises** | Instructions that change or are cancelled, and faults of cameras, arm, gripper, wheels, odometry and satellites |
+| **Surprises** | Instructions that change or are canceled, and faults of cameras, arm, gripper, wheels, odometry and satellites |
 | **Exports** | LeRobot v3, RLDS/TFDS, robomimic HDF5 |
 | **Runs on** | Linux (x86 and Arm) and macOS, without a GPU |
 | **License** | Apache-2.0 |
@@ -37,7 +37,7 @@ Yes. A scene is a short JSON file made of [blocks](blocks.md), and a task is wri
 
 ## Can a robot go outdoors and indoors in one scene?
 
-Yes. In the [street scene](scenes.md#street-and-office), TIAGo crosses the street, takes the ramp, passes the automatic door, presses the lift button and gets out on the third floor. [Satellite positioning](positioning.md) gets worse beside the buildings and ends at the door.
+Yes. In the [street scene](scenes.md#street-and-office), TIAGo crosses the street, takes the ramp, passes the automatic door, presses the elevator button and gets out on the third floor. [Satellite positioning](positioning.md) gets worse beside the buildings and ends at the door.
 
 ## How does it compare with BEHAVIOR-1K, RoboCasa, Habitat, ManiSkill or RoboARCade?
 

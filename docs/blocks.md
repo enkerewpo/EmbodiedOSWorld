@@ -1,8 +1,8 @@
 # Build with blocks
 
-A block is a thing together with the way it works. The lift has doors, a car, buttons that light up and the program that moves them. A robot presses a button with its finger, and the lift comes.
+A block is a thing together with the way it works. The elevator has doors, a car, buttons that light up and the program that moves them. A robot presses a button with its finger, and the elevator comes.
 
-Put blocks into a scene file and you have a street, a shop floor or an office with three storeys. Nobody opens a 3D editor, and there is no large asset pack to download.
+Put blocks into a scene file and you have a street, a factory floor or an office with three stories. Nobody opens a 3D editor, and there is no large asset pack to download.
 
 ```json
 {
@@ -18,16 +18,16 @@ Put blocks into a scene file and you have a street, a shop floor or an office wi
 }
 ```
 
-<Plate photo="blocks" alt="Thirty-three blocks, each on its own plinth: buildings, streets, doors, lifts, devices and street furniture, and one empty plinth for yours" caption="All of them, each scaled to the size of its plinth" />
+<Plate photo="blocks" alt="Thirty-three blocks, each on its own plinth: buildings, streets, doors, elevators, devices and street furniture, and one empty plinth for yours" caption="All of them, each scaled to the size of its plinth" />
 
-`at` is in metres and `turn` in degrees. Blocks face south, along `-y`, until you turn them. `options` change a block, for example its size, its storeys or its colour.
+`at` is in meters and `turn` in degrees. Blocks face south, along `-y`, until you turn them. `options` change a block, for example its size, its stories or its color.
 
 ## The blocks that come with it
 
 | Place | Blocks |
 | --- | --- |
-| Buildings | `building` with rooms, storeys, entrance, stairs and lift · `apartments` · `cafe` · `automatic_door` · `sliding_door` · `stairs` · `ramp` · `elevator` · `escalator` |
-| Street | `crossroads` · `road` · `crosswalk` · `traffic_light` · `street_lamp` · `parked_car` · `tree` · `hedge` · `bench` · `bin` · `bollard` · `hydrant` · `bike_rack` · `power_box` |
+| Buildings | `building` with rooms, stories, entrance, stairs and elevator · `apartments` · `cafe` · `automatic_door` · `sliding_door` · `stairs` · `ramp` · `elevator` · `escalator` |
+| Street | `intersection` · `road` · `crosswalk` · `traffic_light` · `street_lamp` · `parked_car` · `tree` · `hedge` · `bench` · `trash_can` · `bollard` · `hydrant` · `bike_rack` · `power_box` |
 | Devices | `coffee_machine` · `washing_machine` · `vending_machine` · `parcel_locker` · `access_gate` · `workstation` |
 | Industry | `conveyor` · `pallet_rack` |
 
@@ -87,7 +87,7 @@ class WallLamp(Block):
 | Call | Makes |
 | --- | --- |
 | `box`, `disc`, `rod`, `oval`, `wall` | Solid shapes in one of the finishes. `wall` leaves openings for doors and windows |
-| `finish` | A material of your own, from a colour or from photographs for colour, relief and roughness |
+| `finish` | A material of your own, from a color or from photographs for color, relief and roughness |
 | `picture` | An image on a surface: a label, a menu or a lit screen |
 | `scan` | A model from a glTF file, with its materials |
 | `motor` | A part that slides or turns to a target, with a top speed and a top force |
@@ -95,7 +95,7 @@ class WallLamp(Block):
 | `button` | A button on a spring that a finger has to push |
 | `light`, `display` | Lamps, and screens that switch between pictures |
 | `sensor` | A field that notices the robot, as in front of an automatic door |
-| `block` | Another block inside this one, as the building holds the lift |
+| `block` | Another block inside this one, as the building holds the elevator |
 
 The [phone](../examples/blocks/phone) is a longer example with pictures on its screen, incoming calls and five buttons.
 
@@ -147,7 +147,7 @@ A block that is still in progress needs no installation. Give its folder, counte
 
 ## Where models and textures live {#large-files}
 
-Git holds only text. A block lists its models and textures by address, checksum and licence. They can be in a GitHub release, on Hugging Face or in a library such as Poly Haven. Each is downloaded once, when a scene first needs it, and refused if the checksum differs.
+Git holds only text. A block lists its models and textures by address, checksum and license. They can be in a GitHub release, on Hugging Face or in a library such as Poly Haven. Each is downloaded once, when a scene first needs it, and refused if the checksum differs.
 
 ```json
 "files": [

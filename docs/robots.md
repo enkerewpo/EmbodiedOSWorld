@@ -1,6 +1,6 @@
 # Robots
 
-EmbodiedOSWorld has six robots. Your system controls them through the same [connection](connect.md) and receives what a real robot would report: joint positions, tool position, gripper width and camera images with depth.
+EmbodiedOSWorld has six robot arms, one of them on wheels, and a [robot dog](#unitree-go2). Your system controls the arms through the same [connection](connect.md) and receives what a real robot would report: joint positions, tool position, gripper width and camera images with depth.
 
 | Robot | Name in episodes | Joints | Gripper opening | Moves around |
 | --- | --- | ---: | ---: | --- |
@@ -13,13 +13,13 @@ EmbodiedOSWorld has six robots. Your system controls them through the same [conn
 
 ## Franka Panda
 
-<Plate photo="panda" alt="Panda reaching over the wooden worktop in the modeled kitchen" caption="Panda in the modeled kitchen" />
+<Plate clip="real" alt="Panda picks up a red mug in a kitchen" caption="Panda picks up a mug" />
 
 The default robot, and the one used in [your first episode](first-episode.md). Its two fingers open in a straight line, which makes grasp widths easy to reason about. It has an external camera and a wrist camera.
 
 ## PAL TIAGo
 
-<Plate photo="tiago" alt="TIAGo standing at the kitchen island with its arm over the counter" caption="TIAGo at the island" />
+<Plate clip="table" alt="TIAGo lowers a block onto the garden table" caption="TIAGo sets a block on the garden table" />
 
 The only robot that drives. Use it for tasks that cross rooms, such as [carrying a cube outdoors](scenes.md#indoors-to-outdoors). Send the base a forward speed of up to 0.45 m/s and a turning speed of up to 1.5 rad/s. Odometry starts at zero where the robot first stands.
 
@@ -27,19 +27,19 @@ The wheels are simplified. The base follows the speed you ask for and does not s
 
 ## Universal Robots UR5e
 
-<Plate photo="ur5e" alt="UR5e with a Robotiq gripper above the worktop" caption="UR5e with a Robotiq 2F-85" />
+<Plate clip="stack" alt="UR5e sets one cup on top of another" caption="UR5e with a Robotiq 2F-85" />
 
 A six-joint industrial arm. The Robotiq 2F-85 fingers swing inward on linkages, so the fingertips move forward a little as they close.
 
 ## Kinova Gen3
 
-<Plate photo="gen3" alt="Kinova Gen3 reaching over the cups" caption="Gen3 with a Robotiq 2F-85" />
+<Plate clip="mug" alt="Gen3 lifts a mug over the counter" caption="Gen3 with a Robotiq 2F-85" />
 
 Four of its seven joints turn without a stop. Targets for those joints are limited to ±4π.
 
 ## UFACTORY xArm7
 
-<Plate photo="xarm7" alt="xArm7 bent over the counter" caption="xArm7 with its own gripper" />
+<Plate clip="bowl" alt="xArm7 lowers a cup into a wooden bowl" caption="xArm7 with its own gripper" />
 
 Seven joints and the widest gripper among the fixed arms.
 
@@ -49,9 +49,32 @@ Seven joints and the widest gripper among the fixed arms.
 
 A small six-joint arm. It stands on a riser and works closer to its base than the other robots.
 
+## Unitree Go2
+
+<Plate clip="stairs" alt="A Go2 climbs the stairs of the office" caption="Go2 on the stairs to the second floor" />
+
+A robot dog that walks outdoors, over curbs and up stairs. You give it a speed forward, sideways and in turning, and it finds its own footing. It also has a camera in its head.
+
+```python
+from embodiedosworld.go2 import Go2
+
+dog = Go2("examples/street/scene.json", x=0, y=6.5, yaw=1.57)
+dog.walk(0, 12.2)      # up the entrance steps and through the automatic door
+image = dog.picture()  # RGB from the camera in its head
+dog.step(forward=1)    # or 20 ms at a time, for your own controller
+```
+
+This climbs to the second floor and comes back down. From 30 random starts in front of the door, the dog finished the route 29 times.
+
+```sh
+uv run python examples/street/go2_stairs.py
+```
+
+The gait is not ours. It is the published robot_lab policy from [rl_sar](https://github.com/fan-ziqi/rl_sar) (Apache-2.0), used as it is. It cannot see the steps, it feels for them. The building's stairs have steps of 17 cm, so walk at 1 m/s. The Go2 runs from Python for now. [Connecting it to episodes and gRPC](roadmap.md#help-wanted) is open.
+
 ## What the cameras return
 
-Each image comes with depth in metres, the camera's intrinsics and its pose at the moment of capture. `Hello.profile` lists the cameras of the connected robot.
+Each image comes with depth in meters, the camera's intrinsics and its pose at the moment of capture. `Hello.profile` lists the cameras of the connected robot.
 
 TIAGo has a third camera in its head.
 
@@ -63,7 +86,7 @@ Those two pictures use the real-time Filament renderer, which needs a GPU. On ot
 
 ::: details Image format
 - RGB is 8 bits per channel, packed height × width × 3.
-- Depth is little-endian float32, measured along the optical axis. Pixel centres start at (0, 0).
+- Depth is little-endian float32, measured along the optical axis. Pixel centers start at (0, 0).
 - Optical axes point right, down and forward. The intrinsics and the 4 × 4 transform are row-major. There is no lens distortion.
 - The external camera's transform leads to the world frame. The wrist camera's leads to the robot base frame. Use the transform in each image once the arm has moved, because the one in the profile describes the starting pose.
 :::
@@ -73,8 +96,8 @@ Those two pictures use the real-time Filament renderer, which needs a GPU. On ot
 | Command | Unit and range |
 | --- | --- |
 | Joints | Radians in profile order, 0.01 to 4 rad/s |
-| Tool position | Metres and a unit quaternion (w, x, y, z) in the base frame. At most 2.5 m away, 0.01 to 1 m/s |
-| Gripper | Opening in metres, up to 40 N per finger |
+| Tool position | Meters and a unit quaternion (w, x, y, z) in the base frame. At most 2.5 m away, 0.01 to 1 m/s |
+| Gripper | Opening in meters, up to 40 N per finger |
 | Base (TIAGo) | ±0.45 m/s forward, ±1.5 rad/s turning, positive to the left |
 
 The worker turns tool positions into joint motion and keeps the arm above the table and the floor. Stop TIAGo's base before moving the tool this way.

@@ -1,6 +1,6 @@
 # 任务谓词
 
-[检查器](../../src/embodiedosworld/predicates.py)在同一个物理步的边界上计算下面 17 个原子谓词。需要持续成立的条件，用[测试规则](tasks.md#score-an-episode)表达。
+[检查器](../../src/embodiedosworld/predicates.py)在同一个物理步的边界上计算下面 18 个原子谓词。需要持续成立的条件，用[测试规则](tasks.md#score-an-episode)表达。
 
 ```python
 from embodiedosworld.predicates import Predicates
@@ -31,6 +31,12 @@ with Simulation("panda", kitchen=True) as sim:
 | `open j`、`closed j` | 有限位的关节，从下限算起的行程 ≥ 80% 或 ≤ 5%。 |
 | `upright a` | 自身 z 轴与世界 z 轴的夹角在 15° 以内。 |
 | `lifted a table` | 包围盒的最低角点高出桌面 ≥ 6 cm。是否抓住要另外检查。 |
+
+## 积木 {#blocks}
+
+| 谓词 | 条件 |
+| --- | --- |
+| `state block property value` | [积木](blocks.md)报告的状态等于这个值，例如 `(state ?office:elevator floor 3)` 或 `(state ?line running false)`。每个积木有哪些属性，见它的 `block.json`。属性是列表时（如快递柜里开着的门），列表中包含这个值就算成立。 |
 
 ## 容器里的东西 {#contents}
 

@@ -2,9 +2,17 @@
 
 任务写明结束时应当成立的条件，例如瓶子直立在冰箱里，冰箱门关着。你的系统收到的指令是普通文字。worker 用仿真器里的真实位置检查结果，你的系统看不到这些位置。
 
-## 任务列表 {#the-tasks}
+**任务由你来写。** 场景、机器人和条件都可以任意组合。下面是几个示例，每个都附带能跑通的解法，证明任务确实做得到。
+
+## 示例任务 {#the-tasks}
 
 <div class="catalog">
+
+<Plate title="上到三楼" clip="exit" alt="电梯门打开，TIAGo 开出来" caption="从街上出发，轮式机器人只能坐电梯上去" />
+
+<Plate title="打开 7 号快递柜" clip="locker" alt="TIAGo 按下按键，7 号柜门弹开" caption="等绿灯，过马路，按对按键" />
+
+<Plate title="及时停下传送带" clip="stop" alt="TIAGo 按下传送带的停止按钮" caption="赶在东西掉下去之前" />
 
 <Plate title="叠放两个杯子" clip="stack" alt="UR5e 把一个杯子叠到另一个上" caption="一个叠在另一个上，都直立，夹爪已松开" />
 
@@ -26,6 +34,9 @@
 | [pour_water](../../tasks/pour_water.bddl) | 把至少 80% 的水倒进碗里，碗留在桌上。 |
 | [showcase_stack](../../tasks/showcase_stack.bddl) | 叠放两个杯子，上下顺序不限。 |
 | [deliver_block](../../tasks/scenes/deliver_block.bddl) | 把方块送到室外的桌子上，然后回到室内。 |
+| [third_floor](../../examples/street/third_floor.bddl) | 从街上走到三楼。 |
+| [parcel](../../examples/street/parcel.bddl) | 绿灯时过马路，打开快递柜的 7 号门。 |
+| [stop_line](../../examples/factory/stop_line.bddl) | 在三个方块掉下去之前停下传送带。 |
 
 ## 任务怎样编写 {#how-a-task-is-written}
 
@@ -38,6 +49,23 @@
 ```
 
 `cabinet.n.01_1` 是一个抽屉的名称。与 BEHAVIOR 一样，名称取自 WordNet，末尾带编号。
+
+能运行的东西会报告自己的状态，任务也可以对状态提要求。下面是 `stop_line` 的目标。
+
+```lisp
+(:goal (and
+    (state ?line running false)
+    (ontop ?block.n.01_1 ?line:belt)
+    (ontop ?block.n.01_2 ?line:belt)
+    (ontop ?block.n.01_3 ?line:belt)
+))
+```
+
+连同解法一起试一下：
+
+```sh
+uv run python -m embodiedosworld.author try examples/factory/scene.json examples/factory/stop_line.bddl examples/factory/stop_line.py
+```
 
 条件可以用 `and`、`or`、`not` 和量词组合。`open`、`ontop`、`upright` 等谓词具体按多少毫米、多少度判断，见[谓词列表](predicates.md)。
 

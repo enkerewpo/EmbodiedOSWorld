@@ -31,7 +31,7 @@ vending_machine/
 | `schema` | ✓ | `"block.v1"` |
 | `description` | ✓ | One line that says what it is and what it can do |
 | `author` | ✓ | You, or your project |
-| `license` | ✓ | [SPDX name](https://spdx.org/licenses/) of the licence of your code |
+| `license` | ✓ | [SPDX name](https://spdx.org/licenses/) of the license of your code |
 | `properties` | | State that others can read, as `{"name": {"enum": [...]}}` or `{"name": {"type": "integer"}}` |
 | `actions` | | Buttons, as `{"name": {"description", "result", "within"}}` |
 | `files` | | Assets, see below |
@@ -44,7 +44,7 @@ One class that inherits from `Block`, with the same options for everybody:
 
 | Member | Meaning |
 | --- | --- |
-| `size` | Width, depth and height in metres. The built block must fit, within 5 cm ✓ |
+| `size` | Width, depth and height in meters. The built block must fit, within 5 cm ✓ |
 | Other lower-case attributes | Options that a scene may set, with their default |
 | `build(self, a)` | Makes the parts. Runs once |
 | `step(self)` | The logic. Runs every simulated millisecond |
@@ -55,7 +55,7 @@ It may import `embodiedosworld`, `mujoco`, `numpy` and Python's standard library
 
 ## Conventions
 
-- Metres, kilograms, seconds and degrees.
+- Meters, kilograms, seconds and degrees.
 - The origin is on the floor, in the middle of the block. `+z` points up and the front faces `-y`.
 - What a robot can touch is solid. Decoration has no contact.
 - Buttons are pressed by 4 N and at least 12 mm wide. Their name is the name of the action.
@@ -64,7 +64,7 @@ It may import `embodiedosworld`, `mujoco`, `numpy` and Python's standard library
 
 ## Assets {#assets}
 
-**Git holds text. Assets live at a lasting public address and are listed with their checksum and licence.**
+**Git holds text. Assets live at a lasting public address and are listed with their checksum and license.**
 
 ```json
 "files": [
@@ -97,9 +97,9 @@ When a block is accepted here, a maintainer also stores each of its files in thi
 - Textures are JPEG, or PNG where transparency is needed. 1024 pixels are enough for most things and 2048 is the most.
 - Aim for less than 50 000 triangles and 20 MB for a block, and 150 000 for a tree or a car. Reduce scans before you upload them.
 
-### Licences
+### Licenses
 
-`license` is an [SPDX name](https://spdx.org/licenses/). Blocks in this repository accept `CC0-1.0`, `CC-BY-4.0`, `Apache-2.0`, `MIT` and `BSD-3-Clause`. ✓ Assets that forbid commercial use or changes can be used in a block of your own repository, but not in one here. Give the author's name when the licence asks for it. Do not copy logos or the exact design of a real product.
+`license` is an [SPDX name](https://spdx.org/licenses/). Blocks in this repository accept `CC0-1.0`, `CC-BY-4.0`, `Apache-2.0`, `MIT` and `BSD-3-Clause`. ✓ Assets that forbid commercial use or changes can be used in a block of your own repository, but not in one here. Give the author's name when the license asks for it. Do not copy logos or the exact design of a real product.
 
 ## Versions
 

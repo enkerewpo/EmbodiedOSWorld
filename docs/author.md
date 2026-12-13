@@ -12,7 +12,7 @@ Check the scene, solve the task once and show me the video.
 
 <Plate photo="studio" alt="A study with bookcases, a sofa, a large window and a Panda arm at its bench" caption="The study from the example" />
 
-<Plate photo="studio-table" alt="Panda lifting a blue block towards a wooden box beside a red mug" caption="The task on its worktable" />
+<Plate photo="studio-table" alt="Panda lifting a blue block toward a wooden box beside a red mug" caption="The task on its worktable" />
 
 </div>
 
@@ -49,9 +49,9 @@ A scene file names a room, its furniture and the objects in it. This is enough f
 }
 ```
 
-- The robot stands at `[0, 0]` and looks along `+x`, towards the east wall. Its worktable, `table.n.02_1`, is always there.
-- Lengths are in metres and `turn` is in degrees. At 0 degrees furniture faces south, along `-y`.
-- With `on`, `at` counts from the centre of that surface.
+- The robot stands at `[0, 0]` and looks along `+x`, toward the east wall. Its worktable, `table.n.02_1`, is always there.
+- Lengths are in meters and `turn` is in degrees. At 0 degrees furniture faces south, along `-y`.
+- With `on`, `at` counts from the center of that surface.
 - Write `"base": "apartment"` in place of `room` to start from a room that comes with EmbodiedOSWorld. `patio`, `connected` and `kitchen` work too.
 
 ## The check

@@ -9,9 +9,9 @@ We lay the foundation and show one working example of each idea. The rest grows 
 | Idea | Works today | Next |
 | --- | --- | --- |
 | **[Blocks](blocks.md)**: form, motion and logic in two small files | 33 blocks, from a phone to a whole building. A check presses their buttons | Hundreds, from many people |
-| **One world, indoors and outdoors** | [Street, ramp, automatic door, lift, third floor](scenes.md#street-and-office) in one run | A district with shops, a station and a hospital |
+| **One world, indoors and outdoors** | [Street, ramp, automatic door, elevator, third floor](scenes.md#street-and-office) in one run | A district with shops, a station and a hospital |
 | **[Outdoor positioning](positioning.md)** | GPS, Galileo and BeiDou with RTK, blocked by buildings | Reflections and interference by direction |
-| **Things go wrong** | [Changing orders, and faults](events.md) of cameras, arm, gripper, wheels, odometry and satellites | Faults of doors, lifts and networks |
+| **Things go wrong** | [Changing orders, and faults](events.md) of cameras, arm, gripper, wheels, odometry and satellites | Faults of doors, elevators and networks |
 | **[Scoring](tasks.md)** | Goals in BDDL and rules, checked every millisecond | Tasks that last an hour and cross several buildings |
 | **[Any system can connect](connect.md)** | Programs, MCP, shell, gRPC. Claude Code, Codex, OpenCode and Robonix have driven robots | Full trials of more systems, VLN and VLA models |
 | **Agents build the tests** | [Rooms and tasks](author.md) from one sentence, blocks from a description | Whole districts from a map or a photograph |
@@ -23,14 +23,14 @@ Nothing in this table is supported yet. Take one, open an issue so that nobody d
 | Area | What is missing | A good first step | Size |
 | --- | --- | --- | :---: |
 | Devices | Revolving door, reception kiosk, till, printer, charging dock, light switch, thermostat | Copy the [wall lamp](../examples/blocks/wall_lamp) and change it | S |
-| Places | Shop, station, clinic, warehouse, car park, school | Arrange existing blocks in one scene | S |
+| Places | Shop, station, clinic, warehouse, parking lot, school | Arrange existing blocks in one scene | S |
 | Better looks | Most devices have simple shapes | Rework one and keep its buttons and state | S |
 | Weather and light | Rain, fog, night, the sun at a given hour | Night on the street | M |
 | Industry | Forklift, machine tool, robot cell, loading dock | A machine with a door, a cycle and an alarm | M |
 | People | Pedestrians, colleagues and customers who walk, wait and talk | One person who crosses when the light is green | L |
 | Traffic | Cars and bicycles that obey the signals | One car that stops at red | M |
 | Wild ground | Hills, golf courses, gravel, grass and mud | A block that makes a height field | M |
-| Robots that climb | Wheeled-legged and four-legged robots for stairs, kerbs and slopes | Add one model with its controller | L |
+| Robots that climb | [Go2](robots.md#unitree-go2) runs from Python. Connect it to episodes and gRPC, and add wheeled-legged robots | One controller behind the existing connection | L |
 | Satellite signals | Reflections from façades | Extend [`gnss.py`](../src/embodiedosworld/gnss.py) | M |
 | VLN and VLA models | An adapter for each common model and data set | Follow a route through the office from one sentence | M |
 | More systems | Full trials of those that have only been connected so far | Run [one trial](agent-trials.md) and share the recording | S |

@@ -49,7 +49,7 @@ Garden plants have geometry. Distant trees share the panorama surface
 | Refrigerator | 94.5° | Left pivot, independent freezer slide of 455 mm |
 | Oven | 90° | Positive rotation about the lower X axis |
 | Microwave | 94° | Left pivot |
-| Tap | 75.6° | Sweep from its rest position |
+| Faucet | 75.6° | Sweep from its rest position |
 
 The physical `table` stands 550 mm high for TIAGo and 830 mm for fixed arms.
 Island panels and the cutting board are decorative.
@@ -117,4 +117,4 @@ reposition fixtures for reach. TIAGo stow also controls the torso directly.
 Depth checks compare public arrays with classic depth, rays and triangles
 every 11 pixels from the near plane. They cover translated head views and
 open joints, excluding robot and movable tabletop pixels. Use JSON float
-errors for analysis. Millimetre PNGs saturate at 65.535 m.
+errors for analysis. Millimeter PNGs saturate at 65.535 m.

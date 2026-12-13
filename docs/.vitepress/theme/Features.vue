@@ -1,7 +1,7 @@
 <script setup>
 import { useData, withBase } from 'vitepress'
 import room from '../../media/gallery/studio-800.webp'
-// Icons: Lucide, ISC licence.
+// Icons: Lucide, ISC license.
 import alert from '../../media/icons/triangle-alert.svg?raw'
 import check from '../../media/icons/check.svg?raw'
 import cross from '../../media/icons/x.svg?raw'

@@ -35,15 +35,15 @@ when enabling liquid.
 
 ## Read the state
 
-- `counts()` and `volumes()` assign each centre once. Vessels take precedence
+- `counts()` and `volumes()` assign each center once. Vessels take precedence
   over the sink. Remaining samples within one spacing of a work surface or
   floor count as `spilled`, others as `flight`. These counts can fall after reentry.
 - `Predicates.volume_ml(container)` reads the same totals. `filled` requires
   80%, `no_spill` requires all samples in that container, `spilled water`
   detects any current spill and `volume_at_least` uses mL.
 - Copy `positions` to retain the read-only N × 3 float32 world coordinates
-  in metres. `wrenches` stores world force (N) then torque (N·m) about each
-  vessel's inertial centre.
+  in meters. `wrenches` stores world force (N) then torque (N·m) about each
+  vessel's inertial center.
 - `mesh()` caches one surface per step. `embodiedosworld.liquid.surface(positions, spacing)`
   returns the same format of world vertices, unit normals (float32) and
   zero-based triangles (int32). Smoothing can hide droplets. Score by sample count.
@@ -65,7 +65,7 @@ Four density and wall projections precede velocity smoothing. Wall reactions
 add to `xfrc_applied` between `mj_step1` and `mj_step2`. Separate convex
 panels keep vessels open. Robot links, fabric, cabinetry and unrelated
 props do not interact with water. Fast motion can cross thin walls.
-Neighbour overflow raises an exception.
+Neighbor overflow raises an exception.
 
 Run `uv run pytest -q tests/test_pbf.py` for coupling, membership and surface
 checks. See [episode tests](../tests/test_liquid_episode.py) for scoring.

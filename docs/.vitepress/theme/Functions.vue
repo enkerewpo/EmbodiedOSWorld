@@ -1,8 +1,8 @@
 <script setup>
 import { useData } from 'vitepress'
+import Clip from './Clip.vue'
 
 const zh = useData().lang.value.startsWith('zh')
-const files = import.meta.glob('../../media/functions/*.webp', { eager: true, query: '?url', import: 'default' })
 const devices = (zh ? [
   ['phone', '手机', '接听', '来电界面变成通话中'],
   ['washing_machine', '洗衣机', '启动', '滚筒转起来，屏幕开始倒计时，门锁住'],
@@ -17,15 +17,15 @@ const devices = (zh ? [
   ['parcel_locker', 'Parcel locker', '7', 'Door 7 springs open and the screen shows 07'],
   ['coffee_machine', 'Coffee machine', 'Brew', 'The lamp turns amber and coffee runs into the mug'],
   ['traffic_light', 'Traffic light', 'Request', 'Cars get red, and people get green']
-]).map(([id, name, key, effect]) => ({ id, name, key, effect, pictures: [0, 1].map(i => files[`../../media/functions/${id}-${i}.webp`]) }))
-const words = zh ? ['按下', '之前', '之后'] : ['Press', 'Before', 'After']
+]).map(([id, name, key, effect]) => ({ id, name, key, effect }))
+const press = zh ? '按下' : 'Press'
 </script>
 
 <template>
   <div class="functions">
     <figure v-for="d in devices" :key="d.id">
-      <div class="pair"><img v-for="(p, i) in d.pictures" :key="i" :src="p" :alt="`${d.name}: ${words[i + 1]}`" width="480" height="480" loading="lazy" decoding="async"></div>
-      <figcaption><strong>{{ d.name }}</strong><span class="press">{{ words[0] }} <kbd>{{ d.key }}</kbd></span><p>{{ d.effect }}</p></figcaption>
+      <Clip :name="d.id" :label="`${d.name}: ${d.effect}`" :width="720" :height="480" />
+      <figcaption><strong>{{ d.name }}</strong><span class="press">{{ press }} <kbd>{{ d.key }}</kbd></span><p>{{ d.effect }}</p></figcaption>
     </figure>
   </div>
 </template>
@@ -33,8 +33,6 @@ const words = zh ? ['按下', '之前', '之后'] : ['Press', 'Before', 'After']
 <style scoped>
 .functions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.4rem; margin: 1.5rem 0; }
 .functions figure { margin: 0; overflow: hidden; border: 1px solid var(--vp-c-divider); border-radius: .8rem; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; background: var(--vp-c-bg); }
-.pair img { display: block; width: 100%; height: auto; margin: 0; }
 figcaption { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .2rem 1rem; padding: .9rem 1.1rem 1rem; }
 strong { font-size: 1.12rem; font-weight: 650; }
 .press { color: var(--vp-c-text-2); font-size: .95rem; }

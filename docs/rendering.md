@@ -4,7 +4,7 @@ There are three ways to draw a scene. They differ in speed and realism, and you 
 
 | Renderer | Looks | Needs | Use it for |
 | --- | --- | --- | --- |
-| Classic | Plain colours | Any computer | Tests and development |
+| Classic | Plain colors | Any computer | Tests and development |
 | Filament | Textures, reflections and sun shadows in real time | Linux with a Vulkan GPU | Camera images for your system |
 | [Cycles](replay.md) | Path traced, like a photograph | Blender, a few seconds to a minute per image | Pictures and videos |
 
@@ -25,7 +25,7 @@ with Simulation("panda") as sim:
 ## Choose the real-time renderer
 
 At the default resolution, `render()` returns 480 × 640 × 3 uint8 RGB.
-`render(depth=True)` returns 480 × 640 float32 metres. Captures remain
+`render(depth=True)` returns 480 × 640 float32 meters. Captures remain
 valid across views. The device profile exposes external and wrist cameras.
 TIAGo also has `head_camera` in the SDK.
 

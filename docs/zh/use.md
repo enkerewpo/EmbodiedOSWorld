@@ -41,7 +41,7 @@ robot gripper '{"width_m":0.04,"force_n":10}'
 
 ```text
 Read AGENTS.md. Build a street corner with a crossing, a café and an
-office with three storeys. Check it and show me the pictures.
+office with three stories. Check it and show me the pictures.
 ```
 
 也可以自己写场景。

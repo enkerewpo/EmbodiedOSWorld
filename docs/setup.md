@@ -1,6 +1,30 @@
 # Installation
 
-Run the [first episode](first-episode.md) on macOS or Ubuntu with Git, [uv](https://docs.astral.sh/uv/) and OpenGL. The launcher installs the locked Python 3.12 environment and verifies the Panda and kitchen assets by SHA-256.
+EmbodiedOSWorld runs on macOS and Ubuntu. The first episode needs no GPU and no model account.
+
+## 1. Install the tools
+
+**macOS** already has OpenGL. Install Git if you do not have it.
+
+```sh
+xcode-select --install
+```
+
+**Ubuntu** also needs OSMesa, which draws images without a display.
+
+```sh
+sudo apt-get update
+sudo apt-get install -y git curl libosmesa6
+```
+
+Both need [uv](https://docs.astral.sh/uv/), which installs Python and the packages for you.
+
+```sh
+curl -LsSf https://astral.sh/uv/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+## 2. Run the first episode
 
 ```sh
 git clone https://github.com/enkerewpo/EmbodiedOSWorld.git
@@ -8,60 +32,66 @@ cd EmbodiedOSWorld
 ./quickstart
 ```
 
-Run subsequent commands from the checkout root. Look for **VALID — PASS**. No GPU or model account is required.
+The first run downloads the Panda arm and a small kitchen, checks their SHA-256 hashes and starts the episode. When you see `VALID — PASS`, the installation works. [The next page](first-episode.md) explains what you just ran.
 
-## Prerequisites
+Run every later command from this directory.
 
-- **macOS** includes OpenGL. Install Git with `xcode-select --install` if needed.
-- **Ubuntu** needs OSMesa for headless CPU rendering.
+## 3. Add the other robots and kitchens {#more-examples}
 
-```sh
-sudo apt-get update && sudo apt-get install -y git curl libosmesa6
-```
-
-If `uv --version` fails, install uv in the current shell.
-
-```sh
-curl --retry 3 -LsSf https://astral.sh/uv/install.sh | sh
-export PATH="$HOME/.local/bin:$PATH"
-```
-
-Without sudo, install OSMesa locally from the checkout. Keep the export for manual worker commands. The launcher detects this directory automatically.
-
-```sh
-mkdir -p third_party/mesa
-(cd third_party/mesa && apt-get download libosmesa6 && dpkg-deb -x libosmesa6*.deb .)
-export LD_LIBRARY_PATH="$PWD/third_party/mesa/usr/lib/$(uname -m)-linux-gnu:${LD_LIBRARY_PATH:-}"
-```
-
-## More examples
-
-Install all six robots for SDK examples and tests. Use `uv run python` for Python snippets or activate the environment with `. .venv/bin/activate`.
+The first episode fetches only what it needs. This installs all six robots and the compact kitchen.
 
 ```sh
 uv sync --locked
 uv run scripts/fetch_assets.py
 uv run scripts/fetch_kitchen.py
-export CUDA_VISIBLE_DEVICES="" EOW_RENDERER=classic
-if [ "$(uname)" = Linux ]; then export MUJOCO_GL=osmesa; fi
+```
+
+Then test a grasp. On Ubuntu, run `export MUJOCO_GL=osmesa` first.
+
+```sh
+export EOW_RENDERER=classic
 uv run scripts/demo.py --robot panda
 ```
 
-Check `out/panda/` for four images and the terminal for lift height and placement error. For physics alone, [disable rendering](world.md). For GPU rendering, see [Filament](rendering.md).
+The script saves four pictures in `out/panda/` and prints how far the cup was lifted.
 
-## Textured kitchen and tests
-
-Use a C++17 compiler for CPU liquid tests. Video uses bundled FFmpeg. The [textured meshes](kitchen-assets.md) require HTTP range requests to Box. The render pack is optional.
+The textured and modeled kitchens need larger downloads.
 
 ```sh
 uv run scripts/fetch_kitchen.py --real
 uv run scripts/fetch_render.py
-uv run scripts/showcase.py --robot tiago --task pick --output out/tiago-pick
-uv run pytest -q
 ```
 
-Open `out/tiago-pick/observer.mp4` and `result.json`. Use a fresh output directory for each [demonstration](showcase.md).
+Check them by letting TIAGo pick up a mug.
 
-## Offline setup
+```sh
+uv run scripts/showcase.py --robot tiago --task pick \
+  --output out/tiago-pick
+```
 
-If downloads stall, check `HTTPS_PROXY` and access to `raw.githubusercontent.com`. Copy `third_party/quickstart/` and `third_party/kitchen/` from a successful minimal install. With uv dependencies cached, run `UV_OFFLINE=1 ./quickstart` to verify the files again. For a copied full kitchen, set `EMBODIEDOSWORLD_KITCHEN` to its absolute directory and rerun the fetcher.
+Open `out/tiago-pick/observer.mp4` to watch it.
+
+## If something goes wrong
+
+**A download stalls.** Check that `HTTPS_PROXY` is set if you need a proxy and that you can reach `raw.githubusercontent.com`. The textured kitchen downloads from Box.
+
+**You cannot use sudo on Ubuntu.** Unpack OSMesa inside the checkout. `./quickstart` finds it there.
+
+```sh
+mkdir -p third_party/mesa
+cd third_party/mesa
+apt-get download libosmesa6
+dpkg-deb -x libosmesa6*.deb .
+cd ../..
+```
+
+Commands other than `./quickstart` need the path as well.
+
+```sh
+mesa="$PWD/third_party/mesa/usr/lib/$(uname -m)-linux-gnu"
+export LD_LIBRARY_PATH="$mesa:${LD_LIBRARY_PATH:-}"
+```
+
+**The machine is offline.** Copy `third_party/quickstart/` and `third_party/kitchen/` from a machine where the first episode ran. If uv has the packages cached, run `UV_OFFLINE=1 ./quickstart`.
+
+**The liquid tests fail to build.** CPU liquid needs a C++17 compiler. Run `uv run pytest -q` to test everything.

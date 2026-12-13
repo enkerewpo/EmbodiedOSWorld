@@ -1,37 +1,52 @@
-# Connect a system
+# Connect your system
 
-Run your system as a client of the simulator. A worker hosts one robot and accepts one bidirectional gRPC stream per episode.
+Your system talks to EmbodiedOSWorld the way it would talk to a robot. It receives joint positions, camera images and instructions, and it sends motion commands. The connection is a single [gRPC](https://grpc.io/) stream, so you can use any language that gRPC supports.
 
-## Run a pair
+This page starts the two sides by hand and shows where your system fits.
 
-Run [the first episode](first-episode.md) once for assets. In **terminal A**, start a worker with a fresh output directory. On Ubuntu, keep the [OSMesa library path](setup.md) if installed locally.
+## Run both sides yourself {#run-a-pair}
+
+Run [the first episode](first-episode.md) once so that the files are downloaded. Then open two terminals in the checkout.
+
+**Terminal A** starts the worker. On Ubuntu, run `export MUJOCO_GL=osmesa` first.
 
 ```sh
 export EOW_RENDERER=classic
-if [ "$(uname)" = Linux ]; then
-  export MUJOCO_GL=osmesa
-fi
 uv run python -m embodiedosworld.server \
   episodes/changes.json out/my-first-run
 ```
 
-Wait for `Listening`. In **terminal B**, run the [example adapter](../examples/minimal_os/client.py) from the same checkout.
+**Terminal B** starts the example client once the worker prints `Listening`.
 
 ```sh
-uv run examples/minimal_os/client.py \
-  localhost:50051
+uv run examples/minimal_os/client.py localhost:50051
 ```
 
-Read `out/my-first-run/result.json` after the worker exits. Expect a pass. If the port is busy, add `--port 0` to the worker and use the printed endpoint.
+Both exit when the episode ends. The score is in `out/my-first-run/result.json`. Every run needs a new output directory. If port 50051 is taken, add `--port 0` to the worker and use the address it prints.
 
-For a negative control, restart the worker with a different output directory and run `uv run scripts/client.py --noop` on the default port. This client acknowledges requests but never moves. Expect a valid failure.
+Now try a client that answers politely and never moves. The run is valid, and it fails.
 
-## Replace the adapter
+```sh
+uv run scripts/client.py --noop
+```
 
-1. Give the client the [schema](../src/embodiedosworld/world.proto) and worker address. Keep scene state, task files, SDK and [evidence](recording.md) on the worker.
-2. Map the [robot profile](robots.md) to your device drivers. Follow the [gRPC exchange](interface.md) for every packet.
-3. Acknowledge events immediately. Run inference separately so the reader stays responsive. Cancel obsolete jobs, discard stale replies and replace outstanding motion when necessary.
+## What the two sides say
 
-The example knows the cup location and reads the tool orientation. It cancels two simulated planning jobs. The drawer starts closed. Try the [cleanup control](known-answers.md) to test closure after opening.
+<Exchange />
 
-The worker uses plaintext loopback for trusted local processes. Isolate untrusted clients from the worker filesystem and restrict network access with authenticated transport. See the [agent guide](agents.md) for a container example.
+The worker speaks first and describes the robot. After that it sends sensor data and waits for one answer each time. Your answer can be empty. Commands and acknowledgments are added when you have them.
+
+The [protocol reference](interface.md) lists every message. The [example client](../examples/minimal_os/client.py) is about 100 lines of Python.
+
+## Write your client
+
+1. **Read the robot profile.** The first message lists the joints, cameras, limits and gripper width. Use it instead of hard-coding one robot. See [Robots](robots.md).
+2. **Acknowledge every instruction.** Tell the worker that you received it, even if you are still deciding what to do. In the first episode you have 150 simulated milliseconds.
+3. **Keep reading while your model thinks.** Run the model in a separate task. If the instruction changes before the answer arrives, throw the answer away.
+4. **Replace motion that is no longer wanted.** Cancelling a task does not stop the arm. Your system has to send a new command.
+
+## Keep the test fair
+
+Give your system only the address and the [message definitions](../src/embodiedosworld/world.proto). The task files, true object positions and scores stay with the worker. A system that can read them is no longer being tested.
+
+The connection is not encrypted and is meant for one machine. To test a system that you do not trust, run it in a container without access to the worker's files. The [coding agent guide](agents.md) includes one.

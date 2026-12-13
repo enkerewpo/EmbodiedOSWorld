@@ -1,18 +1,18 @@
 # Modeled kitchen
 
-The modeled kitchen has working appliances, a 900 mm counter and an open
-window with garden depth. Run the scored Panda task from the checkout.
+<Plate photo="modeled" alt="TIAGo at the island of the modeled kitchen" caption="TIAGo at the island" />
+
+A full kitchen built for this project. Every door, drawer and appliance moves, and the window opens onto a garden. Run the first episode in it.
 
 ```sh
 ./quickstart --kitchen modeled
 ```
 
-The worker and checker accept the same flag. For legacy tasks the switch
-sets `legacy_objects: true`, preserving vessels, eight beads, timing and
-scoring. For textured vessels use `Simulation("tiago", kitchen="modeled")`
-or set `"kitchen": "modeled"` in an episode.
+In an episode file, set `"kitchen": "modeled"`. From Python, use `Simulation("tiago", kitchen="modeled")`. Both need the [larger downloads](setup.md#more-examples).
 
-For a legacy tabletop in the modeled room, run `uv run scripts/fetch_kitchen.py --oak-only` after the basic kitchen download. Use `Simulation("panda", kitchen="modeled", legacy_objects=True, particles=8)`.
+::: details Keep the simple cups and the old scoring
+Episodes written for the compact kitchen keep their own cups when you pass `--kitchen modeled`. To get the same table from Python, run `uv run scripts/fetch_kitchen.py --oak-only` and use `Simulation("panda", kitchen="modeled", legacy_objects=True, particles=8)`.
+:::
 
 ## Build and inspect
 
@@ -25,7 +25,8 @@ uv run python -m scripts.export_modeled out/modeled/fixtures.xml
 uv run scripts/fetch_assets.py
 uv run scripts/fetch_kitchen.py --real
 uv run scripts/fetch_render.py
-uv run python -m scripts.export_modeled out/modeled/fixtures.xml --robot tiago
+uv run python -m scripts.export_modeled out/modeled/fixtures.xml \
+  --robot tiago
 ```
 
 Open `fixtures.xml` in MuJoCo. Use the SDK for initial posture, controls
@@ -71,10 +72,13 @@ unset DISPLAY WAYLAND_DISPLAY EOW_BLENDER_PYTHON
 export MUJOCO_GL=egl EGL_PLATFORM=surfaceless
 export EOW_RENDERER=filament EOW_RENDER_QUALITY=quality
 uv run python -m scripts.bake_kitchen --kitchen modeled --robot tiago
-EOW_AUTO_BAKE=0 uv run python -m scripts.render_check out/modeled/live --kitchen modeled --frames 40 --no-rates
-uv run python -m scripts.bake_kitchen --kitchen modeled --robot tiago --samples 96 \
+EOW_AUTO_BAKE=0 uv run python -m scripts.render_check out/modeled/live \
+  --kitchen modeled --frames 40 --no-rates
+uv run python -m scripts.bake_kitchen --kitchen modeled --robot tiago \
+  --samples 96 \
   --cameras out/modeled/live/tiago/cameras.json --output out/modeled/raw
-uv run python -m scripts.denoise_kitchen "$OIDN_LIBRARY" out/modeled/raw out/modeled/cycles
+uv run python -m scripts.denoise_kitchen "$OIDN_LIBRARY" out/modeled/raw \
+  out/modeled/cycles
 ```
 
 Check `baked` in the saved timings. Both presets reuse static diffuse light,
@@ -101,7 +105,8 @@ See [timings and image quality](scene-measurements.md#modeled-kitchen).
 ```sh
 uv run pytest
 uv run python scripts/check_tasks.py --no-video --output out/modeled/known
-uv run python scripts/check_tasks.py --kitchen modeled --no-video --output out/modeled/known-modeled
+uv run python scripts/check_tasks.py --kitchen modeled --no-video \
+  --output out/modeled/known-modeled
 uv run python -m scripts.check_modeled_depth out/modeled/audit-quality
 uv run python -m scripts.check_modeled_depth out/modeled/audit-fast --fast
 ```

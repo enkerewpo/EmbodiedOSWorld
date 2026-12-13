@@ -1,30 +1,33 @@
-# Checker validation
+# Is the scoring right?
 
-The [reference suite](../scripts/check_tasks.py) tests the checker on 39 scripted trajectories and 55 negative controls at seed 17. Each case starts fresh and uses privileged state. The counts describe checker behavior only.
+A benchmark is only useful if its scores are right. We test the scoring with runs whose outcome is known in advance. 39 scripted runs do the task correctly and must pass. 55 others make a deliberate mistake, such as moving the wrong cup or spilling briefly, and must fail.
 
-## Run a control
+## Run one check
 
 After [installing the models](setup.md#more-examples), run the CPU subset or isolate one pour.
 
 ```sh
 uv run pytest -q tests/test_known_answers.py
-uv run scripts/check_tasks.py --robot panda --task pour_water --output out/pour-check
+uv run scripts/check_tasks.py --robot panda --task pour_water \
+  --output out/pour-check
 ```
 
 Expect one reference pass and two failed controls. In `nested_cup`, lowering a full cup into the bowl transfers zero beads. Only the narrowest containing vessel gets credit.
 
-## Run all cases
+## Run all of them
 
-Install [textured assets](setup.md#textured-kitchen-and-tests) and an RGB-D renderer. On macOS use `uv run scripts/check_tasks.py`. On headless Linux with NVIDIA EGL and CUDA use
+Install [textured assets](setup.md#more-examples) and an RGB-D renderer. On macOS use `uv run scripts/check_tasks.py`. On headless Linux with NVIDIA EGL and CUDA use
 
 ```sh
-MUJOCO_GL=egl EGL_PLATFORM=surfaceless EOW_RENDERER=classic uv run scripts/check_tasks.py
+MUJOCO_GL=egl EGL_PLATFORM=surfaceless EOW_RENDERER=classic uv run \
+  scripts/check_tasks.py
 ```
 
 To reuse all goals and deadlines in the [modeled kitchen](modeled-kitchen.md), run
 
 ```sh
-uv run scripts/check_tasks.py --kitchen modeled --no-video --output out/known-modeled
+uv run scripts/check_tasks.py --kitchen modeled --no-video \
+  --output out/known-modeled
 ```
 
 `--modeled` aliases `--kitchen modeled`. The default follows each episode. `--no-video` skips encoding but camera faults still exercise RGB-D.
@@ -35,7 +38,7 @@ Open `results.md` under `out/known-answers/` or the selected output directory. E
 
 Panda and TIAGo use the worker's settle and restore procedure. Events precede checks every millisecond. Generated positive goals require 200 final samples. No object poses change by assignment during a trial.
 
-- **Manipulation** covers the [kitchen goals](tasks.md#kitchen-problems), both stack orders, eight beads and [80 mL with 5,000 particles](../episodes/pour.json).
+- **Manipulation** covers the [kitchen goals](tasks.md#the-tasks), both stack orders, eight beads and [80 mL with 5,000 particles](../episodes/pour.json).
 - **Changes** include cancellation at tick 50, replacement and a cleanup case that cancels at 9,000 and requires closure by 12,000 inclusive.
 - **Faults** drop each camera over `[100, 300)` and check recovery. TIAGo's delayed base command must apply at 150 after submission at 100 and produce odometry.
 - **Controls** include wrong objects, retired goals, missed cleanup, a 199-sample hold, transient tipping and acknowledgment at tick 151 against a 150-tick limit. See [boundary tests](../tests/test_episode.py).

@@ -3,5 +3,13 @@ import '@fontsource-variable/dm-sans/standard.css'
 import '@fontsource-variable/dm-sans/standard-italic.css'
 import '@fontsource-variable/jetbrains-mono'
 import './style.css'
+import Plate from './Plate.vue'
+import Exchange from './Exchange.vue'
 
-export default Theme
+export default {
+  extends: Theme,
+  enhanceApp({ app }) {
+    app.component('Plate', Plate)
+    app.component('Exchange', Exchange)
+  }
+}

@@ -9,7 +9,8 @@ For a kitchen recording in `out/run`, install Blender 4.x with glTF and
 Cycles on `PATH`, or set `EOW_BLENDER_PYTHON` to Python with `bpy`.
 
 ```sh
-uv run scripts/replay.py --cycles out/run --camera kitchen --stop 101 --stride 40
+uv run scripts/replay.py --cycles out/run --camera kitchen --stop 101 \
+  --stride 40
 ```
 
 This renders rows 0, 40 and 80. `--stop` is exclusive. Use `--start` to
@@ -23,7 +24,8 @@ Older recordings also support direct background replay.
 
 ```sh
 blender --background --factory-startup --python-exit-code 1 \
-  --python scripts/replay.py -- out/run --camera kitchen --stop 101 --stride 40
+  --python scripts/replay.py -- out/run --camera kitchen --stop 101 \
+  --stride 40
 ```
 
 Default camera `external` uses 1280 × 960. Choose `kitchen`, `wrist` or

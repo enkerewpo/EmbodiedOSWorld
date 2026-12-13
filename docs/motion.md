@@ -1,25 +1,33 @@
-# Control a robot
+# Script a robot
 
-Use the [Python SDK](api.md) for trusted scripts after [fetching models](setup.md#more-examples). This Panda example grasps the cup, lifts it 10 cm and captures a point cloud.
+The Python API runs the simulator inside your own program. It is the quickest way to try a movement or build a test. Your script can see everything, including true object positions, so do not use it to score a system. For that, [connect over gRPC](connect.md).
+
+You need the [robot models and the compact kitchen](setup.md#more-examples).
+
+## Pick up a cup
+
+This moves Panda's hand to the cup, closes the gripper and lifts 10 cm. Then it takes a picture and turns the depth into 3D points.
 
 ```python
 from embodiedosworld.camera import point_cloud
 from embodiedosworld.sdk import Simulation
 
 with Simulation("panda", kitchen=True) as sim:
-    sim.step(400)
+    sim.step(400)  # let everything settle
     _, rotation = sim.arm.get_tcp_pose()
-    x, y, z = sim.robot.station
+    x, y, z = sim.robot.station  # where the cup stands
+
     sim.arm.move_tcp([x, y, z + .046], rotation)
     sim.gripper.close()
     sim.arm.move_tcp([x, y, z + .146], rotation)
-    rgb, depth, K, transform = sim.camera.capture()
-    cloud = point_cloud(depth, K, transform)
+
+    rgb, depth, K, pose = sim.camera.capture()
+    points = point_cloud(depth, K, pose)
 ```
 
-SDK targets use world metres and scalar-first quaternions. For nonblocking moves, pass `blocking=False` and advance with `sim.step()`. Run `uv run scripts/calibrate.py` to regenerate [home matrices](../calibration/).
+Positions are in metres in the world frame. Rotations are quaternions with the scalar first. `move_tcp` returns when the arm arrives. Pass `blocking=False` to continue at once, and call `sim.step()` to let time pass.
 
-## Set gripper width
+## Open the gripper part of the way
 
 ```python
 from embodiedosworld.sdk import Simulation
@@ -32,7 +40,7 @@ with Simulation("ur5e") as sim:
     hand.open()
 ```
 
-`set_width` sets a target in metres. `open()` and `close(force=14)` ramp for 200 steps and settle for 200. `get_width()` sums slide displacement or measures pad separation on four-bar hands. Linkage commands interpolate unloaded measurements at 10% intervals (800 steps at 14 N). Actual force varies with contact and linkage angle.
+`set_width` takes metres and returns immediately. `open` and `close` wait until the fingers have settled. If something is between the fingers, `get_width` returns its size, which tells you whether the grasp worked.
 
 ## Drive TIAGo
 
@@ -40,26 +48,27 @@ with Simulation("ur5e") as sim:
 from embodiedosworld.sdk import Simulation
 
 with Simulation("tiago", kitchen=True) as sim:
-    sim.base.set_velocity(0., 1.)
+    sim.base.set_velocity(.1, 0.)  # forward m/s, turn rad/s
     sim.step(500)
     sim.base.stop()
     sim.step(100)
-    sim.base.reset_odometry()
-    sim.base.set_velocity(.1, 0.)
-    sim.step(500)
-    sim.base.stop()
-    sim.step(100)
-    print(sim.base.get_odometry())  # approximately [0.05, 0, 0]
+    print(sim.base.get_odometry())  # about [0.05, 0, 0]
 ```
 
-Allow time to stop. Resetting changes only the odometry origin. The SDK updates planar velocity each step. Direct MuJoCo stepping skips that update.
+The base keeps moving until you stop it. `reset_odometry` makes the current place the new zero.
 
-## Model details
+## Test all six arms
 
-| Front | RGB-D windows |
-| --- | --- |
-| ![Single-arm TIAGo at reset](media/tiago-front.jpg) | ![Head with two dark optical windows](media/tiago-head.jpg) |
+Run all six arms or select a [robot](robots.md) with `--robot`, for example `uv run scripts/demo.py --robot ur5e`. Check the lift height and final placement error in the terminal.
 
+```sh
+uv run pytest -q tests/test_embodiedosworld.py tests/test_robots.py
+uv run scripts/demo.py
+uv run scripts/demo.py --pour
+```
+
+
+::: details How the models differ from the real robots
 Gravity compensation, position gains and friction are simulation settings. [Tool mounts](../src/embodiedosworld/tools.py) use `attachment_site` on UR5e and `pinch_site` on Gen3. PiPER uses an 81 mm riser and faster finger coupling. xArm uses lower finger friction and armature.
 
 The [Menagerie single-arm TIAGo](https://github.com/google-deepmind/mujoco_menagerie/blob/526cc497b73413ecd990200b926be9357c6e6b26/pal_tiago/tiago.xml) model has two drive wheels, casters and a laser. The finishes approximate PAL's [head](https://docs.pal-robotics.com/tiago-dual/_images/Head_parts.png),
@@ -67,13 +76,4 @@ The [Menagerie single-arm TIAGo](https://github.com/google-deepmind/mujoco_menag
 and [lift](https://docs.pal-robotics.com/tiago-dual/_images/Torso_lifter.png).
 
 TIAGo starts with its torso at 0.15 m and uses separate shank and pad collision boxes. The [surface maps](../src/embodiedosworld/_tiago.py) share UVs in Filament and Cycles. Dark windows are cosmetic. Classic uses solid colors. See [reset measurements](early-measurements.md#robot-checks).
-
-## Check motion
-
-Run all six arms or select a [robot](robots.md#tool-frames) with `--robot`, for example `uv run scripts/demo.py --robot ur5e`. Check the lift height and final placement error in the terminal.
-
-```sh
-uv run pytest -q tests/test_embodiedosworld.py tests/test_robots.py
-uv run scripts/demo.py
-uv run scripts/demo.py --pour
-```
+:::

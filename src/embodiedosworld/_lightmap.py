@@ -350,7 +350,7 @@ def _prepare(draws, images, data, floor, work, views, out, samples, device):
 
 
 def generate(draws, images, data, floor, path, *, blender="blender", device="CPU",
-             samples=None, views=None):
+             samples=None, views=None, exposure=0.):
     """Publish complete bakes only. Concurrent first draws may race harmlessly."""
     if samples is None:
         from . import environments
@@ -363,8 +363,12 @@ def generate(draws, images, data, floor, path, *, blender="blender", device="CPU
         output = path if views else work / "result"
         _prepare(draws, images, data, floor, work, views, output, samples, device)
         script = str(Path(__file__).with_name("_cycles_room.py"))
+        # Set from outside the worker, whose source is part of the bake cache key.
+        stops = ("import bpy; bpy.app.handlers.render_init.append(bpy.app.handlers.persistent("
+                 "lambda scene, *_: setattr(scene.view_settings, 'exposure', "
+                 f"scene.view_settings.exposure+{exposure})))")
         command = [blender, "-b", "--factory-startup", "--python-exit-code", "1",
-                   "--python", script, "--", tmp]
+                   *(["--python-expr", stops] if exposure else []), "--python", script, "--", tmp]
         python = os.getenv("EOW_BLENDER_PYTHON")
         if python:
             command = [python, script, "--", tmp]

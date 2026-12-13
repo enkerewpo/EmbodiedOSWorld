@@ -1,4 +1,8 @@
+/* The theme sizes everything in rem, so this enlarges text, navigation and code together. */
+html { font-size: 112.5%; }
+
 :root {
+  --vp-layout-max-width: min(104rem, 100vw);
   --vp-font-family-base: 'DM Sans Variable', sans-serif;
   --vp-font-family-mono: 'JetBrains Mono Variable', monospace;
   --vp-c-text-1: #182423;
@@ -11,8 +15,8 @@
   --vp-c-bg-soft: #f3f6f6;
   --vp-c-divider: #dfe6e5;
   --vp-nav-logo-height: 1.7rem;
-  --vp-sidebar-width: 18rem;
-  --vp-code-font-size: .86em;
+  --vp-sidebar-width: 17rem;
+  --vp-code-font-size: .9em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -32,17 +36,34 @@
 }
 
 .dark .VPNavBarTitle img { filter: brightness(1.8) saturate(.75); }
-.VPNavBarTitle .title { letter-spacing: -.035em; font-weight: 700; }
+.VPNavBarTitle .title { font-size: 1.05rem; letter-spacing: .005em; font-weight: 650; }
 .VPNavBar.home { border-bottom: 1px solid var(--vp-c-divider); }
 .VPNavBar.home .container { max-width: 72rem; }
 .vp-doc :is(h1, h2, h3) {
-  letter-spacing: -.035em;
-  font-weight: 660;
+  letter-spacing: 0;
+  font-weight: 650;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
 .vp-doc :is(p, li, td) { overflow-wrap: anywhere; }
-.vp-doc p { line-height: 1.65; }
+.vp-doc p { line-height: 1.7; }
+.vp-doc table, .vp-doc .custom-block { font-size: 1rem; }
+.VPSidebarItem .text, .VPDocOutlineItem .outline-link, .VPNavBarMenuLink { font-size: .95rem; }
+
+/* Long commands wrap inside the block. Nothing needs sideways scrolling. */
+.VPDoc.has-aside .content-container { max-width: 54rem; }
+.vp-doc div[class*='language-'] pre { overflow-x: hidden; }
+.vp-doc div[class*='language-'] pre code {
+  width: auto;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.vp-doc table { display: table; width: 100%; }
+.vp-doc code { font-variant-ligatures: none; }
+.vp-doc :not(pre, h1, h2, h3) > code { font-size: .92em; }
+.vp-doc td > code, .vp-doc th > code { font-size: .95em; }
+.vp-doc div[class*='language-'] > span.lang { font-size: .85rem; }
 .vp-doc a { text-underline-offset: .16em; }
 .vp-doc th, .vp-doc td { min-width: 6rem; }
 .vp-doc th { text-align: left; }
@@ -52,23 +73,21 @@
 .vp-doc div[class*='language-'] { border: 1px solid var(--vp-c-divider); }
 .vp-doc :focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 3px; }
 
-/* Pair the definition with the scene, then installation with evaluation. */
-.intro, .start {
+/* The definition beside the main picture. */
+.intro {
   display: grid;
   align-items: center;
   gap: 3rem;
 }
 .intro {
   grid-template-columns: 1fr 1.12fr;
-  padding-block: clamp(2rem, 3vw, 3rem);
-  border-bottom: 1px solid var(--vp-c-divider);
+  padding-block: clamp(2rem, 3vw, 3rem) 0;
 }
-.intro > *, .start > * { min-width: 0; }
+.intro > * { min-width: 0; }
 .intro h1 {
   font-size: clamp(2rem, 4.02vw, 3.65rem);
-  line-height: 1.1;
-  letter-spacing: -.035em;
-  font-weight: 700;
+  line-height: 1.12;
+  font-weight: 650;
 }
 .vp-doc .intro > p { margin: 0; line-height: 0; }
 .vp-doc .intro img { width: 100%; margin-block: 0; border-radius: .85rem; }
@@ -81,13 +100,13 @@
   text-wrap: pretty;
 }
 .intro > div p:last-child { display: flex; gap: 1.6rem; align-items: center; margin: 0; }
-.intro p a, .start li a {
+.intro p a {
   display: inline-flex;
   align-items: center;
   gap: .6rem;
   text-decoration: none;
   font-size: 1rem;
-  font-weight: 620;
+  font-weight: 600;
   color: var(--vp-c-text-1);
 }
 .intro > p a { display: block; }
@@ -103,65 +122,49 @@
   border-block: .36rem solid transparent;
   border-left: .55rem solid currentColor;
 }
-.start {
-  grid-template-columns: 1.5fr 1fr;
-  align-items: start;
-  gap: 9%;
-  padding-top: 2rem;
-}
-.start h2 { margin: 0 0 1rem; padding: 0; border: none; font-size: 1.6rem; }
-.start p { color: var(--vp-c-text-2); text-wrap: pretty; }
-.start strong { color: var(--vp-c-text-1); }
-.start ul { padding: 0; margin: 0; list-style: none; }
-.start li {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: .5rem;
-  min-height: 3.4rem;
-  border-bottom: 1px solid var(--vp-c-divider);
-  color: var(--vp-c-text-2);
-  font-size: .92rem;
-}
-.start li + li { margin: 0; }
-.start li a { line-height: 1.35; padding-block: .55rem; }
-.vp-doc .evaluation p { margin: 1.25rem 0 0; max-width: 80ch; color: var(--vp-c-text-2); }
-.start li a::after { content: ''; position: absolute; inset: 0; }
-.start li::after, .intro > div a:first-child::after {
+.intro > div a:first-child::after {
   content: '';
   width: 1.1rem;
   height: 1.1rem;
   background: currentColor;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h16m-7-7 7 7-7 7'/%3E%3C/svg%3E") center/contain;
 }
-.start li::after, .start li:hover a, .intro > div a + a:hover { color: var(--vp-c-brand-1); }
-.start div[class*='language-'] { border-radius: .65rem; margin-inline: 0; }
-.start div[class*='language-'] pre { padding-block: 1.25rem; }
-.start div[class*='language-'] code { padding-inline: 1.1rem; }
+.intro > div a + a:hover { color: var(--vp-c-brand-1); }
 
 @media (max-width: 64rem) {
   .intro { gap: 2rem; grid-template-columns: 1fr 1fr; }
-  .start { gap: 5%; grid-template-columns: 1.25fr 1fr; }
 }
 @media (max-width: 51rem) {
-  .intro, .start { grid-template-columns: 1fr; gap: 1.25rem; padding-block: 1.4rem; }
-  .start { padding-bottom: 0; }
+  .intro { grid-template-columns: 1fr; gap: 1.25rem; padding-block: 1.4rem; }
   .intro h1 { font-size: clamp(1.8rem, 9.5vw, 3.25rem); }
   .intro h1 + p { max-width: 46ch; margin: .95rem 0 1.25rem; }
   .intro > div p:last-child { gap: 1.2rem; flex-wrap: wrap; }
   .intro > div a:first-child { padding: .55rem .95rem; }
-  .start h2 { margin-bottom: .75rem; }
-  .start p { margin-block: .75rem; }
-  .vp-doc div[class*='language-'] pre code {
-    font-size: .8125rem;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    width: 100%;
-    min-width: 0;
-  }
-  .start pre code { word-break: break-all; }
-  .start div[class*='language-'] pre { padding-block: 1rem; }
+}
+
+/* Picture grids on the landing page, robots, scenes and tasks. */
+.catalog {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.6rem 1.5rem;
+  margin: 1.5rem 0;
+}
+.catalog.pair { grid-template-columns: repeat(2, 1fr); }
+.catalog > * { min-width: 0; margin: 0; }
+.vp-doc video { display: block; width: 100%; height: auto; border-radius: .5rem; background: #000; }
+.vp-doc figure:not(.plate) { margin: 1.5rem 0; }
+.vp-doc figcaption { margin-top: .45rem; font-size: .95rem; line-height: 1.45; color: var(--vp-c-text-2); }
+.replay { display: grid; grid-template-columns: 1.7fr 1fr; gap: 2rem; align-items: center; margin-top: 1.5rem; }
+.vp-doc .replay figure { margin: 0; }
+.vp-doc.external-link-icon-enabled .intro a::after { content: none; }
+@media (max-width: 60rem) {
+  .catalog { grid-template-columns: repeat(2, 1fr); }
+  .replay { grid-template-columns: 1fr; gap: 1rem; }
+}
+@media (max-width: 38.75rem) {
+  .vp-doc table { display: block; overflow-x: auto; }
+  .vp-doc th, .vp-doc td { min-width: 0; padding: .5rem .6rem; overflow-wrap: normal; }
+  .catalog, .catalog.pair { grid-template-columns: 1fr; }
 }
 
 /* VitePress hides the default footer on pages with a sidebar. */

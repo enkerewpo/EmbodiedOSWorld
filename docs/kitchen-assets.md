@@ -1,13 +1,13 @@
 # Textured kitchen
 
-`kitchen="real"` adds textured appliances and seven free vessels.
-Use `"kitchen": "real"` in an episode.
+<Plate photo="textured" alt="Panda in the textured kitchen" caption="Panda in the textured kitchen" />
+
+A kitchen with RoboCasa appliances and seven cups, bowls and bottles that the robot can pick up. The download is about 7 MB.
 
 ```sh
 uv run scripts/fetch_assets.py
 uv run scripts/fetch_kitchen.py --real
-uv run scripts/fetch_render.py  # optional lighting and finish maps
-uv run python -m pytest tests/test_kitchen_real.py
+uv run scripts/fetch_render.py  # optional, better surfaces
 ```
 
 ```python
@@ -19,10 +19,7 @@ with Simulation("panda", kitchen="real") as sim:
     overview = Camera(sim, "kitchen").render()
 ```
 
-The [fetcher](../scripts/fetch_kitchen.py) verifies the [compact kitchen](kitchen.md)
-and [82 additional files](../scripts/kitchen_assets.json) by SHA-256.
-Cold range requests transfer 6,773,256 bytes for 13,700,072 extra bytes on disk.
-Retry to repair the cache. Archive offsets and HTTP range support must match the manifest.
+In an episode file, set `"kitchen": "real"`. The fetcher checks [every file](../scripts/kitchen_assets.json) by SHA-256. If a download was interrupted, run it again.
 
 ## Bodies and joints
 

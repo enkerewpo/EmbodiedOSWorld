@@ -14,8 +14,8 @@ performance from camera input.
 
 The 1280 × 720 stills and videos use the [modeled kitchen](modeled-kitchen.md)
 and the Filament quality preset.
-The room views, action stills and videos share the same daylight settings,
-baked indirect lighting, appliance reflections and refraction pass.
+The action stills and videos show the new island and directional daylight.
+The two room overviews retain the previous layout and lighting.
 Both pours started with 80 mL in 5,000 particles. The checker measured
 80 mL in Panda’s bowl and 79.984 mL in TIAGo’s, with 0.016 mL spilled.
 The recordings used CPU liquid simulation and software Vulkan. Playback

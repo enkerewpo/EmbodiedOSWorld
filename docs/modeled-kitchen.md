@@ -21,11 +21,11 @@ without the robot or task assets.
 
 ```sh
 uv sync --frozen
-uv run python -m scripts.export_modeled out/r6/fixtures.xml
+uv run python -m scripts.export_modeled out/r7/fixtures.xml
 uv run scripts/fetch_assets.py
 uv run scripts/fetch_kitchen.py --real
 uv run scripts/fetch_render.py
-uv run python -m scripts.export_modeled out/r6/fixtures.xml --robot tiago
+uv run python -m scripts.export_modeled out/r7/fixtures.xml --robot tiago
 ```
 
 Open `fixtures.xml` directly in MuJoCo. The optional binary holds the
@@ -58,10 +58,15 @@ refrigerator sits between side panels with 5 mm clearance per side, an
 upper vent and a 42 mm space to the back wall. These are modeling
 dimensions, without manufacturer installation certification.
 
-The robot table stays at its calibrated station, including the 550 mm
-TIAGo table. The fixed-arm floor sits 830 mm below the task plane. The
-two bottles follow the new counter height. The five table vessels and
-blocks retain their relative layout. With the liquid solver enabled, the modeled depth channel intersects the
+The preparation island keeps the calibrated work height of 550 mm for
+TIAGo and 830 mm for fixed arms. The cabinet panels enter RGB and depth
+as visual dressing around the original supports. They have no contacts
+or working drawers. The worktop is still the physical `table`. Its flush
+cutting board is part of the finish. [Stoneware and pastry finishes](../src/embodiedosworld/_pastry.py)
+use local coordinates so they follow each grasp. The layer cakes retain
+the two 48 mm block collision boxes, names and masses. The five vessels
+keep their relative layout. The two bottles stand on the back counter.
+With the liquid solver enabled, the modeled depth channel intersects the
 same liquid surface mesh as RGB. Each pixel keeps the nearer of the
 liquid and MuJoCo returns, even on transparent surfaces. For the legacy tasks, the scene switch sets
 `legacy_objects: true` in the effective episode to keep the original
@@ -103,23 +108,25 @@ unset DISPLAY WAYLAND_DISPLAY EOW_BLENDER_PYTHON
 export MUJOCO_GL=egl EGL_PLATFORM=surfaceless
 export EOW_RENDERER=filament EOW_RENDER_QUALITY=quality
 uv run python -m scripts.bake_kitchen --kitchen modeled --robot tiago
-EOW_AUTO_BAKE=0 uv run python -m scripts.render_check out/r6/live --kitchen modeled --frames 40 --no-rates
+EOW_AUTO_BAKE=0 uv run python -m scripts.render_check out/r7/live --kitchen modeled --frames 40 --no-rates
 uv run python -m scripts.bake_kitchen --kitchen modeled --robot tiago --samples 96 \
-  --cameras out/r6/live/tiago/cameras.json --output out/r6/raw
-uv run python -m scripts.denoise_kitchen "$OIDN_LIBRARY" out/r6/raw out/r6/cycles
+  --cameras out/r7/live/tiago/cameras.json --output out/r7/raw
+uv run python -m scripts.denoise_kitchen "$OIDN_LIBRARY" out/r7/raw out/r7/cycles
 ```
 
 Set `OIDN_LIBRARY` to the path of the Open Image Denoise 2.3.0 shared
 library. This separate CPU step uses the sRGB RT filter, retains 6% of
 the original signal and applies one linear print balance across all views.
-Raw AgX images remain available. Portrait is a fourth observer view.
+Raw AgX images remain available. The modeled camera file can include
+room, robot, portrait, table, external, wrist and head_camera.
 The R3 published quartet consisted of room, robot, table and head camera.
 
 The fixed-seed [surface generator](../src/embodiedosworld/_patina.py)
 uses metric UVs for limestone and joints, vertically cut veneer with
 offsets between leaves, and directional steel normals. The roughness
-layers include dust flecks, pores, finger marks, mineral rings in the sink
-and rubbed handle centres. Grout and trim have separate wear textures.
+layers include pores, faint finger marks, mineral rings in the sink
+and rubbed handle centres. Steel roughness follows the brush direction.
+Broad stone noise stays off glossy surfaces.
 Three botanical forms use curved leaves with midribs and paired veins.
 Cycles adds subsurface scattering. Filament uses opaque lit surfaces.
 The [pantry](../src/embodiedosworld/render_assets/pantry) contains Poly Haven
@@ -135,30 +142,35 @@ RoboCasa tabletop and task objects retain the [source credits and modification
 terms](kitchen-assets.md). The generated IES distribution is an original
 rotationally symmetric design. It has no measured fixture counterpart.
 
-The sun direction comes from the brightest texel of the pinned HDR. The
-Blender sun strength approximates the integrated solar peak in the map's
-relative units. The high radiances are capped in the sky to limit duplicate
-energy. Warm recessed IES sources, local strip lights and a broad fill
+The modeled sun is aimed through the window at the island and floor,
+independently of the garden photograph. The sky is capped to limit duplicate
+solar energy. Warm recessed IES sources, local strip lights and a broad fill
 complete the exposure. The camera uses a vertical 24 mm gate, the given
 vertical angle, per-view focal distance, f/7.1 for the room and f/5.6
-for the remaining views. AgX Medium High Contrast at +0.55 EV, white
-balance and mild falloff apply to the photographs. The SDK streams keep
-their original pinhole calibration. Studio uses the same sun direction,
-four approximating spots, a baked probe and a static diffuse/AO atlas.
+for the remaining views. AgX High Contrast at +0.05 EV, white
+balance and mild falloff apply to Cycles. The SDK streams keep
+their original pinhole calibration. Studio uses ACES with +0.43 EV,
+the same sun direction, a cool window spot, four ceiling spots, a baked
+probe and a static diffuse/AO atlas. A wall-space falloff approximates
+recess shading on tiles covering the grout receiver.
 Direct shadowing remains dynamic. Opening a door does not refresh the probe.
 Check `baked` in the saved timings before reporting a baked render.
 
 Both presets resolve the same cached lighting in the modeled scene.
 Quality uses native resolution, 4× MSAA, FXAA, ambient occlusion, refraction,
 a 2048-pixel sun shadow and two 512-pixel ceiling shadow maps. Fast keeps
-FXAA and the 1024-pixel sun shadow. Texture edges are capped at 1024 or
-512 pixels respectively. Small fittings use 16 or 12 radial segments where
-the maximum radial error is at most 0.35 mm. Larger primitives keep 32.
+FXAA, the baked probe and a 1024-pixel sun shadow. It omits screen-space
+reflections and selected small shadow casters. Quality textures have a
+1024-pixel edge limit. Fast uses 512 for primary maps and 256 for normal,
+roughness, ORM and occlusion maps. Fast also reindexes identical vertex
+attributes while keeping UV seams. Small fittings use 16 radial segments
+in quality or 8 to 28 in fast when the radial chord error is at most
+0.35 mm. Larger primitives keep 32.
 Static stock is grouped by finish. Moving components with the same finish
 share a mesh only within one rigid body. The first geom supplies its pose.
 
 On a single-GPU NVIDIA host, after baking, use the UUID from
-`nvidia-smi -L` with `python -m scripts.bench_modeled out/r6/bench --uuid "$GPU_UUID" --wait 1800`.
+`nvidia-smi -L` with `python -m scripts.bench_modeled out/r7/bench --uuid "$GPU_UUID" --wait 1800`.
 Use a new output directory. The script checks for two consecutive readings
 below 30% before setup and each burst. Results record five warmups and
 40 synchronous RGB draws per pose. Use `--burst 40` for one interval per
@@ -171,11 +183,11 @@ on an available rendering host.
 ## Validation
 
 ```sh
-uv run python -m pytest -q tests
-uv run python scripts/check_tasks.py --no-video --output out/r6/known
-uv run python scripts/check_tasks.py --kitchen modeled --no-video --output out/r6/spark-modeled
-uv run python -m scripts.check_modeled_depth out/r6/audit-quality
-uv run python -m scripts.check_modeled_depth out/r6/audit-fast --fast
+uv run pytest
+uv run python scripts/check_tasks.py --no-video --output out/r7/known
+uv run python scripts/check_tasks.py --kitchen modeled --no-video --output out/r7/spark-modeled
+uv run python -m scripts.check_modeled_depth out/r7/audit-quality
+uv run python -m scripts.check_modeled_depth out/r7/audit-fast --fast
 ```
 
 Both checker runs cover the full matrix. The drawer and refrigerator

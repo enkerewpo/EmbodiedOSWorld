@@ -213,6 +213,9 @@ if cfg["views"]:
         camera.data.sensor_fit = "VERTICAL"
         camera.data.lens = camera.data.sensor_height/(2*np.tan(np.radians(view["fovy"])/2))
         if modeled:
+            # The wrist looks between the fingers. Using Blender's default
+            # 10 cm clip plane includes geometry hidden by both live sensors.
+            camera.data.clip_start = cfg["near"]
             joinery.optics(scene, camera, name)
             if "focus_m" in view:
                 camera.data.dof.focus_distance = view["focus_m"]

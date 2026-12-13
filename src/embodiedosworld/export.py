@@ -22,7 +22,7 @@ def _transform(pos, quat):
     return {"translation": _y_up(pos).tolist(), "rotation": [x, z, -y, w]}
 
 
-def _round_mesh(kind, size, segments=32):
+def _round_mesh(kind, size, segments=32, *, quadrant=8):
     """Revolve a profile from the bottom pole to the top, preserving sharp rims."""
     r, h, _ = size
     if kind == _G.mjGEOM_CYLINDER:
@@ -33,7 +33,7 @@ def _round_mesh(kind, size, segments=32):
             h = 0
         profile = []
         for side in (-1, 1):
-            for a in np.linspace((side-1)*np.pi/4, (side+1)*np.pi/4, 9):
+            for a in np.linspace((side-1)*np.pi/4, (side+1)*np.pi/4, quadrant+1):
                 if not h and side == 1 and a == 0:
                     continue
                 x, z = np.cos(a), np.sin(a)

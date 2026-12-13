@@ -22,8 +22,10 @@ def main():
     if args.cameras:
         cameras = json.loads(args.cameras.read_text())
         views = {k: cameras[k] for k in ("room", "robot", "table", "head_camera") if k in cameras}
-        if args.kitchen == "modeled" and "portrait" in cameras:
-            views["portrait"] = cameras["portrait"]
+        if args.kitchen == "modeled":
+            for key in ("portrait", "external", "wrist"):
+                if key in cameras:
+                    views[key] = cameras[key]
     with Simulation(args.robot, kitchen=args.kitchen) as sim:
         sim.step(250)
         draws, images = parts(sim.model)

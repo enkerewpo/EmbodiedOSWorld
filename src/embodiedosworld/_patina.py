@@ -5,9 +5,9 @@ from PIL import Image
 from ._joinery import FINISH
 from ._studio_scene import ASSETS
 
-# Brightest texel in the pinned 2048 x 1024 garden panorama (1228, 451).
-# In Blender +X is the centre longitude, -Y is to camera right.
-SUN = (-.796, .577, -.185)
+# Higher daylight angle through the east sash. At the sill this reaches
+# the floor 1.25 m inside the room. The garden is a separate backdrop.
+SUN = (-.81, .245, -.533)
 DOWNLIGHTS = ((-1.34, .33, 2.68), (.62, -.67, 2.68), (-1.34, -2.56, 2.68), (1.54, -2.56, 2.68))
 
 
@@ -44,7 +44,7 @@ def maps(images):
     grain = (wood-wood.mean())/wood.std()
     store("veneer", 212+14*grain+9*noise(33, 3))
     relief("pores", grain, .052)
-    store("wax", 105+6*grain+4*cloud+5*fine)
+    store("wax", 105+6*grain+3*fine)
     # Oily thumb marks (whorl ridges), wear and dust on the handle side.
     touch = np.zeros_like(fine)
     for _ in range(15):
@@ -53,7 +53,9 @@ def maps(images):
         r = np.hypot(u+.27*v, .68*v)
         touch += np.maximum(0, 1-r/22)*(1+.42*np.sin(r*3.2))
     brush = noise(6, n)
-    store("brush", 76+6*brush+4*cloud+29*touch+3*fine+35*(fine > 3.1))
+    # Keep roughness directional. Low-frequency stone noise here reads
+    # as large changes of reflected radiance on smooth metal in Studio.
+    store("brush", 78+3*brush+.8*fine+3*touch)
     relief("hairline", brush, .059)
     # Mineral rings where droplets dried on steel. Local patches keep the
     # dry preparation bench clear and avoid a uniform splatter pattern.
@@ -67,15 +69,15 @@ def maps(images):
             yy, xx = np.mgrid[-16:17, -16:17]
             d = np.hypot(xx, yy*.87)
             spots[i-16:i+17, j-16:j+17] += .31*(d < r)+.8*np.exp(-((d-r)/1.4)**2)
-    store("water", 66+5*cloud+3*fine+53*spots)
-    store("salt", 246-22*spots+2*cloud)
+    store("water", 72+1.5*fine+12*spots)
+    store("salt", 246-12*spots)
     store("mortar", 224+8*cloud+8*fine-37*np.maximum(0, noise(17)-.6))
-    store("patina", 102+14*cloud-43*np.exp(-((y/n-.51)/.23)**2)+4*fine)
+    store("patina", 90-16*np.exp(-((y/n-.51)/.23)**2)+2*fine)
     # Worn edges on painted door rails, patchy along the run.
     rim = np.minimum.reduce((x, y, n-x, n-y))
     rub = np.exp(-rim/12)*np.clip(.43+.25*cloud, 0, 1)
-    store("lacquer", 92+4*cloud+4*fine+11*touch-32*rub)
-    store("edge", 239+15*rub+2*cloud)
+    store("lacquer", 92+2*fine+4*touch-14*rub)
+    store("edge", 239+12*rub)
 
 
 def coat(part, images):

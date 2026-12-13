@@ -185,3 +185,65 @@ def test_gpu_guard(monkeypatch):
     monkeypatch.setattr(bench.subprocess, "check_output", lambda *a, **k: "GPU-other, 0")
     with pytest.raises(RuntimeError):
         bench.wait_for_window("GPU-abc", np.inf)
+
+
+@pytest.mark.parametrize("robot", ["tiago", "panda", "ur5e", "gen3", "xarm7", "piper"])
+def test_island_uses_finished_floor(robot):
+    m, d = build(robot, kitchen="modeled")
+    table = m.geom("table")
+    # The cabinet must meet the underside, including on fixed-arm layouts
+    # where the work plane is near zero and the finished floor is negative.
+    panels = [m.geom(i) for i in range(m.ngeom)
+              if m.geom(i).name.startswith("r5:paint:")
+              and np.allclose(m.geom_pos[i, :2], table.pos[:2])]
+    assert len(panels) == 1
+    cabinet = panels[0]
+    assert not cabinet.contype[0] and not cabinet.conaffinity[0]
+    assert cabinet.pos[2]-cabinet.size[2] == pytest.approx(m.geom("floor").pos[2]+.048)
+    assert cabinet.pos[2]+cabinet.size[2] == pytest.approx(table.pos[2]-table.size[2])
+    for name in ("block0", "block1"):
+        assert m.body(name).mass[0] == pytest.approx(.08)
+        assert d.body(name).xpos[2] == pytest.approx(table.pos[2]+table.size[2]+.024)
+
+
+def test_brushed_steel_has_grain_without_clouds():
+    from embodiedosworld._patina import maps
+
+    images = {}
+    maps(images)
+    # Downsampled roughness should vary by less than one R8 level RMS at
+    # panel scale while retaining the much finer transverse brush marks.
+    for key in ("brush", "wax", "water", "lacquer"):
+        field = images[key][:, :, 0].astype(float)
+        assert field.reshape(8, 128, 8, 128).mean((1, 3)).std() < 1
+    steel = images["brush"][:, :, 0].astype(float)
+    assert np.diff(steel, axis=0).std() > 2*np.diff(steel, axis=1).std()
+
+
+def test_pastry_finishes_and_fast_budget():
+    from embodiedosworld._filament import budget
+    from embodiedosworld._studio_scene import parts
+
+    m, _ = build("tiago", kitchen="modeled")
+    draws, images = parts(m)
+    assert {"inlay", "block0", "block1", "glaze-cup", "glaze-cup2", "glaze-mug"} <= images.keys()
+    for p in draws:
+        if p.name.startswith(("cup/", "cup2/", "block0/", "block1/", "mug/")):
+            assert p.maps["color"] in images and not p.static
+            assert np.ptp(p.mesh[2], axis=0).min() > .1
+    before = sum(len(p.mesh[0]) for p in draws)
+    glass = next(p for p in draws if p.name.startswith("glass/"))
+    original = glass.mesh
+    budget(draws, images, m, True)
+    assert glass.mesh is original
+    assert sum(len(p.mesh[0]) for p in draws) < before
+    for key in ("brush", "hairline", "wax", "lacquer"):
+        assert max(images[key].shape[:2]) <= 256
+    assert images["inlay"].shape[:2] == (512, 512)
+
+
+def test_legacy_station_contact_mask():
+    from embodiedosworld._contact import Contacts
+
+    m, d = build("panda", kitchen="modeled", legacy_objects=True)
+    assert Contacts(m).mask(d).max() > 0

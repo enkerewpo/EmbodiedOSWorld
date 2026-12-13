@@ -130,6 +130,34 @@ def _daylight_materials(draws, images, baked):
             part.color, part.glow = (.267, .38, .28, 1.), .065
 
 
+def splash(draws, images, model):
+    """Estimate the recess shadow over the tile faces in front of the atlas.
+
+    The grout receiver is hidden behind the tiles. Map all exposed tiles
+    continuously in wall coordinates so the falloff crosses their joints.
+    """
+    floor = model.geom("floor").pos[2]
+    z, x = np.mgrid[0:1:128j, -2.8:2.8:512j]
+    # Contact at the counter lip, deeper occlusion towards the hood
+    # and the underside of wall units, with spill from the LED strips.
+    recess = .32*np.exp(-z/.07)+.36*np.exp((z-1)/.16)
+    spill = sum(np.exp(-((x-center)/width)**4) for center, width in
+                [(-1.6, .38), (0., .44), (1.525, .46)])
+    field = .86+.08*x/2.8-recess+.17*spill*np.exp(-((z-.74)/.3)**2)
+    images["splash"] = np.repeat(np.uint8(255*field.clip(0, 1))[..., None], 3, axis=2)
+    for part in draws:
+        if not part.name.startswith("world/r5:chalk:"):
+            continue
+        geom = model.geom(part.geom)
+        if not np.isclose(geom.pos[1], 1.514):
+            continue
+        p, _, uv, _ = part.mesh
+        top = 1.68 if geom.pos[0] < -1 else 1.47
+        uv[:, 0] = .5+(p[:, 0]+geom.pos[0])/5.6
+        uv[:, 1] = .01+.98*(p[:, 2]+geom.pos[2]-floor-.9)/(top-.9)
+        part.maps = {"color": "splash"}
+
+
 def apply(draws, images, path):
     """Resample albedo and baked diffuse radiance onto the same UV set."""
     _daylight_materials(draws, images, path is not None)
@@ -143,11 +171,11 @@ def apply(draws, images, path):
         for part in draws:
             if part.name == "world/table":
                 wood = _LINEAR[images[part.maps["color"]][..., :3]]
-                images["table-fill"] = np.uint8(255*wood*np.array([.58, .68, .79]))
+                images["table-fill"] = np.uint8(255*wood*np.array([.42, .49, .57]))
                 part.maps["emissive"] = "table-fill"
-                part.glow = .62
+                part.glow = .36
             elif "/r5:steel:" in part.name:
-                part.color = (.50, .56, .63, 1.)
+                part.color = (.48, .58, .73, 1.)
             elif "/r5:paint:" in part.name or "/r5:lip:" in part.name:
                 part.glow = .026
     surfaces = list(receivers(draws))
@@ -160,7 +188,8 @@ def apply(draws, images, path):
         vertices = slice(face*4, face*4+4)
         # Bake coordinates and mesh UVs both increase along the second edge.
         bounce = gaussian_filter(indirect[y:y+h, x:x+w], (4., 4., 0))
-        visibility = gaussian_filter(ao[y:y+h, x:x+w], .8)
+        plaster = "/r5:lime:" in part.name
+        visibility = gaussian_filter(ao[y:y+h, x:x+w], 1.65 if plaster else .8)
         width, height = w*5, h*5
         # Cycles stores indirect irradiance without albedo. Multiply in
         # linear light, independently of the shadowed direct illumination.
@@ -175,7 +204,15 @@ def apply(draws, images, path):
         key = f"radiance-{i}"
         # The probe has no local visibility. Attenuate its diffuse fill at
         # joints and corners without darkening the direct sun texture.
-        occlusion = Image.fromarray(np.rint(255*(.35+.65*visibility)).astype("uint8"))
+        if "/r5:" in part.name:
+            visibility = np.clip(visibility, 0, 1)**1.5
+        if plaster:
+            # Studio's AO slot only affects indirect lighting. Modulate
+            # the broad, unshadowed sky fill near shelves and the reveal too.
+            falloff = .81+.14*visibility+.09*np.minimum(1., 3*bounce.mean(axis=2))
+            matte = Image.fromarray(falloff.astype("f")).resize((width, height), Image.Resampling.BILINEAR)
+            base = np.repeat(np.uint8(255*np.minimum(matte, 1))[..., None], 3, axis=2)
+        occlusion = Image.fromarray(np.rint(255*(1.-(.35 if plaster else .65)*(1.-visibility))).astype("uint8"))
         occlusion = occlusion.resize((width, height), Image.Resampling.BILINEAR)
         maps = {"emissive": key, "occlusion": f"visibility-{i}"}
         images[maps["occlusion"]] = np.pad(np.asarray(occlusion), 1, mode="edge")
@@ -190,8 +227,12 @@ def apply(draws, images, path):
         if "/r5:floor:" in part.name:
             # The warm ceiling LEDs are already represented in the probe.
             # Restore more neutral diffuse skylight on the floor and worktops.
-            bounce = .46*bounce + np.array([.21, .27, .34], dtype="f")
-            gain = 1.66
+            bounce = (.58*bounce + np.array([.17, .21, .26], dtype="f"))
+            bounce *= (.38+.62*visibility[..., None])
+            gain = 1.13
+        elif "/r5:lime:" in part.name:
+            bounce *= (.4+.6*visibility[..., None])
+            gain = .55
         elif "/r5:stone:" in part.name:
             gain = .26
         indirect_rgb = _bounce_map(bounce, visibility, base, part.color[:3], (width, height))
@@ -224,6 +265,8 @@ def _prepare(draws, images, data, floor, work, views, out, samples, device):
     if modeled:
         from ._patina import SUN as afternoon, DOWNLIGHTS
         fields.update(modeled=True, sun=afternoon, lamps=DOWNLIGHTS)
+        if views:
+            fields["near"] = data.model.vis.map.znear * data.model.stat.extent
     atlas = {i: (face, rect) for i, face, rect in receivers(draws)}
     for i, part in enumerate(draws):
         if not views and not part.static:

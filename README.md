@@ -56,11 +56,6 @@ If you use EmbodiedOSWorld in your work, please cite the GitHub project.
 }
 ```
 
-- **APA:** Han, Y. (2026). EmbodiedOSWorld: A Test Environment for Agentic Operating Systems for Embodied AI [Computer software]. GitHub. https://github.com/enkerewpo/EmbodiedOSWorld
-- **MLA:** Han, Yulong. EmbodiedOSWorld: A Test Environment for Agentic Operating Systems for Embodied AI. 2026. GitHub, github.com/enkerewpo/EmbodiedOSWorld.
-- **IEEE:** Y. Han, “EmbodiedOSWorld: A Test Environment for Agentic Operating Systems for Embodied AI,” GitHub, 2026. [Online]. Available: https://github.com/enkerewpo/EmbodiedOSWorld
-- **GB/T 7714:** HAN Y. EmbodiedOSWorld: A Test Environment for Agentic Operating Systems for Embodied AI[CP/OL]. GitHub, 2026. https://github.com/enkerewpo/EmbodiedOSWorld.
-
 ## License
 
 [Apache-2.0](LICENSE). [Menagerie models](scripts/fetch_assets.py) retain their upstream licenses. Kitchen assets and derived showcase media credit the RoboCasa Team, Lightwheel AI and Objaverse contributors under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [fixtures](docs/kitchen.md#attribution-and-modifications), [mesh modifications](docs/kitchen-assets.md) and [Poly Haven and ambientCG assets](docs/rendering.md#assets).

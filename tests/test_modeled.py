@@ -21,7 +21,7 @@ def test_modeled(robot):
         body = joint.bodyid[0]
         if not joint.name or m.body(body).name != joint.name:
             continue
-        if not any(m.geom(g).name.startswith("r5:") for g in np.flatnonzero(m.geom_bodyid == body)):
+        if not any(m.geom(g).name.startswith("fixture:") for g in np.flatnonzero(m.geom_bodyid == body)):
             continue
         swept.add(joint.name)
         for q in np.linspace(*joint.range, 21):
@@ -47,14 +47,14 @@ def test_modeled_draws_and_motion():
 
     m, d = build("tiago", kitchen="modeled")
     draws, images = parts(m)
-    expected = {i for i in range(m.ngeom) if m.geom(i).name.startswith("r5:")}
-    assert {p.geom for p in draws if "/r5:" in p.name} == expected
+    expected = {i for i in range(m.ngeom) if m.geom(i).name.startswith("fixture:")}
+    assert {p.geom for p in draws if "/fixture:" in p.name} == expected
     assert all(p.geom is not None for p in draws)
-    assert len([p for p in draws if p.name.startswith("world/r5:lime:")]) == 7
-    assert any("/r5:floor:" in draws[i].name and face == 5 for i, face, _ in receivers(draws))
+    assert len([p for p in draws if p.name.startswith("world/fixture:lime:")]) == 7
+    assert any("/fixture:floor:" in draws[i].name and face == 5 for i, face, _ in receivers(draws))
     detail(draws, images, m)
     for p in draws:
-        if "/r5:" in p.name and m.geom_type[p.geom] == mj.mjtGeom.mjGEOM_BOX:
+        if "/fixture:" in p.name and m.geom_type[p.geom] == mj.mjtGeom.mjGEOM_BOX:
             # Each vertex must stay on at least one face of the collision box.
             distance = np.abs(np.abs(p.mesh[0])-m.geom_size[p.geom])
             assert distance.min(axis=1).max() < 1e-6
@@ -90,7 +90,7 @@ def test_finite_garden_and_budget():
     draws, images = parts(model)
     special = {"towel", "dishcloth", "leaf", "sage", "croissant", "lemon", "food_apple_01",
                "horizon"}
-    by_key = {p.name.split(":")[1]: p for p in draws if "/r5:" in p.name}
+    by_key = {p.name.split(":")[1]: p for p in draws if "/fixture:" in p.name}
     assert special <= by_key.keys()
     for key in special:
         part = by_key[key]
@@ -112,7 +112,7 @@ def test_moving_batches_preserve_vertices():
     model, data = build("tiago", kitchen="modeled")
     draws, images = parts(model)
     budget(draws, images, model, False)
-    stock = [p for p in draws if not p.static and "/r5:" in p.name]
+    stock = [p for p in draws if not p.static and "/fixture:" in p.name]
     batches = list(batch_stock(stock, data, articulated=True))
     assert len(batches) < len(stock)
 
@@ -194,7 +194,7 @@ def test_island_uses_finished_floor(robot):
     # The cabinet must meet the underside, including on fixed-arm layouts
     # where the work plane is near zero and the finished floor is negative.
     panels = [m.geom(i) for i in range(m.ngeom)
-              if m.geom(i).name.startswith("r5:paint:")
+              if m.geom(i).name.startswith("fixture:paint:")
               and np.allclose(m.geom_pos[i, :2], table.pos[:2])]
     assert len(panels) == 1
     cabinet = panels[0]

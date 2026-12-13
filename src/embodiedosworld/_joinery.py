@@ -67,7 +67,7 @@ class Assembly:
 
     def solid(self, finish, kind, size, **kwargs):
         color = FINISH[finish][0]
-        self.body.add_geom(name=f"r5:{finish}:{next(self.serial)}", type=kind, size=size,
+        self.body.add_geom(name=f"fixture:{finish}:{next(self.serial)}", type=kind, size=size,
                            rgba=[*color, 1], density=520, **kwargs)
 
     def mesh(self, finish, vertices, faces, uv):

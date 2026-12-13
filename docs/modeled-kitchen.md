@@ -21,11 +21,11 @@ without the robot or task assets.
 
 ```sh
 uv sync --frozen
-uv run python -m scripts.export_modeled out/r7/fixtures.xml
+uv run python -m scripts.export_modeled out/modeled/fixtures.xml
 uv run scripts/fetch_assets.py
 uv run scripts/fetch_kitchen.py --real
 uv run scripts/fetch_render.py
-uv run python -m scripts.export_modeled out/r7/fixtures.xml --robot tiago
+uv run python -m scripts.export_modeled out/modeled/fixtures.xml --robot tiago
 ```
 
 Open `fixtures.xml` directly in MuJoCo. The optional binary holds the
@@ -108,10 +108,10 @@ unset DISPLAY WAYLAND_DISPLAY EOW_BLENDER_PYTHON
 export MUJOCO_GL=egl EGL_PLATFORM=surfaceless
 export EOW_RENDERER=filament EOW_RENDER_QUALITY=quality
 uv run python -m scripts.bake_kitchen --kitchen modeled --robot tiago
-EOW_AUTO_BAKE=0 uv run python -m scripts.render_check out/r7/live --kitchen modeled --frames 40 --no-rates
+EOW_AUTO_BAKE=0 uv run python -m scripts.render_check out/modeled/live --kitchen modeled --frames 40 --no-rates
 uv run python -m scripts.bake_kitchen --kitchen modeled --robot tiago --samples 96 \
-  --cameras out/r7/live/tiago/cameras.json --output out/r7/raw
-uv run python -m scripts.denoise_kitchen "$OIDN_LIBRARY" out/r7/raw out/r7/cycles
+  --cameras out/modeled/live/tiago/cameras.json --output out/modeled/raw
+uv run python -m scripts.denoise_kitchen "$OIDN_LIBRARY" out/modeled/raw out/modeled/cycles
 ```
 
 Set `OIDN_LIBRARY` to the path of the Open Image Denoise 2.3.0 shared
@@ -170,7 +170,7 @@ Static stock is grouped by finish. Moving components with the same finish
 share a mesh only within one rigid body. The first geom supplies its pose.
 
 On a single-GPU NVIDIA host, after baking, use the UUID from
-`nvidia-smi -L` with `python -m scripts.bench_modeled out/r7/bench --uuid "$GPU_UUID" --wait 1800`.
+`nvidia-smi -L` with `python -m scripts.bench_modeled out/modeled/bench --uuid "$GPU_UUID" --wait 1800`.
 Use a new output directory. The script checks for two consecutive readings
 below 30% before setup and each burst. Results record five warmups and
 40 synchronous RGB draws per pose. Use `--burst 40` for one interval per
@@ -184,10 +184,10 @@ on an available rendering host.
 
 ```sh
 uv run pytest
-uv run python scripts/check_tasks.py --no-video --output out/r7/known
-uv run python scripts/check_tasks.py --kitchen modeled --no-video --output out/r7/spark-modeled
-uv run python -m scripts.check_modeled_depth out/r7/audit-quality
-uv run python -m scripts.check_modeled_depth out/r7/audit-fast --fast
+uv run python scripts/check_tasks.py --no-video --output out/modeled/known
+uv run python scripts/check_tasks.py --kitchen modeled --no-video --output out/modeled/known-modeled
+uv run python -m scripts.check_modeled_depth out/modeled/audit-quality
+uv run python -m scripts.check_modeled_depth out/modeled/audit-fast --fast
 ```
 
 Both checker runs cover the full matrix. The drawer and refrigerator

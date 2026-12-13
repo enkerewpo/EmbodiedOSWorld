@@ -9,7 +9,7 @@ from mathutils import Vector
 
 def fabricate(obj, record):
     """Machine the closed stock with a four-segment cutter, in world metres."""
-    if "/r5:" not in record["name"]:
+    if "/fixture:" not in record["name"]:
         return
     key = record["name"].split(":")[1]
     mesh = obj.data

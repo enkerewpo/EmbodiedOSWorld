@@ -135,12 +135,12 @@ def budget(draws, images, model, fast):
                 _, keep, inv = np.unique(attributes, axis=0, return_index=True, return_inverse=True)
                 part.mesh = p[keep], n[keep], uv[keep], inv.ravel()[f]
         # Eight glaze shades instead of a draw call per hand-set tile.
-        if "/r5:chalk:" in part.name:
+        if "/fixture:chalk:" in part.name:
             from ._joinery import FINISH
             white = FINISH["chalk"][0]
             gain = round(part.color[0]/white[0]*50)/50
             part.color = (*[c*gain for c in white], 1.)
-        if "/r5:" not in part.name or part.maps or part.geom is None:
+        if "/fixture:" not in part.name or part.maps or part.geom is None:
             continue
         i = part.geom
         kind = mj.mjtGeom(model.geom_type[i])
@@ -245,8 +245,8 @@ class Filament:
             if glass:
                 material.color = [.08, .16, .18, .78 if fast else .50]
                 material.opacity_texture = self.textures["glass"]
-            casts = "/r5:horizon:" not in part.name
-            if fast and kitchen and "/r5:" in part.name:
+            casts = "/fixture:horizon:" not in part.name
+            if fast and kitchen and "/fixture:" in part.name:
                 # Keep window, foliage, worktops and articulated shadows.
                 # Tiny fittings and folded textiles retain their baked AO.
                 casts &= part.name.split(":")[1] not in {

@@ -1,0 +1,16 @@
+{
+  "name": "embodiedosworld-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "api": "python3 .vitepress/api.py",
+    "build": "npm run api && vitepress build",
+    "dev": "npm run api && vitepress dev",
+    "preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "@fontsource-variable/dm-sans": "5.3.1",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "vitepress": "2.0.0-alpha.21"
+  }
+}

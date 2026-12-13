@@ -7,3 +7,8 @@ out/
 build/
 dist/
 MUJOCO_LOG.TXT
+
+# Documentation dependencies and generated files
+docs/node_modules/
+docs/.vitepress/cache/
+docs/api.md

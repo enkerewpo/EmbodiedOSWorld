@@ -53,14 +53,17 @@ class Collection:
 
     def _images(self, tick):
         images, masks = {}, {}
+        replaced = self.hw.replaced(
+            e for e in self.cfg["events"]
+            if e["op"] == "fault" and e["tick"] <= tick < e["until_tick"])
         cached = {}
         if self.frame is not None and self.frame.capture_tick == tick:
             cached = {im.calibration.name: im for im in self.frame.images}
+        cached.update(replaced)
         for cam in self.hw.cameras:
             name = cam.name
             h, w = cam.height, cam.width
-            valid = not any(e["op"] == "fault" and e["device"] == name and
-                            e["tick"] <= tick < e["until_tick"] for e in self.cfg["events"])
+            valid = name not in replaced or replaced[name] is not None
             if not valid:
                 rgb, depth = np.zeros((h, w, 3), np.uint8), np.zeros((h, w), np.float32)
             elif name in cached:
@@ -72,7 +75,7 @@ class Collection:
             images.update({name + "_rgb": rgb, name + "_depth": depth,
                            name + "_valid": valid, name + "_K": cam.K,
                            name + "_T_world_camera": cam.T_world_camera})
-            if self.replay and valid:
+            if self.replay and name not in replaced:
                 renderer = self.sim._renderer.classic
                 renderer.update_scene(self.sim.data, camera=name)
                 renderer.enable_segmentation_rendering()
@@ -103,7 +106,7 @@ class Collection:
         atoms = [x for r in active for x in r["predicates"].values()]
         row = dict(
             tick=tick, q=arm.get_joint_positions(), dq=data.qvel[self.hw.dofs],
-            gripper=[grip.get_width()], odometry=sim.base.get_odometry() if sim.base else np.zeros(3),
+            gripper=[grip.get_width()], odometry=self.hw.odometry() if sim.base else np.zeros(3),
             tcp=np.concatenate(arm.get_tcp_pose()), base=np.r_[base.xpos, base.xquat],
             action=np.r_[data.ctrl[arm._ctrl], width, twist], ctrl=data.ctrl.copy(),
             gripper_force=force, gripper_valid=grip.target is not None,

@@ -137,6 +137,9 @@ def parts(m):
         elif label.startswith("haven:"):
             from ._scene_assets import material
             material(part, images, label.split(":")[1])
+        elif label.startswith("scan:"):
+            from ._gltf import material
+            material(part, images, label.split(":")[1])
         elif custom:
             from ._robot_finish import finish
             finish(m, i, part, images)

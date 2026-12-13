@@ -1,0 +1,6 @@
+{
+  "schema": "block.v1",
+  "description": "Warehouse rack with beams, boards and cartons",
+  "author": "EmbodiedOSWorld",
+  "license": "Apache-2.0"
+}

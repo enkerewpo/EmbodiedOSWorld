@@ -87,7 +87,8 @@ class Capture(ExitStack):
 
     def finish(self, frame):
         for image in frame.images:
-            if image.valid:
+            # A frozen camera already carries its old pixels.
+            if image.valid and not image.rgb8:
                 rgb, depth = self.jobs[image.calibration.name]
                 image.rgb8 = rgb.result()
                 image.depth_f32_le = depth.result()

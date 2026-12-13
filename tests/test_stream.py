@@ -3,11 +3,15 @@ import gzip
 from hashlib import sha256
 import json
 from pathlib import Path
+from queue import Queue
 import subprocess
 import sys
 
+import grpc
 import numpy as np
+import pytest
 
+from embodiedosworld import world_pb2 as pb, world_pb2_grpc as rpc
 from embodiedosworld.server import World, serve
 
 
@@ -36,3 +40,61 @@ def test_reference_trial(tmp_path):
         np.testing.assert_array_equal(trace["tick"], np.arange(0, 2601, 20))
     with gzip.open(output/"poses.jsonl.gz") as track:
         assert [json.loads(row)["tick"] for row in track] == list(range(2601))
+
+
+@pytest.mark.parametrize("clock", ["lockstep", "realtime"])
+def test_silent_faults_while_driving(tmp_path, monkeypatch, clock):
+    """The stream and the recording show the same frozen picture and odometry error."""
+    monkeypatch.setenv("EOW_RENDERER", "classic")
+    root = Path(__file__).parents[1]
+    cfg = json.loads((root/"episodes/changes.json").read_text())
+    cfg.update(robot="tiago", end_tick=500, camera_ticks=100, checks=[
+        {"for": "A@1", "final": str(root/"tasks/move_mug.bddl")}])
+    cfg["events"] = cfg["events"][:1] + [
+        dict(tick=180, op="fault", until_tick=400, visibility="sensor_only", **fault) for fault in (
+            dict(seq=2, device="wrist", mode="freeze"),
+            dict(seq=3, device="odometry", mode="drift", drift_m_s=.2))]
+    episode = tmp_path/"episode.json"
+    episode.write_text(json.dumps(cfg))
+    world = World(episode, tmp_path/"trial", clock, record_fps=50)
+    server, port = serve(world, "127.0.0.1:0")
+    frames = {}
+    try:
+        with grpc.insecure_channel(f"127.0.0.1:{port}", options=[
+                ("grpc.max_receive_message_length", 8 << 20)]) as channel:
+            replies = Queue()
+            for packet in rpc.WorldStub(channel).Run(iter(replies.get, None), timeout=300):
+                if packet.finished:
+                    break
+                assert all(event.op != "fault" for event in packet.events)
+                reply = pb.Input(header=packet.header)
+                if packet.HasField("hello"):
+                    reply.ready.protocol = packet.hello.protocol
+                    reply.ready.profile_sha256 = packet.hello.profile_sha256
+                reply.acks.extend(pb.Ack(event_id=e.event_id) for e in packet.events)
+                if packet.HasField("sensors"):
+                    tick = packet.sensors.capture_tick
+                    frames[tick] = packet.sensors
+                    reply.commands.add(id=str(tick), target_tick=packet.header.sim_tick+100,
+                                       expiry_tick=500, base=pb.Twist(linear_m_s=.4))
+                replies.put(reply)
+            replies.put(None)
+    finally:
+        server.stop(5).wait()
+    assert world.error is None
+    pictures = {t: {i.calibration.name: i for i in f.images} for t, f in frames.items() if f.images}
+    assert list(pictures) == [0, 100, 200, 300, 400]
+    assert all(image.valid and image.rgb8 for p in pictures.values() for image in p.values())
+    wrist = {t: (p["wrist"].rgb8, p["wrist"].depth_f32_le) for t, p in pictures.items()}
+    assert wrist[100] == wrist[200] == wrist[300] != wrist[400]
+    assert pictures[200]["external"].rgb8 != pictures[300]["external"].rgb8
+    with np.load(tmp_path/"trial/recording/samples.npz") as rows:
+        tick, x = rows["tick"], rows["odometry"][:, 0]
+        assert x[tick == 300] == pytest.approx(frames[300].odometry.x_m, abs=1e-3)
+        # TIAGo starts at heading zero, so the world gives the true distance.
+        error = x - (rows["base"][:, 0] - rows["base"][0, 0])
+        np.testing.assert_allclose(error, .2*(np.clip(tick, 180, 400)-180)/1000, atol=1e-3)
+    for i in range(9, 20):
+        with np.load(tmp_path/f"trial/recording/frames/{i:06d}.npz") as sample:
+            assert sample["wrist_valid"] and sample["wrist_rgb"].tobytes() == wrist[100][0]
+            assert sample["wrist_depth"].tobytes() == wrist[100][1]

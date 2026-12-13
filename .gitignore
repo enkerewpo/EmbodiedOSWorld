@@ -12,3 +12,4 @@ MUJOCO_LOG.TXT
 docs/node_modules/
 docs/.vitepress/cache/
 docs/api.md
+docs/zh/api.md

@@ -1,0 +1,12 @@
+{
+  "schema": "block.v1",
+  "description": "Moving steps with a stop button",
+  "author": "EmbodiedOSWorld",
+  "license": "Apache-2.0",
+  "properties": {
+    "running": {"type": "boolean"}
+  },
+  "actions": {
+    "stop": {"description": "stops the steps, or starts them again", "result": {"running": false}, "within": 1}
+  }
+}

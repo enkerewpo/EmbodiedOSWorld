@@ -333,7 +333,7 @@ def _prepare(draws, images, data, floor, work, views, out, samples, device):
     if scene:
         fields.update(scene=scene, sun=environments.SUN, lamps=environments.lamps(scene, data.model),
                       lumens=environments.LUMENS)
-    atlas = {i: (face, rect) for i, face, rect in receivers(draws)}
+    atlas = {} if views else {i: (face, rect) for i, face, rect in receivers(draws)}
     for i, part in enumerate(draws):
         if not views and not part.static:
             continue

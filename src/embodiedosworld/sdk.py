@@ -2,7 +2,10 @@
 import mujoco as mj
 import numpy as np
 
+from . import scene_files
+from .blocks import Running
 from .camera import Camera
+from .gnss import Receiver
 from .robots import ROBOTS
 from .scene import _liquid_options, build
 from .tools import BASE_JOINTS
@@ -11,13 +14,17 @@ from .tools import BASE_JOINTS
 class Simulation:
     def __init__(self, name="panda", *, liquid=None, camera_width=None, **options):
         params = _liquid_options(liquid, options.get("particles"))
+        if str(options.get("scene")).endswith(".json"):
+            options["scene"] = scene_files.read(options["scene"])
         if camera_width is not None and (type(camera_width) is not int or
                                          not 8 <= camera_width <= 640 or camera_width % 8):
             raise ValueError("camera_width must be a multiple of 8 in [8, 640]")
         self.camera_width = camera_width
         self.domain = options.get("domain")
         self.robot = ROBOTS[name]
-        self.model, self.data = build(name, **options)
+        blocks = []
+        self.model, self.data = build(name, blocks=blocks, **options)
+        self.blocks = Running(blocks, self.model, self.data)
         self._renderer = None
         self._motion = iter(())
         self.arm = Arm(self)
@@ -25,6 +32,8 @@ class Simulation:
         self.gripper = Gripper(self)
         self.camera = Camera(self, "external")
         self.wrist = Camera(self, "wrist")
+        site = options["scene"].get("gnss") if isinstance(options.get("scene"), dict) else None
+        self.gnss = Receiver(self, **site) if site else None
         self.on_step = None
         self.before_step = None
         self.liquid = None
@@ -41,10 +50,13 @@ class Simulation:
                 self.base._update()
             if self.before_step is not None:
                 self.before_step()
+            self.blocks.step()
             if self.liquid is None:
                 mj.mj_step(self.model, self.data)
             else:
                 self.liquid.step()
+            if self.gnss is not None:
+                self.gnss.step()
             if self.on_step is not None:
                 self.on_step()
 
@@ -231,8 +243,9 @@ class Arm:
             if parent in arm_bodies:
                 arm_bodies.add(i)
         moving = [i for i, b in enumerate(m.geom_bodyid) if b in arm_bodies]
+        ground = [n for n in ("table", "floor") if mj.mj_name2id(m, mj.mjtObj.mjOBJ_GEOM, n) >= 0]
         limits = [mink.ConfigurationLimit(m), mink.CollisionAvoidanceLimit(
-            m, [(moving, ["table", "floor"])], minimum_distance_from_collisions=.004)]
+            m, [(moving, ground)], minimum_distance_from_collisions=.004)]
         dofs = [m.joint(j).dofadr[0] for j in sim.robot.joints]
         path = [self.get_joint_positions()]
         segments = max(1, int(np.ceil(max(distance/.012, angle/.08))))

@@ -7,7 +7,7 @@ import numpy as np
 
 from . import SCENES
 from .robots import ROBOTS
-from .tools import initialize, install
+from .tools import initialize, install, wheels
 
 _G = mj.mjtGeom
 _blue = [.09, .44, .72, 1]
@@ -93,8 +93,8 @@ def particle_counts(data):
 
 
 def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False,
-          legacy_objects=False, domain=None, scene=None):
-    """Return a compiled model and initialized data, ready for mj_step."""
+          legacy_objects=False, domain=None, scene=None, blocks=None):
+    """Return a compiled model and initialized data, ready for mj_step. `blocks` collects those of a scene."""
     custom = None
     if scene is not None and scene not in SCENES:
         from . import scene_files
@@ -103,6 +103,9 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False,
         custom = scene_files.read(scene)
         if particles or cloth:
             raise ValueError("Scene files support liquid, not legacy particles or cloth")
+        if "ground" in custom and ROBOTS[name].hand != "tiago":
+            raise ValueError("A scene with 'ground' needs a robot that drives: tiago")
+    outdoors = custom is not None and "ground" in custom
     if scene is not None and kitchen:
         raise ValueError(f"Choose a scene from {SCENES} or a kitchen, separately")
     if kitchen not in (False, True, "real", "modeled"):
@@ -132,6 +135,8 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False,
         from . import _tiago
         _tiago.install(spec)
     install(spec, robot, root)
+    if outdoors:
+        wheels(spec, robot)
     robot_geoms = set(spec.geoms)
     opt = spec.option
     opt.timestep = .001
@@ -145,8 +150,9 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False,
     world = spec.worldbody
     origin = np.array(robot.station)
     x, y, z = origin
-    world.add_geom(name="table", type=_G.mjGEOM_BOX, pos=[x+.045, y, z-.022],
-                   size=[.235, .36, .022], rgba=[.69, .59, .47, 1], **_contact)
+    if not outdoors:
+        world.add_geom(name="table", type=_G.mjGEOM_BOX, pos=[x+.045, y, z-.022],
+                       size=[.235, .36, .022], rgba=[.69, .59, .47, 1], **_contact)
     floor = 0 if name == "tiago" else -.025
     if (scene or kitchen in ("real", "modeled")) and name != "tiago":
         # Fixed arms have a base at z=0, TIAGo has wheels on the floor.
@@ -181,7 +187,7 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False,
         world.add_geom(type=_G.mjGEOM_CYLINDER, pos=[0, 0, floor+h],
                        size=[.105, h, 0], rgba=_ink)
     h = (z-.044-floor)/2
-    for dx in (-.15, .24):
+    for dx in () if outdoors else (-.15, .24):
         for dy in (-.32, .32):
             world.add_geom(type=_G.mjGEOM_BOX, pos=[x+dx, y+dy, floor+h],
                            size=[.018, .018, h], rgba=_ink)
@@ -194,7 +200,9 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False,
         b.add_freejoint()
         b.add_geom(type=_G.mjGEOM_BOX, size=[.024]*3, rgba=color, mass=.08, **_contact)
     if custom:
-        scene_files.build(spec, custom, floor, origin)
+        made = scene_files.build(spec, custom, floor, origin)
+        if blocks is not None:
+            blocks += made
     elif scene:
         from .environments import build as populate
         populate(spec, scene, floor)

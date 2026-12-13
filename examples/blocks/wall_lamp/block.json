@@ -1,0 +1,12 @@
+{
+  "schema": "block.v1",
+  "description": "wall lamp with a push button and a timer",
+  "author": "Yulong Han",
+  "license": "Apache-2.0",
+  "properties": {
+    "lamp": {"enum": ["on", "off"]}
+  },
+  "actions": {
+    "push": {"description": "turns the lamp on for a while", "result": {"lamp": "on"}, "within": 1}
+  }
+}

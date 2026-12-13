@@ -2,7 +2,7 @@
 import numpy as np
 from PIL import Image
 
-from ._joinery import FINISH
+from ._joinery import FINISH, MAPS
 from ._studio_scene import ASSETS
 
 # Higher daylight angle through the east sash. At the sill this reaches
@@ -87,13 +87,25 @@ def coat(part, images):
     gain = 1.
     if key == "chalk":
         gain = .88+.14*((int(number)*137 % 101)/100)
-    if key == "light":
+    if key == "light" or key.startswith("lit_"):
         part.glow = 1.8
-    part.color = (*[v*gain for v in color], 1.)
+    part.color = (*[v*gain for v in color], .22 if key == "pane" else 1.)
     p, _, uv, _ = part.mesh
     if key in ("leaf", "sage", "horizon"):
         from ._garden import garden_maps
         garden_maps(part, images, key)
+        return
+    if key in MAPS:
+        files, tile = MAPS[key]
+        for role, file in files.items():
+            name = f"{key}_{role}"
+            if name not in images:
+                with Image.open(file) as image:
+                    images[name] = np.asarray(image.convert("RGB"))
+            part.maps[role] = name
+        if "roughness" in files:
+            part.rough = 1.
+        uv[:] *= .85/tile
         return
     if key in ("croissant", "lemon", "food_apple_01"):
         from ._pantry import scanned

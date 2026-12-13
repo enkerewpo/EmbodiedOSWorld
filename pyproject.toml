@@ -1,7 +1,7 @@
 [project]
 name = "embodiedosworld"
 version = "0.2.0"
-description = "A test environment for agentic operating systems for embodied AI, built on MuJoCo"
+description = "A composable indoor–outdoor test environment for agentic operating systems for embodied AI, built on MuJoCo"
 requires-python = ">=3.11"
 dependencies = [
     "mujoco>=4.1",

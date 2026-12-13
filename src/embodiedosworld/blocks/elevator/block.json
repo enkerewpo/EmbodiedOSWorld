@@ -1,0 +1,15 @@
+{
+  "schema": "block.v1",
+  "description": "Lift with landing doors, call buttons and a car panel",
+  "author": "EmbodiedOSWorld",
+  "license": "Apache-2.0",
+  "properties": {
+    "floor": {"type": "integer"},
+    "moving": {"type": "boolean"},
+    "door": {"enum": ["open", "moving", "closed"]}
+  },
+  "actions": {
+    "up_1": {"description": "calls the car to floor 1", "result": {"floor": 1, "door": "open"}, "within": 25},
+    "floor_3": {"description": "sends the car to floor 3", "result": {"floor": 3, "door": "open"}, "within": 25}
+  }
+}

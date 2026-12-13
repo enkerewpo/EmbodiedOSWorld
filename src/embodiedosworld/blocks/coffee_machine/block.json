@@ -1,0 +1,13 @@
+{
+  "schema": "block.v1",
+  "description": "Coffee machine with one button",
+  "author": "EmbodiedOSWorld",
+  "license": "Apache-2.0",
+  "properties": {
+    "coffee": {"enum": ["ready", "brewing"]},
+    "cups": {"type": "integer"}
+  },
+  "actions": {
+    "brew": {"description": "makes one cup", "result": {"coffee": "brewing", "cups": 1}, "within": 1}
+  }
+}

@@ -1,0 +1,22 @@
+name: A new block, place or robot
+description: Say what is missing, or that you want to build it
+labels: [block]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What is it, and what should it do?
+      description: For a device, name its buttons and what each one changes. Any language is fine.
+      placeholder: A revolving door. It turns slowly when somebody is near and stops when somebody touches it.
+    validations: {required: true}
+  - type: dropdown
+    id: who
+    attributes:
+      label: Who builds it?
+      options: [I would like to build it, Somebody else please]
+    validations: {required: true}
+  - type: textarea
+    id: material
+    attributes:
+      label: Models, materials or photographs that could help
+      description: Address, author and licence of each

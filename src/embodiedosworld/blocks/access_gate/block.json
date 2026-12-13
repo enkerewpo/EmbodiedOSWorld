@@ -1,0 +1,12 @@
+{
+  "schema": "block.v1",
+  "description": "Office entrance gate with a reader and two glass wings",
+  "author": "EmbodiedOSWorld",
+  "license": "Apache-2.0",
+  "properties": {
+    "gate": {"enum": ["closed", "moving", "open"]}
+  },
+  "actions": {
+    "badge": {"description": "opens the gate for four seconds, or longer while somebody is inside", "result": {"gate": "open"}, "within": 2}
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "schema": "block.v1",
+  "description": "Glass entrance that opens when a robot or a thing comes near",
+  "author": "EmbodiedOSWorld",
+  "license": "Apache-2.0",
+  "properties": {
+    "door": {"enum": ["open", "moving", "closed"]}
+  }
+}

@@ -6,7 +6,8 @@ import numpy as np
 import pytest
 
 from embodiedosworld import world_pb2 as pb
-from embodiedosworld.episode import Checker, load_episode
+from embodiedosworld.episode import Checker, load_episode, validate_episode
+from embodiedosworld.faults import FAULTS
 from embodiedosworld.hardware import Hardware
 from embodiedosworld.record import integration, settle
 from embodiedosworld.sdk import Simulation
@@ -70,7 +71,7 @@ def test_base_delay_dedup_and_expiry():
         hw = Hardware(sim, cfg, "lockstep")
         command = pb.Command(id="1", base=pb.Twist(linear_m_s=.15), expiry_tick=20)
         for _ in range(2):
-            hw.submit(command, 0, [dict(device="base", delay_ticks=5)])
+            hw.submit(command, 0, [dict(device="base", mode="delay", delay_ticks=5)])
         hw.apply(4)
         assert not sim.base._linear
         hw.apply(5)
@@ -79,7 +80,7 @@ def test_base_delay_dedup_and_expiry():
         hw.apply(20)
         assert not sim.base._linear
         command.id = "2"
-        hw.submit(command, 0, [dict(device="base", delay_ticks=21)])
+        hw.submit(command, 0, [dict(device="base", mode="delay", delay_ticks=21)])
         hw.apply(20)
         assert hw.receipts[-1].state == "expired"
 
@@ -97,10 +98,161 @@ def test_joint_validation_and_fault():
         hw.submit(cmd, 0, [])
         hw.apply(0)
         assert hw.receipts[-1].state == "applied"
-        frame = hw.sensors(0, [{"device": "external"}, {"device": "wrist"}])
+        frame = hw.sensors(0, [dict(device=d, mode="drop_frames") for d in ("external", "wrist")])
         assert len(frame.images) == 2 and not frame.HasField("odometry")
         assert all(not im.valid and not im.rgb8 and not im.depth_f32_le for im in frame.images)
         assert "objects" not in frame.DESCRIPTOR.fields_by_name
+
+
+def _fault(device, mode, tick=0, until_tick=100, **fields):
+    return dict(seq=9, op="fault", device=device, mode=mode, tick=tick, until_tick=until_tick,
+                **fields)
+
+
+def _run(hw, start, end, faults=()):
+    """Run the clock over [start, end) and return the odometry of the last tick."""
+    for tick in range(start, end):
+        hw.apply(tick, faults)
+        hw.sim.step()
+    return hw.sensors(end, faults).odometry
+
+
+@pytest.mark.parametrize("robot,fault", [
+    ("panda", _fault("odometry", "drift", drift_m_s=.1)),
+    ("panda", _fault("base", "stall")),
+    ("panda", _fault("base", "delay", delay_ticks=5)),
+    ("panda", _fault("arm", "freeze")),
+    ("panda", _fault("gripper", "delay", delay_ticks=5)),
+    ("panda", _fault("wrist", "stall")),
+    ("panda", _fault("wrist", "freeze")),
+    ("panda", _fault("wrist", "blur")),
+    ("panda", _fault("arm", "stall", tick=100)),
+    ("tiago", _fault("base", "delay", delay_ticks=0)),
+    ("tiago", _fault("odometry", "stall")),
+    ("tiago", _fault("odometry", "drift", drift_m_s=0)),
+    ("tiago", _fault("odometry", "drift", drift_m_s=float("nan"))),
+])
+def test_unsupported_faults(robot, fault):
+    cfg = load_episode(EPISODE)
+    cfg.update(robot=robot, events=[*cfg["events"], fault])
+    with pytest.raises(ValueError, match="fault"):
+        validate_episode(cfg)
+
+
+def test_supported_faults():
+    cfg = load_episode(EPISODE)
+    cfg["robot"] = "tiago"
+    faults = [_fault(device, mode, tick=1, delay_ticks=20, drift_m_s=-.1)
+              for mode, fault in FAULTS.items() for device in fault.devices if device != "gnss"]
+    for seq, fault in enumerate(faults, 10):
+        fault["seq"] = seq
+    cfg["events"] += faults
+    validate_episode(cfg)
+
+
+def test_camera_freeze():
+    faults = [_fault("wrist", "freeze")]
+    with Simulation(camera_width=64) as sim:
+        hw = Hardware(sim, dict(load_episode(EPISODE), camera_ticks=100), "lockstep")
+
+        def pictures(tick, faults):
+            frame = hw.sensors(tick, faults)
+            assert all(image.valid for image in frame.images)
+            return {i.calibration.name: (i.rgb8, i.depth_f32_le) for i in frame.images}
+
+        before = pictures(0, [])
+        sim.arm.move_joints(np.array(sim.robot.home) + [.3, 0, 0, 0, 0, 0, 0], speed=3)
+        during = pictures(100, faults)
+        assert during["wrist"] == before["wrist"] and during["external"] != before["external"]
+        assert pictures(200, faults)["wrist"] == before["wrist"]
+        after = pictures(300, [])
+        assert after["wrist"] != before["wrist"] and after["external"] == during["external"]
+
+
+def test_odometry_drift():
+    cfg = load_episode(EPISODE)
+    cfg["robot"] = "tiago"
+    with Simulation("tiago") as sim:
+        hw = Hardware(sim, cfg, "lockstep")
+        hw.submit(pb.Command(id="turn", expiry_tick=400, base=pb.Twist(angular_rad_s=1.5)), 0, [])
+        yaw = _run(hw, 0, 500).yaw_rad
+        assert yaw > .5
+        hw.submit(pb.Command(id="drive", target_tick=500, expiry_tick=2000,
+                             base=pb.Twist(linear_m_s=.2)), 500, [])
+        drift = [_fault("odometry", "drift", drift_m_s=.1)]
+        offset = .05*np.array([np.cos(yaw), np.sin(yaw), 0])
+        # The error grows for 500 ms and then stays, while the base keeps driving.
+        for start, end, faults in ((500, 1000, drift), (1000, 1200, [])):
+            seen = _run(hw, start, end, faults)
+            np.testing.assert_allclose([seen.x_m, seen.y_m, seen.yaw_rad],
+                                       sim.base.get_odometry() + offset, atol=2e-4)
+
+
+@pytest.mark.parametrize("device", ["arm", "gripper"])
+def test_stall(device):
+    fault = [_fault(device, "stall")]
+    with Simulation() as sim:
+        hw = Hardware(sim, load_episode(EPISODE), "lockstep")
+        if device == "arm":
+            target = dict(joints=pb.JointTarget(position_rad=np.array(sim.robot.home) + .2, speed_rad_s=2))
+            state = sim.arm.get_joint_positions
+        else:
+            target = dict(gripper=pb.Gripper(width_m=.01, force_n=4))
+            state = sim.gripper.get_width
+        start = state()
+        hw.submit(pb.Command(id="1", expiry_tick=1000, **target), 0, [])
+        _run(hw, 0, 40)
+        hw.submit(pb.Command(id="2", target_tick=45, expiry_tick=1000, **target), 40, fault)
+        _run(hw, 40, 140, fault)
+        stopped = state()
+        assert .003 < np.max(np.abs(stopped - start))
+        _run(hw, 140, 440, fault)
+        np.testing.assert_allclose(state(), stopped, atol=.001)
+        assert [(r.state, r.reason) for r in hw.receipts if r.id == "2"] == [
+            ("accepted", ""), ("rejected", "device fault")]
+        # The old motion does not resume. A new command works again.
+        _run(hw, 440, 640)
+        np.testing.assert_allclose(state(), stopped, atol=.001)
+        hw.submit(pb.Command(id="3", target_tick=640, expiry_tick=2000, **target), 640, [])
+        _run(hw, 640, 1140)
+        assert hw.receipts[-1].state == "applied" and np.max(np.abs(state() - stopped)) > .02
+
+
+def test_base_stall():
+    cfg = load_episode(EPISODE)
+    cfg["robot"] = "tiago"
+    fault = [_fault("base", "stall")]
+    with Simulation("tiago") as sim:
+        hw = Hardware(sim, cfg, "lockstep")
+
+        def drive(name, tick, faults):
+            hw.submit(pb.Command(id=name, target_tick=tick, expiry_tick=2000,
+                                 base=pb.Twist(linear_m_s=.3)), tick, faults)
+
+        drive("1", 0, [])
+        assert _run(hw, 0, 200).x_m > .04
+        drive("2", 200, fault)
+        stopped = _run(hw, 200, 250, fault).x_m
+        assert hw.receipts[-1].state == "rejected"
+        assert _run(hw, 250, 500, fault).x_m == pytest.approx(stopped, abs=.001)
+        assert _run(hw, 500, 600).x_m == pytest.approx(stopped, abs=.001)
+        drive("3", 600, [])
+        assert _run(hw, 600, 800).x_m > stopped + .04
+
+
+def test_stalled_gripper_keeps_its_grip():
+    with Simulation() as sim:
+        hw = Hardware(sim, load_episode(EPISODE), "lockstep")
+        cup = sim.data.body("cup").xpos.copy()
+        _, rotation = sim.arm.get_tcp_pose()
+        sim.arm.move_tcp(cup+[0, 0, .046], rotation)
+        hw.submit(pb.Command(id="1", expiry_tick=500, gripper=pb.Gripper(force_n=14)), 0, [])
+        _run(hw, 0, 400)
+        hw.submit(pb.Command(id="2", target_tick=400, expiry_tick=3000,
+                             gripper=pb.Gripper(width_m=.08, force_n=14)), 400, [])
+        hw.apply(400, [_fault("gripper", "stall")])
+        sim.arm.move_tcp(cup+[0, 0, .146], rotation)
+        assert sim.data.body("cup").xpos[2] > cup[2] + .09
 
 
 def test_particle_masks_and_wake():

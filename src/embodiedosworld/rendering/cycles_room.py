@@ -52,6 +52,11 @@ def surface(record):
             link(path.outputs["Is Camera Ray"], strength.inputs["Value"])
             link(strength.outputs["Result"], bsdf["Emission Strength"])
     for role, key in record["maps"].items():
+        if key == "hairline":
+            # A large panel is flat. Its brush lines stretch the reflections, which a bump map turns into foil.
+            bsdf["Anisotropic"].default_value = .8
+            link(nodes.new("ShaderNodeTangent").outputs[0], bsdf["Tangent"])
+            continue
         image = bpy.data.images.load(str(work/f"{key}.png"), check_existing=True)
         tex = nodes.new("ShaderNodeTexImage")
         tex.image = image

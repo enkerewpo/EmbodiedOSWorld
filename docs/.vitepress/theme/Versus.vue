@@ -1,21 +1,24 @@
 <script setup>
+import { useData } from 'vitepress'
 
+const zh = useData().lang.value.startsWith('zh')
+const t = (en, cn) => zh ? cn : en
 const projects = ['EmbodiedOSWorld', 'BEHAVIOR-1K', 'RoboCasa', 'LIBERO-Pro2.0', 'ManiSkill3', 'Isaac Lab-Arena', 'MuJoCo Playground']
 const rows = [
-  ['Orders change midway, and the score follows', 'y--p--p'],
-  ['Cameras go dark and commands arrive late, on a schedule', 'y-py--p'],
-  ['The world keeps moving while the model thinks', 'yp-----'],
-  ['A broken rule counts, even if it is put right later', 'y-p-pp-'],
-  ['Coding agents drive the robot', 'y-----y'],
-  ['Coding agents build new scenes and tasks', 'y----y-'],
-  ['Physics, camera pictures and scoring without a GPU', 'yxyxpxp']
+  [t('Orders change midway, and the score follows', '中途换指令，评分跟着变'), 'y--p--p'],
+  [t('Cameras go dark and commands arrive late, on a schedule', '相机按时黑屏，命令按时延迟'), 'y-py--p'],
+  [t('The world keeps moving while the model thinks', '模型思考时世界不停'), 'yp-----'],
+  [t('A broken rule counts, even if it is put right later', '违反规则就算数，事后补救也不行'), 'y-p-pp-'],
+  [t('Coding agents drive the robot', '编程智能体控制机器人'), 'y-----y'],
+  [t('Coding agents build new scenes and tasks', '编程智能体搭建新场景和新任务'), 'y----y-'],
+  [t('Physics, camera pictures and scoring without a GPU', '物理、相机图像和评分都不需要 GPU'), 'yxyxpxp']
 ]
 const shapes = { y: 'M4 10.5 8.3 15 16 5.5', p: 'M10 3a7 7 0 1 0 0 14a7 7 0 1 0 0-14v14', x: 'M5 5l10 10M15 5 5 15', '-': 'M6 10h8' }
-const words = { y: 'Yes', p: 'Partly', x: 'No', '-': 'Not found' }
+const words = zh ? { y: '有', p: '部分', x: '没有', '-': '未找到' } : { y: 'Yes', p: 'Partly', x: 'No', '-': 'Not found' }
 </script>
 
 <template>
-  <table class="versus" aria-label="EmbodiedOSWorld beside six other simulators">
+  <table class="versus" :aria-label="t('EmbodiedOSWorld beside six other simulators', 'EmbodiedOSWorld 与另外六个仿真器')">
     <thead><tr><td></td><th v-for="p in projects" :key="p" scope="col"><span>{{ p }}</span></th></tr></thead>
     <tbody>
       <tr v-for="[name, marks] in rows" :key="name">

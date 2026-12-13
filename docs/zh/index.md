@@ -1,0 +1,371 @@
+---
+layout: home
+titleTemplate: false
+---
+
+<script setup>
+import { withBase } from 'vitepress'
+</script>
+
+<Film :shots="[[0, 'TIAGo carries a block out to the patio'], [2.4, 'UR5e stacks two cups'], [4.67, 'TIAGo sets the block on the garden table'], [7.27, 'Robonix puts a bottle in the fridge'], [9.87, 'Kinova Gen3 moves a mug'], [12.13, 'Panda tidies a block in the living room'], [14.4, 'Robonix pours water'], [16.8, 'Panda moves a cup on the patio'], [19.07, 'xArm7 puts a cup in a bowl'], [21.33, 'Panda picks up a mug']]">
+
+<p class="kind">面向具身智能的智能体操作系统测试环境</p>
+
+# EmbodiedOSWorld
+
+用能运转的积木搭出街道和楼房，让任何智能体控制机器人，从马路一直走进电梯。途中改指令、让设备出故障，看它怎么应对。
+
+[怎么用](use.md) [用积木搭建](blocks.md)
+
+</Film>
+
+## 从街道到三楼，同一个世界 {#one-world-from-the-street-to-the-third-floor}
+
+<Plate photo="street" alt="十字路口，办公楼剖开露出各个楼层，旁边有咖啡馆、红绿灯和树，一台机器人走在斑马线上" caption="街道、咖啡馆和办公楼都由积木搭成，处在同一个物理场景里。为了拍这张图，办公楼的正面没有画出" />
+
+TIAGo 穿过街道，走上坡道，通过自动门，用手指按电梯，在三楼走出来。途中不加载任何东西，机器人也不会瞬间跳位。
+
+<div class="catalog">
+
+<Plate title="在街上" photo="street-crossing" alt="TIAGo 走在办公楼坡道旁的人行道上" caption="带 RTK 的卫星定位，直到被建筑挡住" link="/zh/positioning.html" />
+
+<Plate title="进门" photo="street-door" alt="TIAGo 从自动玻璃门进入" caption="门感应到机器人，自己打开" link="/zh/blocks.html" />
+
+<Plate title="坐电梯上楼" photo="street-lift" alt="TIAGo 按下电梯按钮，按钮亮起" caption="用手指按下真正的按钮，按钮亮起，轿厢过来" link="/zh/scenes.html#street-and-office" />
+
+</div>
+
+## 能运转的积木 {#blocks-that-work}
+
+一个积木包含外形、材质、活动部件，以及让它运转的程序。用一个简短的文本文件就能把积木拼起来，不用 3D 编辑器，也不用下载庞大的素材包。
+
+<div class="ways">
+<div>
+
+### 摆放积木 {#place-them}
+
+```json
+{"blocks": [
+  {"block": "crosswalk", "at": [0, 0]},
+  {"block": "building", "name": "office", "at": [0, 16],
+   "options": {"floors": [["lobby"], ["office", "meeting"]]}}
+]}
+```
+
+[全部积木和选项](blocks.md#the-blocks-that-come-with-it)
+
+</div>
+<div>
+
+### 或者自己写 {#or-write-your-own}
+
+```python
+class WallLamp(Block):
+    def build(self, a):
+        self.lamp = a.light("lamp", (0, 0, 1.6), (.2, .2))
+        self.button = a.button("push", (0, 0, 1.1))
+
+    def step(self):
+        if self.button.pressed:
+            self.lamp.on = not self.lamp.on
+```
+
+[写一个积木](blocks.md#write-a-block)
+
+</div>
+</div>
+
+<Plate photo="blocks" alt="33 个积木，各放在一个底座上：建筑、街道、门、电梯、设备和街道设施，还有一个空底座留给你" caption="目前有 33 个积木，各按底座大小缩放。空着的那个留给你" />
+
+每个积木都要经过检查，由程序逐个按下按钮。缺哪一个，就让你的编程智能体做出来，再[分享给大家](contribute.md)。
+
+## 按下按钮，就有反应 {#press-a-button-and-something-happens}
+
+积木不只有外形。按钮、逻辑、电机、灯和屏幕是一个整体，机器人可以像使用真东西一样使用它。下面每一对图片都来自同一次仿真，分别是按下按钮之前和之后。
+
+<Functions />
+
+手机、家电、电梯、门、机器，凡是有按钮的东西都可以这样描述，[大约 40 行代码](blocks.md#functions)。
+
+## 可以测试什么 {#what-you-can-test-in-it}
+
+<Features />
+
+## 工作原理 {#how-it-works}
+
+真实机器人能看到什么，你的系统就只能看到什么。物体的真实位置和评分只有 EmbodiedOSWorld 知道。
+
+<Framework />
+
+## 指令会变，设备会坏 {#orders-change-and-devices-fail}
+
+指令、故障和规则都排在同一条时间线上，所以每个系统都会在同一时刻遇到同样的意外。下面是安装后运行的第一次测试。
+
+<Timeline />
+
+你可以[编写自己的时间线](events.md)，也可以用[实时模式](world.md)，让时钟在模型思考时继续走。
+
+## 接入任何系统 {#connect-any-system}
+
+下面几种方式对所有系统开放。编程智能体可以先用工具看一看周围，再写一个程序完成剩下的工作。
+
+<div class="ways">
+
+<div>
+
+### 编写程序 {#write-a-program}
+
+Python 或其他语言都可以。下面的程序测出方块的位置，把它拿起来，途中还会读取新指令。
+
+```python
+import json, subprocess
+
+def robot(tool, **args):
+    run = subprocess.run(["robot", tool, json.dumps(args)],
+                         capture_output=True, text=True)
+    return json.loads(json.loads(run.stdout)["content"][0]["text"])
+
+def finish(device):
+    while robot("wait", device=device, timeout_ms=4000)["reason"] == "inbox":
+        print("New message:", robot("inbox"))
+        robot("ack")
+
+def move(x, y, z):
+    robot("tcp", xyz_m=[x, y, z], wxyz=[0, 1, 0, 0], speed_m_s=0.2)
+    finish("arm")
+
+picture = robot("camera", name_of_camera="external")
+x, y, z = robot("depth_point", name_of_camera="external",
+                frame_tick=picture["frame_tick"], u=350, v=341)["xyz_m"]
+move(x, y, z + 0.10)
+move(x, y, z - 0.02)
+robot("gripper", width_m=0.02, force_n=20)
+finish("gripper")
+move(x, y, z + 0.15)
+```
+
+[程序可以调用什么](agents.md#write-a-program)
+
+</div>
+
+<div>
+
+### 通过 MCP 调用工具 {#call-tools-over-mcp}
+
+`camera`、`depth_point`、`tcp`、`gripper`、`navigate` 等工具，任何 MCP 客户端都能用。
+
+```json
+{"mcpServers": {"robot": {
+  "command": "/usr/local/bin/robot",
+  "args": ["mcp"]
+}}}
+```
+
+### 使用 shell {#use-a-shell}
+
+同样的工具，以命令的形式使用。每条命令都输出 JSON。
+
+```sh
+robot inbox
+robot camera '{"name_of_camera":"wrist"}'
+robot gripper '{"width_m":0.04,"force_n":10}'
+```
+
+### 使用 gRPC {#speak-grpc}
+
+一个[接口文件](connect.md)就能接入完整的系统，语言不限。传感器数据和指令从数据流里来，命令沿同一条流发回。
+
+```proto
+service World {
+  rpc Run(stream Input) returns (stream Output);
+}
+```
+
+</div>
+
+</div>
+
+### 已经接入的系统 {#what-has-been-connected}
+
+| 系统 | 怎样控制机器人 | 目前测试到哪一步 |
+| --- | --- | --- |
+| Claude Code、Codex、OpenCode | 程序、MCP 工具或 shell | [各完成一次完整测试](agent-measurements.md) |
+| Gemini CLI、Cursor、GitHub Copilot、Qwen Code、Cline | 同样的三种方式。它们都支持 MCP，也都能执行命令 | 还没有试过 |
+| [Robonix](https://github.com/syswonder/robonix) | 由模型编写 Python，调用相机和机械臂 | [把瓶子放进冰箱](robonix.md) |
+| [PhyAgentOS](https://github.com/PhyAgentOS/PhyAgentOS-core)、[OM1](https://github.com/OpenMind/OM1)、[InsightOS](https://github.com/insightos-community/Semantic-Framework) | MCP 工具，使用各自已有的客户端 | [只验证了连接](connect.md#operating-systems)，还没有完整测试 |
+| [ROSClaw](https://github.com/ros-claw/rosclaw)、[ABot-Claw](https://github.com/amap-cvlab/ABot-Claw)、[AEROS](https://github.com/s20sc/embodied-capability-modules) | 程序，因为它们的机器人代码用 Python 编写 | 还没有试过 |
+
+## 测试也由智能体搭建 {#agents-build-the-tests-too}
+
+向编程智能体提一个要求就行，不用打开 3D 编辑器。
+
+```text
+Read AGENTS.md. Build a small study with a window, and a task in which
+the robot tidies two blocks into a basket without moving the mug.
+Check the scene, solve the task once and show me the video.
+```
+
+<div class="catalog pair">
+
+<Plate title="它搭出房间" photo="studio" alt="一间书房，有书架、沙发和一扇大窗，工作台旁是 Panda 机械臂" caption="从 20 件家具和 10 类物体里挑选。哪里有碰撞，检查程序会用日常语言指出来。" link="/zh/author.html" />
+
+<Plate title="它证明任务可解" photo="studio-table" alt="Panda 夹着蓝色方块移向木盒，旁边有一个红色马克杯" caption="它用 BDDL 写出目标，再写一个能达成目标的程序。你会得到视频和测试文件。" link="/zh/author.html" />
+
+</div>
+
+## 选择画面效果 {#choose-how-it-looks}
+
+改一项设置就能更换渲染器，物理仿真不变。
+
+<div class="catalog">
+
+<Plate title="Classic" photo="kitchen-classic" alt="纯色渲染的厨房" caption="纯色画面，任何电脑都能运行" link="/zh/rendering.html" />
+
+<Plate title="Filament" photo="kitchen-filament" alt="同一个厨房，有木纹、反射和阳光" caption="在 GPU 上实时绘制贴图、反射和太阳阴影" link="/zh/rendering.html" />
+
+<Plate title="Cycles" photo="modeled" alt="同一个厨房，路径追踪渲染" caption="用路径追踪制作图片和视频，每张需要几秒到一分钟" link="/zh/rendering.html" />
+
+</div>
+
+BEHAVIOR-1K 和 Isaac Lab-Arena 没有 NVIDIA GPU 就无法运行，ManiSkill3 绘制图像需要 GPU。在这里，GPU 可有可无。有 GPU 时，Filament 的快速设置绘制一张 1280 × 720 的图像只要 5.5 到 7 ms。
+
+<Speed />
+
+各家的场景不同，所以这些数字只供参考，不是排名。[全部测量结果](scene-measurements.md#speed-beside-other-simulators)还包括物理仿真，在这一项上，另外两个仿真器每秒推进的仿真时间更多。
+
+## 与其他仿真器比较 {#beside-other-simulators}
+
+大多数仿真器只问机器人有没有达成目标。EmbodiedOSWorld 还要看整个系统在过程中表现如何。
+
+<Versus />
+
+我们没有找到其他仿真器的文档同时写明前四项。短横线表示，截至 2026 年 12 月 13 日，我们在该项目的代码和文档里没有找到相应内容。[完整比较](comparison.md)列出了依据，也说明了什么情况下更适合选用其他仿真器。
+
+## Robonix 把瓶子放进冰箱 {#robonix-puts-a-bottle-in-the-fridge}
+
+<div class="replay">
+<figure>
+<video controls playsinline preload="none" width="1280" height="720" poster="../media/robonix.jpg" :src="withBase('/media/robonix.mp4')" aria-label="Robonix 控制 Panda 机械臂，把瓶子放进冰箱"></video>
+</figure>
+<div>
+
+[Robonix](https://github.com/syswonder/robonix) 是面向具身智能的智能体操作系统。在这里，它的模型能拿到相机图像和关节读数，但拿不到物体的位置。它自己测出门把手在哪里，打开门，把瓶子放到搁板上，再把门关好。
+
+[看它怎样找到把手](robonix.md)
+
+</div>
+</div>
+
+## 机器人 {#robots}
+
+六种机器人使用同一套接口。你的系统连接时，会读到每种机器人的关节、相机和各项限制。
+
+<div class="catalog">
+
+<Plate title="Franka Panda" photo="panda" alt="厨房台面上方的白色 Panda 机械臂" caption="7 个关节，80 mm 平行夹爪" link="/zh/robots.html#franka-panda" />
+
+<Plate title="PAL TIAGo" photo="tiago" alt="带轮式底盘的 TIAGo 站在中岛旁" caption="7 关节机械臂、升降躯干和轮式底盘" link="/zh/robots.html#pal-tiago" />
+
+<Plate title="Universal Robots UR5e" photo="ur5e" alt="关节盖为蓝色、装有两指夹爪的 UR5e" caption="6 个关节，Robotiq 2F-85 夹爪" link="/zh/robots.html#universal-robots-ur5e" />
+
+<Plate title="Kinova Gen3" photo="gen3" alt="装有 Robotiq 夹爪的 Gen3 伸到杯子上方" caption="7 个关节，Robotiq 2F-85 夹爪" link="/zh/robots.html#kinova-gen3" />
+
+<Plate title="UFACTORY xArm7" photo="xarm7" alt="xArm7 弯向木质台面" caption="7 个关节，xArm 夹爪" link="/zh/robots.html#ufactory-xarm7" />
+
+<Plate title="AgileX PiPER" photo="piper" alt="垫座上的 PiPER，旁边是杯子" caption="6 个关节，70 mm 夹爪" link="/zh/robots.html#agilex-piper" />
+
+</div>
+
+## 场景 {#scenes}
+
+门、抽屉和电器都能打开，墙和家具都是实心的。
+
+<div class="catalog">
+
+<Plate title="建模厨房" photo="modeled" alt="厨房中岛、橱柜和打开的窗" caption="有中岛、能用的电器和花园景色" link="/zh/scenes.html#modeled-kitchen" />
+
+<Plate title="公寓" photo="apartment" alt="TIAGo 站在沙发和客厅窗户之间" caption="客厅、走廊和书房" link="/zh/scenes.html#apartment" />
+
+<Plate title="露台" photo="patio" alt="TIAGo 站在铺石板的露台上，旁边是工作台" caption="户外工作台和花园小路" link="/zh/scenes.html#patio" />
+
+<Plate title="室内外连通" photo="connected" alt="餐厅，门口敞开，通向露台" caption="餐厅直接通向露台" link="/zh/scenes.html#indoors-to-outdoors" />
+
+<Plate title="贴图厨房" photo="textured" alt="Panda 在有木地板和中岛的厨房里" caption="RoboCasa 的电器、杯子和碗" link="/zh/scenes.html#textured-kitchen" />
+
+<Plate title="精简厨房" photo="compact" alt="Panda 在橱柜和水槽前" caption="配置最小，带一条布毛巾" link="/zh/scenes.html#compact-kitchen" />
+
+</div>
+
+## 任务 {#tasks}
+
+任务只规定结果，不规定动作。用什么办法做到都算数。
+
+<div class="catalog">
+
+<Plate title="叠放两个杯子" photo="stack" alt="Panda 把一个杯子放到另一个上面" caption="两个都直立，夹爪都已松开" link="/zh/tasks.html" />
+
+<Plate title="倒水" photo="pour" alt="Panda 倾斜橙色马克杯，水流进蓝色的碗" caption="至少 80% 的水进入碗中" link="/zh/tasks.html" />
+
+<Plate title="把瓶子放进冰箱" photo="fridge" alt="Panda 拿着瓶子移向开着门的冰箱" caption="瓶子直立在里面，门关好" link="/zh/tasks.html" />
+
+</div>
+
+## 开始 {#start}
+
+支持 macOS 和 Ubuntu。你需要 [Git、uv 和 OpenGL](setup.md)，不需要 GPU，也不需要模型账号。
+
+```sh
+git clone https://github.com/enkerewpo/EmbodiedOSWorld.git
+cd EmbodiedOSWorld
+./quickstart
+```
+
+Panda 机械臂会拿起一个杯子，途中指令还会改变。最后显示 `VALID — PASS` 就成功了。接下来做什么？
+
+<div class="paths">
+
+[**测试一个系统** 智能体、操作系统或你自己的程序](use.md#test-a-system)
+
+[**搭一个地方** 街道、办公楼或房间，用一句话或一个小文件](use.md#build-a-place)
+
+[**做一个积木** 有自己逻辑的设备或建筑](use.md#make-a-block)
+
+[**测试一个策略** 导航模型和操作模型](use.md#test-a-policy)
+
+</div>
+
+## 和我们一起建 {#build-it-with-us}
+
+我们想建一个开放的世界，让任何机器人系统在真正面对人之前，都能在里面接受整体测试。这件事一个团队做不完，所以基础部分保持很小，积木库属于所有人。
+
+<div class="steps">
+
+1. **做**一个积木、一个地点或一种材质，大部分工作可以交给你的编程智能体。
+2. **查**一遍，一条命令就会按下按钮、拍好图片。
+3. **分享**出来，提交 PR，或放在自己的仓库里。别人加一行就能用。
+
+</div>
+
+文本放进 git，大模型文件放在公开地址并附上校验和，所以克隆下来的仓库一直很小。你做的东西，作者始终是你。
+
+[怎样贡献](contribute.md) · [还缺什么](roadmap.md#help-wanted) · [规范](block-spec.md)
+
+## 引用 EmbodiedOSWorld {#cite-embodiedosworld}
+
+如果你在工作中使用了 EmbodiedOSWorld，请引用这个 [GitHub 项目](https://github.com/enkerewpo/EmbodiedOSWorld)。
+
+```bibtex
+@software{han2026embodiedosworld,
+  author = {Han, Yulong},
+  title  = {{EmbodiedOSWorld}: A Composable Indoor--Outdoor Test
+            Environment for Agentic Operating Systems for Embodied {AI}},
+  year   = {2026},
+  url    = {https://github.com/enkerewpo/EmbodiedOSWorld}
+}
+```
+
+<div class="evaluation">
+
+图片由 Cycles 根据仿真场景渲染。厨房物体改编自 [RoboCasa 团队、Lightwheel AI 和 Objaverse 贡献者](kitchen-assets.md#attribution-and-modifications)的作品（CC BY 4.0）。另见[机器人模型许可证](robots.md#model-licenses)和[场景署名](scenes.md#assets-and-licenses)。
+
+</div>

@@ -1,0 +1,103 @@
+# 怎么用
+
+先选你想做的事。每条路线的前两步都一样，都不需要 GPU，也不需要模型账号。
+
+```sh
+git clone https://github.com/enkerewpo/EmbodiedOSWorld.git
+cd EmbodiedOSWorld
+./quickstart
+```
+
+看到 `VALID — PASS` 就说明可以用了。如果没有看到，查看[安装](setup.md)。
+
+除 Panda 机械臂外，其他机器人还要再下载一次：`uv run scripts/fetch_assets.py`。
+
+| 我想 | 从这里开始 | 需要多久 |
+| --- | --- | --- |
+| [测试我的智能体或操作系统](#test-a-system) | 通过 MCP、shell、Python 或 gRPC 接入 | 一小时 |
+| [搭一个地方](#build-a-place) | 用一句话告诉编程智能体，或者写 10 行 JSON | 几分钟 |
+| [做一种新设备或新建筑](#make-a-block) | 复制一个积木，再修改 | 一个晚上 |
+| [测试导航或操作模型](#test-a-policy) | 用你的模型发送速度或夹爪位姿 | 一小时 |
+| [采集训练数据](#collect-data) | 运行脚本演示 | 几分钟 |
+
+## 测试一个系统 {#test-a-system}
+
+**编程智能体**，例如 Claude Code 或 Codex，把机器人当作一组工具来用。它可以看图像、测距离、移动机器人和读取新指令，也可以写一个程序来完成这些事。
+
+```sh
+robot camera '{"name_of_camera":"wrist"}'
+robot gripper '{"width_m":0.04,"force_n":10}'
+```
+
+[接入编程智能体](agents.md)说明怎样在容器里完成配置。一次测试的费用就是模型服务商收取的费用。
+
+**操作系统或你自己的程序**通过同一个 gRPC 接口接入，任何语言都可以。先看[最小的客户端](../../examples/minimal_os/client.py)，再读[接入你的系统](connect.md)。
+
+两种方式都会得到判定结果、视频和记录。你的系统工作时，测试还可以[变更指令、让设备出故障](events.md)。
+
+## 搭一个地方 {#build-a-place}
+
+用编程智能体打开仓库，直接提要求。
+
+```text
+Read AGENTS.md. Build a street corner with a crossing, a café and an
+office with three storeys. Check it and show me the pictures.
+```
+
+也可以自己写场景。
+
+```json
+{
+  "schema": "scene.v1",
+  "ground": "paving",
+  "blocks": [
+    {"block": "road", "at": [0, 0]},
+    {"block": "crosswalk", "at": [0, 0]},
+    {"block": "building", "name": "office", "at": [0, 16]}
+  ]
+}
+```
+
+```sh
+uv run python -m embodiedosworld.author \
+  check my-scene.json --output out/my-scene
+```
+
+检查程序会指出哪些东西互相重叠、哪些打不开，并保存图片。街道和建筑见[用积木搭建](blocks.md)，房间和任务见[让模型搭建测试](author.md)。
+
+## 做一个积木 {#make-a-block}
+
+手机、收银机、机床，凡是有外形和按钮的东西都可以做成积木。复制[壁灯](../../examples/blocks/wall_lamp)，修改里面的两个文件，然后检查。
+
+```sh
+uv run python -m embodiedosworld.author \
+  block examples/blocks/wall_lamp --output out/wall_lamp
+```
+
+检查程序会逐个按下按钮，看说明里写的效果是否出现。之后就可以[分享出来](contribute.md)。
+
+## 测试一个策略 {#test-a-policy}
+
+| 模型 | 接收 | 发出 |
+| --- | --- | --- |
+| 导航（VLN） | 相机图像、里程计、[卫星定位](positioning.md) | 底盘速度或目标位姿 |
+| 操作（VLA） | 相机图像、关节角度 | 关节目标或夹爪目标 |
+
+Python 部分很短，策略就在这个循环里运行。
+
+```python
+from embodiedosworld.sdk import Simulation
+
+with Simulation("tiago", scene="examples/street/scene.json") as sim:
+    for _ in range(100):
+        picture = sim.camera.render()
+        position = sim.gnss.read()
+        # your model decides here
+        sim.step(50)
+```
+
+目前还没有试过公开的 VLN 或 VLA 模型。如果你接入了一个，[请告诉我们](contribute.md)。[在这里训练](training.md)的策略已经可以用了。
+
+## 采集数据 {#collect-data}
+
+由脚本控制的机器人完成自带的任务，并记录每一张图像、每一个关节和每一条命令。[采集数据](data.md)说明怎样导出为 LeRobot、RLDS 或 robomimic 格式。

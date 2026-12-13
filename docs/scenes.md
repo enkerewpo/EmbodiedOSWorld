@@ -4,10 +4,13 @@ import { withBase } from 'vitepress'
 
 # Scenes
 
-Seven places to test in. Every scene comes with a worktable, cups, a bowl and blocks. Cabinet doors and drawers open, and walls and furniture are solid.
+**Indoors and outdoors are one world.** The street, the entrance, the lift and the offices upstairs stand in one physical scene, so a robot can go from the zebra crossing to a desk on the third floor in a single run. Nothing is loaded on the way.
+
+There are two ways to get a scene. Take one of the eight below, or [build your own from blocks](blocks.md): streets, buildings with several storeys, cafés, shop floors. A short text file is enough, and a coding agent can write it.
 
 | Scene | Start it with | Good for |
 | --- | --- | --- |
+| [Street and office](#street-and-office) | `examples/street/visit.py` | Going from outdoors to an upper floor |
 | [Modeled kitchen](#modeled-kitchen) | `--kitchen modeled` | Appliances, cupboards and counter work |
 | [Apartment](#apartment) | `--scene apartment` | Driving between rooms |
 | [Patio](#patio) | `--scene patio` | Sunlight and outdoor clutter |
@@ -16,11 +19,40 @@ Seven places to test in. Every scene comes with a worktable, cups, a bowl and bl
 | [Compact kitchen](#compact-kitchen) | `./quickstart` | First tests, cloth |
 | [Tabletop](#tabletop) | `Simulation("panda")` | Grasping alone |
 
-The first four options work with `./quickstart`, for example
+The options that start with `--` work with `./quickstart`, for example
 
 ```sh
 ./quickstart --scene apartment
 ```
+
+## Street and office
+
+<Plate photo="street" alt="A crossroads with an office cut open to show its floors, a café, traffic lights, trees and a robot on the zebra crossing" caption="The street corner with the front of the office left out. The houses in the distance were added for the picture" />
+
+One continuous world. TIAGo starts on the zebra crossing, takes the ramp, passes the automatic door, calls the lift with its finger and gets out on the third floor. Nothing is loaded on the way and the robot never jumps.
+
+```sh
+uv run python examples/street/visit.py
+```
+
+```text
+On the third floor, 7.14 m above the street, after 175 simulated seconds
+```
+
+[`scene.json`](../examples/street/scene.json) lists the blocks of the corner. Change it to make a street of your own. The office downloads its textures the first time.
+
+| On the way | What the robot has to handle |
+| --- | --- |
+| Crossing | Traffic lights for cars and people, with a button |
+| Kerb and steps | It has wheels, so it looks for the ramp |
+| Entrance | An automatic glass door that notices the robot |
+| Lobby | Furniture, plants and a reception desk |
+| Lift | Buttons that a finger has to push, a car that comes, doors that close again |
+| Third floor | Corridor, meeting room and offices |
+
+### Satellite positioning
+
+Outdoors the robot has satellite positioning with RTK. It gets worse beside the buildings and ends at the door, so the system has to change to another way of knowing where it is. [Outdoor positioning](positioning.md) shows a recorded drive and how to switch it on in your own scene.
 
 ## Modeled kitchen
 

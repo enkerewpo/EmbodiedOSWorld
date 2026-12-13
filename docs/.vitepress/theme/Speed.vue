@@ -1,11 +1,14 @@
 <script setup>
+import { useData } from 'vitepress'
+
+const zh = useData().lang.value.startsWith('zh')
 // Median time for one colour and depth picture, from docs/scene-measurements.md.
 const times = [['EmbodiedOSWorld', 73.9], ['robosuite', 128.2], ['MuJoCo Playground', 393.9]]
 </script>
 
 <template>
   <figure class="speed">
-    <figcaption>One 1280 × 720 colour and depth picture on one CPU core, no GPU. Shorter is better.</figcaption>
+    <figcaption>{{ zh ? '不用 GPU，一个 CPU 核画一张 1280 × 720 的彩色图和深度图所需的时间，越短越好。' : 'One 1280 × 720 colour and depth picture on one CPU core, no GPU. Shorter is better.' }}</figcaption>
     <div v-for="([name, ms], i) in times" :key="name" :class="{ ours: i === 0 }"><span>{{ name }}</span><i :style="{ width: ms / 393.9 * 100 + '%' }"></i><b>{{ Math.round(ms) }} ms</b></div>
   </figure>
 </template>

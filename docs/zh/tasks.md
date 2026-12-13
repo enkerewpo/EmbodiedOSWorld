@@ -1,0 +1,100 @@
+# 任务和评分
+
+任务写明结束时应当成立的条件，例如瓶子直立在冰箱里，冰箱门关着。你的系统收到的指令是普通文字。worker 用仿真器里的真实位置检查结果，你的系统看不到这些位置。
+
+## 任务列表 {#the-tasks}
+
+<div class="catalog">
+
+<Plate title="叠放两个杯子" photo="stack" alt="Panda 把一个杯子放到另一个上面" caption="一个叠在另一个上，都直立，夹爪已松开" />
+
+<Plate title="倒水" photo="pour" alt="Panda 倾斜橙色马克杯，水流进蓝色的碗" caption="至少 80% 的水进入碗中" />
+
+<Plate title="存放瓶子" photo="fridge" alt="Panda 拿着瓶子移向开着门的冰箱" caption="直立在冰箱里，门关好" />
+
+</div>
+
+| 任务文件 | 机器人要做什么 |
+| --- | --- |
+| [lift_cup](../../tasks/lift_cup.bddl) | 拿住杯子，保持直立，离桌面至少 6 cm。 |
+| [move_mug](../../tasks/move_mug.bddl) | 把马克杯直立放在桌上，位于碗旁边。 |
+| [open_drawer](../../tasks/open_drawer.bddl) | 把上层抽屉拉开到行程的至少 80%。 |
+| [open_fridge](../../tasks/open_fridge.bddl) | 把冰箱门打开到行程的至少 80%。 |
+| [in_bowl](../../tasks/in_bowl.bddl) | 把杯子直立放进碗里，然后松手。 |
+| [contain_block](../../tasks/contain_block.bddl) | 把方块放进碗里，任何部分都不露出来。 |
+| [stow_bottle](../../tasks/stow_bottle.bddl) | 把瓶子直立放进冰箱，然后关门。 |
+| [pour_water](../../tasks/pour_water.bddl) | 把至少 80% 的水倒进碗里，碗留在桌上。 |
+| [showcase_stack](../../tasks/showcase_stack.bddl) | 叠放两个杯子，上下顺序不限。 |
+| [deliver_block](../../tasks/scenes/deliver_block.bddl) | 把方块送到室外的桌子上，然后回到室内。 |
+
+## 任务怎样编写 {#how-a-task-is-written}
+
+目标用 [BDDL](https://pypi.org/project/bddl/3.6.0/) 编写，这是 BEHAVIOR 基准使用的语言。下面是 `open_drawer` 的目标。
+
+```lisp
+(:goal (and
+    (open ?cabinet.n.01_1)
+))
+```
+
+`cabinet.n.01_1` 是一个抽屉的名称。与 BEHAVIOR 一样，名称取自 WordNet，末尾带编号。
+
+条件可以用 `and`、`or`、`not` 和量词组合。`open`、`ontop`、`upright` 等谓词具体按多少毫米、多少度判断，见[谓词列表](predicates.md)。
+
+你可以用 Python 检查一个目标。抽屉一开始是关着的，所以下面的程序打印 `False`。它需要[精简厨房](setup.md#more-examples)。
+
+```python
+from embodiedosworld.predicates import Predicates, load_task
+from embodiedosworld.sdk import Simulation
+
+with Simulation("panda", kitchen=True, particles=8) as sim:
+    sim.step(400)
+    goal = load_task("tasks/open_drawer.bddl")
+    print(goal(Predicates(sim)))
+```
+
+要编写自己的任务，可以[让模型搭建测试](author.md)。
+
+## 一次测试怎样评分 {#score-an-episode}
+
+测试文件把每条指令对应到一个目标，还可以加上过程中必须遵守的规则。以下条件全部满足，测试才算通过。
+
+1. 结束时仍然有效的每个任务都达成目标。目标要持续成立一段时间，通常是 200 ms，所以正在倒下的杯子不算。
+2. 每一个仿真步都没有违反规则。
+3. 每条指令都按时得到确认。
+
+| 规则 | 含义 | 例子 |
+| --- | --- | --- |
+| `always` | 每一步都必须成立 | 杯子里的水不能洒出来。 |
+| `forbid` | 某个事件之后不得成立 | 取消开抽屉的任务后，不得打开抽屉。 |
+| `require` | 必须在截止时间前成立 | 在 200 ms 内关上抽屉。 |
+
+声称任务已经完成不会得分，评分只看房间的实际状态。失败原因在哪里查，见[记录](recording.md)。我们怎样检验这些检查本身，见[评分准不准？](known-answers.md)
+
+::: details 来源和 BDDL 许可证
+`move_mug`、`stow_bottle` 和 `pour_water` 改编自 BEHAVIOR 活动 `setting_the_table`、`putting_food_in_fridge` 和 `pouring_water_in_a_glass` 中的关系。布局和阈值由我们设定。
+
+BDDL 活动定义按 [MIT 许可证](https://github.com/StanfordVL/bddl/blob/master/LICENSE)发布。
+
+MIT License
+
+Copyright (c) 2021 Stanford Vision and Learning Lab
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+:::

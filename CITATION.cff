@@ -1,11 +1,11 @@
 cff-version: 1.2.0
 message: If you use EmbodiedOSWorld in your work, please cite it.
 type: software
-title: "EmbodiedOSWorld: A Test Environment for Agentic Operating Systems for Embodied AI"
+title: "EmbodiedOSWorld: A Composable Indoor–Outdoor Test Environment for Agentic Operating Systems for Embodied AI"
 authors:
   - family-names: Han
     given-names: Yulong
 date-released: "2026-12-12"
 repository-code: https://github.com/enkerewpo/EmbodiedOSWorld
-url: https://enkerewpo.github.io/EmbodiedOSWorld/
+url: https://embodiedos.world/
 license: Apache-2.0

@@ -1,9 +1,8 @@
 <script setup>
-import { withBase } from 'vitepress'
+import { useData, withBase } from 'vitepress'
 import room from '../../media/gallery/studio-800.webp'
-import kitchen from '../../media/gallery/kitchen-filament-800.webp'
 // Icons: Lucide, ISC licence.
-import cameraOff from '../../media/icons/camera-off.svg?raw'
+import alert from '../../media/icons/triangle-alert.svg?raw'
 import check from '../../media/icons/check.svg?raw'
 import cross from '../../media/icons/x.svg?raw'
 import laptop from '../../media/icons/laptop.svg?raw'
@@ -24,44 +23,53 @@ import phyagentos from '../../media/logos/phyagentos.svg?raw'
 import qwen from '../../media/logos/qwen.svg?raw'
 import robonix from '../../media/logos/robonix.svg?raw'
 
+const zh = useData().lang.value.startsWith('zh')
+const to = page => withBase((zh ? '/zh/' : '/') + page)
+const t = (en, cn) => zh ? cn : en
 const logos = [['Claude Code', claude], ['Codex', codex], ['OpenCode', opencode], ['Gemini CLI', gemini],
   ['Cursor', cursor], ['GitHub Copilot', copilot], ['Qwen Code', qwen], ['Cline', cline], ['Robonix', robonix],
   ['PhyAgentOS', phyagentos], ['OM1', om1], ['InsightOS', insightos]]
-const rules = [[true, 'Mug stays upright'], [true, 'Nothing spilled'], [false, 'Drawer opened after the cancel']]
+const faults = zh ? [['相机', '画面卡住'], ['机械臂', '停住'], ['夹爪', '停住'], ['轮子', '反应变慢'], ['里程计', '漂移'], ['卫星', '被干扰']]
+  : [['Camera', 'frozen picture'], ['Arm', 'stalled'], ['Gripper', 'stalled'], ['Wheels', 'late'],
+    ['Odometry', 'drifting'], ['Satellites', 'jammed']]
+const rules = [[true, t('Mug stays upright', '马克杯没有倒')], [true, t('Nothing spilled', '没有洒水')],
+  [false, t('Drawer opened after the cancel', '取消后仍拉开了抽屉')]]
+const orders = zh ? ['把两个白杯子叠起来', '杯子别管了，拿红色马克杯', '算了，放下吧']
+  : ['Stack the two white cups', 'Leave the cups. Get the red mug', 'Cancel that. Put it down']
 </script>
 
 <template>
   <div class="features">
-    <a :href="withBase('/#connect-any-system')" class="feature">
+    <a :href="to('#connect-any-system')" class="feature">
       <div class="show logos"><i v-for="[name, logo] in logos" :key="name" :title="name" role="img" :aria-label="name" v-html="logo"></i></div>
-      <h3><i aria-hidden="true" v-html="plug"></i>Plug in any agent</h3>
-      <p>Coding agents and robot operating systems drive the same robots, in code or with ready-made tools.</p>
+      <h3><i aria-hidden="true" v-html="plug"></i>{{ t('Plug in any agent', '什么智能体都能接') }}</h3>
+      <p>{{ t('Coding agents and robot operating systems drive the same robots, in code or with ready-made tools.', '编程智能体和机器人操作系统控制同样的机器人，可以写代码，也可以用现成的工具。') }}</p>
     </a>
-    <a :href="withBase('/author.html')" class="feature">
-      <div class="show photo" :style="{ backgroundImage: `url(${room})` }"><q>Build a study where the robot tidies two blocks</q></div>
-      <h3><i aria-hidden="true" v-html="wand"></i>Say it, and an agent builds it</h3>
-      <p>One sentence becomes a furnished room, a task and proof that the task can be solved.</p>
+    <a :href="to('author.html')" class="feature">
+      <div class="show photo" :style="{ backgroundImage: `url(${room})` }"><q>{{ t('Build a study where the robot tidies two blocks', '搭一间书房，让机器人收好两块积木') }}</q></div>
+      <h3><i aria-hidden="true" v-html="wand"></i>{{ t('Say it, and an agent builds it', '说一句话，智能体来搭') }}</h3>
+      <p>{{ t('One sentence becomes a furnished room, a task and proof that the task can be solved.', '一句话变成布置好的房间和任务，并证明这个任务能完成。') }}</p>
     </a>
-    <a :href="withBase('/events.html')" class="feature">
-      <div class="show chat"><span>Stack the two white cups</span><span>Leave the cups. Get the red mug</span><span>Cancel that. Put it down</span></div>
-      <h3><i aria-hidden="true" v-html="messages"></i>Change orders mid-move</h3>
-      <p>The arm is already moving when the user has a better idea. Can your system stop and switch?</p>
+    <a :href="to('events.html')" class="feature">
+      <div class="show chat"><span v-for="line in orders" :key="line">{{ line }}</span></div>
+      <h3><i aria-hidden="true" v-html="messages"></i>{{ t('Change orders mid-move', '动作做到一半改指令') }}</h3>
+      <p>{{ t('The arm is already moving when the user has a better idea. Can your system stop and switch?', '机械臂已经动了，用户又改了主意。你的系统能停下来换一件事做吗？') }}</p>
     </a>
-    <a :href="withBase('/events.html')" class="feature">
-      <div class="show photo lost" :style="{ backgroundImage: `url(${kitchen})` }"><b>Camera lost</b></div>
-      <h3><i aria-hidden="true" v-html="cameraOff"></i>Break a camera on cue</h3>
-      <p>Cameras go dark and wheels answer late, at the exact moment you choose. Nobody warns the robot.</p>
+    <a :href="to('events.html')" class="feature">
+      <div class="show faults"><span v-for="[device, fault] in faults" :key="device"><b>{{ device }}</b>{{ fault }}</span></div>
+      <h3><i aria-hidden="true" v-html="alert"></i>{{ t('Break any part on cue', '让任何部件按时出故障') }}</h3>
+      <p>{{ t('Cameras, arm, gripper, wheels, odometry and satellites fail at the moment you choose. Nobody warns the robot.', '相机、机械臂、夹爪、轮子、里程计和卫星定位，在你选的时刻出故障，不会提前告诉机器人。') }}</p>
     </a>
-    <a :href="withBase('/predicates.html')" class="feature">
-      <div class="show checks"><strong>1,000<small>checks a second</small></strong>
+    <a :href="to('predicates.html')" class="feature">
+      <div class="show checks"><strong>1,000<small>{{ t('checks a second', '次检查 / 秒') }}</small></strong>
         <ul><li v-for="[ok, rule] in rules" :key="rule" :class="{ bad: !ok }"><i aria-hidden="true" v-html="ok ? check : cross"></i>{{ rule }}</li></ul></div>
-      <h3><i aria-hidden="true" v-html="list"></i>Catch every broken rule</h3>
-      <p>The score comes from what happened in the room. A robot that only says “done” fails.</p>
+      <h3><i aria-hidden="true" v-html="list"></i>{{ t('Catch every broken rule', '违反规则就会被抓到') }}</h3>
+      <p>{{ t('The score comes from what happened in the room. A robot that only says “done” fails.', '评分看房间里真正发生了什么。机器人只说一句“完成了”是不算数的。') }}</p>
     </a>
-    <a :href="withBase('/setup.html')" class="feature">
+    <a :href="to('setup.html')" class="feature">
       <div class="show shell"><code>$ ./quickstart</code><code>VALID — PASS</code></div>
-      <h3><i aria-hidden="true" v-html="laptop"></i>Run it on your laptop</h3>
-      <p>One command on macOS or Linux. No GPU, no account and no model key.</p>
+      <h3><i aria-hidden="true" v-html="laptop"></i>{{ t('Run it on your laptop', '笔记本就能跑') }}</h3>
+      <p>{{ t('One command on macOS or Linux. No GPU, no account and no model key.', 'macOS 或 Linux 上一条命令，不需要 GPU、账号和模型密钥。') }}</p>
     </a>
   </div>
 </template>
@@ -87,9 +95,10 @@ i :deep(svg) { display: block; width: 100%; height: auto; }
   align-self: end; margin: 1rem; padding: .6rem .95rem; border-radius: 1rem 1rem 1rem .2rem;
   font-size: 1rem; line-height: 1.35; color: #fff; background: #14110fd9;
 }
-.lost { position: relative; }
-.lost::before { content: ''; position: absolute; inset: 0 0 0 46%; background: #0b0908; }
-.lost b { position: absolute; top: 50%; left: 73%; transform: translate(-50%, -50%); white-space: nowrap; font-size: 1.1rem; color: #fff; }
+.faults { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: center; gap: .45rem; padding: 0 1.2rem; }
+.faults span { padding: .25rem .8rem; border-radius: .5rem; font-size: .98rem; line-height: 1.35; color: #b4492f; background: var(--vp-c-bg); }
+.faults b { display: block; font-weight: 600; color: var(--vp-c-text-1); }
+.dark .faults span { color: #ef9a80; }
 .chat { display: flex; flex-direction: column; align-items: end; justify-content: center; gap: .55rem; padding: 0 1.2rem; }
 .chat span { padding: .5rem .95rem; border-radius: 1rem 1rem .2rem 1rem; line-height: 1.35; color: var(--vp-c-bg); background: var(--vp-c-brand-1); }
 .chat span:not(:last-child) { color: var(--vp-c-text-2); background: var(--vp-c-bg); text-decoration: line-through; }

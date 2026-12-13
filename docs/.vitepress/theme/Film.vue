@@ -1,9 +1,10 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { withBase } from 'vitepress'
+import { useData, withBase } from 'vitepress'
 import poster from '../../media/film.webp'
 
 const props = defineProps({ shots: { type: Array, required: true } })
+const zh = useData().lang.value.startsWith('zh')
 const film = ref()
 const video = ref()
 const source = ref()
@@ -110,7 +111,7 @@ function toggle() {
     <div class="over"><div class="words"><slot /></div></div>
     <p class="shot">
       <span>{{ shot }}</span>
-      <button type="button" :aria-label="playing ? 'Pause the background video' : 'Play the background video'" @click="toggle">
+      <button type="button" :aria-label="playing ? (zh ? '暂停背景视频' : 'Pause the background video') : zh ? '播放背景视频' : 'Play the background video'" @click="toggle">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="playing ? 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z' : 'M8 5v14l11-7z'" /></svg>
       </button>
     </p>

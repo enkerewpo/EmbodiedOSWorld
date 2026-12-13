@@ -17,6 +17,8 @@ class Building(Block):
     rise = 0.   # height of the ground floor above the street, with steps and a ramp in front
     elevator = True
     elevator_start = 1  # story where the elevator waits
+    low_panel = False   # more buttons in the elevator, 1 m above the floor
+    closed = []         # rooms with a door to open by its handle, instead of one that stands open
     stairs = True
     facade = "brick"
     floor = "terrazzo"
@@ -87,7 +89,8 @@ class Building(Block):
             self._rooms(a, names, n*self.story, back)
         if self.elevator:
             a.block("elevator", ((shaft[0]+shaft[1])/2, d-.2-1.10), name="elevator",
-                    floors=len(self.floors), story=self.story, start=self.elevator_start)
+                    floors=len(self.floors), story=self.story, start=self.elevator_start,
+                    low_panel=self.low_panel)
         if self.stairs:
             for n in range(len(self.floors)-1):
                 self._flights(a, well, back, d-.2, n*self.story)
@@ -239,9 +242,12 @@ class Building(Block):
                 if x1 < edges[-1]:
                     start = front+1.8 if not z and abs(x1) < 1.6 else front
                     a.box("lime", (x1, (start+y)/2, (z+high)/2), (.12, y-start, high-z))
-                if x1-x0 > 4:
+                if name in self.closed:
+                    a.block("hinged_door", (mid, y, z), turn=180, name=f"{name}_door", frame=False)
+                elif x1-x0 > 4:
                     a.box("oak", (mid+1.25, y-.108, z+1.09), (1.16, .062, 2.18))
                     trim(a, "iron", (mid+1.42, y-.17, z+1.05), (.17, .048, .04))
+                if x1-x0 > 4:
                     for side in (-1, 1):
                         trim(a, "board", (mid+side*((x1-x0)/4+.33), y-.068, z+.059),
                              ((x1-x0)/2-.67, .025, .118))

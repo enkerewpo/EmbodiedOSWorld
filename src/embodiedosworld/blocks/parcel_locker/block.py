@@ -6,6 +6,7 @@ class ParcelLocker(Block):
     """Parcel lockers. Press the number on the panel and that door springs open."""
     columns = 4
     rows = 4
+    hold = 10.  # seconds until an open door closes by itself
 
     @property
     def size(self):
@@ -64,8 +65,7 @@ class ParcelLocker(Block):
         for n, key in self.keys.items():
             if key.pressed:
                 self.opened[n] = self.time
-            # The door closes by itself after ten seconds.
-            is_open = self.time-self.opened.get(n, -1e9) < 10
+            is_open = self.time-self.opened.get(n, -1e9) < self.hold
             self.doors[n].target = 1.8 if is_open else 0.
             key.light.on = is_open
         shown = [n for n, door in self.doors.items() if door.position > .3]

@@ -4,7 +4,7 @@
 
 <p align="center"><a href="docs/modeled-kitchen.md"><img src="docs/media/modeled-kitchen.jpg" width="520" alt="TIAGo reaching over the island in the modeled kitchen, rendered with Filament"></a></p>
 
-[Run Panda](#quick-start) · [Connect an agent](#coding-agents) · [Watch Robonix](docs/media/robonix.mp4) · [Compare measurements and sources](docs/comparison.md)
+[Documentation](https://enkerewpo.github.io/EmbodiedOSWorld/) · [Run Panda](#quick-start) · [Connect an agent](#coding-agents) · [Watch Robonix](docs/media/robonix.mp4) · [Compare measurements and sources](docs/comparison.md)
 
 | Environment | Live edits | Spark CPU | What the cited workflow offers |
 | --- | :---: | :---: | --- |

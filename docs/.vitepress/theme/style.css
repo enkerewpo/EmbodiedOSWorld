@@ -146,11 +146,11 @@ html { font-size: 103%; }
 /* The film already separates itself from the first section. */
 .vp-doc .film + h2 { margin-top: 0; padding-top: 0; border-top: 0; }
 /* White navigation while it sits on the film. VitePress drops .top after scrolling. */
-.Layout:has(.film) .VPNavBar.top {
+.Layout:has(.film) .VPNavBar.top:not(.screen-open) {
   --vp-c-text-1: #fff; --vp-c-text-2: #ffffffd1; --vp-c-text-3: #ffffffb3;
-  --vp-c-brand-1: #fff; --vp-c-bg-alt: #0b090899; --vp-c-divider: #ffffff3d;
+  --vp-c-brand-1: #fff; --vp-c-bg-elv: #1a2020; --vp-c-bg-alt: #0b090899; --vp-c-divider: #ffffff3d;
 }
-.Layout:has(.film) .VPNavBar.top .VPNavBarSearch { color: #fff; }
+.Layout:has(.film) .VPNavBar.top:not(.screen-open) .VPNavBarSearch { color: #fff; }
 @media (max-width: 59.99rem) { .film .words { --gutter: 3rem; } }
 @media (max-width: 39.99rem) { .film .words { --gutter: 1.5rem; } }
 @media (max-width: 51rem) {

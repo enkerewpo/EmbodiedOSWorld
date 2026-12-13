@@ -59,6 +59,15 @@ def test_worker_manifest(scene, tmp_path):
     assert scene_options(world.cfg) == dict(scene=scene, particles=8, liquid=None)
 
 
+def test_manifest_scene_preserves_task_location(tmp_path):
+    path = ROOT / "episodes/scenes/connected.json"
+    world = World(path, tmp_path)
+    assert world.cfg["robot"] == "tiago"
+    assert scene_options(world.cfg)["scene"] == "connected"
+    with pytest.raises(ValueError, match="instance"):
+        World(path, tmp_path, scene="patio")
+
+
 @pytest.mark.parametrize("scene", SCENES)
 def test_scored_start(scene, tmp_path):
     cfg = World(CHANGES, tmp_path, scene=scene).cfg

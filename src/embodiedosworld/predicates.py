@@ -16,6 +16,7 @@ _ARITY = {
     "ontop": 2, "in": 2, "inside": 2, "nextto": 2, "touching": 2, "lifted": 2,
     "open": 1, "closed": 1, "grasped": 1, "released": 1, "upright": 1,
     "filled": 2, "no_spill": 1, "spilled": 1, "volume_at_least": 2,
+    "in_region": 2, "grasped_in_region": 2,
 }
 _SIGNS = np.array(list(product((-1, 1), repeat=3)))
 
@@ -68,7 +69,7 @@ class Predicates:
     def _ontop(self, a, b):
         if not self._touching(a, b, upward=True):
             return False
-        if b == "table":
+        if b in ("table", "patio_table"):
             table = self.data.geom(b)
             centre = self.data.body(a).xipos
             local = (centre - table.xpos) @ table.xmat.reshape(3, 3)
@@ -176,6 +177,15 @@ class Predicates:
             return self._touching(*args)
         if predicate == "grasped":
             return all(self._touching(a, finger) for finger in self.fingers)
+        if predicate in ("in_region", "grasped_in_region"):
+            # Regions track a body's origin (e.g. the mobile base), unlike
+            # containment, which requires every corner to fit inside a vessel.
+            site = self.data.site(args[1])
+            if self.model.site_type[site.id] != mj.mjtGeom.mjGEOM_BOX:
+                raise ValueError("Expected a box site for a region")
+            local = (self.data.body(a).xpos - site.xpos) @ site.xmat.reshape(3, 3)
+            inside = bool(np.all(np.abs(local) <= self.model.site_size[site.id]))
+            return inside and (predicate == "in_region" or self.test("grasped", a))
         if predicate == "released":
             return not any(self._touching(a, finger) for finger in self.fingers)
         if predicate == "upright":

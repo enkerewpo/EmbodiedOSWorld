@@ -69,6 +69,11 @@ def build(spec, scene, floor):
     spec.geom("floor").size = [5, 8, .1]
     a = Assembly(spec, spec.worldbody, (0, 0, -floor), count())
     a.body.add_site(name="scene:"+scene, pos=-a.origin, size=[.001]*3, rgba=[0]*4)
+    if scene == "connected":
+        for name, y, dx, dy in (("doorway", 1.85, .90, .06), ("delivery", 4.5, 1.3, 1.1),
+                                ("indoors", 0, 1.3, 1.)):
+            a.body.add_site(name=name, type=mj.mjtGeom.mjGEOM_BOX, pos=[0, y, floor+1],
+                            size=[dx, dy, 1.1], rgba=[0]*4)
     _sideboard(a, 2.12, 1.15)
     if scene != "patio":
         _interior(a, scene)

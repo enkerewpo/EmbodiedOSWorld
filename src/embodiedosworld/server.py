@@ -13,6 +13,7 @@ from google.protobuf.json_format import MessageToDict
 import grpc
 
 from . import realtime, world_pb2 as pb, world_pb2_grpc as rpc
+from .collection import Collection
 from .episode import Checker, load_episode, modeled_episode, scene_options
 from .hardware import Hardware, PROTOCOL
 from .record import Recorder, settle
@@ -39,12 +40,14 @@ def _event(e, end):
 
 class World(rpc.WorldServicer):
     """Single-use worker. A new process gives the next attempt fresh queues."""
-    def __init__(self, episode, output, clock="lockstep", timeout=60, *, modeled=False):
+    def __init__(self, episode, output, clock="lockstep", timeout=60, *, modeled=False,
+                 record_fps=None, privileged=False, source="os"):
         self.path, self.output, self.clock = Path(episode), Path(output), clock
         self.cfg = load_episode(episode)
         if modeled:
             self.cfg = modeled_episode(self.cfg)
         self.timeout = timeout
+        self.record_fps, self.privileged, self.source = record_fps, privileged, source
         self.used, self.done = Lock(), Event()
         self.error = None
 
@@ -74,6 +77,10 @@ class World(rpc.WorldServicer):
             epoch = secrets.randbits(63) + 1
             with Recorder(self.output, self.path, self.cfg, sim, state,
                           hardware.hello, epoch) as recorder:
+                if self.record_fps is not None:
+                    recorder.collection = recorder.enter_context(Collection(
+                        self.output / "recording", hardware, checker, self.record_fps,
+                        self.source, self.privileged))
                 finished = yield from self._run(inbox, hardware, checker, recorder, epoch)
         # Client may close the stream as soon as it sees finished. Release
         # GPU contexts and flush the recording before advertising completion.
@@ -136,6 +143,8 @@ class World(rpc.WorldServicer):
             frame.delivery_tick = tick
             if hw.capture and frame.images:
                 hw.capture.finish(frame)
+            if rec.collection:
+                rec.collection.frame = frame
             rec.log("sensors", tick, capture=frame.capture_tick, delivery=tick,
                     images={i.calibration.name: i.valid for i in frame.images},
                     sha256=sha256(frame.SerializeToString(deterministic=True)).hexdigest())
@@ -257,8 +266,12 @@ def main():
     parser.add_argument("--clock", choices=("lockstep", "realtime"), default="lockstep")
     parser.add_argument("--kitchen", choices=("episode", "modeled"), default="episode",
                         help="Use the manifest kitchen or switch only its fixtures to modeled")
+    parser.add_argument("--record-fps", type=int, help="Also archive training transitions")
+    parser.add_argument("--privileged", action="store_true", help="Include private poses and masks")
+    parser.add_argument("--source", choices=("os", "teleop"), default="os")
     args = parser.parse_args()
-    world = World(args.episode, args.output, args.clock, modeled=args.kitchen == "modeled")
+    world = World(args.episode, args.output, args.clock, modeled=args.kitchen == "modeled",
+                  record_fps=args.record_fps, privileged=args.privileged, source=args.source)
     server, port = serve(world, f"127.0.0.1:{args.port}")
     print(f"Listening on 127.0.0.1:{port}", flush=True)
     try:

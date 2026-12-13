@@ -9,8 +9,13 @@ from .tools import BASE_JOINTS
 
 
 class Simulation:
-    def __init__(self, name="panda", *, liquid=None, **options):
+    def __init__(self, name="panda", *, liquid=None, camera_width=None, **options):
         params = _liquid_options(liquid, options.get("particles"))
+        if camera_width is not None and (type(camera_width) is not int or
+                                         not 8 <= camera_width <= 640 or camera_width % 8):
+            raise ValueError("camera_width must be a multiple of 8 in [8, 640]")
+        self.camera_width = camera_width
+        self.domain = options.get("domain")
         self.robot = ROBOTS[name]
         self.model, self.data = build(name, **options)
         self._renderer = None
@@ -21,6 +26,7 @@ class Simulation:
         self.camera = Camera(self, "external")
         self.wrist = Camera(self, "wrist")
         self.on_step = None
+        self.before_step = None
         self.liquid = None
         if params is not None:
             from .liquid import Liquid
@@ -33,6 +39,8 @@ class Simulation:
                 self.data.ctrl[self.arm._ctrl] = q
             if self.base is not None:
                 self.base._update()
+            if self.before_step is not None:
+                self.before_step()
             if self.liquid is None:
                 mj.mj_step(self.model, self.data)
             else:
@@ -115,6 +123,7 @@ class Gripper:
             self._slides = [sim.model.jnt_qposadr[sim.model.body(name).jntadr[0]]
                             for name in sim.robot.gripper]
         self.max_width = sim.robot.max_width
+        self.target = None
 
     def get_width(self):
         """Measured opening between the inner pad faces, in metres."""
@@ -142,6 +151,7 @@ class Gripper:
             ctrl = 255*width/self.max_width if hand == "panda" else width/2
         sim.model.actuator_forcerange[self._ctrl] = [-limit, limit]
         sim.data.ctrl[self._ctrl] = ctrl
+        self.target = (float(width), float(force))
 
     def _drive(self, width, force):
         start = np.clip(self.get_width(), 0, self.max_width)
@@ -162,6 +172,8 @@ class Arm:
         self._sim = sim
         self._q = [sim.model.joint(n).qposadr[0] for n in sim.robot.joints]
         self._ctrl = [sim.model.actuator(n).id for n in sim.robot.joints]
+        self.joint_target = sim.data.ctrl[self._ctrl].copy()
+        self.tcp_target = None
 
     def get_joint_positions(self):
         return self._sim.data.qpos[self._q]
@@ -172,7 +184,7 @@ class Arm:
         mj.mju_mat2Quat(quat, site.xmat)
         return site.xpos.copy(), quat
 
-    def _execute(self, path, duration, blocking):
+    def _execute(self, path, duration, blocking, tcp_target=None):
         sim = self._sim
         dt = sim.model.opt.timestep
         n = max(1, int(np.ceil(1.5*duration/dt)))
@@ -180,6 +192,8 @@ class Arm:
         t = u*u*(3-2*u)
         knots = np.linspace(0, 1, len(path))
         sim._motion = iter(np.column_stack([np.interp(t, knots, q) for q in np.array(path).T]))
+        self.joint_target = np.array(path[-1], copy=True)
+        self.tcp_target = tcp_target
         if blocking:
             sim.step(n + round(.22/dt))
 
@@ -242,4 +256,5 @@ class Arm:
             else:
                 raise ValueError(f"Unreachable or obstructed TCP waypoint at {t:.2f}")
             path.append(cfg.q[self._q])
-        self._execute(path, max(distance/speed, angle/1.5), blocking)
+        self._execute(path, max(distance/speed, angle/1.5), blocking,
+                      np.r_[p, q/np.linalg.norm(q)])

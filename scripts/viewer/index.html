@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EmbodiedOSWorld recordings</title>
+<link rel="stylesheet" href="viewer.css">
+<header>
+  <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m14 1 12 7v13l-12 6-12-6V8zM2 8l12 7 12-7M14 15v12M8 5l12 7v5"/></svg>
+  <strong>EmbodiedOSWorld</strong> <span>Recordings</span>
+  <button id="browse" aria-controls="library" aria-expanded="true">Episodes</button>
+</header>
+<div class="shell">
+<aside id="library">
+  <h2>Episodes <output id="count"></output></h2>
+  <form id="filters">
+    <label>Task<select name="task"></select></label>
+    <label>Robot<select name="robot"></select></label>
+    <label>Seed<select name="seed"></select></label>
+    <label>Source<select name="source"></select></label>
+    <label>Result<select name="result"></select></label>
+    <label hidden>Run<select name="run"></select></label>
+    <label>Failure<select name="failure_category"></select></label>
+    <button type="reset">Clear filters</button>
+  </form>
+  <nav id="episodes" aria-label="Recordings"></nav>
+</aside>
+<main>
+  <p role="alert" id="message" hidden></p>
+  <article hidden>
+    <div class="row title"><h1 id="task"></h1><span id="result"></span><span id="meta"></span></div>
+    <p id="instruction"></p>
+    <section class="visual">
+      <div id="cameras"></div>
+      <div class="scene">
+        <div class="row"><h2>World</h2><span class="key tcp">TCP</span><span class="key base">Base</span>
+          <button id="fit">Reset view</button></div>
+        <canvas id="world" aria-label="World trajectories in metres, drag to rotate and scroll to zoom"></canvas>
+        <div class="row"><small id="model"></small><small>Drag to orbit · Scroll to zoom</small></div>
+      </div>
+    </section>
+    <section class="transport">
+      <div class="row">
+        <button id="play" title="Play or pause (space)">Play</button>
+        <button id="prev" title="Previous frame (left arrow)" aria-label="Previous frame">◀</button>
+        <button id="next" title="Next frame (right arrow)" aria-label="Next frame">▶</button>
+        <select id="speed" aria-label="Playback speed">
+          <option value=".25">0.25×</option><option value=".5">0.5×</option>
+          <option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option>
+        </select>
+        <output id="time"></output><small id="sample"></small>
+        <div class="row legend"><span class="key event">Event</span><span class="key ack">Ack</span>
+          <span class="key check">Check</span><span class="key violation">Violation</span></div>
+      </div>
+      <input type="range" id="scrub" min="0" value="0" aria-label="Recording time">
+      <div id="markers"></div>
+    </section>
+    <div class="analysis">
+      <section>
+        <div class="row"><h2>Signals</h2><select id="mode" aria-label="Signal group">
+          <option>Joint position</option><option>Joint goal</option><option>Joint velocity</option><option>Action</option>
+          <option>TCP position</option><option>Base odometry</option></select>
+          <span id="measured" class="key tcp">Measured</span><span id="command" class="key command">Command</span>
+        </div>
+        <div id="plots"></div>
+      </section>
+      <section>
+        <div class="row"><h2>Event log</h2><span id="summary"></span></div>
+        <div id="log"></div>
+        <details><summary>Checker verdict</summary><pre id="verdict"></pre></details>
+      </section>
+    </div>
+  </article>
+</main>
+</div>
+<script type="module" src="viewer.js"></script>
+</html>

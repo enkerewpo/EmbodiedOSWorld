@@ -13,12 +13,11 @@ from .. import blocks
 from ..scenes import files
 
 ASSETS = Path(os.getenv("EMBODIEDOSWORLD_ASSETS", Path(__file__).parents[3]/"third_party/menagerie"))
-GAIT = Path(__file__).with_name("go2_gait.npz")
 
 # The values the gait was trained with. Every leg has a hip, a thigh and a calf joint.
 JOINTS = [f"{leg}_{part}" for leg in ("FL", "FR", "RL", "RR") for part in ("hip", "thigh", "calf")]
 STAND = np.array([.1, .8, -1.5, -.1, .8, -1.5, .1, 1., -1.5, -.1, 1., -1.5])
-SCALE, STIFFNESS, DAMPING, PERIOD = .25, 35., 1., 20
+SCALE, DAMPING, PERIOD = .25, 1., 20
 STRIDES = 2  # per second
 # Where it looks at the ground, in meters ahead of and beside the middle of the robot.
 GROUND = np.array([(x, y) for x in np.linspace(-.45, .75, 16) for y in np.linspace(-.25, .25, 5)])
@@ -32,12 +31,10 @@ def wrap(angle):
 
 class Go2:
     """A scene with a Go2 in it. Only the twelve joint torques move the robot."""
+    gait, stiffness = "go2_gait.npz", 35.
 
     def __init__(self, scene, x=0., y=0., yaw=0.):
-        path = ASSETS/"unitree_go2/go2.xml"
-        if not path.exists():
-            raise FileNotFoundError("Unitree Go2 missing. Run scripts/fetch_assets.py")
-        spec = mj.MjSpec.from_file(str(path))
+        spec = self.robot()
         spec.option.timestep = .001
         spec.option.integrator = mj.mjtIntegrator.mjINT_IMPLICITFAST
         spec.option.impratio = 10
@@ -57,11 +54,25 @@ class Go2:
         d.qpos[:7] = x, y, .34, np.cos(yaw/2), 0, 0, np.sin(yaw/2)
         d.qpos[self.q] = STAND
         mj.mj_forward(m, d)
-        with np.load(GAIT) as gait:
+        with np.load(Path(__file__).with_name(self.gait)) as gait:
             self.mean, self.spread = gait["mean"], gait["scale"]
             self.layers = [(gait[f"w{i}"], gait[f"b{i}"]) for i in range(4)]
         self.action, self.stride = np.zeros(12), 0.
+        self.unseen = -1  # a body that does not count as ground, such as one in the gripper
         self.on_step = self._renderer = None
+
+    def robot(self):
+        path = ASSETS/"unitree_go2/go2.xml"
+        if not path.exists():
+            raise FileNotFoundError("Unitree Go2 missing. Run scripts/fetch_assets.py")
+        return mj.MjSpec.from_file(str(path))
+
+    def feel(self):
+        """What the gait knows besides its legs and the ground."""
+        return ()
+
+    def actuate(self):
+        """Runs every millisecond, to drive what is on the robot besides its legs."""
 
     @property
     def yaw(self):
@@ -81,7 +92,7 @@ class Go2:
         points = GROUND @ np.array([[c, s], [-s, c]])+self.data.qpos[:2]
         above, hit = .45, np.zeros(1, np.int32)
         ray = [mj.mj_ray(self.model, self.data, np.array([x, y, self.data.qpos[2]+above]), np.array([0., 0., -1.]),
-                         SCENE, 1, -1, hit) for x, y in points]
+                         SCENE, 1, self.unseen, hit) for x, y in points]
         return np.array([z-above if z >= 0 else 9. for z in ray])
 
     def step(self, forward=0., left=0., turn=0.):
@@ -93,7 +104,7 @@ class Go2:
         clock = 2*np.pi*self.stride
         x = np.concatenate((.25*d.qvel[3:6], down, [forward, left, turn],
                             d.qpos[self.q]-STAND, .05*d.qvel[self.v], self.action,
-                            [moving*np.sin(clock), moving*np.cos(clock)], 3*np.clip(self.ground()-.3, -1, 1)))
+                            [moving*np.sin(clock), moving*np.cos(clock)], self.feel(), 3*np.clip(self.ground()-.3, -1, 1)))
         x = np.clip((x-self.mean)/self.spread, -8, 8)
         for i, (weight, bias) in enumerate(self.layers):
             if i:
@@ -103,7 +114,8 @@ class Go2:
         target = STAND+SCALE*self.action
         low, high = m.actuator_ctrlrange[self.u].T
         for _ in range(PERIOD):
-            d.ctrl[self.u] = np.clip(STIFFNESS*(target-d.qpos[self.q])-DAMPING*d.qvel[self.v], low, high)
+            d.ctrl[self.u] = np.clip(self.stiffness*(target-d.qpos[self.q])-DAMPING*d.qvel[self.v], low, high)
+            self.actuate()
             self.blocks.step()
             mj.mj_step(m, d)
             if self.on_step is not None:

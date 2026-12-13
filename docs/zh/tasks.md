@@ -6,11 +6,11 @@
 
 <div class="catalog">
 
-<Plate title="叠放两个杯子" photo="stack" alt="Panda 把一个杯子放到另一个上面" caption="一个叠在另一个上，都直立，夹爪已松开" />
+<Plate title="叠放两个杯子" clip="stack" alt="UR5e 把一个杯子叠到另一个上" caption="一个叠在另一个上，都直立，夹爪已松开" />
 
-<Plate title="倒水" photo="pour" alt="Panda 倾斜橙色马克杯，水流进蓝色的碗" caption="至少 80% 的水进入碗中" />
+<Plate title="倒水" clip="pour" alt="Panda 倾斜橙色马克杯，水流进蓝色的碗" caption="至少 80% 的水进入碗中" />
 
-<Plate title="存放瓶子" photo="fridge" alt="Panda 拿着瓶子移向开着门的冰箱" caption="直立在冰箱里，门关好" />
+<Plate title="存放瓶子" clip="fridge" alt="Panda 把瓶子放进打开的冰箱" caption="直立在冰箱里，门关好" />
 
 </div>
 

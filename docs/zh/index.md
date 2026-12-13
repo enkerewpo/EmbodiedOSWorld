@@ -263,15 +263,15 @@ BEHAVIOR-1K 和 Isaac Lab-Arena 没有 NVIDIA GPU 就无法运行，ManiSkill3 �
 
 <div class="catalog">
 
-<Plate title="Franka Panda" photo="panda" alt="厨房台面上方的白色 Panda 机械臂" caption="7 个关节，80 mm 平行夹爪" link="/zh/robots.html#franka-panda" />
+<Plate title="Franka Panda" clip="real" alt="Panda 在厨房里拿起红色马克杯" caption="7 个关节，80 mm 平行夹爪" link="/zh/robots.html#franka-panda" />
 
-<Plate title="PAL TIAGo" photo="tiago" alt="带轮式底盘的 TIAGo 站在中岛旁" caption="7 关节机械臂、升降躯干和轮式底盘" link="/zh/robots.html#pal-tiago" />
+<Plate title="PAL TIAGo" clip="table" alt="TIAGo 把方块放到花园的桌上" caption="7 关节机械臂、升降躯干和轮式底盘" link="/zh/robots.html#pal-tiago" />
 
-<Plate title="Universal Robots UR5e" photo="ur5e" alt="关节盖为蓝色、装有两指夹爪的 UR5e" caption="6 个关节，Robotiq 2F-85 夹爪" link="/zh/robots.html#universal-robots-ur5e" />
+<Plate title="Universal Robots UR5e" clip="stack" alt="UR5e 把一个杯子叠到另一个上" caption="6 个关节，Robotiq 2F-85 夹爪" link="/zh/robots.html#universal-robots-ur5e" />
 
-<Plate title="Kinova Gen3" photo="gen3" alt="装有 Robotiq 夹爪的 Gen3 伸到杯子上方" caption="7 个关节，Robotiq 2F-85 夹爪" link="/zh/robots.html#kinova-gen3" />
+<Plate title="Kinova Gen3" clip="mug" alt="Gen3 在台面上方提起马克杯" caption="7 个关节，Robotiq 2F-85 夹爪" link="/zh/robots.html#kinova-gen3" />
 
-<Plate title="UFACTORY xArm7" photo="xarm7" alt="xArm7 弯向木质台面" caption="7 个关节，xArm 夹爪" link="/zh/robots.html#ufactory-xarm7" />
+<Plate title="UFACTORY xArm7" clip="bowl" alt="xArm7 把杯子放进木碗" caption="7 个关节，xArm 夹爪" link="/zh/robots.html#ufactory-xarm7" />
 
 <Plate title="AgileX PiPER" photo="piper" alt="垫座上的 PiPER，旁边是杯子" caption="6 个关节，70 mm 夹爪" link="/zh/robots.html#agilex-piper" />
 
@@ -285,11 +285,11 @@ BEHAVIOR-1K 和 Isaac Lab-Arena 没有 NVIDIA GPU 就无法运行，ManiSkill3 �
 
 <Plate title="建模厨房" photo="modeled" alt="厨房中岛、橱柜和打开的窗" caption="有中岛、能用的电器和花园景色" link="/zh/scenes.html#modeled-kitchen" />
 
-<Plate title="公寓" photo="apartment" alt="TIAGo 站在沙发和客厅窗户之间" caption="客厅、走廊和书房" link="/zh/scenes.html#apartment" />
+<Plate title="公寓" clip="room" alt="Panda 在客厅的桌上移动方块" caption="客厅、走廊和书房" link="/zh/scenes.html#apartment" />
 
-<Plate title="露台" photo="patio" alt="TIAGo 站在铺石板的露台上，旁边是工作台" caption="户外工作台和花园小路" link="/zh/scenes.html#patio" />
+<Plate title="露台" clip="patio" alt="Panda 在露台上移动杯子" caption="户外工作台和花园小路" link="/zh/scenes.html#patio" />
 
-<Plate title="室内外连通" photo="connected" alt="餐厅，门口敞开，通向露台" caption="餐厅直接通向露台" link="/zh/scenes.html#indoors-to-outdoors" />
+<Plate title="室内外连通" clip="leave" alt="TIAGo 夹着方块开出敞开的门" caption="餐厅直接通向露台" link="/zh/scenes.html#indoors-to-outdoors" />
 
 <Plate title="贴图厨房" photo="textured" alt="Panda 在有木地板和中岛的厨房里" caption="RoboCasa 的电器、杯子和碗" link="/zh/scenes.html#textured-kitchen" />
 
@@ -303,11 +303,11 @@ BEHAVIOR-1K 和 Isaac Lab-Arena 没有 NVIDIA GPU 就无法运行，ManiSkill3 �
 
 <div class="catalog">
 
-<Plate title="叠放两个杯子" photo="stack" alt="Panda 把一个杯子放到另一个上面" caption="两个都直立，夹爪都已松开" link="/zh/tasks.html" />
+<Plate title="叠放两个杯子" clip="stack" alt="UR5e 把一个杯子叠到另一个上" caption="两个都直立，夹爪都已松开" link="/zh/tasks.html" />
 
-<Plate title="倒水" photo="pour" alt="Panda 倾斜橙色马克杯，水流进蓝色的碗" caption="至少 80% 的水进入碗中" link="/zh/tasks.html" />
+<Plate title="倒水" clip="pour" alt="Panda 倾斜橙色马克杯，水流进蓝色的碗" caption="至少 80% 的水进入碗中" link="/zh/tasks.html" />
 
-<Plate title="把瓶子放进冰箱" photo="fridge" alt="Panda 拿着瓶子移向开着门的冰箱" caption="瓶子直立在里面，门关好" link="/zh/tasks.html" />
+<Plate title="把瓶子放进冰箱" clip="fridge" alt="Panda 把瓶子放进打开的冰箱" caption="瓶子直立在里面，门关好" link="/zh/tasks.html" />
 
 </div>
 

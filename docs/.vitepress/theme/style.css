@@ -208,3 +208,4 @@ html { font-size: 103%; }
 .vp-doc .ways p { margin: .4rem 0 0; }
 .vp-doc .ways div[class*='language-'] { flex: 1; margin: .8rem 0 .2rem; }
 @media (max-width: 51rem) { .ways { grid-template-columns: 1fr; } }
+.vp-doc blockquote { border-left: 0; padding: .8rem 1.1rem; border-radius: .5rem; background: var(--vp-c-bg-soft); }

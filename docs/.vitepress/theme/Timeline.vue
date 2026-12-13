@@ -47,7 +47,7 @@ small { display: block; margin-top: .15rem; font-size: .92rem; line-height: 1.4;
 .off { color: var(--vp-c-text-2); border: 1.5px dashed var(--vp-c-divider); line-height: 2.35rem; }
 .bad { color: #fff; background: #a8452f; }
 .rules { display: grid; gap: .35rem; height: auto; }
-.rule { position: relative; height: 2rem; line-height: 2rem; background: var(--vp-c-brand-soft); box-shadow: inset 3px 0 var(--vp-c-brand-1); }
+.rule { position: relative; height: 2rem; line-height: 2rem; background: var(--vp-c-brand-soft); }
 @media (max-width: 60rem) {
   .timeline { --label: 0rem; padding: 1rem; }
   .row { grid-template-columns: 1fr; gap: .6rem; }

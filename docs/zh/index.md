@@ -8,7 +8,7 @@ titleTemplate: false
 import { withBase } from 'vitepress'
 </script>
 
-<Film :shots="[[0, 'TIAGo carries a block out to the patio'], [2.4, 'UR5e stacks two cups'], [4.67, 'TIAGo sets the block on the garden table'], [7.27, 'Robonix puts a bottle in the fridge'], [9.87, 'Kinova Gen3 moves a mug'], [12.13, 'Panda tidies a block in the living room'], [14.4, 'Robonix pours water'], [16.8, 'Panda moves a cup on the patio'], [19.07, 'xArm7 puts a cup in a bowl'], [21.33, 'Panda picks up a mug']]">
+<Film :shots="[[0, '街道、咖啡馆和办公楼是同一个场景'], [2.9, 'TIAGo 沿人行道前进'], [6, '自动门感应到它，自己打开'], [9.1, '用手指按电梯'], [11.7, '宇树 Go2 走上门口的台阶'], [15.3, '爬上二楼'], [18.9, '全部由积木搭成'], [23.5, '快递柜的门弹开'], [26, 'Robonix 把瓶子放进冰箱'], [28.6, 'UR5e 叠起两个杯子'], [30.87, 'Robonix 倒水'], [33.27, 'TIAGo 把方块送到露台']]">
 
 <p class="kind">面向具身智能的智能体操作系统测试环境</p>
 
@@ -265,7 +265,7 @@ BEHAVIOR-1K 和 Isaac Lab-Arena 没有 NVIDIA GPU 就无法运行，ManiSkill3 �
 
 ## 机器人 {#robots}
 
-六种机械臂使用同一套接口。你的系统连接时，会读到每种机器人的关节、相机和各项限制。宇树 Go2 用四条腿走路，能上下楼梯。
+目前有七种机器人：固定机械臂、带轮子的机械臂和机器狗。六种机械臂使用同一套接口，你的系统连接时会读到它们的关节、相机和各项限制。宇树 Go2 能上下楼梯，目前从 Python 使用。
 
 <div class="catalog">
 

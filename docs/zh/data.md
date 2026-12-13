@@ -4,7 +4,7 @@
 
 ## 录制并浏览两次测试 {#record-and-browse-two-episodes}
 
-你需要先装好[全部六种机器人](setup.md#more-examples)。第一条命令录制 TIAGo 正确完成任务的过程。第二条录制一台始终不动的 Panda，所以它会失败。
+你需要先装好[全部机器人](setup.md#more-examples)。第一条命令录制 TIAGo 正确完成任务的过程。第二条录制一台始终不动的 Panda，所以它会失败。
 
 ```sh
 uv run scripts/collect_data.py out/review \

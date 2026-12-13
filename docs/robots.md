@@ -1,15 +1,16 @@
 # Robots
 
-EmbodiedOSWorld has six robot arms, one of them on wheels, and a [robot dog](#unitree-go2). Your system controls the arms through the same [connection](connect.md) and receives what a real robot would report: joint positions, tool position, gripper width and camera images with depth.
+EmbodiedOSWorld has seven robots: five fixed arms, a [mobile manipulator](#pal-tiago) and a [robot dog](#unitree-go2). Your system controls the arms through the same [connection](connect.md) and receives what a real robot would report: joint positions, tool position, gripper width and camera images with depth.
 
-| Robot | Name in episodes | Joints | Gripper opening | Moves around |
+| Robot | Name in episodes | Joints | Gripper opening | Gets around |
 | --- | --- | ---: | ---: | --- |
 | Franka Panda | `panda` | 7 | 80 mm | No |
-| PAL TIAGo | `tiago` | 7 | 90 mm | Yes |
+| PAL TIAGo | `tiago` | 7 | 90 mm | On wheels: ramps and elevators |
 | Universal Robots UR5e | `ur5e` | 6 | 85.4 mm | No |
 | Kinova Gen3 | `gen3` | 7 | 85.4 mm | No |
 | UFACTORY xArm7 | `xarm7` | 7 | 88.9 mm | No |
 | AgileX PiPER | `piper` | 6 | 70 mm | No |
+| Unitree Go2 | [from Python](#unitree-go2) for now | 12 | None | On legs: curbs, steps and stairs |
 
 ## Franka Panda
 
@@ -116,4 +117,4 @@ The tool point lies on the palm's z axis, near the place where the fingers meet 
 
 ## Model licenses
 
-The models come from [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie), maintained by Google DeepMind. [`fetch_assets.py`](../scripts/fetch_assets.py) downloads each robot together with its license file. We add controllers, cameras and surface details, and change TIAGo's base and the finger contacts. [`robots.py`](../src/embodiedosworld/robots.py) lists every joint limit and starting pose.
+All seven models come from [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie), maintained by Google DeepMind. [`fetch_assets.py`](../scripts/fetch_assets.py) downloads each robot together with its license file. We add controllers, cameras and surface details, and change TIAGo's base and the finger contacts. [`robots.py`](../src/embodiedosworld/robots.py) lists every joint limit and starting pose.

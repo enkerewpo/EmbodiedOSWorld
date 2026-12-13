@@ -1,0 +1,108 @@
+:root {
+  --ink: #19354c; --muted: #516b7d; --edge: #d5e0e6; --blue: #1166bc;
+  --paper: #f1f5f8; --green: #007861; --red: #b43246;
+  font: 14px/1.4 system-ui, sans-serif; font-variant-numeric: tabular-nums;
+  color: var(--ink); background: var(--paper); accent-color: var(--blue);
+}
+* { box-sizing: border-box }
+body, h1, h2, p { margin: 0 }
+[hidden] { display: none !important }
+header, .row, aside h2 { display: flex; align-items: center; gap: 10px }
+header { height: 54px; background: var(--ink); padding: 0 22px; color: white; font-size: 16px }
+header svg { color: #8ee2d5 }
+header span { color: #c1d9e5; font-size: 14px }
+header button, aside output, #sample, .legend, #summary, #fit { margin-left: auto }
+h1 { font-size: 22px; font-weight: 680 }
+h2 { font-size: 15px; font-weight: 670 }
+small, #meta, #summary, #count, #instruction, label { color: var(--muted) }
+select, button { background: white; color: var(--ink); font: inherit; font-size: 13px; border: 1px solid #bdcdd8; border-radius: 5px; padding: 5px 8px }
+button, input, select, summary { cursor: pointer }
+button:hover, select:hover { border-color: var(--blue); color: var(--blue) }
+:focus-visible { outline: 3px solid #2198df; outline-offset: 2px }
+.shell { display: flex; align-items: flex-start }
+aside { flex: 0 0 242px; width: 242px; background: white; border-right: 1px solid var(--edge); height: calc(100vh - 54px); position: sticky; top: 0; overflow: auto }
+aside h2 { padding: 16px 16px 8px }
+form { padding: 0 16px 14px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px }
+label { font-size: 12px }
+label:first-child, label:has([name=failure_category]), label:has([name=run]), form button { grid-column: 1/-1 }
+label select { display: block; width: 100%; margin-top: 2px }
+form button { border: 0; color: var(--blue); background: var(--paper) }
+nav button { width: 100%; text-align: left; border: 0; border-radius: 0; border-top: 1px solid var(--edge); padding: 12px 16px; overflow-wrap: anywhere }
+nav button[aria-current=true] { background: #e6f1fc; box-shadow: inset 4px 0 var(--blue) }
+nav small { display: block; font-size: 12px; margin-top: 4px }
+nav p, #message { padding: 16px }
+#message { background: #ffe6e9; color: var(--red) }
+main { min-width: 0; flex: 1; padding: 16px clamp(12px,1.7vw,30px) 32px; max-width: 1700px; margin: auto }
+.row { flex-wrap: wrap }
+.title { gap: 14px; overflow-wrap: anywhere }
+#result { padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 12px }
+.success { color: var(--green); background: #ddf4eb }
+.failure { color: var(--red); background: #ffe6e9 }
+nav b { float: right; padding: 1px 4px; font-size: 11px; border-radius: 3px }
+#instruction { margin: 3px 0 14px; min-height: 1.4em }
+section { background: white; border: 1px solid var(--edge); border-radius: 8px; padding: 14px; min-width: 0 }
+.visual, .analysis { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0,1fr); gap: 16px }
+.visual { background: #142b3b; color: #e9f2f7; border-radius: 8px 8px 0 0; border: 0 }
+.visual small { color: #b5cddb; font-size: 11px }
+#cameras { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; align-content: center }
+.camera { position: relative; background: #0c202d; border-radius: 4px; overflow: hidden }
+.camera canvas { width: 100%; height: clamp(125px,13.8vw,235px); display: block; object-fit: contain }
+.camera span { position: absolute; top: 4px; left: 5px; padding: 1px 5px; font-size: 11px; color: white; background: #112a40cc; border-radius: 3px }
+.camera output { position: absolute; bottom: 4px; right: 5px; padding: 1px 5px; background: #112a40dd; font-size: 12px }
+.camera output:empty { display:none }
+.scene { display: flex; flex-direction: column; min-width: 0 }
+.scene .row:last-child { justify-content: space-between }
+#fit { color: #e9f2f7; background: none; border-color: #576f80; font-size: 12px }
+#world { width: 100%; min-height: 240px; height: 0; flex: 1; cursor: grab; touch-action: none }
+#world:active { cursor: grabbing }
+.transport { border-radius: 0 0 8px 8px; padding-bottom: 10px }
+#play { background: var(--blue); color: white; border-color: transparent; width: 64px; font-weight: 600 }
+#time { font-weight: 600 }
+#scrub { width: 100%; margin: 10px 0 0 }
+#markers { position: relative; margin: 0 8px; height: 17px }
+#markers button { position: absolute; transform: translateX(-50%); border-radius: 1px; padding: 0; border: 0; width: 10px; height: 4px; background: var(--signal) }
+.key { font-size: 12px; white-space: nowrap }
+.key::before { content: ""; display: inline-block; width: 10px; height: 4px; background: var(--signal); vertical-align: middle; margin-right: 5px }
+.tcp { --signal: var(--blue) }
+.scene .tcp { --signal: #63d5ff }
+.base { --signal: #ffbf65 }
+.command { --signal: #ba5d00 }
+.event { --signal: #7c52bf }
+.ack { --signal: #1686b4 }
+.check { --signal: var(--green) }
+.violation { --signal: var(--red) }
+.analysis { margin-top: 14px; align-items: start }
+#plots, #log { margin-top: 10px }
+.plot { display: grid; grid-template-columns: 116px 1fr 68px; align-items: center; gap: 8px; font-size: 12px; overflow-wrap: anywhere; border-top: 1px solid #e5ecf0; padding: 4px 0 }
+.plot canvas { width: 100%; height: 40px; cursor: crosshair }
+.plot output { text-align: right; color: var(--blue); white-space: pre-line }
+.plot output span { color: #a45300 }
+#log { max-height: 405px; overflow: auto }
+#log button { width: 100%; display: grid; grid-template-columns: 64px 1fr; text-align: left; gap: 6px; border-radius: 0; border: 0; border-top: 1px solid var(--edge); padding: 9px 0; overflow-wrap: anywhere }
+#log button:hover, #log button[aria-current=true] { background: #f0f6fc }
+#log b { color: var(--signal) }
+details { border-top: 1px solid var(--edge); padding-top: 10px; margin-top: 8px }
+pre { max-height: 300px; overflow: auto; font-size: 12px }
+@media (max-width:1120px) {
+  aside { flex-basis: 207px }
+  .row { gap: 7px }
+  .legend { margin-left: 0 }
+  .visual, .analysis { grid-template-columns: 1fr 1fr; gap: 10px }
+  .plot { grid-template-columns: 86px 1fr 55px }
+}
+@media (max-width:900px) {
+  .shell { display: block }
+  aside { width: 100%; height: auto; max-height: 55vh; position: static }
+  .visual, .analysis { grid-template-columns: 1fr }
+  .camera canvas { height: auto }
+  #world { min-height: 310px }
+  .title { gap: 8px }
+}
+@media (max-width:520px) {
+  header { padding: 0 12px }
+  header span { display: none }
+  #sample { margin: 0 }
+  .camera span { font-size: 10px }
+  h1 { font-size: 19px }
+  #meta { width: 100% }
+}

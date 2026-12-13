@@ -256,9 +256,7 @@ A Panda arm lifts a cup while its instructions change. The run ends with `VALID 
 
 If you use EmbodiedOSWorld in your work, please cite the [GitHub project](https://github.com/enkerewpo/EmbodiedOSWorld).
 
-::: code-group
-
-```bibtex [BibTeX]
+```bibtex
 @software{han2026embodiedosworld,
   author = {Han, Yulong},
   title  = {{EmbodiedOSWorld}: A Test Environment for Agentic
@@ -267,24 +265,6 @@ If you use EmbodiedOSWorld in your work, please cite the [GitHub project](https:
   url    = {https://github.com/enkerewpo/EmbodiedOSWorld}
 }
 ```
-
-```text [APA]
-Han, Y. (2026). EmbodiedOSWorld: A Test Environment for Agentic Operating Systems for Embodied AI [Computer software]. GitHub. https://github.com/enkerewpo/EmbodiedOSWorld
-```
-
-```text [MLA]
-Han, Yulong. EmbodiedOSWorld: A Test Environment for Agentic Operating Systems for Embodied AI. 2026. GitHub, github.com/enkerewpo/EmbodiedOSWorld.
-```
-
-```text [IEEE]
-Y. Han, “EmbodiedOSWorld: A Test Environment for Agentic Operating Systems for Embodied AI,” GitHub, 2026. [Online]. Available: https://github.com/enkerewpo/EmbodiedOSWorld
-```
-
-```text [GB/T 7714]
-HAN Y. EmbodiedOSWorld: A Test Environment for Agentic Operating Systems for Embodied AI[CP/OL]. GitHub, 2026. https://github.com/enkerewpo/EmbodiedOSWorld.
-```
-
-:::
 
 <div class="evaluation">
 

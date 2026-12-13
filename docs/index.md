@@ -11,35 +11,15 @@ import { withBase } from 'vitepress'
 
 # EmbodiedOSWorld
 
-A test environment for agentic operating systems for embodied AI. Connect Robonix, Claude Code, Codex, OpenCode or your own system to a simulated robot. EmbodiedOSWorld changes its orders midway, breaks a camera and checks what really happened in the room.
+A test environment for agentic operating systems for embodied AI.
 
 [Get started](setup.md) [See a robot work](#robonix-puts-a-bottle-in-the-fridge)
 
 </Film>
 
-## What it does
+## What you can do with it
 
-<div class="features">
-
-**Connects coding agents**
-Claude Code, Codex and OpenCode see through the cameras and move the arm with ready-made tools.
-
-**Lets agents build the tests**
-Describe a room and a task in a sentence. The agent builds it, writes the goal and proves that it can be solved.
-
-**Changes the orders midway**
-The user adds a task, swaps it or calls it off while the robot is already moving.
-
-**Breaks things on schedule**
-A camera goes dark or the wheels respond late, at the moment you choose.
-
-**Checks every millisecond**
-Goals and rules are tested against what really happened, not against what the system reports.
-
-**Runs on a laptop**
-No GPU is needed. Add one for realistic camera pictures in real time.
-
-</div>
+<Features />
 
 ## How it works
 
@@ -55,15 +35,54 @@ Orders, faults and rules sit on one timeline, so every system meets the same sur
 
 [Write your own timeline](events.md), or let the clock run on while your model thinks, in [realtime mode](world.md).
 
-## Four ways to connect
+## Connect any system
+
+Every way below is open to every system. A coding agent can look around with a tool, then write a program that does the rest.
 
 <div class="ways">
 
 <div>
 
-### Robot tools over MCP
+### Write a program
 
-For Claude Code, Codex, OpenCode and other MCP clients. They call tools such as `camera`, `depth_point`, `tcp` and `gripper`.
+In Python or any other language. This one measures where a block is, picks it up and reads new orders on the way.
+
+```python
+import json, subprocess
+
+def robot(tool, **args):
+    run = subprocess.run(["robot", tool, json.dumps(args)],
+                         capture_output=True, text=True)
+    return json.loads(json.loads(run.stdout)["content"][0]["text"])
+
+def finish(device):
+    while robot("wait", device=device, timeout_ms=4000)["reason"] == "inbox":
+        print("New message:", robot("inbox"))
+        robot("ack")
+
+def move(x, y, z):
+    robot("tcp", xyz_m=[x, y, z], wxyz=[0, 1, 0, 0], speed_m_s=0.2)
+    finish("arm")
+
+picture = robot("camera", name_of_camera="external")
+x, y, z = robot("depth_point", name_of_camera="external",
+                frame_tick=picture["frame_tick"], u=350, v=341)["xyz_m"]
+move(x, y, z + 0.10)
+move(x, y, z - 0.02)
+robot("gripper", width_m=0.02, force_n=20)
+finish("gripper")
+move(x, y, z + 0.15)
+```
+
+[What a program can call](agents.md#write-a-program)
+
+</div>
+
+<div>
+
+### Call tools over MCP
+
+`camera`, `depth_point`, `tcp`, `gripper`, `navigate` and more, for any MCP client.
 
 ```json
 {"mcpServers": {"robot": {
@@ -72,15 +91,9 @@ For Claude Code, Codex, OpenCode and other MCP clients. They call tools such as 
 }}}
 ```
 
-[Connect a coding agent](agents.md)
+### Use a shell
 
-</div>
-
-<div>
-
-### The same tools in a shell
-
-For any agent that can run a command. Each one prints JSON.
+The same tools as commands. Each one prints JSON.
 
 ```sh
 robot inbox
@@ -88,50 +101,29 @@ robot camera '{"name_of_camera":"wrist"}'
 robot gripper '{"width_m":0.04,"force_n":10}'
 ```
 
-[See all the tools](agents.md#what-the-agent-can-do)
+### Speak gRPC
 
-</div>
-
-<div>
-
-### Python
-
-For agents that write programs. They measure, calculate and move in one script.
-
-```python
-from embodiedosworld.sdk import Simulation
-
-with Simulation("panda") as sim:
-    rgb, depth, K, pose = sim.camera.capture()
-    xyz, turn = sim.arm.get_tcp_pose()
-    sim.arm.move_tcp(xyz - [0, 0, .05], turn)
-    sim.gripper.close()
-```
-
-[Script a robot](motion.md)
-
-</div>
-
-<div>
-
-### gRPC
-
-For a complete system in any language. Sensor data and orders arrive on one stream, and commands go back on it.
+One [interface file](connect.md) for a complete system in any language. Sensor data and orders arrive on a stream, and commands go back on it.
 
 ```proto
 service World {
-  rpc Run(stream Input)
-      returns (stream Output);
+  rpc Run(stream Input) returns (stream Output);
 }
 ```
 
-[Connect your system](connect.md)
-
 </div>
 
 </div>
 
-[Agent results](agent-measurements.md) shows how Claude Code, Codex, OpenCode and Robonix have done so far.
+### What has been connected
+
+| System | How it drives the robot | Tested so far |
+| --- | --- | --- |
+| Claude Code, Codex, OpenCode | Programs, MCP tools or a shell | [One full trial each](agent-measurements.md) |
+| Gemini CLI, Cursor, GitHub Copilot, Qwen Code, Cline | The same three ways. Each one speaks MCP and runs commands | Not tried yet |
+| [Robonix](https://github.com/syswonder/robonix) | Its model writes Python that calls the cameras and the arm | [Puts a bottle in the fridge](robonix.md) |
+| [PhyAgentOS](https://github.com/PhyAgentOS/PhyAgentOS-core), [OM1](https://github.com/OpenMind/OM1), [InsightOS](https://github.com/insightos-community/Semantic-Framework) | MCP tools, through the client each one already has | [Connection only](connect.md#operating-systems), no full trial yet |
+| [ROSClaw](https://github.com/ros-claw/rosclaw), [ABot-Claw](https://github.com/amap-cvlab/ABot-Claw), [AEROS](https://github.com/s20sc/embodied-capability-modules) | Programs, since their robot code is Python | Not tried yet |
 
 ## Agents build the tests too
 
@@ -259,6 +251,40 @@ cd EmbodiedOSWorld
 ```
 
 A Panda arm lifts a cup while its instructions change. The run ends with `VALID — PASS`. [Walk through what happened](first-episode.md), then [connect your own system](connect.md).
+
+## Cite EmbodiedOSWorld
+
+If you use EmbodiedOSWorld in your work, please cite the [GitHub project](https://github.com/enkerewpo/EmbodiedOSWorld).
+
+::: code-group
+
+```bibtex [BibTeX]
+@software{han2026embodiedosworld,
+  author = {Han, Yulong},
+  title  = {{EmbodiedOSWorld}: A Test Environment for Agentic
+            Operating Systems for Embodied {AI}},
+  year   = {2026},
+  url    = {https://github.com/enkerewpo/EmbodiedOSWorld}
+}
+```
+
+```text [APA]
+Han, Y. (2026). EmbodiedOSWorld: A Test Environment for Agentic Operating Systems for Embodied AI [Computer software]. GitHub. https://github.com/enkerewpo/EmbodiedOSWorld
+```
+
+```text [MLA]
+Han, Yulong. EmbodiedOSWorld: A Test Environment for Agentic Operating Systems for Embodied AI. 2026. GitHub, github.com/enkerewpo/EmbodiedOSWorld.
+```
+
+```text [IEEE]
+Y. Han, “EmbodiedOSWorld: A Test Environment for Agentic Operating Systems for Embodied AI,” GitHub, 2026. [Online]. Available: https://github.com/enkerewpo/EmbodiedOSWorld
+```
+
+```text [GB/T 7714]
+HAN Y. EmbodiedOSWorld: A Test Environment for Agentic Operating Systems for Embodied AI[CP/OL]. GitHub, 2026. https://github.com/enkerewpo/EmbodiedOSWorld.
+```
+
+:::
 
 <div class="evaluation">
 

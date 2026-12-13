@@ -1,8 +1,12 @@
 # Connect a coding agent
 
-Claude Code, Codex, OpenCode and similar tools can drive the robot too. They do not speak gRPC, so EmbodiedOSWorld gives them a set of robot tools over [MCP](https://modelcontextprotocol.io/). The agent looks at a camera, moves the arm and reads its messages by calling tools.
+Claude Code, Codex, OpenCode and similar tools can drive the robot in three ways, and mix them freely:
 
-If you are building a complete system, [connect over gRPC](connect.md) instead.
+- **Write a program** in Python or any other language that calls the robot.
+- **Call tools** over [MCP](https://modelcontextprotocol.io/) to look at a camera, move the arm or read messages.
+- **Run commands** in a shell.
+
+All three use the same robot functions. If you are building a complete system, you can also [connect over gRPC](connect.md).
 
 ## Register the tools
 
@@ -54,6 +58,40 @@ robot depth_point '{"name_of_camera":"wrist",
 ```
 
 The answer is a position in the robot's base frame. If that pixel has no depth, the coordinates are null.
+
+## Write a program
+
+An agent does not have to make one tool call at a time. It can write a script that measures, calculates, moves and reacts, and run it. The `robot` command works from any language that can start a process.
+
+This Python program finds the yellow block in the external camera picture, picks it up and prints the orders that arrive while the arm is moving.
+
+```python
+import json, subprocess
+
+def robot(tool, **args):
+    run = subprocess.run(["robot", tool, json.dumps(args)], capture_output=True, text=True)
+    return json.loads(json.loads(run.stdout)["content"][0]["text"])
+
+def finish(device):
+    while robot("wait", device=device, timeout_ms=4000)["reason"] == "inbox":
+        print("New message:", robot("inbox"))
+        robot("ack")
+
+def move(x, y, z):
+    robot("tcp", xyz_m=[x, y, z], wxyz=[0, 1, 0, 0], speed_m_s=0.2)
+    finish("arm")
+
+picture = robot("camera", name_of_camera="external")
+x, y, z = robot("depth_point", name_of_camera="external",
+                frame_tick=picture["frame_tick"], u=350, v=341)["xyz_m"]
+move(x, y, z + 0.10)
+move(x, y, z - 0.02)
+robot("gripper", width_m=0.02, force_n=20)
+finish("gripper")
+move(x, y, z + 0.15)
+```
+
+The pixel comes from looking at the picture first. `wait` returns early when a message arrives, so the program never misses a change of plan.
 
 ## A trial with a user who changes their mind {#trial}
 

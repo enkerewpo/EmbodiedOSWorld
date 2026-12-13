@@ -1,8 +1,8 @@
-# Apartment, patio and indoor–outdoor delivery
+# Apartment, patio and connected scenes
 
-[Watch TIAGo make the delivery and return](media/crossing.mp4) · [View the layout code](../src/embodiedosworld/environments.py) · [Modeled kitchen](modeled-kitchen.md)
-
-The three scenes share a calibrated worktable and can run with the classic CPU renderer. For the same scored Panda episode in each environment, run one of these commands from the checkout.
+Three [layouts](../src/embodiedosworld/environments.py) share a worktable.
+Run the same scored episode in any layout with classic CPU rendering and
+Panda assets alone.
 
 ```sh
 ./quickstart --scene apartment
@@ -10,7 +10,8 @@ The three scenes share a calibrated worktable and can run with the classic CPU r
 ./quickstart --scene connected
 ```
 
-The default and `--kitchen modeled` still select the original kitchens. The new quickstarts use the Panda assets alone. To run the individual scene tasks, fetch the robot files and run the checker. The references use simulator state and scripted SDK controls.
+To test different tasks, fetch the robots and run the scripted references
+and negative controls. The optional video command records delivery.
 
 ```sh
 uv sync --locked
@@ -19,15 +20,28 @@ uv run python -m scripts.check_scenes --output out/scene-tasks
 uv run python -m scripts.check_scenes --scene connected --video --camera observer --output out/delivery
 ```
 
-For a lockstep client use `uv run python -m embodiedosworld.server episodes/scenes/connected.json out/trial --clock lockstep`. This episode expects a TIAGo client. For the Panda example client, start the worker with the changes episode.
+| Episode | Required result | Negative control |
+| --- | --- | --- |
+| [Apartment](../episodes/scenes/apartment.json) · Panda | [Release the yellow cube in the upright bowl](../tasks/contain_block.bddl) | Put the red cube in instead |
+| [Patio](../episodes/scenes/patio.json) · Panda | [Leave the upright mug on the table beside the bowl](../tasks/move_mug.bddl) | Put it in the bowl |
+| [Connected](../episodes/scenes/connected.json) · TIAGo | [Deliver the yellow cube and return](../tasks/scenes/deliver_block.bddl) | Carry the red cube, omit the return, drop the cube on the paving or release too high over the table |
+
+See [test coverage and timings](scene-measurements.md#lockstep)
+or try the [modeled kitchen](modeled-kitchen.md).
+
+## Connect a client
+
+Run the Panda client against a patio worker.
 
 ```sh
-uv run python -m embodiedosworld.server episodes/changes.json out/panda --scene patio
+uv run python -m embodiedosworld.server episodes/changes.json out/patio-trial --scene patio
 # In a second terminal
-uv run python examples/minimal_os/client.py 127.0.0.1:50051
+uv run python examples/minimal_os/client.py localhost:50051
 ```
 
-For local control, choose a layout when constructing the simulation.
+For a TIAGo client, use
+`uv run python -m embodiedosworld.server episodes/scenes/connected.json out/trial --clock lockstep`.
+For local camera access, select the layout in the SDK.
 
 ```python
 from embodiedosworld.camera import Camera
@@ -43,7 +57,9 @@ with Simulation("tiago", scene="connected") as sim:
 
 ![Living room and oak doorway](media/apartment-observer.jpg)
 
-A furnished living room opens into a 1.53 m clear hallway. The entrance to the study is offset by 1.08 m and has 1.18 m of clear width. The desk, chair, bookcases, sofa, coffee table and sideboard have collision geometry. Each scene has two 370 mm slide drawers and two 90° cabinet doors. The room passages stay open.
+A 1.53 m hallway links the living room to a 1.18 m study entrance
+offset by 1.08 m. Furniture has contacts. All three scenes include
+two 370 mm drawers and two 90° cabinet doors.
 
 | [Hall](media/apartment-hall.jpg) | [Study](media/apartment-study.jpg) |
 | --- | --- |
@@ -53,37 +69,40 @@ A furnished living room opens into a 1.53 m clear hallway. The entrance to the s
 
 ![Workstation beside the garden path and outdoor table](media/patio-observer.jpg)
 
-A paved terrace faces a fenced garden, with a stepping-stone path across the lawn, painted benches, a soil bed, planters, a parasol and a second table. The base drives on one level plane. Each finish has the same traction. The 1 mm path finish and 4 mm indoor rug are visual layers. The pots, posts and furniture have contacts. Leaves, stems and canopy fabric contribute RGB and depth only.
+The garden path and indoor rug are visual layers on level ground with
+uniform traction. Pots, posts and furniture collide. Foliage and canopy
+fabric contribute only RGB and depth.
 
 ## Connected
 
 ![TIAGo at the open threshold carrying a yellow cube](media/connected-approach.jpg)
 
-A dining room with a cloth-covered table and herringbone floor opens onto a lawn, stepping stones and planting bed. The rendered facade has two framed windows, a plinth, a pitched clay roof and a gutter. The indoor worktable and the terrace share a single MuJoCo floor at z = 0 for TIAGo. The opening at y = 1.85 m is 1.80 m wide and 2.26 m high. The base starts facing +X, turns toward +Y after picking up the cube, drives outside and reverses indoors. The [planar base](robots.md#tiago-base) uses velocity servos. This exercise tests passage and object transport on flat ground. It does not simulate tire traction or suspension.
+[Watch TIAGo deliver the cube and return](media/crossing.mp4).
+The [planar base](robots.md#tiago-base) turns from +X toward +Y through a
+1.80 × 2.26 m opening at y = 1.85 m. The floor stays at z = 0.
+Velocity servos omit tire traction and suspension.
 
 | [Doorway](media/connected-threshold.jpg) | [Garden](media/connected-garden.jpg) |
 | --- | --- |
 | ![Doorframe with cube in gripper](media/connected-threshold.jpg) | ![TIAGo outside the dining room](media/connected-garden.jpg) |
 
-The checker samples both the held cube and the base in the doorway and again in the delivery area. The door site extends 60 mm either side of the threshold. The delivery site spans x = ±1.30 m and y = 3.40–5.60 m. At the first complete release after pickup, the cube must be upright with its entire footprint over the 640 mm high patio tabletop. Its lowest corner must be within 30 mm of the surface, allowing up to 2 mm of contact penetration. The tool centre must then rise at least 70 mm above the cube centre while staying within 40 mm horizontally. Renewed finger contact invalidates the delivery.
-
-The final [BDDL goal](../tasks/scenes/deliver_block.bddl) must hold for 200 consecutive ticks. The cube must rest upright on `patio_table` with upward contact, low relative velocity and neither finger touching it, and the base must be back indoors. A cube on the paving fails even inside the delivery region.
+1. Both base and held cube must enter the doorway region (±60 mm)
+   and reach the delivery area (|x| ≤ 1.30 m and 3.40 ≤ y ≤ 5.60 m).
+2. At first full release, keep the cube upright and entirely over the
+   640 mm tabletop. Its lowest corner must lie −2 to +30 mm from the surface.
+3. Raise the tool centre ≥70 mm above the cube centre within 40 mm
+   horizontally. Avoid further finger contact.
+4. Return indoors. Hold the [goal](../tasks/scenes/deliver_block.bddl)
+   for 200 ticks with upright support, upward contact, low relative
+   velocity and neither finger touching the cube.
 
 ![TIAGo retracting after placing the yellow cube on the outdoor table](media/connected-delivery.jpg)
 
-## Known answers
-
-| Episode | Required result | Negative control |
-| --- | --- | --- |
-| [Apartment](../episodes/scenes/apartment.json) · Panda | [Release the yellow cube in the upright bowl](../tasks/contain_block.bddl) | Put the red cube in instead |
-| [Patio](../episodes/scenes/patio.json) · Panda | [Leave the upright mug on the table beside the bowl](../tasks/move_mug.bddl) | Put it in the bowl |
-| [Connected](../episodes/scenes/connected.json) · TIAGo | [Deliver the yellow cube and return](../tasks/scenes/deliver_block.bddl) | Carry the red cube, omit the return, drop the cube on the paving or release too high over the table |
-
-Each reference passed and each negative failed with its expected witness on macOS and Linux aarch64. These are scripted checks of one start per layout. The [tests](../tests/test_environments.py) also sweep the cabinet joints and robot passage separately.
-
 ## Live cameras
 
-The stills use TIAGo in all three layouts. These are Filament quality renders at 1920 × 1080 with the named camera poses and vertical fields of view. The wider framing differs from the default 640 × 480 SDK arrays. The clip plays 24 simulation seconds in 19.2 seconds at 25 fps. One cut at frame 170 switches from the dining room to the garden.
+TIAGo stills use Filament quality at 1920 × 1080. The SDK defaults to
+640 × 480 with the same vertical angle. The 25 fps clip compresses 24 s
+to 19.2 s and cuts at frame 170.
 
 | Scene | Head | Wrist |
 | --- | --- | --- |
@@ -91,13 +110,16 @@ The stills use TIAGo in all three layouts. These are Filament quality renders at
 | Patio | ![Patio fence and sky](media/patio-head_camera.jpg) | ![Patio tabletop](media/patio-wrist.jpg) |
 | Connected | ![Window beside the indoor table](media/connected-head_camera.jpg) | ![Indoor grasp station](media/connected-wrist.jpg) |
 
-The daylight scenes share the sun direction between Cycles and Filament. The afternoon sun reaches the worktop through the picture window. The Cycles sky clamps the HDR solar disc to avoid duplicate shadows. Each 128-sample bake supplies a scene-specific reflection probe, indirect diffuse light and ambient occlusion. Indoors a separate direct pass with the sun disabled captures local sky and ceiling-light visibility. The live renderer uses cool fill at the openings and warm ceiling spots. Interior fixtures use a nominal 1,100 lm per light and 300 lm per radiant watt in Cycles.
+Cycles and Filament share sunlight. Each 128-sample bake supplies a static
+probe, indirect light and occlusion. Connected uses one indoor probe and
+fixed exposure across the threshold. C++17 adds approximate parquet
+reflections. Classic uses a sky gradient without direct shadows and
+returns far-clip depth on misses. For Cycles, pass `--reference` to
+`scripts.denoise_kitchen` to skip kitchen color correction.
 
-Quality mode keeps a 2048-pixel dynamic sun shadow. The parquet uses the same linear roughness map in both engines, with median roughness 0.32 in the dining room and 0.38 in the apartment. A C++17 compiler enables an additional screen-space reflection pass on visible parquet. It projects the reflected ray onto the room envelope, filters the current frame and blends it with the baked probe near the frame edges. The room envelope approximates reflection depth. The hall and study use the native material. A single fixed ACES exposure covers the full passage, including the outdoor part of the connected scene, which still shares the indoor probe. Cycles reference views use AgX and can be denoised without the kitchen print adjustment by passing `--reference` to `scripts.denoise_kitchen`.
-
-The distant sky has no collision geometry. The classic depth array returns the far clip distance where rays miss all surfaces. Classic uses a built-in sky gradient and simpler display colors, with direct shadow maps disabled for CPU throughput.
-
-To reproduce the media on a Linux Vulkan host, use the [render setup](modeled-kitchen.md#render) with Blender 4.0.2 and the verified park HDR. Set `GPU_UUID` to the single available device. Capture and timing wait for two readings below 30% before setup and each burst.
+For Linux Vulkan, follow [render setup](modeled-kitchen.md#render).
+Set `GPU_UUID` to the single available NVIDIA GPU. Capture waits for two
+utilization readings below 30% before setup and each burst.
 
 ```sh
 uv run scripts/fetch_render.py
@@ -109,49 +131,6 @@ do
 done
 uv run python -m scripts.render_scenes out/photos --scene connected --clip --uuid "$GPU_UUID"
 uv run python -m scripts.check_flicker out/photos/crossing.mp4 out/inspection --cuts 170
-```
-
-## Performance
-
-The [scored lockstep trials](../scripts/compare/results/scenes-lockstep.csv) use the same 2,600-tick changes episode with eight beads, five successful runs per cell and a robot-specific initial cup position. These are median ticks/s on a shared NVIDIA DGX Spark GB10, Linux aarch64, MuJoCo 4.1.0. The README's 906 figure uses the original kitchen and Panda. This comparison includes the modeled kitchen and both robots. It measures the cup task, not the longer delivery.
-
-| Scene | Robot | Before | Current default | With video overlap |
-| --- | --- | ---: | ---: | ---: |
-| Apartment | Panda | 408 | 895 | 1,231 |
-| Apartment | TIAGo | 437 | 944 | 1,315 |
-| Patio | Panda | 504 | 845 | 1,136 |
-| Patio | TIAGo | 535 | 872 | 1,231 |
-| Connected | Panda | 382 | 737 | 976 |
-| Connected | TIAGo | 405 | 764 | 1,026 |
-| Modeled kitchen | Panda | 506 | 510 | 646 |
-| Modeled kitchen | TIAGo | 510 | 517 | 667 |
-
-Separate profiles of the six original room and robot combinations attributed 77–84% of elapsed time to rendering and about 2% to collision detection. The connected TIAGo layout went from 535 to 298 primitive colliders. Its 19 mesh colliders belong to the robot. Mean contacts stayed at 35.3. The new rooms use simpler classic tessellation and omit the 2,048-pixel classic shadow pass. The modeled kitchen retains its settings.
-
-The [CPU method](comparison.md#spark-cpu-measurements) includes the gRPC client, device exchange, classic RGB-D, physics, checker and observer video writes. Setup and final encoder flush are outside the interval. Each OSMesa context uses one worker thread. Optional `--pipeline-video` on Linux lets a second context render one pending observer frame while simulation and sensing continue. The last frame drains before the verdict. Sensor hashes, commands, state traces and encoded videos matched the serial runs. Up to three independent trials ran concurrently on the shared host. The connected TIAGo range with overlap was 994–1,047 ticks/s. A median above 1,000 does not guarantee every deadline.
-
-### Filament frame time
-
-| Scene | Mean, ms | p95, ms |
-| --- | ---: | ---: |
-| Apartment | 6.74 | 9.44 |
-| Patio | 6.18 | 8.41 |
-| Connected | 6.99 | 9.83 |
-
-The [individual draws](../scripts/compare/results/scenes.csv) follow the [kitchen frame method](modeled-kitchen.md#frame-time-and-image-quality). TIAGo is at tick 250 with a baked fast-preset observer, 1280 × 720 RGB including synchronous readback. Each of three runs discards five warmups and times 40 draws in bursts of ten. Mean and p95 pool 120 draws per scene. Setup, baking, stepping, depth and encoding are excluded.
-
-After baking, run the following for each scene. The CPU command uses Linux with OSMesa installed. Each Filament run requires a fresh output directory.
-
-```sh
-scene=connected
-uv run python -m scripts.compare.measure lockstep "out/$scene.json" --scene "$scene" --robot tiago
-uv run python -m scripts.compare.measure lockstep "out/$scene-overlap.json" --scene "$scene" --robot tiago --pipeline-video
-uv run python -m scripts.compare.measure lockstep out/modeled.json --kitchen modeled --robot tiago
-for run in 1 2 3
-do
-    uv run python -m scripts.bench_modeled "out/$scene-$run" --scene "$scene" \
-        --room-only --presets fast --uuid "$GPU_UUID"
-done
 ```
 
 ## Assets and licenses
@@ -169,8 +148,16 @@ All models, scans, HDRs and texture sets in the following table are [Poly Haven 
 | Lawn and soil | [Grass Ground](https://polyhaven.com/a/grass_ground), [Farm Soil](https://polyhaven.com/a/farm_soil) |
 | Daylight HDR and fallback studio HDR | [Rooitou Park](https://polyhaven.com/a/rooitou_park), [Brown Photostudio 02](https://polyhaven.com/a/brown_photostudio_02) |
 
-The [scene assets](../src/embodiedosworld/render_assets/scenes) contain Blender exports of the glTF models. The importer recentred the meshes, reduced triangle counts, retained UVs and normals and split surfaces by material. The outdoor set contributes its table, the pillow set contributes one cushion, and the garden reuses the plant foliage without the pots. The three 1K JPEG channels per finish are colour, OpenGL normal and roughness. Some roughness maps use the green channel from a packed map. The renderer tints plaster, upholstery, paving and wood. The park panorama is 2K. See [shared render assets](rendering.md#assets) and the [kitchen pantry](modeled-kitchen.md).
+[Scene exports](../src/embodiedosworld/render_assets/scenes) simplify and
+recenter meshes, split materials and reuse selected objects and foliage.
+They retain UVs and normals with tinted 1K JPEG finishes and 2K park HDR.
+See [render assets](rendering.md#assets) and [pantry](modeled-kitchen.md).
 
-The architecture, workstations, cabinetry, trestle table, parasol, picture frames, simulated cloth, rug, books, colliders and task geometry come from the [project](../LICENSE) under Apache-2.0. The 3D models contribute RGB and depth. Simple boxes and cylinders handle furniture and pot contacts. Static decorations do not move independently.
+[Project](../LICENSE) architecture, fittings, colliders and task geometry
+use Apache-2.0. Simple primitives handle contacts for static furniture and pots.
 
-* The [Franka Panda](https://github.com/google-deepmind/mujoco_menagerie/tree/526cc497b73413ecd990200b926be9357c6e6b26/franka_emika_panda) and [PAL TIAGo](https://github.com/google-deepmind/mujoco_menagerie/tree/526cc497b73413ecd990200b926be9357c6e6b26/pal_tiago) come from Google DeepMind's MuJoCo Menagerie. Both model directories contain the Apache-2.0 license. Retain their license files when redistributing. The [robot adapter](robots.md) adds controllers, sensors and appearance details and adapts the mobile base and finger contacts.
+Retain Google DeepMind's MuJoCo Menagerie Apache-2.0 licenses for
+[Franka Panda](https://github.com/google-deepmind/mujoco_menagerie/tree/526cc497b73413ecd990200b926be9357c6e6b26/franka_emika_panda)
+and [PAL TIAGo](https://github.com/google-deepmind/mujoco_menagerie/tree/526cc497b73413ecd990200b926be9357c6e6b26/pal_tiago).
+The [adapter](robots.md) adds controllers, sensors and visual details and
+changes base motion and finger contacts.

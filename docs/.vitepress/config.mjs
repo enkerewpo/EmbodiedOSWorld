@@ -156,6 +156,32 @@ export default defineConfig({
         }
         return render(tokens, index, options, env, ...args)
       }
+      // A phone shows a wide table row by row, so every cell carries the name of its column.
+      md.core.ruler.push('tables', ({ tokens, Token }) => {
+        let table, names, column
+        tokens.forEach((token, i) => {
+          const cell = tokens[i + 1]
+          if (token.type === 'table_open') [table, names] = [token, []]
+          else if (token.type === 'tr_open') column = 0
+          else if (token.type === 'th_open') {
+            names.push(cell.children.map(t => t.content).join(''))
+            if (names.length === 3) table.attrJoin('class', 'rows')
+          } else if (token.type === 'td_open') {
+            token.attrSet('data-column', names[column++])
+            for (const t of cell.children) t.meta = { ...t.meta, cell: true }
+            const html = content => Object.assign(new Token('html_inline', '', 0), { content })
+            cell.children = [html('<span>'), ...cell.children, html('</span>')]
+          }
+        })
+      })
+      for (const kind of ['code_inline', 'text']) {
+        const plain = md.renderer.rules[kind]
+        md.renderer.rules[kind] = (tokens, index, ...args) => {
+          const html = plain(tokens, index, ...args)
+          // Long names in a cell may break after these characters, and nowhere else.
+          return tokens[index].meta?.cell ? html.replace(/(?<=[\w;>])([-_./:=,])(?=[\w&{])(?![^<]*>)/g, '$1<wbr>') : html
+        }
+      }
     }
   },
   buildEnd({ outDir }) {

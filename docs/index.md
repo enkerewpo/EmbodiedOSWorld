@@ -14,7 +14,7 @@ import { withBase } from 'vitepress'
 
 # EmbodiedOSWorld
 
-Build streets and buildings from blocks that work. Let any agent drive a robot from the pavement into the lift. Change its orders and break its sensors on the way.
+Build streets and buildings from blocks that work. Let any agent drive a robot from the sidewalk into the elevator. Change its orders and break its sensors on the way.
 
 [How to use it](use.md) [Build with blocks](blocks.md)
 
@@ -22,17 +22,23 @@ Build streets and buildings from blocks that work. Let any agent drive a robot f
 
 ## One world, from the street to the third floor
 
-<Plate photo="street" alt="A crossroads with an office cut open to show its floors, a café, traffic lights, trees and a robot on the zebra crossing" caption="Street, café and office are made of blocks and form one physical scene. The front of the office is left out for the picture" />
+<Plate photo="street" alt="An intersection with an office cut open to show its floors, a café, traffic lights, trees and a robot on the crosswalk" caption="Street, café and office are made of blocks and form one physical scene. The front of the office is left out for the picture" />
 
-TIAGo crosses the street, takes the ramp, passes the automatic door, calls the lift with its finger and gets out on the third floor. Nothing is loaded on the way, and the robot never jumps.
+TIAGo crosses the street, takes the ramp, passes the automatic door, calls the elevator with its finger and gets out on the third floor. A Unitree Go2 takes the stairs instead. Nothing is loaded on the way, and the robots never jump.
 
 <div class="catalog">
 
-<Plate title="On the street" photo="street-crossing" alt="TIAGo on the pavement beside the ramp of the office" caption="Satellite positioning with RTK, until a building gets in the way" link="/positioning.html" />
+<Plate title="On the street" clip="walk" alt="TIAGo on the sidewalk beside the ramp of the office" caption="Satellite positioning with RTK, until a building gets in the way" link="/positioning.html" />
 
-<Plate title="Through the door" photo="street-door" alt="TIAGo entering through the automatic glass door" caption="The door notices the robot and opens by itself" link="/blocks.html" />
+<Plate title="Through the door" clip="door" alt="TIAGo entering through the automatic glass door" caption="The door notices the robot and opens by itself" link="/blocks.html" />
 
-<Plate title="Up in the lift" photo="street-lift" alt="TIAGo pressing the lift button, which lights up" caption="A real press on a real button. It lights up and the car comes" link="/scenes.html#street-and-office" />
+<Plate title="Up in the elevator" clip="press" alt="TIAGo pressing the elevator button, which lights up" caption="A real press on a real button. It lights up and the car comes" link="/scenes.html#street-and-office" />
+
+<Plate title="Out on the third floor" clip="exit" alt="The elevator doors open and TIAGo drives out" caption="The elevator picks its stops and opens its doors by itself" link="/scenes.html#street-and-office" />
+
+<Plate title="Up the entrance steps" clip="steps" alt="A Go2 climbs the steps in front of the office" caption="A robot dog does not need the ramp" link="/robots.html#unitree-go2" />
+
+<Plate title="Up the stairs" clip="stairs" alt="A Go2 climbs a flight of stairs, seen from the side" caption="To the second floor and back down, on its own legs" link="/robots.html#unitree-go2" />
 
 </div>
 
@@ -76,17 +82,17 @@ class WallLamp(Block):
 </div>
 </div>
 
-<Plate photo="blocks" alt="Thirty-three blocks, each on its own plinth: buildings, streets, doors, lifts, devices and street furniture, and one empty plinth for yours" caption="33 blocks so far, each scaled to its plinth. The empty one is yours" />
+<Plate photo="blocks" alt="Thirty-three blocks, each on its own plinth: buildings, streets, doors, elevators, devices and street furniture, and one empty plinth for yours" caption="33 blocks so far, each scaled to its plinth. The empty one is yours" />
 
 Every block is checked by pressing its buttons. Missing one? Ask your coding agent for it and [share it with everybody](contribute.md).
 
 ## Press a button, and something happens
 
-A block is more than a shape. Its buttons, logic, motors, lamps and screens belong together, so a robot can use it like the real thing. Each pair below is one simulation, before and after the press.
+A block is more than a shape. Its buttons, logic, motors, lamps and screens belong together, so a robot can use it like the real thing. Each clip below is one simulation. Watch what happens after the press.
 
 <Functions />
 
-Phones, home appliances, lifts, doors, machines: whatever has buttons can be described this way, in [about 40 lines](blocks.md#functions).
+Phones, home appliances, elevators, doors, machines: whatever has buttons can be described this way, in [about 40 lines](blocks.md#functions).
 
 ## What you can test in it
 
@@ -210,7 +216,7 @@ Check the scene, solve the task once and show me the video.
 
 <Plate title="It builds the room" photo="studio" alt="A study with bookcases, a sofa, a large window and a Panda arm at its bench" caption="It picks from 20 pieces of furniture and 10 kinds of objects. A check reports every collision in plain words." link="/author.html" />
 
-<Plate title="It proves the task works" photo="studio-table" alt="Panda lifting a blue block towards a wooden box beside a red mug" caption="It writes the goal in BDDL, then a program that reaches it. You get the video and a test file." link="/author.html" />
+<Plate title="It proves the task works" photo="studio-table" alt="Panda lifting a blue block toward a wooden box beside a red mug" caption="It writes the goal in BDDL, then a program that reaches it. You get the video and a test file." link="/author.html" />
 
 </div>
 
@@ -220,7 +226,7 @@ One setting changes the renderer. The physics stays the same.
 
 <div class="catalog">
 
-<Plate title="Classic" photo="kitchen-classic" alt="The kitchen in plain colours" caption="Plain colours on any computer" link="/rendering.html" />
+<Plate title="Classic" photo="kitchen-classic" alt="The kitchen in plain colors" caption="Plain colors on any computer" link="/rendering.html" />
 
 <Plate title="Filament" photo="kitchen-filament" alt="The same kitchen with wood grain, reflections and sunlight" caption="Textures, reflections and sun shadows in real time on a GPU" link="/rendering.html" />
 
@@ -240,7 +246,7 @@ Most simulators ask whether the robot reached the goal. EmbodiedOSWorld also ask
 
 <Versus />
 
-We found no other simulator that documents the first four together. A dash means that we found nothing in the project's code or documentation on 13 December 2026. [The full comparison](comparison.md) has the sources, and says when another simulator is the better choice.
+We found no other simulator that documents the first four together. A dash means that we found nothing in the project's code or documentation on December 13, 2026. [The full comparison](comparison.md) has the sources, and says when another simulator is the better choice.
 
 ## Robonix puts a bottle in the fridge
 
@@ -259,7 +265,7 @@ We found no other simulator that documents the first four together. A dash means
 
 ## Robots
 
-All six use the same interface. Your system reads the joints, cameras and limits of each robot when it connects.
+The six arms use the same interface. Your system reads the joints, cameras and limits of each robot when it connects. The Unitree Go2 walks on four legs and climbs stairs.
 
 <div class="catalog">
 
@@ -275,41 +281,53 @@ All six use the same interface. Your system reads the joints, cameras and limits
 
 <Plate title="AgileX PiPER" photo="piper" alt="PiPER on its riser beside the cups" caption="6 joints, 70 mm gripper" link="/robots.html#agilex-piper" />
 
-</div>
-
-## Scenes
-
-Doors, drawers and appliances open. Walls and furniture are solid.
-
-<div class="catalog">
-
-<Plate title="Modeled kitchen" photo="modeled" alt="Kitchen island, cabinets and open window" caption="Island, working appliances and a garden view" link="/scenes.html#modeled-kitchen" />
-
-<Plate title="Apartment" clip="room" alt="Panda moves a block on a table in the living room" caption="Living room, hallway and study" link="/scenes.html#apartment" />
-
-<Plate title="Patio" clip="patio" alt="Panda moves a cup on the patio" caption="Outdoor worktable and garden path" link="/scenes.html#patio" />
-
-<Plate title="Indoors to outdoors" clip="leave" alt="TIAGo drives through the open doorway with a block in its gripper" caption="A dining room that opens onto the patio" link="/scenes.html#indoors-to-outdoors" />
-
-<Plate title="Textured kitchen" photo="textured" alt="Panda in a kitchen with a wood floor and island" caption="RoboCasa appliances, cups and bowls" link="/scenes.html#textured-kitchen" />
-
-<Plate title="Compact kitchen" photo="compact" alt="Panda in front of a cabinet and sink" caption="The smallest setup, with a cloth towel" link="/scenes.html#compact-kitchen" />
+<Plate title="Unitree Go2" clip="climb" alt="A Go2 climbs the stairs of the office" caption="Four legs, a camera, and stairs are no obstacle" link="/robots.html#unitree-go2" />
 
 </div>
 
-## Tasks
+## Scenes: design your own
 
-A task describes the result, not the motion. Any way of getting there counts.
+The scene is yours to design. Put streets, buildings, rooms, machines and objects together in a text file, or tell your coding agent what you need. The places below are only examples to start from.
 
 <div class="catalog">
 
-<Plate title="Stack two cups" clip="stack" alt="UR5e sets one cup on top of another" caption="Both upright, both released" link="/tasks.html" />
+<Plate title="A street corner" clip="cross" alt="TIAGo crosses the street while the people's light is green" caption="Traffic lights, sidewalks, a ramp, a café and an office" link="/scenes.html#street-and-office" />
+
+<Plate title="An office with an elevator" clip="enter" alt="TIAGo drives into the open elevator" caption="Three floors, automatic doors, stairs and an elevator" link="/scenes.html#street-and-office" />
+
+<Plate title="A factory floor" clip="shop" alt="Blocks ride on a conveyor while TIAGo drives up to it" caption="A conveyor that carries things, shelves and workbenches" link="/blocks.html" />
+
+<Plate title="An apartment" clip="room" alt="Panda moves a block on a table in the living room" caption="Living room, hallway and study" link="/scenes.html#apartment" />
+
+<Plate title="From a room to the garden" clip="leave" alt="TIAGo drives through the open doorway with a block in its gripper" caption="A dining room that opens onto the patio" link="/scenes.html#indoors-to-outdoors" />
+
+<Plate title="A kitchen" photo="modeled" alt="Kitchen island, cabinets and open window" caption="Every door, drawer and appliance opens" link="/scenes.html#modeled-kitchen" />
+
+</div>
+
+[Build a scene from blocks](blocks.md) or [let a model build it](author.md).
+
+## Tasks: write your own
+
+You decide what the robot should achieve, in any scene and with any robot. Write the result in BDDL and combine conditions as you like: where things are, what is open, what an elevator or a machine reports. The motion is up to the robot. These are examples.
+
+<div class="catalog">
+
+<Plate title="Go up to the third floor" clip="exit" alt="The elevator doors open and TIAGo drives out" caption="From the street. On wheels, only the elevator gets you there" link="/tasks.html" />
+
+<Plate title="Open locker 7" clip="locker" alt="TIAGo presses a key and door 7 of the parcel locker springs open" caption="Wait for the green light, cross, press the right key" link="/tasks.html" />
+
+<Plate title="Stop the line in time" clip="stop" alt="TIAGo presses the stop button of a conveyor" caption="Before anything falls off the belt" link="/tasks.html" />
 
 <Plate title="Pour water" clip="pour" alt="Panda tilts an orange mug and water runs into a blue bowl" caption="At least 80% lands in the bowl" link="/tasks.html" />
 
 <Plate title="Put a bottle in the fridge" clip="fridge" alt="Panda puts a bottle into the open refrigerator" caption="Bottle upright inside, door closed" link="/tasks.html" />
 
+<Plate title="Stack two cups" clip="stack" alt="UR5e sets one cup on top of another" caption="Both upright, both released" link="/tasks.html" />
+
 </div>
+
+[Write a task](tasks.md#how-a-task-is-written)
 
 ## Start
 

@@ -9,7 +9,7 @@ through completion. Each has its own scoring rules.
 On 2026-12-13 each CLI ran once in the reported set with
 `claude-haiku-5-5` and 12 simulated seconds. The [worker](agents.md#trial)
 replaced cup stacking with mug pickup when the arm moved. Closing the jaws
-then triggered cancellation. The acknowledgement deadline was 500 simulated
+then triggered cancellation. The acknowledgment deadline was 500 simulated
 ms, compared with 150 ms in the separate quick start.
 
 | CLI | Outcome | Revision ACK | Cancellation | Wall time |
@@ -92,6 +92,6 @@ One of 26 model requests returned HTTP 500 and was retried. The 25 replies
 with usage reported 780,616 tokens including repeated context. Wall time
 covers client launch to exit and excludes OS startup, replay and rendering.
 
-Depth was ideal simulated surface depth rounded to millimetres. Occlusion
+Depth was ideal simulated surface depth rounded to millimeters. Occlusion
 and finger clearance can still limit a grasp. One layout cannot establish
 a success rate or transfer to hardware.

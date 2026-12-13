@@ -1,6 +1,6 @@
 # 机器人
 
-EmbodiedOSWorld 有六种机器人。你的系统用同一种[连接方式](connect.md)控制它们，收到的也是真实机器人会报告的数据：关节位置、工具位置、夹爪宽度和带深度的相机图像。
+EmbodiedOSWorld 有六种机械臂（其中一种带轮子），还有一只[机器狗](#unitree-go2)。你的系统用同一种[连接方式](connect.md)控制这些机械臂，收到的也是真实机器人会报告的数据：关节位置、工具位置、夹爪宽度和带深度的相机图像。
 
 | 机器人 | 测试文件中的名称 | 关节数 | 夹爪开口 | 能否移动 |
 | --- | --- | ---: | ---: | --- |
@@ -13,13 +13,13 @@ EmbodiedOSWorld 有六种机器人。你的系统用同一种[连接方式](conn
 
 ## Franka Panda {#franka-panda}
 
-<Plate photo="panda" alt="Panda 在建模厨房的木质台面上方伸出手臂" caption="建模厨房里的 Panda" />
+<Plate clip="real" alt="Panda 在厨房里拿起红色马克杯" caption="Panda 拿起马克杯" />
 
 默认的机器人，[第一次测试](first-episode.md)用的就是它。两根手指沿直线开合，抓取宽度容易估算。它有一个外部相机和一个腕部相机。
 
 ## PAL TIAGo {#pal-tiago}
 
-<Plate photo="tiago" alt="TIAGo 站在厨房中岛旁，机械臂伸到台面上方" caption="中岛旁的 TIAGo" />
+<Plate clip="table" alt="TIAGo 把方块放到花园桌上" caption="TIAGo 把方块放到花园桌上" />
 
 唯一能行驶的机器人，适合需要跨房间的任务，例如[把方块送到室外](scenes.md#indoors-to-outdoors)。底盘的前进速度最高 0.45 m/s，转向速度最高 1.5 rad/s。里程计以机器人的初始位置为零点。
 
@@ -27,19 +27,19 @@ EmbodiedOSWorld 有六种机器人。你的系统用同一种[连接方式](conn
 
 ## Universal Robots UR5e {#universal-robots-ur5e}
 
-<Plate photo="ur5e" alt="台面上方装着 Robotiq 夹爪的 UR5e" caption="装有 Robotiq 2F-85 的 UR5e" />
+<Plate clip="stack" alt="UR5e 把一个杯子叠到另一个上面" caption="装有 Robotiq 2F-85 的 UR5e" />
 
 六关节工业机械臂。Robotiq 2F-85 的手指由连杆带动向内摆，所以闭合时指尖会略微前移。
 
 ## Kinova Gen3 {#kinova-gen3}
 
-<Plate photo="gen3" alt="Kinova Gen3 伸到杯子上方" caption="装有 Robotiq 2F-85 的 Gen3" />
+<Plate clip="mug" alt="Gen3 把马克杯提到台面上方" caption="装有 Robotiq 2F-85 的 Gen3" />
 
 七个关节中有四个可以无限旋转。这些关节的目标角度限制在 ±4π 以内。
 
 ## UFACTORY xArm7 {#ufactory-xarm7}
 
-<Plate photo="xarm7" alt="xArm7 弯向台面" caption="使用自带夹爪的 xArm7" />
+<Plate clip="bowl" alt="xArm7 把杯子放进木碗" caption="使用自带夹爪的 xArm7" />
 
 有七个关节，夹爪开口在固定机械臂中最大。
 
@@ -48,6 +48,29 @@ EmbodiedOSWorld 有六种机器人。你的系统用同一种[连接方式](conn
 <Plate photo="piper" alt="PiPER 立在垫座上，旁边是杯子" caption="垫座上的 PiPER" />
 
 小型六关节机械臂。它装在垫座上，工作范围比其他机器人更靠近底座。
+
+## 宇树 Go2 {#unitree-go2}
+
+<Plate clip="stairs" alt="Go2 爬上写字楼的楼梯" caption="Go2 正在上二楼" />
+
+机器狗，能在户外行走，能过路沿，能上下楼梯。你给出前进、侧移和转向的速度，它自己找落脚点。它的头部还有一个相机。
+
+```python
+from embodiedosworld.go2 import Go2
+
+dog = Go2("examples/street/scene.json", x=0, y=6.5, yaw=1.57)
+dog.walk(0, 12.2)      # 上门口的台阶，穿过自动门
+image = dog.picture()  # 头部相机的 RGB 图像
+dog.step(forward=1)    # 也可以每次走 20 ms，接你自己的控制器
+```
+
+下面的命令让它上到二楼再下来。在门前随机选 30 个起点，它走完全程 29 次。
+
+```sh
+uv run python examples/street/go2_stairs.py
+```
+
+步态不是我们训练的，直接采用 [rl_sar](https://github.com/fan-ziqi/rl_sar) 发布的 robot_lab 策略（Apache-2.0）。它看不见台阶，靠脚去试探。楼里的台阶每级高 17 cm，请用 1 m/s 的速度走。Go2 目前从 Python 使用，[接入测试文件和 gRPC](roadmap.md#help-wanted) 还有待完成。
 
 ## 相机返回什么 {#what-the-cameras-return}
 

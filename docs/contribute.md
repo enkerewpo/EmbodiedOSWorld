@@ -36,9 +36,9 @@ A maintainer reviews it by running the same check, looking at the pictures and r
 
 | | Here, in the library | In your own repository |
 | --- | --- | --- |
-| Good for | What many people need: doors, lifts, desks | Collections, special machines, large models |
+| Good for | What many people need: doors, elevators, desks | Collections, special machines, large models |
 | Others use it by | Writing its name in a scene | `author add github.com/you/blocks/kiosk@v1.0` |
-| You decide | Together with the reviewers | Everything, also the licence |
+| You decide | Together with the reviewers | Everything, also the license |
 | People find it | In the [block table](blocks.md#the-blocks-that-come-with-it) | In [Blocks from the community](blocks.md#community), after a one-line pull request |
 
 Both follow the same [specification](block-spec.md), so a block can move from one to the other.
@@ -50,9 +50,9 @@ Both follow the same [specification](block-spec.md), so a block can move from on
 | Rule | Details |
 | --- | --- |
 | Put them | In a release of your GitHub repository, on Hugging Face, or use what [Poly Haven](https://polyhaven.com) already has |
-| List them | In `block.json`, with address, SHA-256 checksum, licence and author |
+| List them | In `block.json`, with address, SHA-256 checksum, license and author |
 | Never | Replace a file at an address that is in use. Upload a new one beside it |
-| Licences | `CC0-1.0`, `CC-BY-4.0`, `Apache-2.0`, `MIT` or `BSD-3-Clause` for blocks in this repository |
+| Licenses | `CC0-1.0`, `CC-BY-4.0`, `Apache-2.0`, `MIT` or `BSD-3-Clause` for blocks in this repository |
 
 After the merge we keep a copy of each file under its checksum, so your block survives if your address does not. [The specification](block-spec.md#assets) has the details.
 
@@ -61,7 +61,7 @@ After the merge we keep a copy of each file under its checksum, so your block su
 - **It works.** The check passes, and every button does what the sheet says.
 - **It behaves like the real thing.** Parts move with motors and forces and never jump.
 - **It is safe to run.** No network, no files written, no programs started.
-- **It is free to share.** The licence allows it, and no brand or protected design is copied.
+- **It is free to share.** The license allows it, and no brand or protected design is copied.
 - **It is small.** Few triangles, small pictures, little code.
 
 Looks can improve later. A plain block that works is welcome.

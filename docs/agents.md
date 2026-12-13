@@ -28,8 +28,8 @@ Inside the trial container, the `robot` command is the MCP server. Most clients 
 | Tool | What it does |
 | --- | --- |
 | `inbox`, `ack` | Read the next message from the user and confirm it. |
-| `camera` | Take a colour picture with depth, from the external, wrist or TIAGo head camera. |
-| `depth_point` | Turn a pixel into a position in metres. |
+| `camera` | Take a color picture with depth, from the external, wrist or TIAGo head camera. |
+| `depth_point` | Turn a pixel into a position in meters. |
 | `state` | Read joint angles, limits and the tool position. |
 | `joints`, `tcp`, `gripper` | Move the joints, move the tool to a position, or open and close the gripper. |
 | `navigate`, `head`, `torso` | Drive TIAGo to a position, turn its head or raise its torso. |

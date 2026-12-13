@@ -1,12 +1,12 @@
 <script setup>
 import { computed } from 'vue'
 import { useData } from 'vitepress'
-// Recorded on TIAGo's drive in examples/street/visit.py: seconds, satellites, fix, horizontal error in metres.
+// Recorded on TIAGo's drive in examples/street/visit.py: seconds, satellites, fix, horizontal error in meters.
 import rows from './route.json'
 
 const zh = computed(() => useData().lang.value.startsWith('zh'))
-const places = [[0, 'Crossing', '斑马线'], [14.4, 'Pavement', '人行道'], [41.6, 'Ramp', '坡道'], [51.1, 'Along the front', '沿楼前行'],
-  [77.5, 'Door', '门'], [83, 'Lobby', '大堂'], [137, 'Lift', '电梯'], [162, 'Floor 3', '三楼']]
+const places = [[0, 'Crossing', '斑马线'], [14.4, 'Sidewalk', '人行道'], [41.6, 'Ramp', '坡道'], [51.1, 'Along the front', '沿楼前行'],
+  [77.5, 'Door', '门'], [83, 'Lobby', '大堂'], [137, 'Elevator', '电梯'], [162, 'Floor 3', '三楼']]
 const fixes = [['none', 'No position', '没有定位'], ['single', 'Single', '单点'], ['float', 'RTK float', 'RTK 浮点解'], ['fixed', 'RTK fixed', 'RTK 固定解']]
 const END = 175, X = 52, W = 900, TOP = 46, HIGH = 170, MOST = 18
 const x = t => X + t / END * W

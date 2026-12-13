@@ -16,7 +16,7 @@ Two programs start. The **worker** runs the simulator and keeps the score. The *
 | 50 ms | Task B. Also open the upper drawer. |
 | 100 ms | Task A changes. Forget the mug and lift the orange cup instead. |
 | 500 ms | The wrist camera stops sending images. It recovers at 1,000 ms. |
-| 600 ms | Task B is cancelled. The drawer should stay closed. |
+| 600 ms | Task B is canceled. The drawer should stay closed. |
 
 The client drops its plans for the mug and the drawer, then lifts the cup. To pass, the cup must be upright, in the gripper and at least 6 cm above the table for the last 200 ms. Spilling at any moment fails the episode.
 
@@ -41,7 +41,7 @@ If the client crashed, read `client.log` in the parent directory.
 
 ## See a failure that the video misses
 
-The worker checks its rules on every simulation step. The following test opens the cancelled drawer for a single millisecond and closes it again.
+The worker checks its rules on every simulation step. The following test opens the canceled drawer for a single millisecond and closes it again.
 
 ```sh
 uv run --locked pytest -q tests/test_episode.py \

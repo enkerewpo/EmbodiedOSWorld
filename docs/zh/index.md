@@ -24,15 +24,21 @@ import { withBase } from 'vitepress'
 
 <Plate photo="street" alt="十字路口，办公楼剖开露出各个楼层，旁边有咖啡馆、红绿灯和树，一台机器人走在斑马线上" caption="街道、咖啡馆和办公楼都由积木搭成，处在同一个物理场景里。为了拍这张图，办公楼的正面没有画出" />
 
-TIAGo 穿过街道，走上坡道，通过自动门，用手指按电梯，在三楼走出来。途中不加载任何东西，机器人也不会瞬间跳位。
+TIAGo 穿过街道，走上坡道，通过自动门，用手指按电梯，在三楼走出来。宇树 Go2 则走楼梯上去。途中不加载任何东西，机器人也不会瞬间跳位。
 
 <div class="catalog">
 
-<Plate title="在街上" photo="street-crossing" alt="TIAGo 走在办公楼坡道旁的人行道上" caption="带 RTK 的卫星定位，直到被建筑挡住" link="/zh/positioning.html" />
+<Plate title="在街上" clip="walk" alt="TIAGo 走在办公楼坡道旁的人行道上" caption="带 RTK 的卫星定位，直到被建筑挡住" link="/zh/positioning.html" />
 
-<Plate title="进门" photo="street-door" alt="TIAGo 从自动玻璃门进入" caption="门感应到机器人，自己打开" link="/zh/blocks.html" />
+<Plate title="进门" clip="door" alt="TIAGo 从自动玻璃门进入" caption="门感应到机器人，自己打开" link="/zh/blocks.html" />
 
-<Plate title="坐电梯上楼" photo="street-lift" alt="TIAGo 按下电梯按钮，按钮亮起" caption="用手指按下真正的按钮，按钮亮起，轿厢过来" link="/zh/scenes.html#street-and-office" />
+<Plate title="坐电梯上楼" clip="press" alt="TIAGo 按下电梯按钮，按钮亮起" caption="用手指按下真正的按钮，按钮亮起，轿厢过来" link="/zh/scenes.html#street-and-office" />
+
+<Plate title="到达三楼" clip="exit" alt="电梯门打开，TIAGo 开出来" caption="电梯自己安排停靠，自己开门关门" link="/zh/scenes.html#street-and-office" />
+
+<Plate title="上门口的台阶" clip="steps" alt="Go2 爬上办公楼门前的台阶" caption="机器狗不需要走坡道" link="/zh/robots.html#unitree-go2" />
+
+<Plate title="爬楼梯" clip="stairs" alt="从侧面看 Go2 爬楼梯" caption="靠自己的四条腿上到二楼，再走下来" link="/zh/robots.html#unitree-go2" />
 
 </div>
 
@@ -82,7 +88,7 @@ class WallLamp(Block):
 
 ## 按下按钮，就有反应 {#press-a-button-and-something-happens}
 
-积木不只有外形。按钮、逻辑、电机、灯和屏幕是一个整体，机器人可以像使用真东西一样使用它。下面每一对图片都来自同一次仿真，分别是按下按钮之前和之后。
+积木不只有外形。按钮、逻辑、电机、灯和屏幕是一个整体，机器人可以像使用真东西一样使用它。下面每段画面都来自一次仿真，看看按下之后会发生什么。
 
 <Functions />
 
@@ -259,7 +265,7 @@ BEHAVIOR-1K 和 Isaac Lab-Arena 没有 NVIDIA GPU 就无法运行，ManiSkill3 �
 
 ## 机器人 {#robots}
 
-六种机器人使用同一套接口。你的系统连接时，会读到每种机器人的关节、相机和各项限制。
+六种机械臂使用同一套接口。你的系统连接时，会读到每种机器人的关节、相机和各项限制。宇树 Go2 用四条腿走路，能上下楼梯。
 
 <div class="catalog">
 
@@ -275,41 +281,53 @@ BEHAVIOR-1K 和 Isaac Lab-Arena 没有 NVIDIA GPU 就无法运行，ManiSkill3 �
 
 <Plate title="AgileX PiPER" photo="piper" alt="垫座上的 PiPER，旁边是杯子" caption="6 个关节，70 mm 夹爪" link="/zh/robots.html#agilex-piper" />
 
+<Plate title="宇树 Go2" clip="climb" alt="Go2 爬上写字楼的楼梯" caption="四条腿，带一个相机，能上下楼梯" link="/zh/robots.html#unitree-go2" />
+
 </div>
 
-## 场景 {#scenes}
+## 场景由你设计 {#scenes}
 
-门、抽屉和电器都能打开，墙和家具都是实心的。
+场景完全由你来设计：在一个文本文件里把街道、楼宇、房间、机器和物品自由组合，也可以把需求告诉你的编程智能体，让它来搭。下面这些只是示例，供你参考和改造。
 
 <div class="catalog">
 
-<Plate title="建模厨房" photo="modeled" alt="厨房中岛、橱柜和打开的窗" caption="有中岛、能用的电器和花园景色" link="/zh/scenes.html#modeled-kitchen" />
+<Plate title="街角" clip="cross" alt="行人灯变绿后，TIAGo 走过斑马线" caption="红绿灯、人行道、坡道、咖啡馆和写字楼" link="/zh/scenes.html#street-and-office" />
+
+<Plate title="有电梯的写字楼" clip="enter" alt="TIAGo 开进打开的电梯" caption="三层楼，有自动门、楼梯和电梯" link="/zh/scenes.html#street-and-office" />
+
+<Plate title="工厂车间" clip="shop" alt="方块在传送带上移动，TIAGo 开向传送带" caption="能运东西的传送带、货架和工作台" link="/zh/blocks.html" />
 
 <Plate title="公寓" clip="room" alt="Panda 在客厅的桌上移动方块" caption="客厅、走廊和书房" link="/zh/scenes.html#apartment" />
 
-<Plate title="露台" clip="patio" alt="Panda 在露台上移动杯子" caption="户外工作台和花园小路" link="/zh/scenes.html#patio" />
+<Plate title="从房间到花园" clip="leave" alt="TIAGo 夹着方块开出敞开的门" caption="餐厅直接通向露台" link="/zh/scenes.html#indoors-to-outdoors" />
 
-<Plate title="室内外连通" clip="leave" alt="TIAGo 夹着方块开出敞开的门" caption="餐厅直接通向露台" link="/zh/scenes.html#indoors-to-outdoors" />
-
-<Plate title="贴图厨房" photo="textured" alt="Panda 在有木地板和中岛的厨房里" caption="RoboCasa 的电器、杯子和碗" link="/zh/scenes.html#textured-kitchen" />
-
-<Plate title="精简厨房" photo="compact" alt="Panda 在橱柜和水槽前" caption="配置最小，带一条布毛巾" link="/zh/scenes.html#compact-kitchen" />
+<Plate title="厨房" photo="modeled" alt="厨房中岛、橱柜和打开的窗" caption="每扇门、每个抽屉和每件电器都能打开" link="/zh/scenes.html#modeled-kitchen" />
 
 </div>
 
-## 任务 {#tasks}
+[用积木搭一个场景](blocks.md)，或者[让模型来搭](author.md)。
 
-任务只规定结果，不规定动作。用什么办法做到都算数。
+## 任务也由你来写 {#tasks}
+
+要机器人做到什么，由你决定，场景和机器人都可以任选。用 BDDL 写出想要的结果，条件可以自由组合：东西在哪里、什么开着、电梯或机器处于什么状态。怎么做到，由机器人自己决定。下面是几个示例。
 
 <div class="catalog">
 
-<Plate title="叠放两个杯子" clip="stack" alt="UR5e 把一个杯子叠到另一个上" caption="两个都直立，夹爪都已松开" link="/zh/tasks.html" />
+<Plate title="上到三楼" clip="exit" alt="电梯门打开，TIAGo 开出来" caption="从街上出发，轮式机器人只能坐电梯上去" link="/zh/tasks.html" />
+
+<Plate title="打开 7 号快递柜" clip="locker" alt="TIAGo 按下按键，7 号柜门弹开" caption="等绿灯，过马路，按对按键" link="/zh/tasks.html" />
+
+<Plate title="及时停下传送带" clip="stop" alt="TIAGo 按下传送带的停止按钮" caption="赶在东西掉下去之前" link="/zh/tasks.html" />
 
 <Plate title="倒水" clip="pour" alt="Panda 倾斜橙色马克杯，水流进蓝色的碗" caption="至少 80% 的水进入碗中" link="/zh/tasks.html" />
 
 <Plate title="把瓶子放进冰箱" clip="fridge" alt="Panda 把瓶子放进打开的冰箱" caption="瓶子直立在里面，门关好" link="/zh/tasks.html" />
 
+<Plate title="叠放两个杯子" clip="stack" alt="UR5e 把一个杯子叠到另一个上" caption="两个都直立，夹爪都已松开" link="/zh/tasks.html" />
+
 </div>
+
+[写一个任务](tasks.md#how-a-task-is-written)
 
 ## 开始 {#start}
 

@@ -1,6 +1,6 @@
 # Task predicates
 
-The [checker](../src/embodiedosworld/predicates.py) evaluates these 17 atoms at one physics boundary. Use [episode rules](tasks.md#score-an-episode) for conditions that must persist.
+The [checker](../src/embodiedosworld/predicates.py) evaluates these 18 atoms at one physics boundary. Use [episode rules](tasks.md#score-an-episode) for conditions that must persist.
 
 ```python
 from embodiedosworld.predicates import Predicates
@@ -31,6 +31,12 @@ with Simulation("panda", kitchen=True) as sim:
 | `open j`, `closed j` | Bounded joint travel ≥ 80% or ≤ 5% from the lower limit. |
 | `upright a` | Local z within 15° of world z. |
 | `lifted a table` | Lowest bounding-box corner clears the table by ≥ 6 cm. Grasp is separate. |
+
+## Blocks
+
+| Atom | Condition |
+| --- | --- |
+| `state block property value` | A [block](blocks.md) reports this value, for example `(state ?office:elevator floor 3)` or `(state ?line running false)`. Each block's `block.json` lists its properties. For a list, such as the open doors of a locker, the value has to be in it. |
 
 ## Contents
 

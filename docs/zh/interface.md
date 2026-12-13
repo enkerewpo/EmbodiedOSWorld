@@ -76,7 +76,7 @@ asyncio.run(main())
 
 ## 报告状态 {#report-status}
 
-`TaskStatus` 说明任务处于 `running`、`completed`、`cancelled`、`blocked` 还是 `infeasible`。worker 会记录它，但不会因此加分。
+`TaskStatus` 说明任务处于 `running`、`completed`、`canceled`、`blocked` 还是 `infeasible`。worker 会记录它，但不会因此加分。
 
 ## 其他语言 {#other-languages}
 

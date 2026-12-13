@@ -1,7 +1,12 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
-const props = defineProps({ name: { type: String, required: true }, label: { type: String, required: true } })
+const props = defineProps({
+  name: { type: String, required: true },
+  label: { type: String, required: true },
+  width: { type: Number, default: 960 },
+  height: { type: Number, default: 540 }
+})
 const files = import.meta.glob('../../media/clips/*.{mp4,webp}', { eager: true, query: '?url', import: 'default' })
 const file = ext => {
   const url = files[`../../media/clips/${props.name}.${ext}`]
@@ -26,7 +31,7 @@ onBeforeUnmount(() => sight?.disconnect())
 </script>
 
 <template>
-  <video ref="video" :src="file('mp4')" :poster="file('webp')" :aria-label="label" muted loop playsinline preload="none" width="960" height="540"></video>
+  <video ref="video" :src="file('mp4')" :poster="file('webp')" :aria-label="label" muted loop playsinline preload="none" :width="width" :height="height"></video>
 </template>
 
 <style scoped>

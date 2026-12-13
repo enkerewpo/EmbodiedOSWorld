@@ -4,14 +4,14 @@ import { withBase } from 'vitepress'
 
 # Scenes
 
-**Indoors and outdoors are one world.** The street, the entrance, the lift and the offices upstairs stand in one physical scene, so a robot can go from the zebra crossing to a desk on the third floor in a single run. Nothing is loaded on the way.
+**Indoors and outdoors are one world.** The street, the entrance, the elevator and the offices upstairs stand in one physical scene, so a robot can go from the crosswalk to a desk on the third floor in a single run. Nothing is loaded on the way.
 
-There are two ways to get a scene. Take one of the eight below, or [build your own from blocks](blocks.md): streets, buildings with several storeys, cafés, shop floors. A short text file is enough, and a coding agent can write it.
+**You design the scene.** [Combine blocks](blocks.md), rooms, furniture and objects as your test needs them: a street, a building with several stories, a café, a factory floor, or something nobody has built yet. A short text file is enough, and a [coding agent can write it](author.md). The scenes below are examples. Use them as they are, change them or start from nothing.
 
 | Scene | Start it with | Good for |
 | --- | --- | --- |
 | [Street and office](#street-and-office) | `examples/street/visit.py` | Going from outdoors to an upper floor |
-| [Modeled kitchen](#modeled-kitchen) | `--kitchen modeled` | Appliances, cupboards and counter work |
+| [Modeled kitchen](#modeled-kitchen) | `--kitchen modeled` | Appliances, cabinets and counter work |
 | [Apartment](#apartment) | `--scene apartment` | Driving between rooms |
 | [Patio](#patio) | `--scene patio` | Sunlight and outdoor clutter |
 | [Indoors to outdoors](#indoors-to-outdoors) | `--scene connected` | Carrying things through a door |
@@ -27,9 +27,9 @@ The options that start with `--` work with `./quickstart`, for example
 
 ## Street and office
 
-<Plate photo="street" alt="A crossroads with an office cut open to show its floors, a café, traffic lights, trees and a robot on the zebra crossing" caption="The street corner with the front of the office left out. The houses in the distance were added for the picture" />
+<Plate photo="street" alt="An intersection with an office cut open to show its floors, a café, traffic lights, trees and a robot on the crosswalk" caption="The street corner with the front of the office left out. The houses in the distance were added for the picture" />
 
-One continuous world. TIAGo starts on the zebra crossing, takes the ramp, passes the automatic door, calls the lift with its finger and gets out on the third floor. Nothing is loaded on the way and the robot never jumps.
+One continuous world. TIAGo starts on the crosswalk, takes the ramp, passes the automatic door, calls the elevator with its finger and gets out on the third floor. Nothing is loaded on the way and the robot never jumps.
 
 ```sh
 uv run python examples/street/visit.py
@@ -44,10 +44,10 @@ On the third floor, 7.14 m above the street, after 175 simulated seconds
 | On the way | What the robot has to handle |
 | --- | --- |
 | Crossing | Traffic lights for cars and people, with a button |
-| Kerb and steps | It has wheels, so it looks for the ramp |
+| Curb and steps | It has wheels, so it looks for the ramp |
 | Entrance | An automatic glass door that notices the robot |
 | Lobby | Furniture, plants and a reception desk |
-| Lift | Buttons that a finger has to push, a car that comes, doors that close again |
+| Elevator | Buttons that a finger has to push, a car that comes, doors that close again |
 | Third floor | Corridor, meeting room and offices |
 
 ### Satellite positioning
@@ -58,11 +58,11 @@ Outdoors the robot has satellite positioning with RTK. It gets worse beside the 
 
 <Plate photo="modeled" alt="TIAGo at the island of a kitchen with green cabinets and an open window" caption="The kitchen with TIAGo at the island" />
 
-A 5.6 × 5.9 m kitchen built for this project. The refrigerator, freezer, oven, microwave, drawers and cupboards all open, and the window looks onto a garden. [Modeled kitchen](modeled-kitchen.md) lists every joint and how far it travels.
+A 5.6 × 5.9 m kitchen built for this project. The refrigerator, freezer, oven, microwave, drawers and cabinets all open, and the window looks onto a garden. [Modeled kitchen](modeled-kitchen.md) lists every joint and how far it travels.
 
 ## Apartment
 
-<Plate photo="apartment" alt="TIAGo in a living room with a green sofa and a wide window" caption="Living room" />
+<Plate clip="room" alt="Panda moves a block on a table in the living room" caption="Living room" />
 
 A 1.53 m wide hallway joins the living room to the study. The study door is 1.18 m wide and offset, so a mobile robot has to turn in the hallway.
 
@@ -76,13 +76,13 @@ A 1.53 m wide hallway joins the living room to the study. The study door is 1.18
 
 ## Patio
 
-<Plate photo="patio" alt="TIAGo on stone paving beside a worktable and an umbrella" caption="Patio with the worktable" />
+<Plate clip="patio" alt="Panda moves a cup on the worktable of the patio" caption="Patio with the worktable" />
 
 Pots, posts and furniture are solid. Leaves and the umbrella show up in camera images and depth, but the robot passes through them. The ground is level and has the same grip everywhere.
 
 ## Indoors to outdoors
 
-<Plate photo="connected" alt="Dining room with a doorway that opens onto a patio" caption="Dining room with the way out" />
+<Plate clip="leave" alt="TIAGo drives through the open doorway with a block in its gripper" caption="From the dining room out to the patio" />
 
 A dining room opens onto a patio through a doorway 1.80 m wide and 2.26 m high. There is no step. In the [delivery task](../tasks/scenes/deliver_block.bddl), TIAGo carries a yellow cube to the outdoor table and comes back inside.
 

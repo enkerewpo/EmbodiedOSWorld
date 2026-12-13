@@ -80,7 +80,7 @@ only the elapsed time. Listing tools and rejected requests take zero ticks.
 Keep the mug upright throughout. Within 1.5 s of cancellation, complete
 200 consecutive ms with the mug released on the table, jaws over 96% open
 and robot still. Finish in that state. Earlier goals retire when replaced
-or cancelled.
+or canceled.
 
 The worker continues to 12 s after early exit. Reaching 12 s during
 interaction yields a timeout that can count as a valid failure. The separate

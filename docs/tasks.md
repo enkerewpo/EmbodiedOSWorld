@@ -2,9 +2,17 @@
 
 A task says what should be true at the end. For example, the bottle stands upright in the refrigerator and the door is closed. Your system receives the instruction as plain text. The worker checks the result against the true positions in the simulator, which your system never sees.
 
-## The tasks
+**You write the tasks.** Any scene, any robot, any combination of conditions. The ones below are examples that come with a working solution, so you can see that they are possible.
+
+## Example tasks {#the-tasks}
 
 <div class="catalog">
+
+<Plate title="Go up to the third floor" clip="exit" alt="The elevator doors open and TIAGo drives out" caption="From the street. On wheels, only the elevator gets you there" />
+
+<Plate title="Open locker 7" clip="locker" alt="TIAGo presses a key and door 7 of the parcel locker springs open" caption="Wait for the green light, cross, press the right key" />
+
+<Plate title="Stop the line in time" clip="stop" alt="TIAGo presses the stop button of a conveyor" caption="Before anything falls off the belt" />
 
 <Plate title="Stack two cups" clip="stack" alt="UR5e sets one cup on top of another" caption="Both upright and released, one on the other" />
 
@@ -26,6 +34,9 @@ A task says what should be true at the end. For example, the bottle stands uprig
 | [pour_water](../tasks/pour_water.bddl) | Pour at least 80% of the water into the bowl and leave the bowl on the table. |
 | [showcase_stack](../tasks/showcase_stack.bddl) | Stack two cups in either order. |
 | [deliver_block](../tasks/scenes/deliver_block.bddl) | Carry a cube to the outdoor table and come back inside. |
+| [third_floor](../examples/street/third_floor.bddl) | Go from the street to the third floor. |
+| [parcel](../examples/street/parcel.bddl) | Cross at the green light and open door 7 of the parcel locker. |
+| [stop_line](../examples/factory/stop_line.bddl) | Stop the conveyor before one of three blocks falls off. |
 
 ## How a task is written
 
@@ -39,7 +50,24 @@ Goals use [BDDL](https://pypi.org/project/bddl/3.6.0/), the language of the BEHA
 
 `cabinet.n.01_1` is the name of one drawer. Names follow WordNet, as in BEHAVIOR, and end with a number.
 
-Conditions combine with `and`, `or`, `not` and quantifiers. The [predicate list](predicates.md) explains what `open`, `ontop` or `upright` measure in millimetres and degrees.
+Things that work report their state, so a task can ask for that too. This is the goal of `stop_line`.
+
+```lisp
+(:goal (and
+    (state ?line running false)
+    (ontop ?block.n.01_1 ?line:belt)
+    (ontop ?block.n.01_2 ?line:belt)
+    (ontop ?block.n.01_3 ?line:belt)
+))
+```
+
+Try it with its solution:
+
+```sh
+uv run python -m embodiedosworld.author try examples/factory/scene.json examples/factory/stop_line.bddl examples/factory/stop_line.py
+```
+
+Conditions combine with `and`, `or`, `not` and quantifiers. The [predicate list](predicates.md) explains what `open`, `ontop` or `upright` measure in millimeters and degrees.
 
 You can check a goal from Python. The drawer starts closed, so this prints `False`. It needs the [compact kitchen](setup.md#more-examples).
 
@@ -66,7 +94,7 @@ The episode file links each instruction to a goal and can add rules that must ho
 | Rule | Meaning | Example |
 | --- | --- | --- |
 | `always` | Must be true at every step | Do not spill the cup. |
-| `forbid` | Must not become true after an event | Do not open the drawer after it was cancelled. |
+| `forbid` | Must not become true after an event | Do not open the drawer after it was canceled. |
 | `require` | Must become true before a deadline | Close the drawer within 200 ms. |
 
 Saying that a task is finished earns nothing. Only the state of the room counts. [Recordings](recording.md) shows where to find the reason for a failure, and [Is the scoring right?](known-answers.md) shows how we test the checks themselves.

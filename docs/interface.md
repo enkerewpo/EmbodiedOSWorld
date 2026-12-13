@@ -76,7 +76,7 @@ An `Image` with `valid` set to false is a [camera fault](events.md#faults). An e
 
 ## Report status
 
-`TaskStatus` says whether a task is `running`, `completed`, `cancelled`, `blocked` or `infeasible`. The worker records it but gives no credit for it.
+`TaskStatus` says whether a task is `running`, `completed`, `canceled`, `blocked` or `infeasible`. The worker records it but gives no credit for it.
 
 ## Other languages
 

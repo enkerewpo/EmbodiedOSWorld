@@ -14,7 +14,7 @@ Your system receives the operation, the task name, the revision and the text. It
 
 The first acknowledgment has a deadline, 150 ms in [the first episode](first-episode.md). The limit for your run is in `Hello.task_ack_limit_ticks`. Acknowledging means "I have read this", not "I am finished", so answer before you start planning.
 
-Cancelling a task does not stop the robot. The arm keeps following its last command until your system sends another.
+Canceling a task does not stop the robot. The arm keeps following its last command until your system sends another.
 
 ## Faults
 
@@ -24,9 +24,9 @@ Cancelling a task does not stop the robot. The arm keeps following its last comm
 | `external`, `wrist` | `freeze` | The last picture before the fault keeps arriving, with `valid` still true. The calibration stays current, because it comes from the joints. |
 | `base` | `delay` | Base commands take effect `delay_ticks` later than requested, and some expire first. |
 | `arm`, `gripper`, `base` | `stall` | The device stops where it is. Commands are accepted, then `rejected` with the reason `device fault` at their start tick. A gripper that holds an object keeps its grip. |
-| `odometry` | `drift` | The position slides along the robot's heading by `drift_m_s` metres per second, even at rest. The error stays after the fault ends, as it does after wheel slip. |
-| `gnss` | `jam` | The receiver sees no satellites and reports `none`. Afterwards it has to settle again before it fixes. |
-| `gnss` | `no_corrections` | The RTK corrections stop. After ten seconds the position falls back from centimetres to about a metre. |
+| `odometry` | `drift` | The position slides along the robot's heading by `drift_m_s` meters per second, even at rest. The error stays after the fault ends, as it does after wheel slip. |
+| `gnss` | `jam` | The receiver sees no satellites and reports `none`. Afterward it has to settle again before it fixes. |
+| `gnss` | `no_corrections` | The RTK corrections stop. After ten seconds the position falls back from centimeters to about a meter. |
 
 Only TIAGo has `base` and `odometry`, and `gnss` needs a scene with a [place on earth](scenes.md#satellite-positioning). A stalled device does not resume its old motion when the fault ends, so send a new command. A camera can freeze from tick 1, because it needs a picture to repeat.
 

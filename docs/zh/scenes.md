@@ -6,7 +6,7 @@ import { withBase } from 'vitepress'
 
 **室内和室外是同一个世界。** 街道、入口、电梯和楼上的办公室都在同一个物理场景里，所以机器人一次运行就能从斑马线走到三楼的办公桌前，途中不加载任何东西。
 
-得到场景有两种方式：从下面八个里选一个，或者[用积木自己搭](blocks.md)，街道、多层建筑、咖啡馆、车间都可以。只要写一个简短的文本文件，编程智能体也能代劳。
+**场景由你设计。** 按测试需要，把[积木](blocks.md)、房间、家具和物品自由组合：一条街、一栋多层建筑、一家咖啡馆、一个车间，或者还没有人搭过的地方。只要写一个简短的文本文件，也可以[让编程智能体来写](author.md)。下面的场景都是示例，可以直接用，可以改，也可以完全从零开始。
 
 | 场景 | 怎样启动 | 适合 |
 | --- | --- | --- |
@@ -62,7 +62,7 @@ On the third floor, 7.14 m above the street, after 175 simulated seconds
 
 ## 公寓 {#apartment}
 
-<Plate photo="apartment" alt="TIAGo 在客厅里，旁边是绿色沙发和宽大的窗户" caption="客厅" />
+<Plate clip="room" alt="Panda 在客厅的桌上移动方块" caption="客厅" />
 
 一条 1.53 m 宽的走廊连接客厅和书房。书房的门宽 1.18 m，位置错开，所以移动机器人必须在走廊里转弯。
 
@@ -76,13 +76,13 @@ On the third floor, 7.14 m above the street, after 175 simulated seconds
 
 ## 露台 {#patio}
 
-<Plate photo="patio" alt="TIAGo 站在石板地上，旁边是工作台和遮阳伞" caption="露台和工作台" />
+<Plate clip="patio" alt="Panda 在露台的工作台上移动杯子" caption="露台和工作台" />
 
 花盆、立柱和家具是实心的。树叶和遮阳伞会出现在相机图像和深度里，但机器人可以直接穿过。地面水平，各处的抓地力相同。
 
 ## 室内外连通 {#indoors-to-outdoors}
 
-<Plate photo="connected" alt="餐厅，门口敞开，通向露台" caption="餐厅和通往室外的门口" />
+<Plate clip="leave" alt="TIAGo 夹着方块穿过敞开的门口" caption="从餐厅走到露台" />
 
 餐厅通过一个宽 1.80 m、高 2.26 m 的门口通向露台，没有台阶。在[搬运任务](../../tasks/scenes/deliver_block.bddl)中，TIAGo 把一个黄色方块送到室外的桌子上，然后回到室内。
 

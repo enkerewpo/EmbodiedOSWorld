@@ -4,14 +4,14 @@ Most robot simulators ask one question: did the policy reach the goal? EmbodiedO
 
 ## What each project supports
 
-1. **New orders midway.** Instructions change or are cancelled during the episode, and the score follows the new ones.
+1. **New orders midway.** Instructions change or are canceled during the episode, and the score follows the new ones.
 2. **Planned faults.** A camera goes dark or the wheels respond late, at a set time.
 3. **Clock never waits.** The world keeps moving while the model thinks.
 4. **Rules at every step.** A forbidden act fails the run, even if it is undone later.
 5. **Network access.** Your system stays a separate program and connects to the simulator.
 6. **No GPU needed.** Physics, camera images and scoring run on an ordinary computer.
 
-Each "Partly" is explained below the table. A dash means we found nothing about it in that project's code or documentation on 13 December 2026. It does not mean the project cannot be extended to do it.
+Each "Partly" is explained below the table. A dash means we found nothing about it in that project's code or documentation on December 13, 2026. It does not mean the project cannot be extended to do it.
 
 | | New orders midway | Planned faults | Clock never waits | Rules at every step | Network access | No GPU needed |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -71,7 +71,7 @@ Several benchmarks join buildings and streets for navigation. In EmbodiedOSWorld
 | [NavVerse](https://arxiv.org/abs/2607.19695) | Finding objects and places in 100 indoor, 50 outdoor and 50 connected scenes, on Isaac Sim |
 | [I2O2I-Nav](https://arxiv.org/abs/2610.18307) | Long routes that leave one building and enter another. Moving objects is outside its scope |
 | [SimWorld-Robotics](https://arxiv.org/abs/2512.10046) | Navigation and teamwork in generated cities, on Unreal Engine 5 |
-| **EmbodiedOSWorld** | [One street with an office](scenes.md#street-and-office). The robot presses the lift button with its finger, doors and lights run their own programs, and [satellite positioning](positioning.md) fades near walls |
+| **EmbodiedOSWorld** | [One street with an office](scenes.md#street-and-office). The robot presses the elevator button with its finger, doors and lights run their own programs, and [satellite positioning](positioning.md) fades near walls |
 
 They have many more scenes and scored routes. EmbodiedOSWorld has few scenes, and anyone, or any coding agent, can [build more from blocks](blocks.md) without a GPU.
 

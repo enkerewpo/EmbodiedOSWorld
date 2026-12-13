@@ -23,8 +23,8 @@ In an episode file, set `"kitchen": "real"`. The fetcher checks [every file](../
 
 ## Bodies and joints
 
-Offsets in metres start at the initial `glass` axis. Frames sit at vessel
-bottom centres. The table also carries `block0` and `block1`.
+Offsets in meters start at the initial `glass` axis. Frames sit at vessel
+bottom centers. The table also carries `block0` and `block1`.
 
 | Body | Horizontal offset from station | Height | Interior site |
 | --- | --- | --- | --- |
@@ -37,7 +37,7 @@ bottom centres. The table also carries `block0` and `block1`.
 | `bottle2` | On `counter` at world (.51, 1.24) | .165 | Sealed |
 
 The counter stands 0.83 m high. Passive joints open positively from zero.
-Slides use metres and hinges use radians.
+Slides use meters and hinges use radians.
 
 | Fixture | Joint | Range | Interior site |
 | --- | --- | --- | --- |

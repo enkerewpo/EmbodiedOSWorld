@@ -43,7 +43,7 @@ The [protocol reference](interface.md) lists every message. The [example client]
 1. **Read the robot profile.** The first message lists the joints, cameras, limits and gripper width. Use it instead of hard-coding one robot. See [Robots](robots.md).
 2. **Acknowledge every instruction.** Tell the worker that you received it, even if you are still deciding what to do. In the first episode you have 150 simulated milliseconds.
 3. **Keep reading while your model thinks.** Run the model in a separate task. If the instruction changes before the answer arrives, throw the answer away.
-4. **Replace motion that is no longer wanted.** Cancelling a task does not stop the arm. Your system has to send a new command.
+4. **Replace motion that is no longer wanted.** Canceling a task does not stop the arm. Your system has to send a new command.
 
 ## Connect an agentic operating system {#operating-systems}
 
@@ -76,7 +76,7 @@ mcp_servers:
     args: [mcp]
 ```
 
-On 13 December 2026 we connected the MCP client from each project, unmodified and without a model. Each one listed the 11 Panda tools and read the user's order. The clients of OM1 and InsightOS also read the joint angles and moved the gripper. That shows the connection works. It does not show how well these systems do a task.
+On December 13, 2026 we connected the MCP client from each project, unmodified and without a model. Each one listed the 11 Panda tools and read the user's order. The clients of OM1 and InsightOS also read the joint angles and moved the gripper. That shows the connection works. It does not show how well these systems do a task.
 
 [Robonix](robonix.md) takes another route. Its model writes Python that calls the cameras and the arm.
 

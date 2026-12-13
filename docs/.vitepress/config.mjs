@@ -12,24 +12,49 @@ const group = (text, pages) => ({
 
 export default defineConfig({
   title: 'EmbodiedOSWorld',
-  description: 'Test how robots respond to changing instructions in MuJoCo.',
+  description: 'A test environment for embodied AI operating systems.',
   base,
+  ignoreDeadLinks: false,
   head: [['link', { rel: 'icon', href: base + 'mark.svg' }]],
   themeConfig: {
     logo: '/mark.svg',
     nav: [
-      { text: 'Guide', link: '/setup' },
-      { text: 'Tasks', link: '/tasks' },
-      { text: 'API', link: '/api' }
+      { text: 'Getting started', link: '/setup' },
+      { text: 'Concepts', link: '/world' },
+      { text: 'Guides', link: '/motion' },
+      { text: 'Reference', link: '/api' },
+      { text: 'Benchmarks', link: '/comparison' }
     ],
-    socialLinks: [{ icon: 'github', link: repo }],
+    socialLinks: [{ icon: 'github', link: repo, ariaLabel: 'GitHub repository' }],
+    editLink: { pattern: repo + '/edit/main/docs/:path', text: 'Edit this page on GitHub' },
+    footer: {
+      copyright: '© 2026 <a href="https://www.oscommunity.cn/">Yulong Han</a> · ' +
+        `<a href="${repo}/blob/main/LICENSE">Apache-2.0</a> · <a href="${repo}">GitHub</a>`
+    },
     search: { provider: 'local' },
     sidebar: [
-      group('Get started', { setup: 'Installation', connect: 'Connect your OS', showcase: 'Demonstrations' }),
-      group('Tasks and agents', { tasks: 'Kitchen tasks', 'known-answers': 'Known answers', agents: 'Coding agents', robonix: 'Robonix' }),
-      group('Simulation', { robots: 'Robots', kitchen: 'Kitchen scene', 'modeled-kitchen': 'Modeled kitchen', 'kitchen-assets': 'Kitchen assets', scenes: 'Apartment, patio and connected scenes', liquid: 'Liquid', rendering: 'Rendering', replay: 'Offline replay' }),
-      group('Data and evaluation', { data: 'Collect data', training: 'Train a policy', comparison: 'Simulator comparison', 'early-measurements': 'Early measurements' }),
-      group('Reference', { api: 'Python API', interface: 'Device and task protocol', names: 'Name inventory' })
+      group('Getting started', {
+        setup: 'Installation', 'first-episode': 'First episode', connect: 'Connect a system'
+      }),
+      group('Concepts', {
+        world: 'World and clock', robots: 'Robots and interfaces', tasks: 'Tasks and BDDL scoring',
+        events: 'Events and faults', recording: 'Recording'
+      }),
+      group('Guides', {
+        motion: 'Control a robot', kitchen: 'Kitchen', 'modeled-kitchen': 'Modeled kitchen',
+        'kitchen-assets': 'Kitchen assets', scenes: 'Apartment, patio and delivery',
+        liquid: 'Liquid', showcase: 'Demonstrations', agents: 'Agent integration',
+        robonix: 'Robonix example', rendering: 'Rendering', replay: 'Offline replay',
+        data: 'Collect data', training: 'Train a policy'
+      }),
+      group('Reference', {
+        api: 'Python API', names: 'Command line', predicates: 'Task predicates', interface: 'gRPC protocol'
+      }),
+      group('Benchmarks and measurements', {
+        comparison: 'Environment comparison', 'known-answers': 'Checker validation',
+        'agent-measurements': 'Agent trials', 'scene-measurements': 'Scenes and rendering',
+        'data-measurements': 'Data and training', 'early-measurements': 'Episode and physics timings'
+      })
     ]
   },
   markdown: {

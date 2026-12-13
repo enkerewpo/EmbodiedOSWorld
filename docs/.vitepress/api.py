@@ -5,10 +5,10 @@ from pathlib import Path
 docs = Path(__file__).resolve().parents[1]
 package = docs.parent / "src" / "embodiedosworld"
 lines = [
-    "---\noutline: [2, 3]\n---",
+    "---\noutline: [2, 3]\neditLink: false\n---",
     "# Python API",
-    "Run a scene with `Simulation`. For a separate OS process, "
-    "use the [gRPC interface](connect.md).",
+    "Use `Simulation` for in-process control after [installation](setup.md#more-examples). "
+    "For an external system, use the [gRPC interface](interface.md).",
     """```python
 from embodiedosworld.sdk import Simulation
 
@@ -54,4 +54,5 @@ for module in ("sdk", "camera", "predicates"):
             describe(method)
     lines.append(f"[View {path.name}](../src/embodiedosworld/{path.name})")
 
+lines.append("[Edit this page on GitHub](https://github.com/enkerewpo/EmbodiedOSWorld/edit/main/docs/.vitepress/api.py)")
 (docs / "api.md").write_text("\n\n".join(lines) + "\n", encoding="utf-8")

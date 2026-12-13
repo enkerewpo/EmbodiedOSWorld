@@ -56,7 +56,7 @@ averaged 11.28 ms across 40 draws.
 
 Single TIAGo views at tick 250 used software Vulkan for Filament and
 96 samples, seed 23 and Open Image Denoise for Cycles. Only the room
-was timed above.
+was timed above. The table gives CLIP-IQA scores.
 
 | Camera | Filament quality | Filament fast | Offline Cycles |
 | --- | ---: | ---: | ---: |
@@ -130,7 +130,7 @@ python -m scripts.render_rates episodes/changes.json out/rates.json \
   --kitchen modeled
 ```
 
-The benchmark waits for two readings below 30% before setup and each
+The benchmark waits for two readings of GPU load below 30% before setup and each
 ten-draw burst. Use `--burst 40` for one interval. The rates command
 measures the full camera schedule.
 

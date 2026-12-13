@@ -53,6 +53,8 @@ A small six-joint arm. It stands on a riser and works closer to its base than th
 
 Each image comes with depth in metres, the camera's intrinsics and its pose at the moment of capture. `Hello.profile` lists the cameras of the connected robot.
 
+TIAGo has a third camera in its head.
+
 | External camera, third person | TIAGo wrist camera |
 | --- | --- |
 | ![TIAGo beside a low table in the apartment](media/apartment-observer.jpg) | ![Cup, bowl and two cubes seen from the gripper](media/apartment-wrist.jpg) |

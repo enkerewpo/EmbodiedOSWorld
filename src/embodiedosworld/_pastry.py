@@ -69,14 +69,17 @@ def dress(model, part, images, body):
         uv[:16, 0] = .5+np.where(np.arange(16) < 8, p[:16, 1], p[:16, 0])/.049
         uv[:16, 1] = .25+p[:16, 2]*256/(544*.048)
         uv[16:] = (.5, .75)+p[16:, :2]/(.049, .102)
-    elif body == "bowl" and part.maps:
-        part.color, part.rough = (.79, .65, .52, 1.), .46
+    elif part.maps:  # Textured tableware keeps its own picture.
+        if body == "bowl":
+            part.color, part.rough = (.79, .65, .52, 1.), .46
     else:
         # Speckled stoneware, with an exposed clay foot and reactive rim.
         rng = np.random.default_rng(147)
-        clay = {"cup": [217, 189, 152], "cup2": [109, 156, 155],
-                "mug": [163, 82, 56], "bowl": [180, 162, 123]}[body]
-        key = "glaze-"+body
+        # Glaze in the model's own colour: instructions name it and the robot's cameras see it.
+        mat = model.geom_matid[part.geom]
+        linear = (model.geom_rgba[part.geom] if mat < 0 else model.mat_rgba[mat])[:3]
+        clay = 255*np.where(linear <= .0031308, 12.92*linear, 1.055*linear**(1/2.4)-.055)
+        key = "glaze-"+"-".join(f"{c:.0f}" for c in clay)
         if key not in images:
             y, x = np.indices((256, 512))
             fine = rng.normal(size=x.shape)

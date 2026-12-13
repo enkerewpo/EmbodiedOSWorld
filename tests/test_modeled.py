@@ -226,7 +226,13 @@ def test_pastry_finishes_and_fast_budget():
 
     m, _ = build("tiago", kitchen="modeled")
     draws, images = parts(m)
-    assert {"inlay", "block0", "block1", "glaze-cup", "glaze-cup2", "glaze-mug"} <= images.keys()
+    assert {"inlay", "block0", "block1"} <= images.keys()
+    for p in draws:
+        if p.name.startswith(("cup/", "cup2/")):
+            shown = np.median(images[p.maps["color"]].reshape(-1, 3), axis=0)/255
+            assert np.allclose(shown**2.2, m.mat_rgba[m.geom_matid[p.geom], :3], atol=.06)
+        elif p.name.startswith("mug/"):
+            assert p.maps["color"] == m.mat_texid[m.geom_matid[p.geom]].max()
     for p in draws:
         if p.name.startswith(("cup/", "cup2/", "block0/", "block1/", "mug/")):
             assert p.maps["color"] in images and not p.static

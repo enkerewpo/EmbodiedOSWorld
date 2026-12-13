@@ -10,7 +10,7 @@ from PIL import Image
 
 from ._ibl import cubemap
 from . import _contact, _lightmap
-from ._studio_scene import LAMPS, PARK, STUDIO, SUN, detail, parts, real_room
+from ._studio_scene import LAMPS, PARK, STUDIO, SUN, detail, parts, real_room, modeled
 
 _PF = rf.PixelFormat
 
@@ -153,6 +153,9 @@ class Filament:
                 from ._optics import Optics
                 detail(draws, images, model)
                 self.optics = Optics(draws, floor, probe if self.baked else None)
+            if modeled(model):
+                from ._studio_scene import batch_stock
+                draws = list(batch_stock(draws, data))
         self.textures = {"ibl": _texture(ctx, "ibl", probe)}
         if self.room:
             self.textures["sky"] = (self.textures["ibl"] if sky == probe
@@ -219,10 +222,20 @@ class Filament:
         # balance the visible sky independently of its diffuse contribution.
         sun = (156000, [1., .89, .73]) if self.room else (116000, [1., .91, .8])
         spot = (37000, [1., .84, .68]) if self.room else (54000, [1., .88, .76])
+        direction, lamps = SUN, LAMPS
+        if modeled(model):
+            from ._patina import SUN as direction, DOWNLIGHTS as lamps
+            sun = (68000, [1., .89, .62])
+            spot = (12600, [1., .72, .47])
+            if not fast:
+                for x, z in ((0, 1.45), (1.525, 1.45), (-1.6, 1.645)):
+                    add(rf.LightType.LIGHT_SPOT, 1250, [1., .61, .31],
+                        [x, 1.225, floor+z], [0., .22, -.975], range=.86,
+                        cutoff=69, softness=.68, cast_shadow=False, bulb_radius=.07)
         add(rf.LightType.LIGHT_DIRECTIONAL, *sun,
-            [3., -1., floor+2.], SUN, cast_shadow=True, bulb_radius=.025,
+            [3., -1., floor+2.], direction, cast_shadow=True, bulb_radius=.025,
             shadow_map_size=1024 if fast else 2048)
-        for x, y, z in LAMPS:
+        for x, y, z in lamps:
             add(rf.LightType.LIGHT_SPOT, *spot,
                 [x, y, floor+z], [0., 0., -1.], range=6., cutoff=63, softness=.5,
                 cast_shadow=not fast, bulb_radius=.12, shadow_map_size=1024)

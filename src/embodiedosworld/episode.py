@@ -19,10 +19,10 @@ def validate_episode(cfg):
     """Validate an episode and order its events in place."""
     if not cfg["instance"].startswith("kitchen-01/"):
         raise ValueError("Unknown scene instance")
-    if cfg.get("kitchen", True) not in (True, "real"):
-        raise ValueError("Expected kitchen=true or kitchen='real'")
+    if cfg.get("kitchen", True) not in (True, "real", "modeled"):
+        raise ValueError("Expected kitchen=true, 'real' or 'modeled'")
     _liquid_options(cfg.get("liquid"), cfg.get("particles"))
-    if cfg.get("kitchen") == "real" and cfg.get("particles"):
+    if cfg.get("kitchen") in ("real", "modeled") and cfg.get("particles"):
         raise ValueError("Use liquid in the real kitchen")
     if cfg["schema"] != "episode.v1" or cfg["physics_hz"] != 1000:
         raise ValueError("Expected episode.v1 and the 1 ms controller")

@@ -54,11 +54,11 @@ def elapsed(fn, n):
     return round(1000*(perf_counter()-start)/n, 3)
 
 
-def capture(robot, out, n):
+def capture(robot, out, n, kitchen="real", rates=True):
     from embodiedosworld._filament import Filament
     out.mkdir(parents=True, exist_ok=True)
     stats, poses = {}, {}
-    with Simulation(robot, kitchen="real") as sim:
+    with Simulation(robot, kitchen=kitchen) as sim:
         sim.step(250)
         cameras = [sim.camera, sim.wrist]
         if sim.base:
@@ -79,7 +79,7 @@ def capture(robot, out, n):
                                            rgbd_ms=elapsed(cam.capture, n))
         finally:
             ref.close()
-        if n:
+        if n and rates:
             for ticks in (100, 500):
                 for active in ([2, 3] if sim.base else [2]):
                     start = perf_counter()
@@ -90,7 +90,7 @@ def capture(robot, out, n):
                     stats[f"rtf_{active}cams_{1000//ticks}hz"] = 2/(perf_counter()-start)
         sim._renderer.close()
         sim._renderer = None
-    with Simulation(robot, kitchen="real") as sim:
+    with Simulation(robot, kitchen=kitchen) as sim:
         sim.step(250)
         hd = Filament(sim.model, sim.data, *HD)
         stats["baked"] = getattr(hd, "baked", False)
@@ -98,7 +98,7 @@ def capture(robot, out, n):
             aim(sim, eye, target, angle)
             poses[key] = pose(sim, "kitchen", HD)
             Image.fromarray(hd.render(sim.data, "kitchen")).save(out/f"{key}.png")
-            if key != "portrait" and n:
+            if n and (kitchen == "modeled" or key != "portrait"):
                 stats[key+"_ms"] = elapsed(lambda: hd.render(sim.data, "kitchen"), n)
         del hd
     (out/"cameras.json").write_text(json.dumps(poses, indent=2))
@@ -111,12 +111,15 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--frames", type=int, default=40)
     parser.add_argument("--robots", nargs="+", default=["tiago"])
+    parser.add_argument("--kitchen", choices=("real", "modeled"), default="real")
+    parser.add_argument("--no-rates", action="store_true", help="Only measure individual draws")
     args = parser.parse_args()
     # Keep EGL display lifetime local to one process. Tearing down a second
     # native Vulkan context can invalidate an already cached classic display.
     if len(args.robots) == 1:
-        capture(args.robots[0], args.output/args.robots[0], args.frames)
+        capture(args.robots[0], args.output/args.robots[0], args.frames, args.kitchen, not args.no_rates)
     else:
         for robot in args.robots:
             subprocess.run([sys.executable, __file__, str(args.output), "--robots", robot,
-                            "--frames", str(args.frames)], check=True)
+                            "--frames", str(args.frames), "--kitchen", args.kitchen,
+                            *(["--no-rates"] if args.no_rates else [])], check=True)

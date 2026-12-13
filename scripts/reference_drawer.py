@@ -26,9 +26,17 @@ def setup(sim, bottom=False):
     """Mount the fixed cases at the side of the station before settling."""
     if sim.data.time != 0:
         raise ValueError("Set up the drawer station before stepping the simulation")
+    # Preserve the same world-space grasp target if the case depth changes.
+    drawer = sim.model.body("drawer_top")
+    front = _FRONT
+    for i in range(drawer.geomadr[0], drawer.geomadr[0]+drawer.geomnum[0]):
+        bar = sim.model.geom(i)
+        if bar.name.startswith("r5:brass:"):
+            front = -bar.pos[1]
+            break
     for lower, name in enumerate(("drawer_top_case", "drawer_bottom_case")):
         case = sim.model.body(name)
-        case.pos[:] = _handle(sim, lower) - [0, _FRONT, 0]
+        case.pos[:] = _handle(sim, lower) - [0, front, 0]
         case.quat[:] = (0, 0, 0, 1)  # Face +Y, towards the robot.
     mj.mj_forward(sim.model, sim.data)
 

@@ -1,5 +1,8 @@
 # Rendering
 
+The [modeled kitchen](modeled-kitchen.md) adds a 900 mm counter, articulated
+appliances and a shared physical window to the optional `kitchen="modeled"` scene.
+
 ## Live RGB-D
 
 `Camera.render()` returns uint8 RGB. `Camera.render(depth=True)` returns

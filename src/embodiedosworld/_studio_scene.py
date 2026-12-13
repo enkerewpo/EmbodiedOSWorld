@@ -33,6 +33,7 @@ class Part:
     geom: int | None = None
     static: bool = True
     glow: float = -1.
+    inward_positive: bool = False
 
 
 def _mesh(model, i):
@@ -74,14 +75,19 @@ def _finish(body, name, color, rough, metal):
     return tuple(color), rough, metal
 
 
+def modeled(m):
+    return any(m.geom(i).name.startswith("r5:") for i in range(m.ngeom))
+
+
 def real_room(m):
-    return "planks" in (m.mat(i).name for i in range(m.nmat))
+    return modeled(m) or "planks" in (m.mat(i).name for i in range(m.nmat))
 
 
 def parts(m):
     """Return visible rigid draws and shared, unencoded image arrays."""
     visible = mj.MjvOption()
     room = real_room(m)
+    custom = modeled(m)
     images, draws = {}, []
     for i in range(m.ngeom):
         if not visible.geomgroup[m.geom_group[i]]:
@@ -118,8 +124,13 @@ def parts(m):
                 image = Image.open(ASSETS/f"wood_table_001_{channel}_1k.jpg")
                 images[channel] = np.asarray(image.convert("RGB"))
                 part.maps[role] = channel
+        if label.startswith("r5:"):
+            from ._patina import coat
+            coat(part, images)
+            axis = m.geom_size[i].argmin()
+            part.inward_positive = m.geom_pos[i, axis] < 0
         draws.append(part)
-    if room:
+    if room and not custom:
         draws.extend(_dressing(m, images))
     return draws, images
 
@@ -219,7 +230,7 @@ def _dressing(m, images):
     return items
 
 
-def _bevel(mesh, radius):
+def _bevel(mesh, radius, *, preserve_outline=False):
     """Round the edges of a box inside its original bounds, preserving UV seams."""
     p, _, uv, _ = mesh
     half = np.ptp(p, axis=0)/2
@@ -239,7 +250,7 @@ def _bevel(mesh, radius):
         nearest = np.clip(raw-center, -core, core)+center
         normal = raw-nearest
         normal /= np.linalg.norm(normal, axis=1, keepdims=True)
-        grids.append(nearest + normal*(half-core))
+        grids.append(raw if preserve_outline else nearest + normal*(half-core))
         normals.append(normal)
         coords.append(u+x*(v-u)+y*(t-u))
         for j in (0, 1, 2, 4, 5, 6, 8, 9, 10):
@@ -251,15 +262,28 @@ def detail(draws, images, model=None):
     """Small-scale finish details excluded from the low-resolution bake."""
     for part in draws:
         body = part.name.split("/")[0]
+        if "/r5:" in part.name:
+            if part.mesh[0].shape == (24, 3) and part.mesh[3].shape == (12, 3):
+                key = part.name.split(":")[1]
+                if key not in ("floor", "lime", "ceiling", "grout", "linen"):
+                    radius = {"chalk": .0015, "stone": .003, "steel": .004, "board": .006}
+                    # Keep identical depth silhouettes even at grazing angles.
+                    # The normal field rolls over the edge of the original stock.
+                    part.mesh = _bevel(part.mesh, radius.get(key, .002), preserve_outline=True)
+            continue
         if part.mesh[0].shape == (24, 3) and part.mesh[3].shape == (12, 3) and (
                 body.startswith(("drawer_", "block", "cabinet_")) or part.name == "world/table"):
             part.mesh = _bevel(part.mesh, .0016 if body.startswith("block") else .002)
+    if model is not None and modeled(model):
+        return  # R5 supplies its own finish maps.
     if all((PARK.parent / f"Metal{index}_1K-JPG.zip").is_file() for index in ("009", "027")):
         from ._finishes import appliances
         appliances(draws, images, PARK.parent, model)
         return
     for part in draws:
         body = part.name.split("/")[0]
+        if "/r5:" in part.name:
+            continue
         if body == "freezer":
             part.rough, part.metal = .29, .64
         if not body.startswith(("fridge", "freezer", "microwave", "sink", "stove")):
@@ -287,3 +311,26 @@ def detail(draws, images, model=None):
         part.maps["orm"] = orm
         part.maps.setdefault("normal", normal)
         part.rough = part.metal = 1.
+
+
+def batch_stock(parts, data):
+    """One world-space buffer per static finish. Keep moving parts in local space."""
+    from dataclasses import replace
+
+    groups = {}
+    for part in parts:
+        if not part.static or "/r5:" not in part.name:
+            yield part
+            continue
+        key = (part.color, part.rough, part.metal, part.glow, tuple(part.maps.items()))
+        groups.setdefault(key, []).append(part)
+    for group in groups.values():
+        meshes = []
+        offset = 0
+        for part in group:
+            p, n, uv, f = part.mesh
+            rot = data.geom_xmat[part.geom].reshape(3, 3).T
+            meshes.append((p @ rot+data.geom_xpos[part.geom], n @ rot, uv, f+offset))
+            offset += len(p)
+        mesh = tuple(np.concatenate(values) for values in zip(*meshes))
+        yield replace(group[0], mesh=mesh, geom=None)

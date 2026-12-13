@@ -29,6 +29,8 @@ def cache_path(draws, images, data, samples=SAMPLES):
     for part in draws:
         if not part.static:
             continue
+        if "/r5:" in part.name:
+            digest.update(part.name.encode())
         digest.update(repr((part.color, part.rough, part.metal, part.glow)).encode())
         for array in part.mesh:
             digest.update(np.ascontiguousarray(array, dtype="<f4"))
@@ -40,6 +42,9 @@ def cache_path(draws, images, data, samples=SAMPLES):
             if key not in seen:
                 digest.update(np.ascontiguousarray(images[key]))
                 seen.add(key)
+    if any("/r5:" in p.name for p in draws):
+        for filename in ("_patina.py", "_blender_joinery.py"):
+            digest.update(Path(__file__).with_name(filename).read_bytes())
     root = Path(os.getenv("EOW_LIGHT_CACHE", PARK.parent/"lighting"))
     return root / digest.hexdigest()
 
@@ -62,6 +67,13 @@ def receivers(draws):
             positive = False
         elif axis == 0:
             positive = part.name.startswith("world/")
+        if "/r5:" in part.name:
+            key = part.name.split(":")[1]
+            if key not in ("floor", "lime", "ceiling", "grout", "stone"):
+                continue
+            positive = key == "floor" or (key == "stone" and axis == 2)
+            if key == "lime":
+                positive = part.inward_positive
         face = 2*axis + int(positive)
         w, h = np.ceil(np.roll(size, -axis)[1:]*52).astype(int)
         rows.append((int(h), int(w), i, int(face)))
@@ -125,6 +137,19 @@ def apply(draws, images, path):
         return
     from scipy.ndimage import gaussian_filter
 
+    if any("/r5:" in part.name for part in draws):
+        # The table is too small for this atlas. Keep its existing finish UVs
+        # and use an albedo-scaled fill estimate under the interior probe.
+        for part in draws:
+            if part.name == "world/table":
+                wood = _LINEAR[images[part.maps["color"]][..., :3]]
+                images["table-fill"] = np.uint8(255*wood*np.array([.58, .68, .79]))
+                part.maps["emissive"] = "table-fill"
+                part.glow = .62
+            elif "/r5:steel:" in part.name:
+                part.color = (.50, .56, .63, 1.)
+            elif "/r5:paint:" in part.name or "/r5:lip:" in part.name:
+                part.glow = .026
     surfaces = list(receivers(draws))
     with np.load(path/"light.npz") as bake:
         indirect = bake["indirect"].astype("f")
@@ -161,12 +186,19 @@ def apply(draws, images, path):
             # Mix in neutral skylight to limit the warm cast of the interior
             # probe plus baked wood bounce. Keep occlusion on both terms.
             bounce = .55*bounce + .45*.38
+        gain = _BOUNCE_GAIN.get(part.name, .06)
+        if "/r5:floor:" in part.name:
+            # The warm ceiling LEDs are already represented in the probe.
+            # Restore more neutral diffuse skylight on the floor and worktops.
+            bounce = .46*bounce + np.array([.21, .27, .34], dtype="f")
+            gain = 1.66
+        elif "/r5:stone:" in part.name:
+            gain = .26
         indirect_rgb = _bounce_map(bounce, visibility, base, part.color[:3], (width, height))
         images[key] = np.pad(indirect_rgb, ((1, 1), (1, 1), (0, 0)), mode="edge")
         coords = (np.array([[0, 0], [width, 0], [width, height], [0, height]])+1)/[width+2, height+2]
         mesh = (p[vertices], n[vertices], coords, f[face*2:face*2+2]-4*face)
-        draws.append(replace(part, mesh=mesh, maps=maps,
-                             glow=_BOUNCE_GAIN.get(part.name, .06)))
+        draws.append(replace(part, mesh=mesh, maps=maps, glow=gain))
         part.mesh = p, n, uv, np.delete(f, [2*face, 2*face+1], axis=0)
 
 
@@ -175,14 +207,23 @@ def ready(path):
 
 
 def _prepare(draws, images, data, floor, work, views, out, samples, device):
+    modeled = any("/r5:" in p.name for p in draws)
     if views:
-        detail(draws, images, data.model)
+        # Blender machines the modeled stock directly from sharp blanks.
+        # The legacy path can append separate metal panels to the draw list.
+        if modeled:
+            detail([p for p in draws if "/r5:" not in p.name], images, data.model)
+        else:
+            detail(draws, images, data.model)
     for key, pixels in images.items():
         Image.fromarray(pixels).save(work/f"{key}.png")
     fields = dict(device=device, probe=(*PROBE[:2], floor+PROBE[2]),
                   samples=samples, size=SIZE, park=str(PARK.resolve()), sun=SUN, lamps=LAMPS,
                   floor=floor, objects=[],
                   output=str(out.resolve()), views=views)
+    if modeled:
+        from ._patina import SUN as afternoon, DOWNLIGHTS
+        fields.update(modeled=True, sun=afternoon, lamps=DOWNLIGHTS)
     atlas = {i: (face, rect) for i, face, rect in receivers(draws)}
     for i, part in enumerate(draws):
         if not views and not part.static:

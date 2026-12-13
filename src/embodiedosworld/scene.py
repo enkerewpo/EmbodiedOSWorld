@@ -93,9 +93,9 @@ def particle_counts(data):
 
 def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False):
     """Return a compiled model and initialized data, ready for mj_step."""
-    if kitchen not in (False, True, "real"):
-        raise ValueError("kitchen must be a boolean or 'real'")
-    if kitchen == "real" and particles:
+    if kitchen not in (False, True, "real", "modeled"):
+        raise ValueError("kitchen must be a boolean, 'real' or 'modeled'")
+    if kitchen in ("real", "modeled") and particles:
         raise ValueError("Use liquid with the real kitchen, not legacy particles")
     robot = ROBOTS[name]
     root = Path(os.getenv("EMBODIEDOSWORLD_ASSETS", Path(__file__).resolve().parents[2] /
@@ -133,13 +133,13 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False):
     world.add_geom(name="table", type=_G.mjGEOM_BOX, pos=[x+.045, y, z-.022],
                    size=[.235, .36, .022], rgba=[.69, .59, .47, 1], **_contact)
     floor = 0 if name == "tiago" else -.025
-    if kitchen == "real" and name != "tiago":
+    if kitchen in ("real", "modeled") and name != "tiago":
         # Fixed arms have a base at z=0, TIAGo has wheels on the floor.
         # Keep the calibrated robot and work coordinates while lowering the room.
         floor = z - .83
     world.add_geom(name="floor", type=_G.mjGEOM_PLANE, pos=[0, 0, floor],
                    size=[0, 0, .1], rgba=[.27, .32, .39, 1])
-    if kitchen == "real" and name != "tiago":
+    if kitchen in ("real", "modeled") and name != "tiago":
         base = spec.body(robot.base).pos[2]
         width = x-.19
         world.add_geom(type=_G.mjGEOM_BOX, pos=[width-.22, y, base-.022],
@@ -156,7 +156,7 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False):
         for dy in (-.32, .32):
             world.add_geom(type=_G.mjGEOM_BOX, pos=[x+dx, y+dy, floor+h],
                            size=[.018, .018, h], rgba=_ink)
-    if kitchen != "real":
+    if kitchen not in ("real", "modeled"):
         _container(world, "cup", origin, [.9, .26, .09, 1])
         _container(world, "bowl", origin+[.02, .235, 0], _blue, fixed=not kitchen)
         _container(world, "mug", origin+[-.11, .11, 0], [.28, .65, .49, 1])
@@ -164,9 +164,9 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False):
         b = world.add_body(name=f"block{i}", pos=origin+[.12, -.13+.08*i, .024])
         b.add_freejoint()
         b.add_geom(type=_G.mjGEOM_BOX, size=[.024]*3, rgba=color, mass=.08, **_contact)
-    if kitchen == "real":
+    if kitchen in ("real", "modeled"):
         from .kitchen import add_real
-        add_real(spec, origin)
+        add_real(spec, origin, modeled=kitchen == "modeled")
     elif kitchen:
         from .kitchen import add
         add(spec, origin)

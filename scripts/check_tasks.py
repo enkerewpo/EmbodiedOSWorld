@@ -378,8 +378,12 @@ def check_witness(case, result, p):
     return result["active"] == 1
 
 
-def run_case(case, output=None):
+def run_case(case, output=None, *, modeled=False):
     cfg = episode(case)
+    if modeled:
+        if cfg.get("kitchen") != "real" and case.name not in DRAWERS:
+            raise ValueError("Modeled cases require real-kitchen task objects or the drawer station")
+        cfg = validate_episode(dict(cfg, kitchen="modeled"))
     start = time.perf_counter()
     path = output / f"{case.key}.mp4" if output and case.control == "reference" else None
     with Simulation(case.robot, kitchen=cfg.get("kitchen", True), particles=cfg.get("particles", 0),
@@ -433,15 +437,19 @@ def main():
     parser.add_argument("--robot", choices=ROBOTS)
     parser.add_argument("--task", choices=ENDS, action="append")
     parser.add_argument("--no-video", action="store_true")
+    parser.add_argument("--modeled", action="store_true",
+                        help="Replay real-kitchen and drawer cases with the modeled fixtures")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     rows = []
     for case in matrix():
         if args.robot and args.robot != case.robot or args.task and case.name not in args.task:
             continue
+        if args.modeled and case.name not in DRAWERS and episode(case).get("kitchen") != "real":
+            continue
         start = time.perf_counter()
         try:
-            result = run_case(case, None if args.no_video else args.output)
+            result = run_case(case, None if args.no_video else args.output, modeled=args.modeled)
         except Exception as exc:
             traceback.print_exc()
             result = dict(error=type(exc).__name__, failure=str(exc), witness=False,

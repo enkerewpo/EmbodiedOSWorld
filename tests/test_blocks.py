@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 import runpy
 
+import mujoco as mj
+import numpy as np
 import pytest
 
 from embodiedosworld import author, blocks
@@ -48,6 +50,16 @@ def test_robot_goes_from_the_street_to_the_third_floor():
         visit(sim)
         assert 7 < sim.data.body("base_link").xpos[2] < 7.3
         assert not sim.data.warning.number.any()
+
+
+def test_floor_reaches_the_elevator_on_every_story():
+    with Simulation("tiago", scene=EXAMPLES/"street/scene.json") as sim:
+        x, y, sill = sim.data.body("office:elevator:up_1").xpos+[-.76, .06, -1.12]
+        for floor in range(3):
+            z = sill+3.4*floor
+            for back in np.arange(0, 1, .02):
+                depth = mj.mj_ray(sim.model, sim.data, [x, y-back, z+1], [0, 0, -1], None, 1, -1, None)
+                assert depth == pytest.approx(1, abs=.01), (floor+1, back)
 
 
 def test_large_file_with_another_checksum_is_refused(tmp_path, monkeypatch):

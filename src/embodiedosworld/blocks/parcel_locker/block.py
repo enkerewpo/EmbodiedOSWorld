@@ -56,7 +56,7 @@ class ParcelLocker(Block):
         for n in self.doors:
             column, row = (n-1) % 4, (n-1)//4
             x, z = -.135+.095*column, 1.18-.085*row
-            self.keys[n] = desk.button(f"key_{n}", (x, .016, z), n, radius=.013, color="green")
+            self.keys[n] = desk.button(f"key_{n}", (x, -.006, z), n, radius=.013, color="green")
         self.opened = {}
         self.state = dict(open=[])
 

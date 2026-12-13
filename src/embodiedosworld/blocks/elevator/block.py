@@ -44,11 +44,12 @@ class Elevator(Block):
             a.box("steel", (0, -1.004, z+2.12), (1.06, .112, .05))
             a.box("iron", (0, -.975, z-.02), (.98, .15, .046))
             self.landing[n] = self._doors(a, f"landing_{n}_door", -.925, z)
-            a.box("iron", (.76, -1.056, z+1.12), (.15, .012, .30))
+            both = .05 if 1 < n < self.floors else 0.
+            a.box("iron", (.76, -1.056, z+1.12), (.11, .012, .18+2*both))
             if n < self.floors:
-                self.up[n] = a.button(f"up_{n}", (.78, -1.062, z+1.17), "up")
+                self.up[n] = a.button(f"up_{n}", (.76, -1.062, z+1.12+both), "up", radius=.022)
             if n > 1:
-                self.down[n] = a.button(f"down_{n}", (.78, -1.062, z+1.07), "down")
+                self.down[n] = a.button(f"down_{n}", (.76, -1.062, z+1.12-both), "down", radius=.022)
             self.shown.append(a.display(f"display_{n}", (0, -1.06, z+2.32), range(1, self.floors+1), .11))
 
         car, self.motor = a.motor("car", (0, 0, 0), (0, 0, 1), (0, self._height(self.floors)), speed=1.2,

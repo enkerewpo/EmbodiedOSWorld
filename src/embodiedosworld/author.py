@@ -423,6 +423,12 @@ def block(kind, output=None, options=None):
         sim.step(SETTLE)
         live = sim.blocks["it"]
         buttons = {x.name[3:]: x for x in live.devices if isinstance(x, Button)}
+        for name, button in buttons.items():
+            cap, hit = d.body(button.name), np.zeros(1, np.int32)
+            way = cap.xmat.reshape(3, 3) @ m.joint(button.name).axis
+            mj.mj_ray(m, d, cap.xpos-.15*way, way, None, 1, -1, hit)
+            if m.geom_bodyid[hit[0]] != cap.id:
+                problems.append(f"the button '{name}' is hidden behind another part")
 
         def state():
             inner = {f"{b.name}.{k}": v for b in live.inner for k, v in b.state.items()}

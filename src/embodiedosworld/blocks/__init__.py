@@ -360,16 +360,24 @@ class Builder(Assembly):
         return device
 
     def button(self, name, xyz, label=None, radius=.016, color="white", finish="nickel"):
-        """A push button on a face that looks along -y, with a lit ring. `label` is text, 'up' or 'down'."""
+        """A push button on a face that looks along -y, with a lit ring.
+
+        `label` is text beside the button, or 'up' or 'down' for an arrow on it."""
         x, y, z = xyz
-        thick = min(.012, 1.2*radius)
-        ring = self.light(name+"_light", xyz, 1.3*radius, color, round=True)
+        collar = np.clip(radius/3, .0025, .006)
+        thick = collar+.0085  # fully pressed, the cap still stands 1 mm out of the ring
+        self.solid("iron", mj.mjtGeom.mjGEOM_CYLINDER, [1.35*radius, collar/2, 0],
+                   pos=np.array((x, y-collar/2, z))-self.origin, quat=[.7071068, .7071068, 0, 0],
+                   contype=0, conaffinity=0, mass=1e-4)
+        ring = self.light(name+"_light", (x, y-collar, z), 1.3*radius, color, round=True)
         name, cap = self._moving(name, xyz, mj.mjtJoint.mjJNT_SLIDE, axis=[0, 1, 0],
                                  range=[0, Button.travel], stiffness=500, damping=4, armature=.02)
         cap.solid(finish, mj.mjtGeom.mjGEOM_CYLINDER, [radius, thick/2, 0],
-                  pos=[0, -.006-thick/2, 0],
+                  pos=[0, -thick/2, 0],
                   quat=[.7071068, .7071068, 0, 0], mass=.01, solref=[.004, 1])
-        if label is not None:
+        if label in ("up", "down"):
+            cap.text(label, (x, y-thick, z), 1.1*radius, "iron")
+        elif label is not None:
             self.text(str(label), (x-radius-.032, y, z), .026)
         device = Button(name, ring)
         self.devices.append(device)

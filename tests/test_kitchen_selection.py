@@ -6,9 +6,9 @@ import sys
 import pytest
 
 from embodiedosworld import cli
-from embodiedosworld._kitchen_assets import root
-from embodiedosworld.episode import load_episode, modeled_episode, scene_options, validate_episode
-from embodiedosworld.scene import particle_counts
+from embodiedosworld.scenes.kitchen_assets import root
+from embodiedosworld.episodes.episode import load_episode, modeled_episode, scene_options, validate_episode
+from embodiedosworld.scenes.compose import particle_counts
 from embodiedosworld.sdk import Simulation
 from embodiedosworld.server import World
 

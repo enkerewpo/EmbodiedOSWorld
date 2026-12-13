@@ -7,8 +7,8 @@ import numpy as np
 from PIL import Image
 import pytest
 
-from embodiedosworld.policy_tools import vision
-from embodiedosworld.policy_tools.geometry import backproject, propose_grasps
+from scripts.policy_tools import vision
+from scripts.policy_tools.geometry import backproject, propose_grasps
 
 
 def test_vision_model_directory(tmp_path, monkeypatch):

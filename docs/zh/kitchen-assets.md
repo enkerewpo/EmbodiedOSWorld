@@ -52,7 +52,7 @@ with Simulation("panda", kitchen="real") as sim:
 
 RoboCasa 团队以 [CC BY 4.0 发布 RoboCasa365 素材](https://github.com/robocasa/robocasa/blob/8471065f52d088a0070d310c0d6ed599d099089e/README.md#license)。请为 RoboCasa 团队、提供电器和玻璃杯素材的 Lightwheel AI，以及各物体在 Objaverse 上的原作者署名。分享这些素材或其衍生作品时，请保留[来源登记表](https://github.com/robocasa/robocasa/blob/8471065f52d088a0070d310c0d6ed599d099089e/robocasa/models/assets/box_links/box_links_assets.json)、[许可证](https://creativecommons.org/licenses/by/4.0/)，以及对这些修改和后续修改的说明。
 
-[适配代码](../../src/embodiedosworld/_kitchen_assets.py)和[布局代码](../../src/embodiedosworld/kitchen.py)在内存中修改素材。
+[适配代码](../../src/embodiedosworld/scenes/kitchen_assets.py)和[布局代码](../../src/embodiedosworld/scenes/kitchen.py)在内存中修改素材。
 
 - [Lightwheel](https://utexas.box.com/s/idbncsadpnaz1jfl4i6m8qejawk7p9pi) 的 Refrigerator032、Stove069（缩放到 91%）、Microwave040（铰链反向）和 Sink002（凸面板）使用我们自己的关节、区域和动力学参数。
 - [GlassCup023](https://utexas.box.com/s/vckqvvkh1z8t69k8qcpcmee6k66stii4) 和 [Objaverse](https://utexas.box.com/s/03eionyo8fk3a9dsksq9jb8du5lqfw8h) 的 cup_5、mug_13、bowl_7、water_bottle_10 和 water_bottle_1 使用我们自己的缩放、质量和接触参数。我们旋转了马克杯，并给玻璃杯和第二个杯子上了色。瓶子保留上游的凸包。敞口容器有 6 mm 厚的底和 16 块面板。把手由三个盒体组成。site 按内部最宽处划定，所以计算锥度时要以壁面为准。

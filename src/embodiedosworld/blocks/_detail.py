@@ -4,8 +4,8 @@ from math import cos, radians, sin
 import mujoco as mj
 import numpy as np
 
-from embodiedosworld import _gltf
-from embodiedosworld._joinery import MAPS
+from embodiedosworld.scenes import gltf
+from embodiedosworld.scenes.joinery import MAPS
 
 
 def trim(a, finish, xyz, dims, **kwargs):
@@ -32,7 +32,7 @@ def road_paint(a, files):
 
 def specimen(a, files, asset, indices, offset, at, scale=1., turn=0., depth=1.):
     """Instance just one plant or fitting from a glTF containing several side by side."""
-    parts = _gltf.read(f"{asset}/{asset}.gltf", tuple(sorted(files.items())))
+    parts = gltf.read(f"{asset}/{asset}.gltf", tuple(sorted(files.items())))
     angle = radians(turn)/2
     # The scene exporter only keeps authored UVs for meshes prefixed with surface_.
     for i in range(len(parts)) if indices is None else indices:
@@ -58,7 +58,7 @@ def foliage(key):
     from io import BytesIO
     from PIL import Image
 
-    look = _gltf.MATERIALS[key]
+    look = gltf.MATERIALS[key]
     path = look["maps"]["color"]
     if not isinstance(path, str):
         return
@@ -79,7 +79,7 @@ def brighten(key, factor):
     from io import BytesIO
     from PIL import Image
 
-    look = _gltf.MATERIALS[key]
+    look = gltf.MATERIALS[key]
     path = look["maps"]["color"]
     if not isinstance(path, str):
         return

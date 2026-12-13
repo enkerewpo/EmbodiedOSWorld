@@ -6,7 +6,7 @@ import mujoco as mj
 import numpy as np
 import pytest
 
-from embodiedosworld._kitchen_assets import root
+from embodiedosworld.scenes.kitchen_assets import root
 from embodiedosworld.predicates import Predicates, load_task
 from embodiedosworld.sdk import Simulation
 

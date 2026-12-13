@@ -5,14 +5,14 @@ import json
 import mujoco as mj
 import numpy as np
 
-from embodiedosworld import _tiago
-from embodiedosworld.export import Exporter, _geometry, _pixels, _texture_id
-from embodiedosworld.scene import build
+from embodiedosworld.robots import tiago_finishes
+from embodiedosworld.rendering.export import Exporter, _geometry, _pixels, _texture_id
+from embodiedosworld.scenes.compose import build
 
 
 def test_finishes_preserve_physics_and_calibration(monkeypatch):
     model, data = build("tiago")
-    monkeypatch.setattr(_tiago, "install", lambda spec: None)
+    monkeypatch.setattr(tiago_finishes, "install", lambda spec: None)
     original, reset = build("tiago")
     for field in ("geom_type", "geom_size", "geom_dataid", "geom_pos", "geom_quat",
                   "geom_contype", "geom_conaffinity", "mesh_vert", "mesh_face",
@@ -46,7 +46,7 @@ def test_projected_finishes_and_gltf(tmp_path):
                 rot = np.empty(9)
                 mj.mju_quat2Mat(rot, model.mesh_quat[mesh.id])
                 point = ([.107, .080, sign * .03625] - model.mesh_pos[mesh.id]) @ rot.reshape(3, 3)
-                u, v = _tiago.project(model, mesh.id, np.tile(point, (3, 1)))[0]
+                u, v = tiago_finishes.project(model, mesh.id, np.tile(point, (3, 1)))[0]
                 assert atlas[int(v*len(atlas)), int(u*atlas.shape[1])].max() < 100
         elif name in ("sick_tim551", "wheel"):
             assert len(np.unique(uv, axis=0)) == 2

@@ -49,4 +49,4 @@ with Simulation("panda", kitchen=True) as sim:
 
 Bind a declared threshold object to a number in BDDL. Episode rules accept `["volume_at_least", "bowl", 64]` directly. Read `Predicates.volume_ml` for current amounts.
 
-[Rigid beads](../src/embodiedosworld/scene.py) count once, preferring the narrowest containing vessel. Centers must be inside the walls, ≥ 6 mm above the outer bottom and below the rim. Escaped beads stay in the denominator. Without beads or liquid, both retention checks fail.
+[Rigid beads](../src/embodiedosworld/scenes/compose.py) count once, preferring the narrowest containing vessel. Centers must be inside the walls, ≥ 6 mm above the outer bottom and below the rim. Escaped beads stay in the denominator. Without beads or liquid, both retention checks fail.

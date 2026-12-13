@@ -6,7 +6,7 @@ from pathlib import Path
 import mujoco as mj
 import numpy as np
 
-from embodiedosworld.episode import Checker
+from embodiedosworld.episodes.episode import Checker
 from embodiedosworld.sdk import Simulation
 
 _TASKS = Path(__file__).resolve().parents[1] / "tasks"
@@ -217,7 +217,7 @@ def main():
     args = parser.parse_args()
     if args.video_ticks < 1:
         parser.error("--video-ticks must be positive")
-    from embodiedosworld.record import ShowcaseRecorder
+    from embodiedosworld.episodes.record import ShowcaseRecorder
     liquid = None
     if args.task == "pour":
         liquid = dict(source="glass", particles=args.particles, volume_ml=80., backend=args.backend)

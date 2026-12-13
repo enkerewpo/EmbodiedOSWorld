@@ -69,9 +69,9 @@ uv run scripts/demo.py --pour
 
 
 ::: details 模型与真实机器人的差别
-重力补偿、位置增益和摩擦都是仿真设置。[工具安装点](../../src/embodiedosworld/tools.py)在 UR5e 上使用 `attachment_site`，在 Gen3 上使用 `pinch_site`。PiPER 使用 81 mm 的垫座，手指联动也更快。xArm 的手指摩擦和电枢惯量（armature）设得较低。
+重力补偿、位置增益和摩擦都是仿真设置。[工具安装点](../../src/embodiedosworld/robots/grippers.py)在 UR5e 上使用 `attachment_site`，在 Gen3 上使用 `pinch_site`。PiPER 使用 81 mm 的垫座，手指联动也更快。xArm 的手指摩擦和电枢惯量（armature）设得较低。
 
 [Menagerie 的单臂 TIAGo](https://github.com/google-deepmind/mujoco_menagerie/blob/526cc497b73413ecd990200b926be9357c6e6b26/pal_tiago/tiago.xml) 模型有两个驱动轮、若干脚轮和一个激光雷达。外观近似 PAL 官方资料中的[头部](https://docs.pal-robotics.com/tiago-dual/_images/Head_parts.png)、[机械臂](https://github.com/pal-robotics/tiago_robot/blob/234b653b2a063e89bcdf7c9b2c419272531eab5a/tiago_description/urdf/arm/arm.urdf.xacro#L56-L182)和[升降躯干](https://docs.pal-robotics.com/tiago-dual/_images/Torso_lifter.png)。
 
-TIAGo 启动时躯干高度为 0.15 m，指杆和指垫使用各自的碰撞盒。[表面贴图](../../src/embodiedosworld/_tiago.py)在 Filament 和 Cycles 中共用一套 UV。深色窗口只是装饰。Classic 渲染器使用纯色。见[复位测量](early-measurements.md#robot-checks)。
+TIAGo 启动时躯干高度为 0.15 m，指杆和指垫使用各自的碰撞盒。[表面贴图](../../src/embodiedosworld/robots/tiago_finishes.py)在 Filament 和 Cycles 中共用一套 UV。深色窗口只是装饰。Classic 渲染器使用纯色。见[复位测量](early-measurements.md#robot-checks)。
 :::

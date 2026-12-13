@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from embodiedosworld.camera import Camera, _classic
-from embodiedosworld.export import Exporter
+from embodiedosworld.rendering.export import Exporter
 
 
 def _scene():
@@ -140,7 +140,8 @@ def test_textured_glass_transmission(tmp_path):
 
 
 def test_realtime_snapshot_matches_synchronous_rgbd(monkeypatch):
-    from embodiedosworld import realtime, world_pb2 as pb
+    from embodiedosworld.episodes import realtime
+    from embodiedosworld import world_pb2 as pb
 
     monkeypatch.setenv("EOW_RENDERER", "classic")
     sim = _scene()

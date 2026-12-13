@@ -1,0 +1,245 @@
+"""Compose Menagerie models and tabletop geometry with MjSpec."""
+import os
+from pathlib import Path
+
+import mujoco as mj
+import numpy as np
+
+from .. import SCENES
+from ..robots import ROBOTS
+from ..robots.grippers import initialize, install, wheels
+
+_G = mj.mjtGeom
+_blue = [.09, .44, .72, 1]
+_ink = [.12, .16, .21, 1]
+_contact = dict(solref=[.004, 1], solimp=[.95, .99, .001, .5, 2])
+# Interior apothem and rim height measured from the outside bottom.
+_vessels = {"cup": (.026, .082), "bowl": (.088, .055), "mug": (.032, .075)}
+
+
+def _liquid_options(liquid, particles=0):
+    if liquid is None or liquid is False:
+        return None
+    if particles:
+        raise ValueError("liquid and legacy particles are mutually exclusive")
+    if liquid is True:
+        return {}
+    if not isinstance(liquid, dict) or liquid.keys() - {
+            "source", "particles", "volume_ml", "backend"}:
+        raise ValueError("Expected liquid options or a boolean")
+    count = liquid.get("particles", 1024)
+    volume = liquid.get("volume_ml", 110.)
+    if (type(count) is not int or count <= 0
+            or type(volume) not in (float, int) or not 0 < volume < np.inf
+            or liquid.get("backend", "auto") not in ("cpu", "cuda", "auto")
+            or not isinstance(liquid.get("source", "cup"), str)):
+        raise ValueError("Invalid liquid configuration")
+    return liquid.copy()
+
+
+def _container(world, name, pos, color, fixed=False):
+    radius, height = _vessels[name]
+    b = world.add_body(name=name, pos=pos)
+    if not fixed:
+        b.add_freejoint()
+    b.add_geom(type=_G.mjGEOM_CYLINDER, size=[radius+.004, .003, 0],
+               pos=[0, 0, .003], mass=.03, rgba=color, **_contact)
+    for t in np.arange(16) * np.pi / 8:
+        b.add_geom(type=_G.mjGEOM_BOX, size=[.002, (radius+.004)*np.tan(np.pi/16),
+                   (height-.006)/2], pos=[(radius+.002)*np.cos(t),
+                   (radius+.002)*np.sin(t), (height+.006)/2],
+                   quat=[np.cos(t/2), 0, 0, np.sin(t/2)], mass=.003,
+                   rgba=color, **_contact)
+
+
+def _fill(world, origin, count, r):
+    if r <= 0 or count < 0:
+        raise ValueError("Expected positive particle radius and non-negative count")
+    radius, height = _vessels["cup"]
+    grid = np.arange(-int(radius/r), int(radius/r)+1) * 2.02*r
+    layer = [(x, y) for x in grid for y in grid if np.hypot(x, y) + r < radius]
+    layer.sort(key=lambda p: np.hypot(*p))
+    if not layer or .006 + np.ceil(count/len(layer))*2.02*r > height:
+        raise ValueError("Particles do not fit in the cup")
+    for i in range(count):
+        level, k = divmod(i, len(layer))
+        pos = origin + [*layer[k], .006 + (level+.5)*2.02*r]
+        b = world.add_body(name=f"drop{i}", pos=pos)
+        # Frictionless spheres need translation only. Spin cannot affect impact.
+        for axis in np.eye(3):
+            b.add_joint(type=mj.mjtJoint.mjJNT_SLIDE, axis=axis, armature=0,
+                        damping=0, frictionloss=0, limited=False)
+        b.add_geom(type=_G.mjGEOM_SPHERE, size=[r, 0, 0], rgba=[.05, .73, .88, 1],
+                   contype=2, conaffinity=2, margin=0, condim=1, priority=1, **_contact)
+
+
+def particle_counts(data):
+    """Count particle centers in the moving local polygon of each container."""
+    ids = [i for i in range(data.model.nbody) if data.model.body(i).name.startswith("drop")]
+    angles = np.arange(16) * np.pi / 8
+    normals = np.stack([np.cos(angles), np.sin(angles)])
+    # A cup placed in the bowl still owns its contents. Assign each drop
+    # once, starting at the narrowest opening, as in the liquid solver.
+    counts = {}
+    remaining = np.ones(len(ids), dtype=bool)
+    for name, (radius, height) in sorted(_vessels.items(), key=lambda item: item[1][0]):
+        b = data.body(name)
+        local = (data.xpos[ids] - b.xpos) @ b.xmat.reshape(3, 3)
+        inside = (local[:, :2] @ normals < radius).all(axis=1)
+        captured = remaining & inside & (local[:, 2] >= .006) & (local[:, 2] < height)
+        counts[name] = int(captured.sum())
+        remaining &= ~captured
+    return counts
+
+
+def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False,
+          legacy_objects=False, domain=None, scene=None, blocks=None):
+    """Return a compiled model and initialized data, ready for mj_step. `blocks` collects those of a scene."""
+    custom = None
+    if scene is not None and scene not in SCENES:
+        from . import files
+        if isinstance(scene, str) and not scene.endswith(".json"):
+            raise ValueError(f"Choose a scene from {SCENES} or give a .json scene file")
+        custom = files.read(scene)
+        if particles or cloth:
+            raise ValueError("Scene files support liquid, not legacy particles or cloth")
+        if "ground" in custom and ROBOTS[name].hand != "tiago":
+            raise ValueError("A scene with 'ground' needs a robot that drives: tiago")
+    outdoors = custom is not None and "ground" in custom
+    if scene is not None and kitchen:
+        raise ValueError(f"Choose a scene from {SCENES} or a kitchen, separately")
+    if kitchen not in (False, True, "real", "modeled"):
+        raise ValueError("kitchen must be a boolean, 'real' or 'modeled'")
+    if type(legacy_objects) is not bool or (legacy_objects and kitchen != "modeled"):
+        raise ValueError("legacy_objects is a boolean override for the modeled kitchen")
+    textured_objects = kitchen in ("real", "modeled") and not legacy_objects
+    if textured_objects and particles:
+        raise ValueError("Use liquid with the real kitchen, not legacy particles")
+    robot = ROBOTS[name]
+    root = Path(os.getenv("EMBODIEDOSWORLD_ASSETS", Path(__file__).resolve().parents[3] /
+                          "third_party/menagerie"))
+    path = root / robot.source
+    if name == "panda" and not path.exists() and not os.getenv("EMBODIEDOSWORLD_ASSETS"):
+        root = root.parent/"quickstart"
+        path = root / robot.source
+    if not path.exists():
+        raise FileNotFoundError(f"{robot.source} missing. Run scripts/fetch_assets.py")
+    spec = mj.MjSpec.from_file(str(path))
+    spec.compiler.fusestatic = False
+    spec.default.geom.contype = 1
+    spec.default.geom.mass = np.nan
+    for camera in list(spec.cameras):
+        if camera.name == "wrist":
+            spec.delete(camera)
+    if name == "tiago":
+        from ..robots import tiago_finishes
+        tiago_finishes.install(spec)
+    install(spec, robot, root)
+    if outdoors:
+        wheels(spec, robot)
+    robot_geoms = set(spec.geoms)
+    opt = spec.option
+    opt.timestep = .001
+    opt.integrator = mj.mjtIntegrator.mjINT_IMPLICITFAST
+    opt.solver = mj.mjtSolver.mjSOL_NEWTON
+    opt.cone = mj.mjtCone.mjCONE_ELLIPTIC
+    opt.impratio = 10
+    spec.visual.quality.offsamples = 0
+    spec.visual.global_.offwidth = 640
+    spec.visual.global_.offheight = 480
+    world = spec.worldbody
+    origin = np.array(robot.station)
+    x, y, z = origin
+    if not outdoors:
+        world.add_geom(name="table", type=_G.mjGEOM_BOX, pos=[x+.045, y, z-.022],
+                       size=[.235, .36, .022], rgba=[.69, .59, .47, 1], **_contact)
+    floor = 0 if name == "tiago" else -.025
+    if (scene or kitchen in ("real", "modeled")) and name != "tiago":
+        # Fixed arms have a base at z=0, TIAGo has wheels on the floor.
+        # Keep the calibrated robot and work coordinates while lowering the room.
+        floor = z - .83
+    world.add_geom(name="floor", type=_G.mjGEOM_PLANE, pos=[0, 0, floor],
+                   size=[0, 0, .1], rgba=[.27, .32, .39, 1])
+    if kitchen in ("real", "modeled") and name != "tiago":
+        base = spec.body(robot.base).pos[2]
+        width = x-.19
+        world.add_geom(type=_G.mjGEOM_BOX, pos=[width-.22, y, base-.022],
+                       size=[.22, .36, .022], material="oak")
+        h = (base-.044-floor)/2
+        world.add_geom(type=_G.mjGEOM_BOX, pos=[width-.22, y, floor+h],
+                       size=[.205, .335, h], rgba=_ink)
+    elif name != "tiago" and scene:
+        # The arm is bolted to a bench that continues the worktable.
+        top = spec.body(robot.base).pos[2]
+        width = x-.19
+        world.add_geom(name="bench", type=_G.mjGEOM_BOX, pos=[width-.22, y, top-.022],
+                       size=[.22, .36, .022], rgba=[.69, .59, .47, 1])
+        h = (top-.044-floor)/2
+        for dy in (-.32, .32):
+            world.add_geom(type=_G.mjGEOM_BOX, pos=[width-.40, y+dy, floor+h],
+                           size=[.018, .018, h], rgba=_ink)
+            world.add_geom(type=_G.mjGEOM_BOX, pos=[x-.37, y+dy, floor+.16],
+                           size=[.202, .012, .018], rgba=_ink)
+        world.add_geom(type=_G.mjGEOM_BOX, pos=[width-.40, y, floor+.16],
+                       size=[.012, .302, .018], rgba=_ink)
+    elif name != "tiago":
+        h = (spec.body(robot.base).pos[2] - floor)/2
+        world.add_geom(type=_G.mjGEOM_CYLINDER, pos=[0, 0, floor+h],
+                       size=[.105, h, 0], rgba=_ink)
+    h = (z-.044-floor)/2
+    for dx in () if outdoors else (-.15, .24):
+        for dy in (-.32, .32):
+            world.add_geom(type=_G.mjGEOM_BOX, pos=[x+dx, y+dy, floor+h],
+                           size=[.018, .018, h], rgba=_ink)
+    if not textured_objects and not custom:
+        _container(world, "cup", origin, [.9, .26, .09, 1])
+        _container(world, "bowl", origin+[.02, .235, 0], _blue, fixed=not (kitchen or scene))
+        _container(world, "mug", origin+[-.11, .11, 0], [.28, .65, .49, 1])
+    for i, color in enumerate(() if custom else ([.92, .67, .08, 1], [.77, .1, .19, 1])):
+        b = world.add_body(name=f"block{i}", pos=origin+[.12, -.13+.08*i, .024])
+        b.add_freejoint()
+        b.add_geom(type=_G.mjGEOM_BOX, size=[.024]*3, rgba=color, mass=.08, **_contact)
+    if custom:
+        made = files.build(spec, custom, floor, origin)
+        if blocks is not None:
+            blocks += made
+    elif scene:
+        from .environments import build as populate
+        populate(spec, scene, floor)
+    elif kitchen in ("real", "modeled"):
+        from .kitchen import add_real
+        add_real(spec, origin, modeled=kitchen == "modeled", legacy_objects=legacy_objects)
+    elif kitchen:
+        from .kitchen import add
+        add(spec, origin)
+    # Particles collide with each other and rigid scene surfaces. Exclude the
+    # robot's detailed link meshes and visual-only geoms from bead contacts.
+    for geom in set(spec.geoms) - robot_geoms:
+        if geom.contype or geom.conaffinity:
+            geom.conaffinity |= 2
+    _fill(world, origin, particles, radius)
+    # Sleeping removes contacts from data.contact. Keep all bodies awake
+    # when grading support predicates and when simulating flex constraints.
+    if particles and not (cloth or kitchen or scene):
+        opt.enableflags |= mj.mjtEnableBit.mjENBL_SLEEP
+    if cloth:
+        world.make_flex(name="cloth", type="grid", dim=2, count=[7, 7, 1],
+                        spacing=[.016]*3, radius=.003, mass=.04, equality=1,
+                        pos=origin+[.14, -.17, .12])
+    world.add_camera(name="external", pos=origin+[.77, -1., .85],
+                     xyaxes=[1, .85, 0, -.85*.65, .65, .85**2+1], fovy=46)
+    # Apple's OpenGL turns every surface behind a spot light black, walls included.
+    lamp = dict(cutoff=180, diffuse=[.33]*3) if scene else {}
+    world.add_light(pos=[x+.35, y-.4, z+1.25], dir=[-.35, .4, -1], castshadow=False, **lamp)
+    if domain:
+        if name != "panda" or (kitchen is not True and not legacy_objects) or particles or cloth:
+            raise ValueError("Lift randomization requires Panda with the original lift objects")
+        from .randomization import configure, calibrate
+        configure(spec, origin, domain)
+    model = spec.compile()
+    if domain:
+        calibrate(model, domain)
+    data = mj.MjData(model)
+    initialize(model, data, robot)
+    mj.mj_forward(model, data)
+    return model, data

@@ -49,4 +49,4 @@ with Simulation("panda", kitchen=True) as sim:
 
 在 BDDL 中声明一个阈值对象，再给它绑定数值。测试规则可以直接写 `["volume_at_least", "bowl", 64]`。当前的液体量用 `Predicates.volume_ml` 读取。
 
-每颗[刚性珠子](../../src/embodiedosworld/scene.py)只计一次，优先计入包含它的最窄的容器。珠子中心必须在容器壁以内，高出容器外底面 ≥ 6 mm，并低于边沿。跑出去的珠子仍计入分母。既没有珠子也没有液体时，`filled` 和 `no_spill` 都不成立。
+每颗[刚性珠子](../../src/embodiedosworld/scenes/compose.py)只计一次，优先计入包含它的最窄的容器。珠子中心必须在容器壁以内，高出容器外底面 ≥ 6 mm，并低于边沿。跑出去的珠子仍计入分母。既没有珠子也没有液体时，`filled` 和 `no_spill` 都不成立。

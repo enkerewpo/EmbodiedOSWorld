@@ -39,8 +39,8 @@ Use a fresh directory. Closing the exporter finishes the compressed track.
 ```python
 from contextlib import closing
 import mujoco as mj
-from embodiedosworld.export import Exporter
-from embodiedosworld.scene import build
+from embodiedosworld.rendering.export import Exporter
+from embodiedosworld.scenes.compose import build
 
 model, data = build("panda", cloth=True)
 with closing(Exporter(model, "out/drop")) as output:

@@ -1,6 +1,6 @@
 from math import cos, pi, sin
 
-from embodiedosworld._scene_assets import model, planter
+from embodiedosworld.scenes.furniture import model, planter
 from embodiedosworld.blocks import Block
 from embodiedosworld.blocks._detail import scan, pipe, texture, trim
 

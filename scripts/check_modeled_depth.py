@@ -10,8 +10,8 @@ import numpy as np
 from PIL import Image
 
 from embodiedosworld.camera import Camera, _classic
-from embodiedosworld import _lightmap
-from embodiedosworld._studio_scene import parts, detail
+from embodiedosworld.rendering import lightmap
+from embodiedosworld.rendering.studio import parts, detail
 from embodiedosworld.sdk import Simulation
 from scripts.render_check import aim, views
 
@@ -126,10 +126,10 @@ def main(out, fast=False):
         aim(sim, eye, target, angle)
         camera = Camera(sim, "kitchen")
         draws, images = parts(sim.model)
-        cache = _lightmap.cache_path(draws, images, sim.data)
-        print("Static bake available", _lightmap.ready(cache), cache.name)
-        _lightmap.apply(draws, images, cache if _lightmap.ready(cache) else None)
-        from embodiedosworld._filament import budget
+        cache = lightmap.cache_path(draws, images, sim.data)
+        print("Static bake available", lightmap.ready(cache), cache.name)
+        lightmap.apply(draws, images, cache if lightmap.ready(cache) else None)
+        from embodiedosworld.rendering.filament import budget
         budget(draws, images, sim.model, fast)
         if not fast:
             detail(draws, images, sim.model)

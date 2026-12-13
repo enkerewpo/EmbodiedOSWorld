@@ -6,8 +6,8 @@ from pathlib import Path
 import mujoco as mj
 import numpy as np
 
-from embodiedosworld._lightmap import cache_path
-from embodiedosworld._studio_scene import detail, parts
+from embodiedosworld.rendering.lightmap import cache_path
+from embodiedosworld.rendering.studio import detail, parts
 from embodiedosworld.robots import ROBOTS
 from embodiedosworld.sdk import Simulation
 

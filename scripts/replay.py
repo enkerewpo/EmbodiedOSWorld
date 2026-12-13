@@ -187,7 +187,7 @@ def main():
                    "--python"]
         else:
             try:
-                import bpy
+                import bpy  # noqa: F401
             except ImportError:
                 parser.error("Install Blender 4.x or set EOW_BLENDER_PYTHON to Python with bpy")
             return render(args)

@@ -8,9 +8,9 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from embodiedosworld import _lightmap
-from embodiedosworld._optics import Optics
-from embodiedosworld._studio_scene import Part
+from embodiedosworld.rendering import lightmap
+from embodiedosworld.rendering.optics import Optics
+from embodiedosworld.rendering.studio import Part
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 try:
     import fetch_render
@@ -40,9 +40,9 @@ def test_first_draw_and_missing_bake(tmp_path, monkeypatch, caplog):
     monkeypatch.setenv("EOW_LIGHT_CACHE", str(tmp_path))
     monkeypatch.setenv("EOW_AUTO_BAKE", "0")
     args = ([], {}, None)
-    cache = _lightmap.cache_path(*args)
-    assert cache != _lightmap.cache_path(*args, samples=1)
-    assert _lightmap.resolve(*args, 0) is None
+    cache = lightmap.cache_path(*args)
+    assert cache != lightmap.cache_path(*args, samples=1)
+    assert lightmap.resolve(*args, 0) is None
     assert "real-time lighting" in caplog.text
     monkeypatch.setenv("EOW_AUTO_BAKE", "1")
     monkeypatch.setenv("EOW_BLENDER_PYTHON", "python")
@@ -53,9 +53,9 @@ def test_first_draw_and_missing_bake(tmp_path, monkeypatch, caplog):
         (cache/"light.npz").touch()
         (cache/"probe.hdr").touch()
 
-    monkeypatch.setattr(_lightmap, "generate", bake)
-    assert _lightmap.resolve(*args, 0) == cache
-    assert _lightmap.resolve(*args, 0) == cache  # A second bake would fail mkdir.
+    monkeypatch.setattr(lightmap, "generate", bake)
+    assert lightmap.resolve(*args, 0) == cache
+    assert lightmap.resolve(*args, 0) == cache  # A second bake would fail mkdir.
 
 
 def _plane(name, z):

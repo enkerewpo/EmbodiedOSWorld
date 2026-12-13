@@ -32,7 +32,7 @@ uv run python -m scripts.export_modeled out/modeled/fixtures.xml \
 
 ## 几何 {#geometry}
 
-碰撞、深度、Studio 和 [Blender](../../src/embodiedosworld/_blender_joinery.py) 都使用同一组[尺寸](../../src/embodiedosworld/_joinery.py)。Studio 通过着色表现盒体的边缘，Blender 则真的做成圆角，所以贴着表面看时，两者可能不同。房间为 5.60 × 5.90 × 2.70 m，窗洞为 2.20 × 1.58 m。花园里的植物有几何模型。远处的树画在窗洞外 5.1 m 的全景面上。
+碰撞、深度、Studio 和 [Blender](../../src/embodiedosworld/rendering/blender_joinery.py) 都使用同一组[尺寸](../../src/embodiedosworld/scenes/joinery.py)。Studio 通过着色表现盒体的边缘，Blender 则真的做成圆角，所以贴着表面看时，两者可能不同。房间为 5.60 × 5.90 × 2.70 m，窗洞为 2.20 × 1.58 m。花园里的植物有几何模型。远处的树画在窗洞外 5.1 m 的全景面上。
 
 | 机构 | 从关闭位置算起的行程 | 说明 |
 | --- | ---: | --- |
@@ -43,7 +43,7 @@ uv run python -m scripts.export_modeled out/modeled/fixtures.xml \
 | 微波炉 | 94° | 转轴在左侧 |
 | 水龙头 | 75.6° | 从静止位置开始摆动 |
 
-实际的 `table`，TIAGo 使用时高 550 mm，固定安装的机械臂使用时高 830 mm。中岛面板和砧板只是装饰。[夹层蛋糕](../../src/embodiedosworld/_pastry.py)沿用 48 mm 积木的碰撞体。静态的食物、植物、背景和织物会出现在深度图中，但不产生接触。`python scripts/simulate_cloth.py` 可以重新生成布料素材。[机器人细节](../../src/embodiedosworld/_robot_finish.py)参照 [PAL 手册](https://docs.pal-robotics.com/tiago-single/handbook.html)和 [Franka 插图](https://raw.githubusercontent.com/frankarobotics/docs/master/source/_static/overview.png)近似制作，不增加质量或接触。
+实际的 `table`，TIAGo 使用时高 550 mm，固定安装的机械臂使用时高 830 mm。中岛面板和砧板只是装饰。[夹层蛋糕](../../src/embodiedosworld/scenes/pastry.py)沿用 48 mm 积木的碰撞体。静态的食物、植物、背景和织物会出现在深度图中，但不产生接触。`python scripts/simulate_cloth.py` 可以重新生成布料素材。[机器人细节](../../src/embodiedosworld/robots/finishes.py)参照 [PAL 手册](https://docs.pal-robotics.com/tiago-single/handbook.html)和 [Franka 插图](https://raw.githubusercontent.com/frankarobotics/docs/master/source/_static/overview.png)近似制作，不增加质量或接触。
 
 ## 渲染 {#render}
 
@@ -65,7 +65,7 @@ uv run python -m scripts.denoise_kitchen "$OIDN_LIBRARY" out/modeled/raw \
 
 在保存的计时结果中查看 `baked`。两种预设都复用静态漫反射光、环境光遮蔽和一个反射探针。门能投下移动的阴影，但不会改变反射探针。quality 预设使用原生分辨率、4× MSAA、FXAA、折射和 2048 像素的太阳阴影。fast 预设保留 FXAA，使用 1024 像素的太阳阴影和较小的纹理。Cycles 使用 AgX，片门高度为 24 mm。SDK 相机保持各自的针孔标定。
 
-[表面贴图](../../src/embodiedosworld/_patina.py)使用固定的种子。[食品素材](../../src/embodiedosworld/render_assets/pantry)改自 Poly Haven 的 [Croissant](https://polyhaven.com/a/croissant)、[Lemon](https://polyhaven.com/a/lemon) 和 [Food Apple 01](https://polyhaven.com/a/food_apple_01)（[CC0](https://polyhaven.com/license)），改为 Z 轴朝上，使用 MuJoCo 法线和 512 像素的 JPEG 贴图。另见[木材和天空](rendering.md#assets)以及 [RoboCasa 署名](kitchen-assets.md)。
+[表面贴图](../../src/embodiedosworld/rendering/patina.py)使用固定的种子。[食品素材](../../src/embodiedosworld/render_assets/pantry)改自 Poly Haven 的 [Croissant](https://polyhaven.com/a/croissant)、[Lemon](https://polyhaven.com/a/lemon) 和 [Food Apple 01](https://polyhaven.com/a/food_apple_01)（[CC0](https://polyhaven.com/license)），改为 Z 轴朝上，使用 MuJoCo 法线和 512 像素的 JPEG 贴图。另见[木材和天空](rendering.md#assets)以及 [RoboCasa 署名](kitchen-assets.md)。
 
 录制[高清演示](showcase.md)，使用 `python scripts/showcase.py --robot panda --task pick --kitchen modeled --hd --output out/pick`。耗时和画质见[测量结果](scene-measurements.md#modeled-kitchen)。
 

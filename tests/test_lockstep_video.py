@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from embodiedosworld.record import Recorder
+from embodiedosworld.episodes.record import Recorder
 
 
 def recorder(monkeypatch):
@@ -28,7 +28,7 @@ def recorder(monkeypatch):
     rec.video_ticks = 2
     rec.snapshots = rec.pending_frame = None
     rec.video_plane = SimpleNamespace(submit=submit)
-    monkeypatch.setattr("embodiedosworld.record.integration", lambda sim: None)
+    monkeypatch.setattr("embodiedosworld.episodes.record.integration", lambda sim: None)
     return rec, frames, stream
 
 

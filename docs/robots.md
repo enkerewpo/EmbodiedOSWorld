@@ -57,7 +57,7 @@ A small six-joint arm. It stands on a riser and works closer to its base than th
 A robot dog that walks outdoors, over curbs and up stairs. You give it a speed forward, sideways and in turning, and it places its feet on the steps by itself. It also has a camera in its head.
 
 ```python
-from embodiedosworld.go2 import Go2
+from embodiedosworld.robots.go2 import Go2
 
 dog = Go2("examples/street/scene.json", x=0, y=6.5, yaw=1.57)
 dog.walk(0, 12.2)      # up the entrance steps and through the automatic door
@@ -117,4 +117,4 @@ The tool point lies on the palm's z axis, near the place where the fingers meet 
 
 ## Model licenses
 
-All seven models come from [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie), maintained by Google DeepMind. [`fetch_assets.py`](../scripts/fetch_assets.py) downloads each robot together with its license file. We add controllers, cameras and surface details, and change TIAGo's base and the finger contacts. [`robots.py`](../src/embodiedosworld/robots.py) lists every joint limit and starting pose.
+All seven models come from [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie), maintained by Google DeepMind. [`fetch_assets.py`](../scripts/fetch_assets.py) downloads each robot together with its license file. We add controllers, cameras and surface details, and change TIAGo's base and the finger contacts. [`robots.py`](../src/embodiedosworld/robots/__init__.py) lists every joint limit and starting pose.

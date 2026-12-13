@@ -5,10 +5,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from embodiedosworld.collection import Collection
-from embodiedosworld.episode import Checker, load_episode
-from embodiedosworld.hardware import Hardware
-from embodiedosworld.record import settle
+from embodiedosworld.episodes.collection import Collection
+from embodiedosworld.episodes.episode import Checker, load_episode
+from embodiedosworld.episodes.hardware import Hardware
+from embodiedosworld.episodes.record import settle
 from embodiedosworld.sdk import Simulation
 from embodiedosworld import world_pb2 as pb
 

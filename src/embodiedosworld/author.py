@@ -11,7 +11,7 @@ import sys
 import mujoco as mj
 import numpy as np
 
-from . import scene_files as files
+from .scenes import files as files
 from .blocks import Belt
 
 SETTLE = 1000

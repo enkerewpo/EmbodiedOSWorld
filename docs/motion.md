@@ -69,11 +69,11 @@ uv run scripts/demo.py --pour
 
 
 ::: details How the models differ from the real robots
-Gravity compensation, position gains and friction are simulation settings. [Tool mounts](../src/embodiedosworld/tools.py) use `attachment_site` on UR5e and `pinch_site` on Gen3. PiPER uses an 81 mm riser and faster finger coupling. xArm uses lower finger friction and armature.
+Gravity compensation, position gains and friction are simulation settings. [Tool mounts](../src/embodiedosworld/robots/grippers.py) use `attachment_site` on UR5e and `pinch_site` on Gen3. PiPER uses an 81 mm riser and faster finger coupling. xArm uses lower finger friction and armature.
 
 The [Menagerie single-arm TIAGo](https://github.com/google-deepmind/mujoco_menagerie/blob/526cc497b73413ecd990200b926be9357c6e6b26/pal_tiago/tiago.xml) model has two drive wheels, casters and a laser. The finishes approximate PAL's [head](https://docs.pal-robotics.com/tiago-dual/_images/Head_parts.png),
 [arm](https://github.com/pal-robotics/tiago_robot/blob/234b653b2a063e89bcdf7c9b2c419272531eab5a/tiago_description/urdf/arm/arm.urdf.xacro#L56-L182)
 and [lift](https://docs.pal-robotics.com/tiago-dual/_images/Torso_lifter.png).
 
-TIAGo starts with its torso at 0.15 m and uses separate shank and pad collision boxes. The [surface maps](../src/embodiedosworld/_tiago.py) share UVs in Filament and Cycles. Dark windows are cosmetic. Classic uses solid colors. See [reset measurements](early-measurements.md#robot-checks).
+TIAGo starts with its torso at 0.15 m and uses separate shank and pad collision boxes. The [surface maps](../src/embodiedosworld/robots/tiago_finishes.py) share UVs in Filament and Cycles. Dark windows are cosmetic. Classic uses solid colors. See [reset measurements](early-measurements.md#robot-checks).
 :::

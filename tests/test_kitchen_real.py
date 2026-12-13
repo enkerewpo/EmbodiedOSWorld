@@ -3,8 +3,8 @@ import mujoco as mj
 import numpy as np
 import pytest
 
-from embodiedosworld._kitchen_assets import root
-from embodiedosworld.scene import build
+from embodiedosworld.scenes.kitchen_assets import root
+from embodiedosworld.scenes.compose import build
 
 pytestmark = pytest.mark.skipif(
     not (root() / "fixtures/fridges/Refrigerator032/model.xml").exists(),

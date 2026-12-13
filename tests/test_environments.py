@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from embodiedosworld import SCENES
-from embodiedosworld.environments import layout
+from embodiedosworld.scenes.environments import layout
 from embodiedosworld.sdk import Simulation
 
 
@@ -83,7 +83,7 @@ def test_detail_is_visual_only(scene):
 
 
 def test_daylight_retries_the_same_view_and_fails_closed():
-    from embodiedosworld._filament import _read_daylight
+    from embodiedosworld.rendering.filament import _read_daylight
 
     pixels = np.zeros((16, 24, 3), dtype=np.uint8)
     seen, retries = [], []
@@ -106,8 +106,8 @@ def test_daylight_retries_the_same_view_and_fails_closed():
 
 @pytest.mark.parametrize("scene", SCENES)
 def test_daylight_receivers_and_varnish(scene):
-    from embodiedosworld._lightmap import SIZE, receivers
-    from embodiedosworld._studio_scene import parts
+    from embodiedosworld.rendering.lightmap import SIZE, receivers
+    from embodiedosworld.rendering.studio import parts
 
     with Simulation("tiago", scene=scene) as sim:
         draws, images = parts(sim.model)

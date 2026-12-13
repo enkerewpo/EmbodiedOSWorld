@@ -4,8 +4,9 @@ from pathlib import Path
 
 import numpy as np
 
-from embodiedosworld import SCENES, _lightmap
-from embodiedosworld._studio_scene import parts
+from embodiedosworld import SCENES
+from embodiedosworld.rendering import lightmap
+from embodiedosworld.rendering.studio import parts
 from embodiedosworld.robots import ROBOTS
 from embodiedosworld.sdk import Simulation
 
@@ -65,7 +66,7 @@ def main():
         sim.step(250)
         view = framing(sim, args.key, [448, 252] if args.preview else [1600, 900])
         name = "robot" if args.key in ROBOTS else "room"
-        _lightmap.generate(*parts(sim.model), sim.data, float(sim.model.geom("floor").pos[2]),
+        lightmap.generate(*parts(sim.model), sim.data, float(sim.model.geom("floor").pos[2]),
                            args.output, device=args.device, blender=args.blender,
                            samples=2 if args.preview else 384, views={name: view},
                            exposure=EXPOSURE.get(args.key, 0.))

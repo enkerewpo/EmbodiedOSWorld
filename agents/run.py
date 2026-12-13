@@ -265,7 +265,7 @@ def execute(args, worker, scratch):
         save("frozen.json", {"clock": "lockstep", "physics_hz": 1000, "decision_ticks": 100,
              "renderer": os.environ.get("EOW_RENDERER", "auto"),
              "sha256": {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
-                        for p in [Path(__file__).resolve().parents[1]/"src/embodiedosworld/instructions.py",
+                        for p in [Path(__file__).resolve().parents[1]/"src/embodiedosworld/episodes/instructions.py",
                                   *sorted(Path(__file__).parent.glob("*.py")),
                                   *sorted(Path(__file__).parent.glob("bridge/*.*")),
                                   *sorted((Path(__file__).resolve().parents[1]/"tasks").glob("showcase_*.bddl"))]}})

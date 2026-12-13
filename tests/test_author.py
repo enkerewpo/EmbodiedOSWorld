@@ -5,8 +5,9 @@ import sys
 
 import pytest
 
-from embodiedosworld import author, scene_files
-from embodiedosworld.episode import load_episode
+from embodiedosworld import author
+from embodiedosworld.scenes import files
+from embodiedosworld.episodes.episode import load_episode
 from embodiedosworld.sdk import Simulation
 
 STUDIO = Path(__file__).parents[1]/"examples/studio"
@@ -62,7 +63,7 @@ def test_task_is_checked_against_the_scene(tmp_path):
     assert any("cup.n.01_1 not in the scene" in p for p in problems), problems
 
 
-@pytest.mark.parametrize("base", scene_files.BASES)
+@pytest.mark.parametrize("base", files.BASES)
 @pytest.mark.parametrize("robot", ["panda", "tiago"])
 def test_objects_can_be_added_to_every_built_in_room(tmp_path, base, robot):
     path = tmp_path/"scene.json"
@@ -73,10 +74,10 @@ def test_objects_can_be_added_to_every_built_in_room(tmp_path, base, robot):
 
 
 def test_every_asset_builds():
-    for name in scene_files.FURNITURE:
+    for name in files.FURNITURE:
         scene = dict(schema="scene.v1", room=dict(x=[-4, 4], y=[-4, 4]), furniture=[dict(asset=name, at=[2.5, 2])])
         Simulation("panda", scene=scene).close()
-    for name in scene_files.ITEMS:
+    for name in files.ITEMS:
         scene = dict(schema="scene.v1", room=dict(x=[-4, 4], y=[-4, 4]),
                      objects=[dict(asset=name, name="thing.n.01_1", on="table.n.02_1", at=[0, 0])])
         Simulation("panda", scene=scene).close()
@@ -94,4 +95,4 @@ def test_episode_carries_its_scene(tmp_path):
 def test_command_prints_json():
     out = subprocess.run([sys.executable, "-m", "embodiedosworld.author", "assets"],
                          capture_output=True, text=True, check=True).stdout
-    assert set(json.loads(out)["objects"]) == set(scene_files.ITEMS)
+    assert set(json.loads(out)["objects"]) == set(files.ITEMS)

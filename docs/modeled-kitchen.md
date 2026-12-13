@@ -35,8 +35,8 @@ objects and oak texture. Fixtures are local.
 
 ## Geometry
 
-The [dimensions](../src/embodiedosworld/_joinery.py) drive collision, depth,
-Studio and [Blender](../src/embodiedosworld/_blender_joinery.py). Studio
+The [dimensions](../src/embodiedosworld/scenes/joinery.py) drive collision, depth,
+Studio and [Blender](../src/embodiedosworld/rendering/blender_joinery.py). Studio
 shades box edges while Blender rounds them, so grazing views can differ.
 The 5.60 × 5.90 × 2.70 m room has a 2.20 × 1.58 m opening.
 Garden plants have geometry. Distant trees share the panorama surface
@@ -53,10 +53,10 @@ Garden plants have geometry. Distant trees share the panorama surface
 
 The physical `table` stands 550 mm high for TIAGo and 830 mm for fixed arms.
 Island panels and the cutting board are decorative.
-[Layer cakes](../src/embodiedosworld/_pastry.py) retain the 48 mm block colliders.
+[Layer cakes](../src/embodiedosworld/scenes/pastry.py) retain the 48 mm block colliders.
 Static food, plants, backdrop and textiles contribute depth without contact.
 `python scripts/simulate_cloth.py` regenerates the cloth asset.
-[Robot details](../src/embodiedosworld/_robot_finish.py) approximate the
+[Robot details](../src/embodiedosworld/robots/finishes.py) approximate the
 [PAL handbook](https://docs.pal-robotics.com/tiago-single/handbook.html)
 and [Franka illustrations](https://raw.githubusercontent.com/frankarobotics/docs/master/source/_static/overview.png)
 without adding mass or contact.
@@ -88,7 +88,7 @@ refraction and a 2048-pixel sun shadow. Fast retains FXAA and a 1024-pixel
 sun shadow with smaller textures. Cycles uses AgX and a 24 mm vertical gate.
 SDK cameras keep their pinhole calibration.
 
-[Surface maps](../src/embodiedosworld/_patina.py) use a fixed seed.
+[Surface maps](../src/embodiedosworld/rendering/patina.py) use a fixed seed.
 The [pantry](../src/embodiedosworld/render_assets/pantry) adapts Poly Haven
 [Croissant](https://polyhaven.com/a/croissant), [Lemon](https://polyhaven.com/a/lemon)
 and [Food Apple 01](https://polyhaven.com/a/food_apple_01)

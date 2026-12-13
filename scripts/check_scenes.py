@@ -6,9 +6,9 @@ from pathlib import Path
 import mujoco as mj
 import numpy as np
 
-from embodiedosworld.environments import layout
-from embodiedosworld.episode import Checker, load_episode, scene_options
-from embodiedosworld.record import ShowcaseRecorder, settle
+from embodiedosworld.scenes.environments import layout
+from embodiedosworld.episodes.episode import Checker, load_episode, scene_options
+from embodiedosworld.episodes.record import ShowcaseRecorder, settle
 from embodiedosworld.robots import ROBOTS
 from embodiedosworld.sdk import Simulation
 

@@ -57,7 +57,7 @@ EmbodiedOSWorld 有七种机器人：五种固定机械臂、一种[移动操作
 机器狗，能在户外行走，能过路沿，能上下楼梯。你给出前进、侧移和转向的速度，它自己把脚踩在台阶上。它的头部还有一个相机。
 
 ```python
-from embodiedosworld.go2 import Go2
+from embodiedosworld.robots.go2 import Go2
 
 dog = Go2("examples/street/scene.json", x=0, y=6.5, yaw=1.57)
 dog.walk(0, 12.2)      # 上门口的台阶，穿过自动门
@@ -117,4 +117,4 @@ worker 把工具位置换算成关节运动，并让机械臂保持在桌面和�
 
 ## 模型许可证 {#model-licenses}
 
-七种机器人的模型都来自 Google DeepMind 维护的 [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie)。[`fetch_assets.py`](../../scripts/fetch_assets.py) 下载每种机器人的模型和许可证文件。我们添加了控制器、相机和表面细节，并修改了 TIAGo 的底盘和手指接触。全部关节限位和初始姿态见 [`robots.py`](../../src/embodiedosworld/robots.py)。
+七种机器人的模型都来自 Google DeepMind 维护的 [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie)。[`fetch_assets.py`](../../scripts/fetch_assets.py) 下载每种机器人的模型和许可证文件。我们添加了控制器、相机和表面细节，并修改了 TIAGo 的底盘和手指接触。全部关节限位和初始姿态见 [`robots.py`](../../src/embodiedosworld/robots/__init__.py)。

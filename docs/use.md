@@ -102,7 +102,7 @@ with Simulation("tiago", scene="examples/street/scene.json") as sim:
 The robot dog has its own short loop. It takes a speed and places its feet by itself, also [on stairs](robots.md#unitree-go2).
 
 ```python
-from embodiedosworld.go2 import Go2
+from embodiedosworld.robots.go2 import Go2
 
 dog = Go2("examples/street/scene.json", x=0, y=6.5, yaw=1.57)
 for _ in range(100):

@@ -11,7 +11,7 @@
 | `frames/000000.npz`, … | 每个相机的 `_rgb`（uint8 HWC）、`_depth`（float32，沿光轴的米数）、`_valid`、`_K`、`_T_world_camera`。无效图像全为零。 |
 | `privileged/` | 可选。glTF、位姿、液面，以及物体 ID 和类型掩码。不会导出。 |
 
-`--fps` 或 `--record-fps` 取整数（1–1000）。[采样时刻](../../src/embodiedosworld/collection.py)取最近的 tick，正好居中时向上取，不包括截止时刻。按 30 Hz 录制 2.6 秒得到 78 帧（tick 0, 33, 67, …, 2567）。观测在事件之后采集。标签记录插值之后、积分之前实际施加的控制量。
+`--fps` 或 `--record-fps` 取整数（1–1000）。[采样时刻](../../src/embodiedosworld/episodes/collection.py)取最近的 tick，正好居中时向上取，不包括截止时刻。按 30 Hz 录制 2.6 秒得到 78 帧（tick 0, 33, 67, …, 2567）。观测在事件之后采集。标签记录插值之后、积分之前实际施加的控制量。
 
 世界位姿使用米和 WXYZ 四元数。角度使用弧度。里程计给出相对于复位位置的 XY 和偏航角。`ctrl` 保存执行器设定值，`joint_target` 保存终点。`tcp_valid` 标明目标是否为笛卡尔目标。`gripper_valid` 置位之前，标签中的夹爪宽度默认为全开。`gripper_force` 是每个夹爪指的力，单位为牛顿。`progress` 是当前生效的谓词的平均值，没有谓词时为 NaN。
 

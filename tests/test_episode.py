@@ -6,10 +6,10 @@ import numpy as np
 import pytest
 
 from embodiedosworld import world_pb2 as pb
-from embodiedosworld.episode import Checker, load_episode, validate_episode
-from embodiedosworld.faults import FAULTS
-from embodiedosworld.hardware import Hardware
-from embodiedosworld.record import integration, settle
+from embodiedosworld.episodes.episode import Checker, load_episode, validate_episode
+from embodiedosworld.episodes.faults import FAULTS
+from embodiedosworld.episodes.hardware import Hardware
+from embodiedosworld.episodes.record import integration, settle
 from embodiedosworld.sdk import Simulation
 
 EPISODE = Path(__file__).parents[1] / "episodes/changes.json"

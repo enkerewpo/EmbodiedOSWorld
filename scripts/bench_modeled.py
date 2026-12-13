@@ -67,7 +67,7 @@ def main():
         args.heights = [720]
     os.environ.update(CUDA_VISIBLE_DEVICES=args.uuid, EOW_AUTO_BAKE="0",
                       VK_ICD_FILENAMES="/usr/share/vulkan/icd.d/nvidia_icd.json")
-    from embodiedosworld._filament import Filament
+    from embodiedosworld.rendering.filament import Filament
     from embodiedosworld.sdk import Simulation
     from scripts.render_check import aim, pose, views
 
@@ -104,7 +104,7 @@ def main():
                               burst=args.burst, cameras={})
                 # Setup and uploads can outlast a gap between training batches.
                 for camera in cameras:
-                    stats, image = measure(lambda: renderer.render(sim.data, camera),
+                    stats, image = measure(lambda: renderer.render(sim.data, camera),  # noqa: F821
                                            args.frames, args.burst, args.uuid, deadline)
                     stats.update(pose=pose(sim, camera, size))
                     record["cameras"][camera] = stats

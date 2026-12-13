@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from embodiedosworld.go2 import Go2
+from embodiedosworld.robots.go2 import Go2
 
 UP = ((0, 12.2), (.6, 17.8), (2., 19.51), (6.2, 19.51), (6.2, 20.74), (1.6, 20.74))
 

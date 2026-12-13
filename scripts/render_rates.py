@@ -5,9 +5,9 @@ from pathlib import Path
 from time import perf_counter
 
 from embodiedosworld.cli import add_scene_arguments
-from embodiedosworld.episode import load_episode, scene_options
-from embodiedosworld.hardware import Hardware
-from embodiedosworld.record import settle
+from embodiedosworld.episodes.episode import load_episode, scene_options
+from embodiedosworld.episodes.hardware import Hardware
+from embodiedosworld.episodes.record import settle
 from embodiedosworld.sdk import Simulation
 
 

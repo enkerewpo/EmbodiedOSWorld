@@ -7,7 +7,7 @@ import pytest
 
 from embodiedosworld.camera import point_cloud
 from embodiedosworld.robots import ROBOTS
-from embodiedosworld.scene import build, particle_counts
+from embodiedosworld.scenes.compose import build, particle_counts
 from embodiedosworld.sdk import Simulation
 
 

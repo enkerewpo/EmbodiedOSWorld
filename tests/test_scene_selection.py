@@ -6,9 +6,9 @@ import sys
 import pytest
 
 from embodiedosworld import SCENES, cli
-from embodiedosworld.episode import Checker, load_episode, scene_options, validate_episode
-from embodiedosworld.record import settle
-from embodiedosworld.scene import particle_counts
+from embodiedosworld.episodes.episode import Checker, load_episode, scene_options, validate_episode
+from embodiedosworld.episodes.record import settle
+from embodiedosworld.scenes.compose import particle_counts
 from embodiedosworld.sdk import Simulation
 from embodiedosworld.server import World
 

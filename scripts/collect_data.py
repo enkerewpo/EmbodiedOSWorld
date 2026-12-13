@@ -6,10 +6,10 @@ from pathlib import Path
 import numpy as np
 
 import check_tasks as refs
-from embodiedosworld.collection import Collection
-from embodiedosworld import randomization
-from embodiedosworld.episode import modeled_episode, scene_options
-from embodiedosworld.record import settle
+from embodiedosworld.episodes.collection import Collection
+from embodiedosworld.scenes import randomization
+from embodiedosworld.episodes.episode import modeled_episode, scene_options
+from embodiedosworld.episodes.record import settle
 from embodiedosworld.sdk import Simulation
 
 

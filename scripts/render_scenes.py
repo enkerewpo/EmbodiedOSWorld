@@ -49,7 +49,7 @@ def main():
         parser.error("Film the connected scene")
     os.environ.update(CUDA_VISIBLE_DEVICES=args.uuid, EOW_AUTO_BAKE="0",
                       VK_ICD_FILENAMES="/usr/share/vulkan/icd.d/nvidia_icd.json")
-    from embodiedosworld._filament import Filament
+    from embodiedosworld.rendering.filament import Filament
 
     args.output.mkdir(exist_ok=True, parents=True)
     deadline = time.monotonic()+600

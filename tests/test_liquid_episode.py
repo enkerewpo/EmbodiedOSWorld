@@ -7,7 +7,7 @@ import sys
 import imageio_ffmpeg
 import pytest
 
-from embodiedosworld.episode import load_episode
+from embodiedosworld.episodes.episode import load_episode
 from embodiedosworld.predicates import Predicates
 from embodiedosworld.sdk import Simulation
 from embodiedosworld.server import World, serve

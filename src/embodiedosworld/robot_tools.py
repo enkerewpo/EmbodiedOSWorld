@@ -4,7 +4,7 @@ import math
 import numpy as np
 
 from .camera import Camera
-from .hardware import Hardware, _pose_message, pb
+from .episodes.hardware import Hardware, _pose_message, pb
 from .navigation import scan, waypoint
 from .robot import LONGEST_WAIT, Picture
 

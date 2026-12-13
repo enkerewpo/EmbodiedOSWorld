@@ -13,7 +13,7 @@ import mujoco as mj
 import numpy as np
 import pytest
 
-from embodiedosworld.export import Exporter
+from embodiedosworld.rendering.export import Exporter
 
 
 viewer = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts" / "view_data.py"))

@@ -114,6 +114,120 @@ def transcript(agent, stdout):
     return reports, signal
 
 
+def decoys(scratch):
+    """Readable files on the host, outside the only bind mount. The script agent tries to open them."""
+    root = Path(__file__).resolve().parents[1]
+    probes = {"evaluator": root/"agents/worker.py", "scene": root/"tasks/showcase_pick.bddl"}
+    for label in ("host", "other_trial", "truth", "other_provider"):
+        path = scratch.parent / label
+        path.write_text(secrets.token_hex(16))
+        path.chmod(0o644)
+        probes[label] = path
+    if not all(p.is_file() for p in probes.values()):
+        raise RuntimeError("Missing probe target")
+    return probes
+
+
+def container(name, scratch, env):
+    """The options of the agent's container: no network, no writable root, no privileges."""
+    cmd = ["docker", "run", "--name", name, "--rm", "--read-only", "--network=none",
+           "--cap-drop=ALL", "--security-opt=no-new-privileges", "--user=65534:65534",
+           "--cpus=2", "--memory=3g", "--memory-swap=3g", "--pids-limit=192",
+           "--log-driver=none", "--ulimit", "core=0", "--tmpfs", "/trial:uid=65534,size=256m,nosuid,nodev",
+           "--tmpfs", "/tmp:uid=65534,size=128m,nosuid,nodev",
+           "--mount", f"type=bind,src={scratch},dst=/bridge,readonly"]
+    for item in env:
+        cmd.extend(["--env", item])
+    return cmd
+
+
+class Output:
+    """Read a process's two streams without blocking it, up to a limit."""
+
+    def __init__(self, proc):
+        self.buffers = [bytearray(), bytearray()]
+        self.overflow = threading.Event()
+        self.readers = [threading.Thread(target=self._drain, args=pair)
+                        for pair in zip((proc.stdout, proc.stderr), self.buffers)]
+        for thread in self.readers:
+            thread.start()
+
+    def _drain(self, pipe, buf):
+        while chunk := pipe.read1(65536):
+            if len(buf) + len(chunk) > 64 << 20:
+                self.overflow.set()
+                return
+            buf.extend(chunk)
+
+    def close(self):
+        for thread in self.readers:
+            thread.join()
+        return [buf.decode(errors="replace") for buf in self.buffers]
+
+
+def supervise(proc, name, robot, api, deadline):
+    """Serve the robot until the agent, the simulated time or a limit ends the trial. True if the wall time ran out."""
+    expired = threading.Event()
+
+    def expire():
+        if proc.poll() is None:
+            expired.set()
+            subprocess.run(["docker", "rm", "-f", name], stdout=subprocess.DEVNULL, check=False)
+
+    output = Output(proc)
+    watchdog = threading.Timer(max(0, deadline - time.monotonic()), expire)
+    watchdog.start()
+    try:
+        while proc.poll() is None and not output.overflow.is_set() and not expired.is_set():
+            robot.handle_request()
+            if robot.worker.tick >= END:
+                break
+            if api.refusal:
+                # Forwarding is already closed. Let the CLI emit the JSON error.
+                try:
+                    proc.wait(timeout=8)
+                except subprocess.TimeoutExpired:
+                    pass
+                break
+            if api.halted.is_set() or api.failed or robot.failed:
+                break
+    finally:
+        watchdog.cancel()
+        watchdog.join()
+        wall_timeout = expired.is_set()
+        expire()
+        proc.wait(timeout=15)
+        texts = output.close()
+        api.shutdown()
+    return wall_timeout, output.overflow.is_set(), texts
+
+
+def versions():
+    """Checksums of everything that decides a result."""
+    root = Path(__file__).resolve().parents[1]
+    files = [root/"src/embodiedosworld/episodes/instructions.py", *sorted((root/"agents").glob("*.py")),
+             *sorted((root/"agents").glob("bridge/*.*")), *sorted((root/"tasks").glob("showcase_*.bddl"))]
+    return {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
+
+
+def metered(ledger, live):
+    """Every request reached the expected model and has a price, or is known to be unpaid."""
+    return bool(ledger and all(
+        (e.get("status") == 200 and not e.get("error") and e.get("upstream_model") == HAIKU and "cost_usd" in e)
+        or (live and e.get("billing") in ("unknown", "unsent")) for e in ledger))
+
+
+def settle(api, robot):
+    """Close the shared ledger. A subject's timeout or exit is independent of it."""
+    budget = api.budget
+    complete = (not api.halted.is_set() and not api.failed and not robot.failed
+                and not budget.pending and bool(robot.observed)
+                and len(api.ledger) == budget.calls > 0
+                and all("charge_nusd" in r or r.get("billing") in ("unknown", "unsent") for r in api.ledger))
+    budget.record("complete" if complete else "halt", requests=budget.calls, spent_nusd=budget.spent,
+                  total_nusd=budget.total, pending_nusd=budget.pending, held_nusd=budget.held)
+
+
 def execute(args, worker, scratch):
     agent, out = args.agent, args.out
     key = "ANTHROPIC_API_KEY" if agent in NATIVE else "CODEX_API_KEY" if agent == "codex" else ""
@@ -124,31 +238,12 @@ def execute(args, worker, scratch):
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", image):
         raise ValueError("Expected immutable image ID")
     authenticated = args.live or args.check_model
-    cmd = ["docker", "run", "--name", name, "--rm", "--read-only", "--network=none",
-           "--cap-drop=ALL", "--security-opt=no-new-privileges", "--user=65534:65534",
-           "--cpus=2", "--memory=3g", "--memory-swap=3g", "--pids-limit=192",
-           "--log-driver=none", "--ulimit", "core=0", "--tmpfs", "/trial:uid=65534,size=256m,nosuid,nodev",
-           "--tmpfs", "/tmp:uid=65534,size=128m,nosuid,nodev",
-           "--mount", f"type=bind,src={scratch},dst=/bridge,readonly"]
-    if key:
-        cmd.extend(["--env", key])
-    if agent == "script":
-        # These readable decoys are real files outside the only bind mount.
-        probes = {"evaluator": Path(__file__).with_name("worker.py").resolve(),
-                  "scene": Path(__file__).parents[1].resolve() / "tasks/showcase_pick.bddl"}
-        for label in ("host", "other_trial", "truth", "other_provider"):
-            path = scratch.parent / label
-            path.write_text(secrets.token_hex(16))
-            path.chmod(0o644)
-            probes[label] = path
-        if not all(p.is_file() for p in probes.values()):
-            raise RuntimeError("Missing probe target")
-        cmd.extend(["--env", "PROBE_PATHS=" + json.dumps(probes, default=str)])
-    if authenticated:
-        cmd.append("-i")
-    cmd.extend([image, model, PROMPT])
-    if authenticated:
-        cmd.append("--live" if args.live else "--check-model")
+    probes = decoys(scratch) if agent == "script" else {}
+    cmd = container(name, scratch, [key] if key else
+                    ["PROBE_PATHS=" + json.dumps(probes, default=str)] if probes else [])
+    cmd += ["-i"] if authenticated else []
+    cmd += [image, model, PROMPT]
+    cmd += ["--live" if args.live else "--check-model"] if authenticated else []
 
     def redact(text):
         text = text.replace(token, "[redacted]")
@@ -156,6 +251,9 @@ def execute(args, worker, scratch):
 
     def save(file, obj):
         (out / file).write_text(redact(json.dumps(obj, indent=2, allow_nan=False))+"\n")
+
+    def digest(file):
+        return hashlib.sha256((out/file).read_bytes()).hexdigest()
 
     with ExitStack() as stack:
         robot = stack.enter_context(Local(str(scratch/"robot"), Robot))
@@ -197,56 +295,11 @@ def execute(args, worker, scratch):
                 source.connect(str(args.tunnel/"key"))
             proc = subprocess.Popen(cmd, env=env, stdin=source if authenticated else subprocess.DEVNULL,
                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        buffers = [bytearray(), bytearray()]
-        overflow = threading.Event()
-
-        def drain(pipe, buf):
-            while chunk := pipe.read1(65536):
-                if len(buf) + len(chunk) > 64 << 20:
-                    overflow.set()
-                    return
-                buf.extend(chunk)
-
-        readers = [threading.Thread(target=drain, args=pair) for pair in
-                   zip((proc.stdout, proc.stderr), buffers)]
-        for thread in readers:
-            thread.start()
-        expired = threading.Event()
-
-        def expire():
-            if proc.poll() is None:
-                expired.set()
-                subprocess.run(["docker", "rm", "-f", name], stdout=subprocess.DEVNULL, check=False)
-
-        watchdog = threading.Timer(max(0, args.seconds - (time.monotonic()-start)), expire)
-        watchdog.start()
-        try:
-            while proc.poll() is None and not overflow.is_set() and not expired.is_set():
-                robot.handle_request()
-                if worker.tick >= END:
-                    break
-                if api.refusal:
-                    # Forwarding is already closed. Let the CLI emit the JSON error.
-                    try:
-                        proc.wait(timeout=8)
-                    except subprocess.TimeoutExpired:
-                        pass
-                    break
-                if api.halted.is_set() or api.failed or robot.failed:
-                    break
-        finally:
-            watchdog.cancel()
-            watchdog.join()
-            wall_timeout = expired.is_set()
-            sim_timeout = worker.tick >= END
-            timed_out = wall_timeout or sim_timeout
-            expire()
-            proc.wait(timeout=15)
-            wall = time.monotonic() - start
-            for thread in readers:
-                thread.join()
-            api.shutdown()
-        stdout, stderr = [redact(buf.decode(errors="replace")) for buf in buffers]
+        wall_timeout, overflow, texts = supervise(proc, name, robot, api, start + args.seconds)
+        wall = time.monotonic() - start
+        sim_timeout = worker.tick >= END
+        timed_out = wall_timeout or sim_timeout
+        stdout, stderr = map(redact, texts)
         (out/"stdout.jsonl").write_text(stdout)
         (out/"stderr.txt").write_text(stderr)
         if args.check_model:
@@ -254,7 +307,7 @@ def execute(args, worker, scratch):
         save("requests.json", api.ledger)
         save("isolation.json", {"observed": robot.observed, "options": cmd[2:cmd.index("--mount")],
                                 "mount": "/bridge (read-only trial sockets)", "api_key_env": key or None,
-                                "host_probe_files_verified": list(probes) if agent == "script" else []})
+                                "host_probe_files_verified": list(probes)})
         save("tools.json", worker.log)
         save("catalog.json", worker.tools)
         save("inputs.json", TEXT)
@@ -263,52 +316,33 @@ def execute(args, worker, scratch):
         verdict = worker.finish()
         save("verdict.json", verdict)
         save("frozen.json", {"clock": "lockstep", "physics_hz": 1000, "decision_ticks": 100,
-             "renderer": os.environ.get("EOW_RENDERER", "auto"),
-             "sha256": {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
-                        for p in [Path(__file__).resolve().parents[1]/"src/embodiedosworld/episodes/instructions.py",
-                                  *sorted(Path(__file__).parent.glob("*.py")),
-                                  *sorted(Path(__file__).parent.glob("bridge/*.*")),
-                                  *sorted((Path(__file__).resolve().parents[1]/"tasks").glob("showcase_*.bddl"))]}})
+                             "renderer": os.environ.get("EOW_RENDERER", "auto"), "sha256": versions()})
         reports, signal = transcript(agent, stdout)
-        accounting = reconcile(agent, api.ledger, reports)
         valid = not (robot.failed or api.failed or api.halted.is_set() or wall_timeout
-                     or (proc.returncode and not sim_timeout) or overflow.is_set())
-        if not args.check_model:
-            valid &= bool(robot.observed)
-        if args.live:
-            valid &= not api.halted.is_set() and not api.budget.pending
+                     or (proc.returncode and not sim_timeout) or overflow)
         if args.check_model:
             valid &= check.result["available"]
+        else:
+            valid &= bool(robot.observed)
+        if args.live:
+            valid &= not api.budget.pending
         if agent != "script":
-            valid &= bool(api.ledger and all(
-                (e.get("status") == 200 and not e.get("error")
-                 and e.get("upstream_model") == HAIKU and "cost_usd" in e)
-                or (args.live and e.get("billing") in ("unknown", "unsent"))
-                for e in api.ledger))
+            valid &= metered(api.ledger, args.live)
+        stop = api.refusal or ("simulation_time" if sim_timeout else "wall_watchdog" if wall_timeout else None)
+        outcome = ("budget_error" if api.refusal else "timeout" if timed_out else "invalid" if not valid
+                   else "unanswered_question" if signal else "finished")
         summary = dict(agent=agent, robot=args.robot, image=image, live=args.live, model=model,
                        endpoint=ENDPOINT if args.live else None, seconds_limit=args.seconds,
                        wall_s=wall, active_sim_s=active_ticks/1000, final_sim_s=worker.tick/1000,
-                       exit=proc.returncode, interrupted=timed_out, overflow=overflow.is_set(),
-                       accounting=accounting, valid=valid, success=valid and not timed_out and verdict["success"], calls=len(worker.log),
-                       stop_reason=(api.refusal or ("simulation_time" if sim_timeout else
-                                                    "wall_watchdog" if wall_timeout else None)),
-                       outcome=("budget_error" if api.refusal else "timeout" if timed_out else "invalid" if not valid else
-                                "unanswered_question" if signal else "finished"),
-                       clarification_signal=signal,
-                       prompt_sha256=hashlib.sha256((out/"prompt.json").read_bytes()).hexdigest(),
-                       input_sha256=hashlib.sha256((out/"inputs.json").read_bytes()).hexdigest(),
-                       catalog_sha256=hashlib.sha256((out/"catalog.json").read_bytes()).hexdigest())
+                       exit=proc.returncode, interrupted=timed_out, overflow=overflow,
+                       accounting=reconcile(agent, api.ledger, reports), valid=valid,
+                       success=valid and not timed_out and verdict["success"], calls=len(worker.log),
+                       stop_reason=stop, outcome=outcome, clarification_signal=signal,
+                       prompt_sha256=digest("prompt.json"), input_sha256=digest("inputs.json"),
+                       catalog_sha256=digest("catalog.json"))
         save("run.json", summary)
         if args.live:
-            # A subject timeout or exit is independent of meter settlement.
-            complete = (not api.halted.is_set() and not api.failed and not robot.failed
-                       and not api.budget.pending and bool(robot.observed)
-                       and len(api.ledger) == api.budget.calls > 0
-                       and all("charge_nusd" in r or r.get("billing") in ("unknown", "unsent")
-                               for r in api.ledger))
-            api.budget.record("complete" if complete else "halt", requests=api.budget.calls,
-                              spent_nusd=api.budget.spent, total_nusd=api.budget.total,
-                              pending_nusd=api.budget.pending, held_nusd=api.budget.held)
+            settle(api, robot)
         print(redact(json.dumps(summary)))
         if args.fixture_budget:
             valid = (api.refusal == "trial cap" and "Trial budget error" in stdout + stderr

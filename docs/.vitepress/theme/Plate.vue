@@ -1,9 +1,11 @@
 <script setup>
 import { computed, ref } from 'vue'
+import Clip from './Clip.vue'
 import { useData, withBase } from 'vitepress'
 
 const props = defineProps({
-  photo: { type: String, required: true },
+  photo: String,
+  clip: String, // a short silent loop from media/clips instead of a picture
   alt: { type: String, required: true },
   caption: { type: String, required: true },
   title: String,
@@ -25,7 +27,7 @@ const sizes = computed(() => props.title ? '(max-width: 620px) 92vw, (max-width:
 const dialog = ref()
 const expanded = ref(false)
 function zoom(event) {
-  if (props.link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  if (props.link || props.clip || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
   event.preventDefault()
   expanded.value = true
   dialog.value.showModal()
@@ -34,16 +36,17 @@ function zoom(event) {
 
 <template>
   <figure class="plate" :class="{ tile: title }">
-    <a :href="link ? withBase(link) : file('.jpg')" :class="{ zoomable: !link }" @click="zoom">
-      <picture>
+    <component :is="clip && !link ? 'div' : 'a'" :href="clip && !link ? null : link ? withBase(link) : file('.jpg')" :class="{ zoomable: !link && !clip }" @click="zoom">
+      <Clip v-if="clip" :name="clip" :label="alt" />
+      <picture v-else>
         <source type="image/webp" :srcset="sources('webp')" :sizes="sizes">
         <img :src="file('.jpg')" :srcset="sources('jpg')" :sizes="sizes" :alt="alt"
              width="1600" height="900" loading="lazy" decoding="async">
       </picture>
       <strong v-if="title">{{ title }}</strong>
-    </a>
+    </component>
     <figcaption>{{ caption }}</figcaption>
-    <dialog v-if="!link" ref="dialog" :aria-label="alt" @click="dialog.close()" @close="expanded = false">
+    <dialog v-if="!link && !clip" ref="dialog" :aria-label="alt" @click="dialog.close()" @close="expanded = false">
       <button type="button" :aria-label="zh ? '关闭图片' : 'Close image'" autofocus>×</button>
       <picture v-if="expanded">
         <source type="image/webp" :srcset="file('.webp')">

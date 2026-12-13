@@ -263,15 +263,15 @@ All six use the same interface. Your system reads the joints, cameras and limits
 
 <div class="catalog">
 
-<Plate title="Franka Panda" photo="panda" alt="White Panda arm above the kitchen worktop" caption="7 joints, 80 mm parallel gripper" link="/robots.html#franka-panda" />
+<Plate title="Franka Panda" clip="real" alt="Panda picks up a red mug in a kitchen" caption="7 joints, 80 mm parallel gripper" link="/robots.html#franka-panda" />
 
-<Plate title="PAL TIAGo" photo="tiago" alt="TIAGo on its wheeled base at the island" caption="7-joint arm, lifting torso and wheeled base" link="/robots.html#pal-tiago" />
+<Plate title="PAL TIAGo" clip="table" alt="TIAGo lowers a block onto the garden table" caption="7-joint arm, lifting torso and wheeled base" link="/robots.html#pal-tiago" />
 
-<Plate title="Universal Robots UR5e" photo="ur5e" alt="UR5e with blue joint covers and a two-finger gripper" caption="6 joints, Robotiq 2F-85 gripper" link="/robots.html#universal-robots-ur5e" />
+<Plate title="Universal Robots UR5e" clip="stack" alt="UR5e sets one cup on top of another" caption="6 joints, Robotiq 2F-85 gripper" link="/robots.html#universal-robots-ur5e" />
 
-<Plate title="Kinova Gen3" photo="gen3" alt="Gen3 reaching over the cups with a Robotiq gripper" caption="7 joints, Robotiq 2F-85 gripper" link="/robots.html#kinova-gen3" />
+<Plate title="Kinova Gen3" clip="mug" alt="Gen3 lifts a mug over the counter" caption="7 joints, Robotiq 2F-85 gripper" link="/robots.html#kinova-gen3" />
 
-<Plate title="UFACTORY xArm7" photo="xarm7" alt="xArm7 bending over the wooden counter" caption="7 joints, xArm gripper" link="/robots.html#ufactory-xarm7" />
+<Plate title="UFACTORY xArm7" clip="bowl" alt="xArm7 lowers a cup into a wooden bowl" caption="7 joints, xArm gripper" link="/robots.html#ufactory-xarm7" />
 
 <Plate title="AgileX PiPER" photo="piper" alt="PiPER on its riser beside the cups" caption="6 joints, 70 mm gripper" link="/robots.html#agilex-piper" />
 
@@ -285,11 +285,11 @@ Doors, drawers and appliances open. Walls and furniture are solid.
 
 <Plate title="Modeled kitchen" photo="modeled" alt="Kitchen island, cabinets and open window" caption="Island, working appliances and a garden view" link="/scenes.html#modeled-kitchen" />
 
-<Plate title="Apartment" photo="apartment" alt="TIAGo between the sofa and the living room window" caption="Living room, hallway and study" link="/scenes.html#apartment" />
+<Plate title="Apartment" clip="room" alt="Panda moves a block on a table in the living room" caption="Living room, hallway and study" link="/scenes.html#apartment" />
 
-<Plate title="Patio" photo="patio" alt="TIAGo on the paved patio by a worktable" caption="Outdoor worktable and garden path" link="/scenes.html#patio" />
+<Plate title="Patio" clip="patio" alt="Panda moves a cup on the patio" caption="Outdoor worktable and garden path" link="/scenes.html#patio" />
 
-<Plate title="Indoors to outdoors" photo="connected" alt="Dining room with an open doorway to the patio" caption="A dining room that opens onto the patio" link="/scenes.html#indoors-to-outdoors" />
+<Plate title="Indoors to outdoors" clip="leave" alt="TIAGo drives through the open doorway with a block in its gripper" caption="A dining room that opens onto the patio" link="/scenes.html#indoors-to-outdoors" />
 
 <Plate title="Textured kitchen" photo="textured" alt="Panda in a kitchen with a wood floor and island" caption="RoboCasa appliances, cups and bowls" link="/scenes.html#textured-kitchen" />
 
@@ -303,11 +303,11 @@ A task describes the result, not the motion. Any way of getting there counts.
 
 <div class="catalog">
 
-<Plate title="Stack two cups" photo="stack" alt="Panda setting one cup on top of another" caption="Both upright, both released" link="/tasks.html" />
+<Plate title="Stack two cups" clip="stack" alt="UR5e sets one cup on top of another" caption="Both upright, both released" link="/tasks.html" />
 
-<Plate title="Pour water" photo="pour" alt="Panda tilting an orange mug so that water runs into a blue bowl" caption="At least 80% lands in the bowl" link="/tasks.html" />
+<Plate title="Pour water" clip="pour" alt="Panda tilts an orange mug and water runs into a blue bowl" caption="At least 80% lands in the bowl" link="/tasks.html" />
 
-<Plate title="Put a bottle in the fridge" photo="fridge" alt="Panda carrying a bottle towards the open refrigerator" caption="Bottle upright inside, door closed" link="/tasks.html" />
+<Plate title="Put a bottle in the fridge" clip="fridge" alt="Panda puts a bottle into the open refrigerator" caption="Bottle upright inside, door closed" link="/tasks.html" />
 
 </div>
 

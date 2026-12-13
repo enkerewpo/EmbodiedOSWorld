@@ -6,11 +6,11 @@ A task says what should be true at the end. For example, the bottle stands uprig
 
 <div class="catalog">
 
-<Plate title="Stack two cups" photo="stack" alt="Panda setting one cup on top of another" caption="Both upright and released, one on the other" />
+<Plate title="Stack two cups" clip="stack" alt="UR5e sets one cup on top of another" caption="Both upright and released, one on the other" />
 
-<Plate title="Pour water" photo="pour" alt="Panda tilting an orange mug so that water runs into a blue bowl" caption="At least 80% of the water in the bowl" />
+<Plate title="Pour water" clip="pour" alt="Panda tilts an orange mug and water runs into a blue bowl" caption="At least 80% of the water in the bowl" />
 
-<Plate title="Stow a bottle" photo="fridge" alt="Panda carrying a bottle towards the open refrigerator" caption="Upright in the refrigerator, door closed" />
+<Plate title="Stow a bottle" clip="fridge" alt="Panda puts a bottle into the open refrigerator" caption="Upright in the refrigerator, door closed" />
 
 </div>
 

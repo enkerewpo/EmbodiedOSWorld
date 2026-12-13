@@ -13,7 +13,7 @@ from google.protobuf.json_format import MessageToDict
 import grpc
 
 from . import realtime, world_pb2 as pb, world_pb2_grpc as rpc
-from .episode import Checker, load_episode
+from .episode import Checker, load_episode, modeled_episode, scene_options
 from .hardware import Hardware, PROTOCOL
 from .record import Recorder, settle
 from .sdk import Simulation
@@ -39,9 +39,11 @@ def _event(e, end):
 
 class World(rpc.WorldServicer):
     """Single-use worker. A new process gives the next attempt fresh queues."""
-    def __init__(self, episode, output, clock="lockstep", timeout=60):
+    def __init__(self, episode, output, clock="lockstep", timeout=60, *, modeled=False):
         self.path, self.output, self.clock = Path(episode), Path(output), clock
         self.cfg = load_episode(episode)
+        if modeled:
+            self.cfg = modeled_episode(self.cfg)
         self.timeout = timeout
         self.used, self.done = Lock(), Event()
         self.error = None
@@ -65,9 +67,7 @@ class World(rpc.WorldServicer):
             self.done.set()
 
     def _trial(self, inbox):
-        with Simulation(self.cfg["robot"], kitchen=self.cfg.get("kitchen", True),
-                        liquid=self.cfg.get("liquid"),
-                        particles=self.cfg.get("particles", 0)) as sim:
+        with Simulation(self.cfg["robot"], **scene_options(self.cfg)) as sim:
             state = settle(sim, self.cfg)
             hardware = Hardware(sim, self.cfg, self.clock)
             checker = Checker(sim, self.cfg, self.path.parent)
@@ -255,8 +255,10 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--port", type=int, default=50051)
     parser.add_argument("--clock", choices=("lockstep", "realtime"), default="lockstep")
+    parser.add_argument("--kitchen", choices=("episode", "modeled"), default="episode",
+                        help="Use the manifest kitchen or switch only its fixtures to modeled")
     args = parser.parse_args()
-    world = World(args.episode, args.output, args.clock)
+    world = World(args.episode, args.output, args.clock, modeled=args.kitchen == "modeled")
     server, port = serve(world, f"127.0.0.1:{args.port}")
     print(f"Listening on 127.0.0.1:{port}", flush=True)
     try:

@@ -69,3 +69,119 @@ def test_modeled_draws_and_motion():
             d.joint(key).qpos[0] = .39
             mj.mj_forward(m, d)
             np.testing.assert_allclose(d.site(key+"_inside").xpos-initial, [0, -.39, 0])
+
+
+def test_finite_garden_and_budget():
+    from embodiedosworld._filament import budget
+    from embodiedosworld._studio_scene import parts
+
+    model, data = build("tiago", kitchen="modeled")
+    head = data.camera("head_camera")
+    # Start beyond the camera housing and look between vertical mullions.
+    view = head.xmat.reshape(3, 3) @ np.array([.06, 0., -1.])
+    near = model.stat.extent * model.vis.map.znear
+    hit = np.empty(1, dtype=np.int32)
+    for shift in (-.28, 0., .28):
+        t = mj.mj_ray(model, data, head.xpos + [0, shift, 0] + near*view, view,
+                      mj.MjvOption().geomgroup, 1, -1, hit)
+        assert 3. < t < 9.
+        assert model.geom(hit[0]).name.split(":")[1] in {"horizon", "cedar", "board", "oak",
+                                                          "sage", "leaf", "shoot"}
+    draws, images = parts(model)
+    special = {"towel", "dishcloth", "leaf", "sage", "croissant", "lemon", "food_apple_01",
+               "horizon"}
+    by_key = {p.name.split(":")[1]: p for p in draws if "/r5:" in p.name}
+    assert special <= by_key.keys()
+    for key in special:
+        part = by_key[key]
+        assert model.geom_type[part.geom] == mj.mjtGeom.mjGEOM_MESH
+        assert np.all(np.ptp(part.mesh[2], axis=0) > .1)
+        assert part.maps and np.isfinite(part.mesh[0]).all()
+    n = sum(len(p.mesh[3]) for p in draws)
+    for fast, limit in [(False, 1024), (True, 512)]:
+        budget(draws, images, model, fast)
+        assert max(max(im.shape[:2]) for im in images.values()) <= limit
+        triangles = sum(len(p.mesh[3]) for p in draws)
+        assert triangles < n
+
+
+def test_moving_batches_preserve_vertices():
+    from embodiedosworld._studio_scene import batch_stock, parts
+    from embodiedosworld._filament import budget
+
+    model, data = build("tiago", kitchen="modeled")
+    draws, images = parts(model)
+    budget(draws, images, model, False)
+    stock = [p for p in draws if not p.static and "/r5:" in p.name]
+    batches = list(batch_stock(stock, data, articulated=True))
+    assert len(batches) < len(stock)
+
+    def coordinates(part):
+        return part.mesh[0] @ data.geom_xmat[part.geom].reshape(3, 3).T + data.geom_xpos[part.geom]
+
+    for joint in ("drawer_top", "fridge_door", "sink_spout", "stove_door"):
+        data.joint(joint).qpos[0] = .87*model.joint(joint).range[1]
+    mj.mj_forward(model, data)
+    for batch in batches:
+        matching = [p for p in stock if model.geom_bodyid[p.geom] == model.geom_bodyid[batch.geom]
+                    and (p.color, p.rough, p.metal, p.glow, p.maps)
+                    == (batch.color, batch.rough, batch.metal, batch.glow, batch.maps)]
+        expected = np.concatenate([coordinates(p) for p in matching])
+        np.testing.assert_allclose(coordinates(batch), expected, atol=1e-6)
+
+
+def test_modeled_water_depth(monkeypatch):
+    """Classic and Filament use one liquid mesh and the same axial depth test."""
+    from types import SimpleNamespace
+    from embodiedosworld.sdk import Simulation
+
+    monkeypatch.setenv("EOW_RENDERER", "classic")
+    with Simulation("panda", kitchen="modeled") as sim:
+        camera = sim.camera
+        before, ref, _, transform = camera.capture()
+        near = sim.model.vis.map.znear*sim.model.stat.extent
+        # Two triangles at the same screen position. Discard the nearer
+        # one inside the clipping plane and keep the one in front of the table.
+        corners = np.array([[-.10, -.10, 1], [.10, -.10, 1], [0, .10, 1]])
+        z = float(ref[240, 320])*.6
+        assert z > near
+        points = np.vstack((corners*near*.5, corners*z)) @ transform[:3, :3].T + transform[:3, 3]
+        water = SimpleNamespace(mesh=lambda: (points, np.tile([0., 0., 1.], (6, 1)),
+                                              np.arange(6).reshape(2, 3)))
+        sim.liquid = water
+        try:
+            rgb, depth, *_ = camera.capture()
+        finally:
+            sim.liquid = None
+        assert depth[240, 320] == pytest.approx(z)
+        assert depth.dtype == ref.dtype
+        np.testing.assert_array_equal(depth < ref, (rgb != before).any(axis=2))
+        np.testing.assert_array_equal(depth[depth >= ref], ref[depth >= ref])
+
+
+def test_guarded_bursts(monkeypatch):
+    from scripts import bench_modeled as bench
+
+    draws = []
+    gates = []
+    def gate(uuid, deadline):
+        gates.append(len(draws))
+        return [[0, uuid, 2], [1, uuid, 3]]
+
+    monkeypatch.setattr(bench, "wait_for_window", gate)
+    stats, _ = bench.measure(lambda: draws.append(True), 22, 10, "GPU-abc", 123)
+    assert gates == [0, 15, 25]
+    assert len(stats["samples_ms"]) == 22
+    assert len(stats["burst_checks"]) == 3
+
+
+def test_gpu_guard(monkeypatch):
+    from scripts import bench_modeled as bench
+
+    loads = iter([1, 30, 2, 29])
+    monkeypatch.setattr(bench.time, "sleep", lambda _: None)
+    monkeypatch.setattr(bench.subprocess, "check_output", lambda *a, **k: f"GPU-abc, {next(loads)}")
+    assert [r[-1] for r in bench.wait_for_window("GPU-abc", np.inf)] == [2, 29]
+    monkeypatch.setattr(bench.subprocess, "check_output", lambda *a, **k: "GPU-other, 0")
+    with pytest.raises(RuntimeError):
+        bench.wait_for_window("GPU-abc", np.inf)

@@ -63,13 +63,18 @@ assert info.backend == 'vulkan', info.backend
 
 def _water_rgb(rgb, depth, camera, fovy, mesh):
     """Composite surface triangles on a classic RGB frame, leaving depth untouched."""
+    _water_surface(depth, camera, fovy, mesh, rgb=rgb)
+
+
+def _water_surface(depth, camera, fovy, mesh, *, near=0., rgb=None):
+    """Return axial first hits on liquid or stock. Optionally shade the same hits."""
     vertices, normals, faces = mesh
     height, width = depth.shape
     local = (vertices - camera.xpos) @ camera.xmat.reshape(3, 3) * [1, -1, -1]
     # Reject faces crossing the eye plane before perspective division.
-    faces = faces[(local[faces, 2] > 1e-5).all(axis=1)]
+    faces = faces[(local[faces, 2] > 1e-5).all(axis=1) & (local[faces, 2] >= near).any(axis=1)]
     if not len(faces):
-        return
+        return depth
     z = local[faces, 2]
     focal = height / (2 * np.tan(np.deg2rad(fovy)/2))
     xy = local[faces, :2] * (focal/z[..., None]) + [(width-1)/2, (height-1)/2]
@@ -80,8 +85,9 @@ def _water_rgb(rgb, depth, camera, fovy, mesh):
     # Rasterize in bounded batches, including when the wrist is very close.
     starts = np.r_[0, counts.cumsum()]
     nearest = depth.copy()
-    light = (.4 + .6 * np.abs(normals @ [-.5, -.5, .707]))[faces]
-    shade = np.zeros_like(depth)
+    if rgb is not None:
+        light = (.4 + .6 * np.abs(normals @ [-.5, -.5, .707]))[faces]
+        shade = np.zeros_like(depth)
     first = 0
     while first < len(faces):
         last = min(len(faces), starts.searchsorted(starts[first]+width*height))
@@ -100,18 +106,25 @@ def _water_rgb(rgb, depth, camera, fovy, mesh):
         x, y, idx, s, t = x[keep], y[keep], idx[keep], s[keep], t[keep]
         weights = np.column_stack([1-s-t, s, t])/z[idx]
         distance = (1 / weights.sum(axis=1)).astype(depth.dtype)
+        distance[distance < near] = np.inf
         np.minimum.at(nearest, (y, x), distance)
+        if rgb is None:
+            continue
         visible = distance == nearest[y, x]
-        intensity = (weights * light[idx]).sum(axis=1) * distance
-        shade[y[visible], x[visible]] = intensity[visible]
-    hit = nearest < depth
-    rgb[hit] = .37*rgb[hit] + .63*shade[hit, None]*[44, 180, 250]
+        intensity = (weights[visible] * light[idx[visible]]).sum(axis=1) * distance[visible]
+        shade[y[visible], x[visible]] = intensity
+    if rgb is not None:
+        hit = nearest < depth
+        rgb[hit] = .37*rgb[hit] + .63*shade[hit, None]*[44, 180, 250]
+    return nearest
 
 
 class _Renderer:
     """Share one retained RGB scene and one classic depth target per simulation."""
 
     def __init__(self, model, data):
+        from ._studio_scene import modeled
+        self.modeled = modeled(model)
         mode = os.environ.get("EOW_RENDERER", "auto")
         if mode not in ("auto", "filament", "classic"):
             raise ValueError("EOW_RENDERER must be auto, filament or classic")
@@ -139,17 +152,21 @@ class _Renderer:
             self.classic = _classic(self.model)
         r = self.classic
         r.update_scene(sim.data, camera=name)
+        liquid = getattr(sim, "liquid", None)
+        near = self.model.vis.map.znear*self.model.stat.extent if self.modeled else 0.
         if depth:
-            # Keep MuJoCo's optical-axis metres and clipping exactly, including
-            # for RGB produced by a separate Vulkan context.
             r.enable_depth_rendering()
-            return r.render()
+            stock = r.render()
+            if self.modeled and liquid is not None:
+                return _water_surface(stock, sim.data.camera(name), self.model.camera(name).fovy[0],
+                                      liquid.mesh(), near=near)
+            return stock
         r.disable_depth_rendering()
         rgb = r.render()
-        if getattr(sim, "liquid", None) is not None:
+        if liquid is not None:
             r.enable_depth_rendering()
-            _water_rgb(rgb, r.render(), sim.data.camera(name),
-                       self.model.camera(name).fovy[0], sim.liquid.mesh())
+            _water_surface(r.render(), sim.data.camera(name), self.model.camera(name).fovy[0],
+                           liquid.mesh(), near=near, rgb=rgb)
         return rgb
 
     def close(self):

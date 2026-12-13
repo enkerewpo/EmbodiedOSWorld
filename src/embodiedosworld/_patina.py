@@ -55,7 +55,27 @@ def maps(images):
     brush = noise(6, n)
     store("brush", 76+6*brush+4*cloud+29*touch+3*fine+35*(fine > 3.1))
     relief("hairline", brush, .059)
-    store("lacquer", 92+4*cloud+4*fine+11*touch)
+    # Mineral rings where droplets dried on steel. Local patches keep the
+    # dry preparation bench clear and avoid a uniform splatter pattern.
+    spots = np.zeros_like(fine)
+    for cx, cy in [(213, 359), (743, 855), (901, 514)]:
+        for _ in range(52):
+            i, j = rng.normal((cy, cx), (79, 62)).astype(int)
+            if min(i, j, n-i, n-j) < 18:
+                continue
+            r = rng.uniform(1.6, 9.)
+            yy, xx = np.mgrid[-16:17, -16:17]
+            d = np.hypot(xx, yy*.87)
+            spots[i-16:i+17, j-16:j+17] += .31*(d < r)+.8*np.exp(-((d-r)/1.4)**2)
+    store("water", 66+5*cloud+3*fine+53*spots)
+    store("salt", 246-22*spots+2*cloud)
+    store("mortar", 224+8*cloud+8*fine-37*np.maximum(0, noise(17)-.6))
+    store("patina", 102+14*cloud-43*np.exp(-((y/n-.51)/.23)**2)+4*fine)
+    # Worn edges on painted door rails, patchy along the run.
+    rim = np.minimum.reduce((x, y, n-x, n-y))
+    rub = np.exp(-rim/12)*np.clip(.43+.25*cloud, 0, 1)
+    store("lacquer", 92+4*cloud+4*fine+11*touch-32*rub)
+    store("edge", 239+15*rub+2*cloud)
 
 
 def coat(part, images):
@@ -69,11 +89,31 @@ def coat(part, images):
         part.glow = 1.8
     part.color = (*[v*gain for v in color], 1.)
     p, _, uv, _ = part.mesh
+    if key in ("leaf", "sage", "horizon"):
+        from ._garden import garden_maps
+        garden_maps(part, images, key)
+        return
+    if key in ("croissant", "lemon", "food_apple_01"):
+        from ._pantry import scanned
+        scanned(part, images, key)
+        return
+    if key in ("towel", "dishcloth"):
+        from ._cloth import weave
+        weave(part, images, key)
+        return
+    if key in ("brass", "nickel") and np.ptp(p[:, 2]) > .068 and np.ptp(p[:, 0]) < .018:
+        # The pull's local Z axis runs along the bar.
+        if "patina" not in images:
+            maps(images)
+        uv[:, 0] = .5+np.arctan2(p[:, 1], p[:, 0])/(2*np.pi)
+        uv[:, 1] = .5+p[:, 2]/np.ptp(p[:, 2])
+        part.maps["roughness"] = "patina"
+        part.rough = 1.
     if len(p) != 24:
         return
     if "veneer" not in images:
         maps(images)
-    if key in ("oak", "board"):
+    if key in ("oak", "board", "cedar"):
         part.maps.update(color="veneer", roughness="wax", normal="pores")
         # Front plane of a box has Z as its first UV axis.
         uv[8:16] = uv[8:16, ::-1].copy()
@@ -82,14 +122,23 @@ def coat(part, images):
     elif key == "floor":
         part.maps.update(color="slate", normal="riven")
         uv[:] *= .85/1.2
+    elif key == "grout":
+        part.maps.update(color="mortar")
+    elif key == "nickel" and part.name.startswith("sink/"):
+        part.maps.update(color="salt", roughness="water")
+        uv[:] /= np.maximum(uv.max(axis=0), 1e-6)
     elif key == "stone":
         part.maps.update(color="quartz", normal="glaze")
     elif key in ("paint", "lip", "chalk", "lime"):
         part.maps.update(normal="glaze")
         if key == "paint":
-            part.maps.update(roughness="lacquer")
+            part.maps.update(roughness="lacquer", color="edge")
+            for face in uv.reshape(6, 4, 2):
+                face /= np.maximum(face.max(axis=0), 1e-6)
     elif key == "steel":
         part.maps.update(normal="hairline", roughness="brush")
+        if part.name.startswith("sink/"):
+            part.maps.update(color="salt", roughness="water")
         uv[8:16] = uv[8:16, ::-1].copy()
         uv[:] /= np.maximum(uv.max(axis=0), 1e-6)
     if "roughness" in part.maps:

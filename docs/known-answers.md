@@ -25,8 +25,18 @@ case, use a separate output directory.
 uv run scripts/check_tasks.py --robot panda --task pour_water --output out/pour-check
 ```
 
-Open `out/known-answers/results.md`. Each task link opens the reference MP4. Each run
-link opens the verdict, episode settings, hold counts and rule outcomes.
+Run the same 94 cases in the [modeled kitchen](modeled-kitchen.md) with
+the command below. `--modeled` is an alias for `--kitchen modeled`.
+The checker uses the original objects, event stream, goals and deadlines
+for each case. The default `--kitchen episode` follows the manifests.
+
+```sh
+uv run scripts/check_tasks.py --kitchen modeled --no-video --output out/known-modeled
+```
+
+Open `out/known-answers/results.md` for the default run or
+`out/known-modeled/results.md` for the modeled run. With video enabled, task links open the
+reference MP4. Each run link opens the verdict, episode settings, hold counts and rule outcomes.
 An exception, unexpected verdict or missed control condition returns a
 nonzero exit status. The first failure is the earliest rule violation or
 missed acknowledgment deadline, followed by the first false final conjunct
@@ -71,6 +81,14 @@ leave the original episode layouts unchanged. The fridge setup also moves
 the table, its objects and the rear counter for door clearance. Panda's
 pedestal extends to the lowered floor. The drawer cases are fixed to the
 world without a modeled mounting bracket.
+
+In the modeled room the same setup moves the refrigerator with its freezer
+and shelves intact. The wider Panda pedestal moves with the table so the
+handle clears it. Both robots use a separate pull path for the modeled bar.
+TIAGo raises its torso with the MuJoCo position actuator, sets the bottle
+on the shelf and nudges its base past the lip with closed fingers before
+lowering the torso and closing the door. This movement uses a private
+actuator outside the public command set.
 
 Use the runner to reproduce these stations. The embedded episode settings
 alone cannot reconstruct their placement. The scripted fridge pull uses

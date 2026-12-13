@@ -31,7 +31,7 @@ def _library():
     lib.project_scene.argtypes = ([ct.c_int]*2 + [ct.c_float]*2 + [ct.c_int]*2
                                   + [ct.c_void_p]*10)
     lib.project_scene.restype = ct.c_int
-    lib.resolve.argtypes = [ct.c_int, ct.c_int, ct.c_void_p, ct.c_void_p, ct.c_void_p, ct.c_int]
+    lib.resolve.argtypes = [ct.c_int, ct.c_int, ct.c_void_p, ct.c_void_p, ct.c_void_p, ct.c_int, ct.c_int]
     lib.resolve.restype = None
     return lib
 
@@ -60,7 +60,8 @@ def _kind(part):
 
 
 class Optics:
-    def __init__(self, parts, floor, probe):
+    def __init__(self, parts, floor, probe, scale=2):
+        self.scale = scale
         self.lib = _library()
         self.worker = ThreadPoolExecutor(max_workers=1)
         self.blends = None
@@ -91,7 +92,7 @@ class Optics:
             if surface is not None:
                 p, n, f = surface
                 self.water = np.ascontiguousarray(np.stack((p[f], n[f]), axis=1), dtype="f")
-        h, w = np.array(rgb.shape[:2])//2
+        h, w = np.array(rgb.shape[:2])//self.scale
         if self.blends is None or len(self.blends) != w*h:
             self.blends = np.empty((w*h, 12), dtype="uint8")
         pose = np.r_[data.cam_xpos[camera], data.cam_xmat[camera]]
@@ -110,8 +111,8 @@ class Optics:
         return self.worker.submit(project)
 
     def resolve(self, rgb, future):
-        h, w = np.array(rgb.shape[:2])//2
+        h, w = np.array(rgb.shape[:2])//self.scale
         result = np.empty((h, w, 3), dtype="uint8")
         self.lib.resolve(w, h, rgb.ctypes.data, result.ctypes.data, self.blends.ctypes.data,
-                         future.result())
+                         future.result(), self.scale)
         return result

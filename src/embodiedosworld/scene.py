@@ -91,11 +91,14 @@ def particle_counts(data):
     return counts
 
 
-def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False):
+def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False, legacy_objects=False):
     """Return a compiled model and initialized data, ready for mj_step."""
     if kitchen not in (False, True, "real", "modeled"):
         raise ValueError("kitchen must be a boolean, 'real' or 'modeled'")
-    if kitchen in ("real", "modeled") and particles:
+    if type(legacy_objects) is not bool or (legacy_objects and kitchen != "modeled"):
+        raise ValueError("legacy_objects is a boolean override for the modeled kitchen")
+    textured_objects = kitchen in ("real", "modeled") and not legacy_objects
+    if textured_objects and particles:
         raise ValueError("Use liquid with the real kitchen, not legacy particles")
     robot = ROBOTS[name]
     root = Path(os.getenv("EMBODIEDOSWORLD_ASSETS", Path(__file__).resolve().parents[2] /
@@ -156,7 +159,7 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False):
         for dy in (-.32, .32):
             world.add_geom(type=_G.mjGEOM_BOX, pos=[x+dx, y+dy, floor+h],
                            size=[.018, .018, h], rgba=_ink)
-    if kitchen not in ("real", "modeled"):
+    if not textured_objects:
         _container(world, "cup", origin, [.9, .26, .09, 1])
         _container(world, "bowl", origin+[.02, .235, 0], _blue, fixed=not kitchen)
         _container(world, "mug", origin+[-.11, .11, 0], [.28, .65, .49, 1])
@@ -166,7 +169,7 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False):
         b.add_geom(type=_G.mjGEOM_BOX, size=[.024]*3, rgba=color, mass=.08, **_contact)
     if kitchen in ("real", "modeled"):
         from .kitchen import add_real
-        add_real(spec, origin, modeled=kitchen == "modeled")
+        add_real(spec, origin, modeled=kitchen == "modeled", legacy_objects=legacy_objects)
     elif kitchen:
         from .kitchen import add
         add(spec, origin)

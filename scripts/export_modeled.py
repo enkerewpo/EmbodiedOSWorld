@@ -1,5 +1,6 @@
 """Write portable fixture MJCF and optionally a compiled robot + task scene."""
 import argparse
+from xml.etree import ElementTree
 from pathlib import Path
 
 import mujoco as mj
@@ -19,7 +20,13 @@ def export(path, robot=None):
     fixtures(spec, 0.)
     model = spec.compile()
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(spec.to_xml())
+    # Default MJCF formatting rounds absolute coordinates to six significant
+    # digits. Preserve the float32 mesh when fitting thin skins in room space.
+    tree = ElementTree.fromstring(spec.to_xml())
+    for mesh in tree.findall("asset/mesh[@vertex]"):
+        source = spec.mesh(mesh.get("name"))
+        mesh.set("vertex", " ".join(format(v, ".9g") for v in source.uservert))
+    ElementTree.ElementTree(tree).write(path, encoding="utf-8")
     loaded = mj.MjModel.from_xml_path(str(path))
     np.testing.assert_allclose(loaded.jnt_range, model.jnt_range, atol=5e-6)
     np.testing.assert_allclose(loaded.geom_size, model.geom_size, atol=5e-6)

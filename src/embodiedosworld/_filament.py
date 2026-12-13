@@ -10,6 +10,7 @@ from PIL import Image
 
 from ._ibl import cubemap
 from . import _contact, _lightmap
+from .export import _round_mesh
 from ._studio_scene import LAMPS, PARK, STUDIO, SUN, detail, parts, real_room, modeled
 
 _PF = rf.PixelFormat
@@ -111,6 +112,39 @@ def _cloth_mesh(m, d, i):
     )
 
 
+def budget(draws, images, model, fast):
+    """Keep both presets on the same depth outlines, including foliage and cloth."""
+    # Radius-dependent segmentation limits the maximum radial error to
+    # 0.35 mm on small fittings. Do not simplify the task meshes or the robot.
+    for part in draws:
+        # Eight glaze shades instead of a draw call per hand-set tile.
+        if "/r5:chalk:" in part.name:
+            from ._joinery import FINISH
+            white = FINISH["chalk"][0]
+            gain = round(part.color[0]/white[0]*50)/50
+            part.color = (*[c*gain for c in white], 1.)
+        if "/r5:" not in part.name or part.maps or part.geom is None:
+            continue
+        i = part.geom
+        kind = mj.mjtGeom(model.geom_type[i])
+        if kind not in (mj.mjtGeom.mjGEOM_CYLINDER, mj.mjtGeom.mjGEOM_ELLIPSOID):
+            continue
+        size = model.geom_size[i]
+        radius = size[0] if kind == mj.mjtGeom.mjGEOM_CYLINDER else size.max()
+        segments = 12 if fast else 16
+        if radius*(1-np.cos(np.pi/segments)) > .00035:
+            continue
+        p, f, n = _round_mesh(kind, size, segments)
+        n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-10)
+        part.mesh = p, n, np.zeros((len(p), 2)), np.asarray(f)
+    limit = 512 if fast else 1024
+    for key, pixels in images.items():
+        if max(pixels.shape[:2]) > limit:
+            image = Image.fromarray(pixels)
+            image.thumbnail((limit, limit), Image.Resampling.LANCZOS)
+            images[key] = np.asarray(image)
+
+
 class Filament:
     def __init__(self, model, data, width=640, height=480):
         self.model = model
@@ -125,7 +159,9 @@ class Filament:
         self.settings = _options(fast, self.room)
         scene.configure_from_model(self.settings)
         scene.set_msaa(1 if fast else 4)
-        self.scale = 1 if fast else 2
+        # Modeled rooms retain FXAA and quality 4x MSAA at output resolution.
+        # Avoid a second 4x increase in pixel and readback cost from supersampling.
+        self.scale = 1 if fast or modeled(model) else 2
         self.buffer = np.empty((height*self.scale, width*self.scale, 3), np.uint8)
         self.renderer.target("rgb", self.buffer, _PF.PIXEL_FORMAT_RGB8)
         self.objects = []
@@ -143,19 +179,21 @@ class Filament:
         if self.room:
             floor = float(model.geom("floor").pos[2])
             path = None
-            if not fast and sky == PARK:
+            if (not fast or modeled(model)) and sky == PARK:
                 path = _lightmap.resolve(draws, images, data, floor)
             _lightmap.apply(draws, images, path)
             if path:
                 probe = path/"probe.hdr"
                 self.baked = True
+            if modeled(model):
+                budget(draws, images, model, fast)
             if not fast:
                 from ._optics import Optics
                 detail(draws, images, model)
-                self.optics = Optics(draws, floor, probe if self.baked else None)
+                self.optics = Optics(draws, floor, probe if self.baked else None, self.scale)
             if modeled(model):
                 from ._studio_scene import batch_stock
-                draws = list(batch_stock(draws, data))
+                draws = list(batch_stock(draws, data, articulated=True))
         self.textures = {"ibl": _texture(ctx, "ibl", probe)}
         if self.room:
             self.textures["sky"] = (self.textures["ibl"] if sky == probe
@@ -183,7 +221,8 @@ class Filament:
             if glass:
                 material.color = [.08, .16, .18, .78 if fast else .50]
                 material.opacity_texture = self.textures["glass"]
-            draw = self._add(part.mesh, material, transparent=glass)
+            draw = self._add(part.mesh, material, transparent=glass,
+                             casts="/r5:horizon:" not in part.name)
             if glass:
                 self.glass = (part.geom, part.mesh, draw[1])
             if part.geom is None:
@@ -238,7 +277,8 @@ class Filament:
         for x, y, z in lamps:
             add(rf.LightType.LIGHT_SPOT, *spot,
                 [x, y, floor+z], [0., 0., -1.], range=6., cutoff=63, softness=.5,
-                cast_shadow=not fast, bulb_radius=.12, shadow_map_size=1024)
+                cast_shadow=not fast and (not modeled(model) or y > -1.),
+                bulb_radius=.12, shadow_map_size=512 if modeled(model) else 1024)
         add(rf.LightType.LIGHT_IMAGE, 25000 if self.room else 17800, [1.]*3, [0.]*3, [0., 0., -1.],
             texture=self.textures["ibl"], image_diffuse_scale=.29 if self.room else .40)
 
@@ -264,11 +304,11 @@ class Filament:
         upload.set_image(pixels.tobytes())
         texture.upload(upload)
 
-    def _add(self, mesh, material, transparent=False):
+    def _add(self, mesh, material, transparent=False, casts=True):
         ctx = self.renderer.context
         gpu = _upload(ctx, mesh)
         obj = ctx.create_renderable(rf.RenderableParams(
-            cast_shadow=not transparent and material.color[3] >= .5, receive_shadow=True))
+            cast_shadow=casts and not transparent and material.color[3] >= .5, receive_shadow=True))
         obj.set_mesh(gpu, 0, mesh[-1].size)
         obj.set_material(material)
         obj.set_pose(np.zeros(3), np.eye(3).ravel())
@@ -343,8 +383,8 @@ class Filament:
         self.renderer.render([View("lab", "rgb", camera=cam, post_processing=True,
                                    skybox=self.room, haze=False, shadows=True, reflections=True)])
         # Sensor callers may retain an image across draws of another camera.
-        if self.scale == 1:
-            return self.buffer.copy()
         if optics is not None:
             return self.optics.resolve(self.buffer, optics)
+        if self.scale == 1:
+            return self.buffer.copy()
         return np.array(Image.fromarray(self.buffer).reduce(self.scale))

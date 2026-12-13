@@ -14,7 +14,7 @@ import numpy as np
 
 from embodiedosworld import world_pb2 as pb
 from embodiedosworld.camera import Camera
-from embodiedosworld.episode import Checker, load_episode, validate_episode
+from embodiedosworld.episode import Checker, load_episode, modeled_episode, scene_options, validate_episode
 from embodiedosworld.hardware import Hardware
 from embodiedosworld.record import settle
 from embodiedosworld.scene import particle_counts
@@ -381,13 +381,10 @@ def check_witness(case, result, p):
 def run_case(case, output=None, *, modeled=False):
     cfg = episode(case)
     if modeled:
-        if cfg.get("kitchen") != "real" and case.name not in DRAWERS:
-            raise ValueError("Modeled cases require real-kitchen task objects or the drawer station")
-        cfg = validate_episode(dict(cfg, kitchen="modeled"))
+        cfg = modeled_episode(cfg)
     start = time.perf_counter()
     path = output / f"{case.key}.mp4" if output and case.control == "reference" else None
-    with Simulation(case.robot, kitchen=cfg.get("kitchen", True), particles=cfg.get("particles", 0),
-                    liquid=cfg.get("liquid")) as sim:
+    with Simulation(case.robot, **scene_options(cfg)) as sim:
         if case.name in DRAWERS:
             import reference_drawer
             reference_drawer.setup(sim)
@@ -437,23 +434,26 @@ def main():
     parser.add_argument("--robot", choices=ROBOTS)
     parser.add_argument("--task", choices=ENDS, action="append")
     parser.add_argument("--no-video", action="store_true")
-    parser.add_argument("--modeled", action="store_true",
-                        help="Replay real-kitchen and drawer cases with the modeled fixtures")
+    kitchen = parser.add_mutually_exclusive_group()
+    kitchen.add_argument("--kitchen", choices=("episode", "modeled"), default="episode",
+                         help="Use each episode's kitchen or switch its fixtures to modeled")
+    kitchen.add_argument("--modeled", action="store_const", dest="kitchen", const="modeled",
+                         help="Alias for --kitchen modeled")
     args = parser.parse_args()
+    modeled = args.kitchen == "modeled"
     args.output.mkdir(parents=True, exist_ok=True)
     rows = []
     for case in matrix():
         if args.robot and args.robot != case.robot or args.task and case.name not in args.task:
             continue
-        if args.modeled and case.name not in DRAWERS and episode(case).get("kitchen") != "real":
-            continue
         start = time.perf_counter()
         try:
-            result = run_case(case, None if args.no_video else args.output, modeled=args.modeled)
+            result = run_case(case, None if args.no_video else args.output, modeled=modeled)
         except Exception as exc:
             traceback.print_exc()
             result = dict(error=type(exc).__name__, failure=str(exc), witness=False,
-                          episode=episode(case), wall_s=time.perf_counter() - start)
+                          episode=modeled_episode(episode(case)) if modeled else episode(case),
+                          wall_s=time.perf_counter() - start)
         (args.output / f"{case.key}.json").write_text(json.dumps(result, indent=2) + "\n")
         print(case.key, "OK" if matches(case, result) else "MISMATCH", result["failure"],
               f"{result['wall_s']:.2f}s", flush=True)

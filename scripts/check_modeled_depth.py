@@ -84,7 +84,7 @@ def sample(sim, camera, out, key, draws):
     near = m.vis.map.znear*m.stat.extent
     stock, crossings = raster_stock(draws, d, camera, near)
     errors, bevels = [], []
-    hits = {}
+    hits, finishes = {}, {}
     misses, outliers = [], []
     for row in range(6, camera.height, 11):
         for col in range(6, camera.width, 11):
@@ -97,9 +97,11 @@ def sample(sim, camera, out, key, draws):
             if not geom.name.startswith("r5:"):
                 continue
             name = m.body(geom.bodyid[0]).name
+            key_finish = geom.name.split(":")[1]
+            finishes[key_finish] = finishes.get(key_finish, 0)+1
             hits[name] = hits.get(name, 0)+1
             bevels.append(abs(float(depth[row, col])-stock[(row-6)//11, (col-6)//11]))
-            if bevels[-1] > .005:
+            if bevels[-1] > .001:
                 outliers.append(dict(col=col, row=row, body=name, geom=geom.name,
                                      depth_m=float(depth[row, col]),
                                      rounded_m=float(stock[(row-6)//11, (col-6)//11])))
@@ -112,11 +114,11 @@ def sample(sim, camera, out, key, draws):
     return dict(rounded_mm_p50_p95_p99_max=(np.percentile(finite, [50, 95, 99, 100])*1000).tolist(),
                 rounded_missing=len(errors)-len(finite), rounded_over_5mm=int((finite > .005).sum()),
                 near_crossing_triangles=crossings, silhouette_samples=outliers, classic_equal=True, sha256=hashlib.sha256(depth).hexdigest(),
-                samples=len(errors), bodies=hits, miss_count=len(misses),
+                samples=len(errors), bodies=hits, finishes=finishes, miss_count=len(misses),
                 miss_min_m=min(misses, default=None), error_mm_p50_p95_p99_max=pct.tolist())
 
 
-def main(out):
+def main(out, fast=False):
     out.mkdir(parents=True, exist_ok=True)
     with Simulation("tiago", kitchen="modeled") as sim:
         sim.step(250)
@@ -127,16 +129,31 @@ def main(out):
         cache = _lightmap.cache_path(draws, images, sim.data)
         print("Static bake available", _lightmap.ready(cache), cache.name)
         _lightmap.apply(draws, images, cache if _lightmap.ready(cache) else None)
-        detail(draws, images, sim.model)
+        from embodiedosworld._filament import budget
+        budget(draws, images, sim.model, fast)
+        if not fast:
+            detail(draws, images, sim.model)
         report = {"room": sample(sim, camera, out, "room", draws)}
         report["head"] = sample(sim, Camera(sim, "head_camera"), out, "head", draws)
+        # Translate the same head optics parallel to the sill. A skybox
+        # would disappear from this independent finite first-return check.
+        head = sim.data.camera("head_camera")
+        for key, shift in (("left", .28), ("right", -.28)):
+            eye = head.xpos + [0, shift, 0]
+            aim(sim, eye, eye-head.xmat.reshape(3, 3)[:, 2], sim.model.camera("head_camera").fovy[0])
+            report[key] = sample(sim, Camera(sim, "kitchen"), out, key, draws)
+        _, eye, target, angle = next(views(sim))
+        aim(sim, eye, target, angle)
         for name in ("drawer_top", "fridge_door", "stove_door"):
             j = sim.model.joint(name)
             sim.data.joint(name).qpos[0] = .91*j.range[1]
         mj.mj_forward(sim.model, sim.data)
         report["open"] = sample(sim, camera, out, "open", draws)
     (out/"rays.json").write_text(json.dumps(report, indent=2))
-    assert report["head"]["miss_count"] > 0 and report["head"]["miss_min_m"] > 10.
+    for name in ("head", "left", "right"):
+        view = report[name]
+        assert view["miss_count"] == 0
+        assert all(view["finishes"][finish] for finish in ("horizon", "cedar", "leaf"))
     for name in ("drawer_top", "fridge_door", "stove_door"):
         assert report["open"]["bodies"][name] > 0
     for values in report.values():
@@ -146,4 +163,4 @@ def main(out):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    main(Path(sys.argv[1]), fast="--fast" in sys.argv[2:])

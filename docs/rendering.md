@@ -27,11 +27,18 @@ EOW_RENDERER=filament uv run pytest -q tests/test_render.py
 | `filament` | Require Filament Vulkan for RGB. Fail if unavailable. |
 | `classic` | Use classic MuJoCo for RGB and depth without probing Vulkan. |
 
-The depth channel always uses classic MuJoCo with the recorded model and
+Depth starts with classic MuJoCo using the recorded model and
 its native clipping planes. The live color renderer never writes a body,
-geometry, camera or clipping parameter back to this model. Pixels looking through the window
-retain the optical-axis depth of the original wall plane. The outdoor view, hood, shelves, decorations, edge rounding
-and liquid surface are RGB-only. Keep this distinction in mind when
+geometry, camera or clipping parameter back to this model. In the
+[modeled kitchen](modeled-kitchen.md), the opening, foliage, garden,
+backdrop and textiles have explicit depth geometry. In the older `real`
+room, pixels looking through the window retain the optical-axis depth of
+the original wall plane. Its outdoor view, hood, shelves, decorations and
+edge rounding are RGB-only. In modeled liquid
+episodes the sensor resolves the nearest surface of the liquid triangle
+mesh against that depth using the same near plane. This models an ideal
+return from the surface of the water. Refraction and transmission do not
+change that range. In older scenes the liquid remains RGB-only. Keep this distinction in mind when
 projecting RGB onto a point cloud. The classic fallback draws the original
 room and composites blue liquid triangles against classic depth.
 
@@ -44,7 +51,9 @@ scene per simulation. The device profile continues to expose external
 and wrist RGB-D. Sensor resolution stays at 640 × 480. The
 [HD showcase](showcase.md) has its own 1280 × 720 observer target.
 
-The default `EOW_RENDER_QUALITY=quality` preset uses the following passes.
+The following settings describe `EOW_RENDER_QUALITY=quality` in the `real` room.
+The [modeled room](modeled-kitchen.md#render) uses native resolution, its own
+lighting and shadow sizes, and a bake on both quality and fast presets.
 
 - Sunlight enters through a framed aperture. The sun uses a 2048-pixel
   shadow map. Two ceiling spots use 1024-pixel maps. Studio requests
@@ -93,7 +102,7 @@ The default `EOW_RENDER_QUALITY=quality` preset uses the following passes.
   buffer never replaces or modifies sensor depth. Without a C++17 compiler,
   a warning indicates that only Studio shading is available.
 
-For bulk runs set `EOW_RENDER_QUALITY=fast`. It keeps the room, outdoor HDR
+For bulk runs in the original `real` kitchen set `EOW_RENDER_QUALITY=fast`. It keeps the room, outdoor HDR
 lighting, ACES, FXAA and a 1024-pixel hard sun shadow. It skips the interior
 bake and probe, ceiling shadows, screen-space and analytic contact shading,
 mapped appliance finishes, box projection, refraction, bevels, MSAA and
@@ -110,7 +119,7 @@ cached file. Rendering itself never downloads assets.
 uv run scripts/fetch_render.py
 ```
 
-The first quality draw for each layout runs Blender 4.x on the CPU if
+The first draw using baked lighting runs Blender 4.x on the CPU if
 `blender` is on the path or `EOW_BLENDER_PYTHON` names a Python interpreter
 with `bpy`. Cycles uses 32 samples, seed 23 and fixed sampling. The cache
 lives under `third_party/kitchen/render/lighting/` by default. Set

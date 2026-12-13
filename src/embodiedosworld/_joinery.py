@@ -13,6 +13,16 @@ from ._kitchen_assets import root, texture
 
 # Linear reflectance, perceptual roughness, metallic fraction.
 FINISH = {
+    "shoot": ((.096, .16, .039), .67, 0),
+    "horizon": ((.001, .001, .001), 1., 0),
+    "grass": ((.092, .152, .032), .89, 0),
+    "cedar": ((.305, .161, .088), .71, 0),
+    "crumb": ((.51, .24, .065), .76, 0),
+    "croissant": ((1., 1., 1.), .53, 0),
+    "lemon": ((1., 1., 1.), .41, 0),
+    "food_apple_01": ((1., 1., 1.), .34, 0),
+    "towel": ((1., 1., 1.), .86, 0),
+    "dishcloth": ((1., 1., 1.), .81, 0),
     "lime": ((.72, .66, .55), .84, 0),
     "ceiling": ((.81, .79, .72), .87, 0),
     "trim": ((.67, .62, .52), .39, 0),
@@ -59,6 +69,15 @@ class Assembly:
         color = FINISH[finish][0]
         self.body.add_geom(name=f"r5:{finish}:{next(self.serial)}", type=kind, size=size,
                            rgba=[*color, 1], density=520, **kwargs)
+
+    def mesh(self, finish, vertices, faces, uv):
+        """Visible, range-sensed surface. Keep concave dressing out of convex contacts."""
+        name = f"surface_{finish}_{next(self.serial)}"
+        self.spec.add_mesh(name=name, uservert=np.asarray(vertices).ravel(),
+                           userface=np.asarray(faces).ravel(), usertexcoord=np.asarray(uv).ravel(),
+                           inertia=mj.mjtMeshInertia.mjMESH_INERTIA_CONVEX, smoothnormal=True)
+        self.solid(finish, G.mjGEOM_MESH, [0]*3, meshname=name, pos=-self.origin,
+                   contype=0, conaffinity=0, mass=0)
 
     def box(self, finish, xyz, dims, **kwargs):
         self.solid(finish, G.mjGEOM_BOX, np.array(dims)/2, pos=xyz-self.origin, **kwargs)
@@ -335,10 +354,14 @@ def build(spec, floor):
     spec.geom("table").material = "oak"
     spec.geom("table").rgba = [1]*4
     fixtures(spec, floor)
+    from ._robot_finish import detail
+    detail(spec)
 
 
 def fixtures(spec, floor):
     """Populate an MjSpec that already has its collision plane at floor."""
+    # Changing yard bounds must not pull the near clip through the wrist.
+    spec.stat.extent = 12.46525446
     a = Assembly(spec, spec.worldbody, (0, 0, -floor), count())
     shell(a)
     cupboards(a)
@@ -351,32 +374,21 @@ def fixtures(spec, floor):
 
 
 def plant(a, x, y, z, scale, seed):
-    rng = np.random.default_rng(seed)
     for mat, h, height, r in (("clay", 0, .025, .101), ("clay", .025, .134, .083),
                                ("clay", .139, .032, .094), ("board", .17, .004, .081)):
         a.disc(mat, x, y, z+h*scale, height*scale, r*scale)
-    for i in range(23):
-        phi = i*2.39996
-        r = rng.uniform(.042, .173)
-        t = 1.33-r*6.1
-        stem = np.array([x, y, z+.162*scale])
-        tip = stem+scale*np.array([r*cos(phi), r*sin(phi), .33-1.4*r+rng.uniform(-.043, .043)])
-        a.rod("sage", stem, tip, scale*.0021)
-        u, v = cos(phi/2), sin(phi/2)
-        c, s = cos(t/2), -sin(t/2)
-        a.oval("sage" if i % 3 == 0 else "leaf", tip, scale*np.array([.077, .036, .009]),
-               (u*c, -v*s, u*s, v*c))
+    from ._garden import foliage
+    species = {12: "vine", 20: "strap", 16: "basil"}[seed]
+    foliage(a, (x, y, z+.174*scale), scale, species, seed)
 
 
 def dressing(a):
-    # A folded striped tea towel. Sample the same drape in depth and RGB.
-    for i in range(24):
-        x = -2.426+i*.009
-        z = .904+.0025*sin(i*.81)
-        mat = "clay" if i in (2, 4, 20, 21) else "linen"
-        a.box(mat, (x, .894, z), (.0092, .201, .004))
-        h = .196+.014*sin(i*.63)+i*.002
-        a.box(mat, (x, .793+.005*sin(i*.81), z-h/2), (.0092, .009, h))
+    from ._cloth import drape
+    from ._garden import exterior
+    from ._pantry import breakfast
+    drape(a)
+    breakfast(a)
+    exterior(a)
     for x, w, h, y, mat in ((-.155, .274, .336, 1.445, "oak"),
                               (-.084, .202, .283, 1.348, "board"),
                               (-2.533, .25, .395, 1.424, "board")):
@@ -391,12 +403,17 @@ def dressing(a):
         a.disc(mat, x, y, z, h, r)
         a.disc("board", x, y, z+h, .014, r+.002)
         a.disc("brass", x, y, z+h+.014, .01, .011)
-        a.box("linen", (x, y-r, z+h*.57), (.049, .002, .029))
+        angle = .52*sin(37*x)
+        def label(offset, height, dims):
+            a.box("linen" if height == 0 else "iron",
+                  (x+sin(angle)*offset, y-cos(angle)*offset, z+h*.57+height),
+                  dims, quat=(cos(angle/2), 0, 0, sin(angle/2)))
+        label(r, 0, (.049, .002, .029))
         for j in range(3):
-            a.box("iron", (x, y-r-.0014, z+h*.57+j*.004-.004), (.035-.007*j, .001, .0013))
+            label(r+.0014, j*.004-.0045, (.035-.007*j, .001, .0013))
     for i in range(6):
-        a.disc("chalk", 2.044, 1.38, 1.902+i*.016, .015, .095)
-        a.disc("board", 2.044, 1.38, 1.902+i*.016, .002, .089)
+        a.disc("chalk", 2.044+.005*sin(i*5), 1.38+.004*cos(i*2), 1.902+i*.016, .015, .095)
+        a.disc("board", 2.044+.005*sin(i*5), 1.38+.004*cos(i*2), 1.902+i*.016, .002, .089)
     plant(a, 2.229, 1.223, .90, .84, 12)
     plant(a, 2.761, -.972, .80, .96, 20)
     plant(a, 2.754, .372, .80, .71, 16)

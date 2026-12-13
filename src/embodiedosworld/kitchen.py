@@ -153,6 +153,17 @@ def _counter(spec, floor, marble, real=False):
                       rgba=_STEEL)
 
 
+def _legacy_bottle(world, origin):
+    bottle = world.add_body(name="bottle", pos=np.asarray(origin)+[.17, .075, .001])
+    bottle.add_freejoint()
+    for height, radius, half_length, color in (
+        (.069, .032, .069, _PAINT), (.151, .018, .013, _PAINT),
+        (.174, .019, .01, _BRASS)
+    ):
+        bottle.add_geom(type=_G.mjGEOM_CYLINDER, pos=[0, 0, height],
+                        size=[radius, half_length, 0], rgba=color, density=400)
+
+
 def add(spec, origin):
     """Add the kitchen to a tabletop MjSpec before compilation."""
     root = _asset_root()
@@ -175,14 +186,7 @@ def add(spec, origin):
     _drawers(world, floor, drawer, handle)
     _fridge(world, floor, handle, spec.compiler.degree)
     _counter(spec, floor, marble)
-    bottle = world.add_body(name="bottle", pos=np.asarray(origin)+[.17, .075, .001])
-    bottle.add_freejoint()
-    for height, radius, half_length, color in (
-        (.069, .032, .069, _PAINT), (.151, .018, .013, _PAINT),
-        (.174, .019, .01, _BRASS)
-    ):
-        bottle.add_geom(type=_G.mjGEOM_CYLINDER, pos=[0, 0, height],
-                        size=[radius, half_length, 0], rgba=color, density=400)
+    _legacy_bottle(world, origin)
     towel = world.make_flex(name="towel", type="grid", dim=2, count=[4, 3, 1],
                             spacing=[.063]*3, radius=.004, mass=.06, equality=1,
                             pos=[0, 1, floor+.84])
@@ -195,13 +199,16 @@ def add(spec, origin):
                      xyaxes=[1, .395, 0, -.395*.33, .33, 1.156], fovy=46)
 
 
-def add_real(spec, origin, *, modeled=False):
+def add_real(spec, origin, *, modeled=False, legacy_objects=False):
     """Build a textured kitchen with RoboCasa365 appliances and free vessels."""
     floor = spec.geom("floor").pos[2]
     try:
         if modeled:
             from . import _joinery
             _joinery.build(spec, floor)
+            if legacy_objects:
+                _legacy_bottle(spec.worldbody, origin)
+                return
         else:
             _room(spec, floor)
         for name, x, y in (("glass", 0, 0), ("cup", -.12, 0), ("cup2", -.12, -.16),

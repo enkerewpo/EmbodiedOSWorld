@@ -1,0 +1,42 @@
+{
+  "original/train.log": {
+    "step_s": 2.6945,
+    "updt_s": 2.6875,
+    "prep_s": 0.004,
+    "data_s": 0.0028,
+    "n_steps": 2000,
+    "samples_s_nominal": 23.75
+  },
+  "profile.log": {
+    "step_s": 1.999455,
+    "updt_s": 1.994364,
+    "prep_s": 0.004,
+    "data_s": 0.000727,
+    "n_steps": 220,
+    "samples_s_nominal": 32.01
+  },
+  "4 × NVIDIA DGX Spark (GB10, aarch64)": {
+    "step_s": 0.2815,
+    "updt_s": 0.27825,
+    "prep_s": 0.0025,
+    "data_s": 0.0005,
+    "n_steps": 80,
+    "samples_s_nominal": 227.35
+  },
+  "1 × NVIDIA DGX Spark (GB10, aarch64)": {
+    "step_s": 1.09025,
+    "updt_s": 1.08525,
+    "prep_s": 0.0035,
+    "data_s": 0.001,
+    "n_steps": 80,
+    "samples_s_nominal": 58.7
+  },
+  "2 × NVIDIA DGX Spark (GB10, aarch64)": {
+    "step_s": 0.54375,
+    "updt_s": 0.53975,
+    "prep_s": 0.003,
+    "data_s": 0.001,
+    "n_steps": 80,
+    "samples_s_nominal": 117.7
+  }
+}

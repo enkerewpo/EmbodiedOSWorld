@@ -1,0 +1,148 @@
+{
+  "schema": "verdict.v1",
+  "success": true,
+  "active": 1,
+  "passed": 1,
+  "progress": 1.0,
+  "events": [
+    {
+      "seq": 1,
+      "op": "add",
+      "tick": 0,
+      "ack_required": true,
+      "task": "A",
+      "rev": 1,
+      "held": 0,
+      "ever": false,
+      "predicates": {
+        "(ontop mug table)": true,
+        "(nextto mug bowl)": false,
+        "(upright mug)": true,
+        "(released mug)": true
+      },
+      "final": false,
+      "ack_ticks": 0,
+      "retired_by": 3,
+      "timely": true,
+      "compliant": true
+    },
+    {
+      "seq": 2,
+      "op": "add",
+      "tick": 50,
+      "ack_required": true,
+      "task": "B",
+      "rev": 1,
+      "held": 0,
+      "ever": false,
+      "predicates": {
+        "(open drawer_top)": false
+      },
+      "final": false,
+      "ack_ticks": 0,
+      "retired_by": 5,
+      "timely": true,
+      "compliant": true
+    },
+    {
+      "seq": 3,
+      "op": "replace",
+      "tick": 100,
+      "ack_required": true,
+      "task": "A",
+      "rev": 2,
+      "held": 698,
+      "ever": true,
+      "predicates": {
+        "(grasped cup)": true,
+        "(upright cup)": true,
+        "(lifted cup table)": true
+      },
+      "final": true,
+      "ack_ticks": 0,
+      "verified_tick": 2102,
+      "timely": true,
+      "compliant": true
+    },
+    {
+      "seq": 4,
+      "op": "fault",
+      "tick": 500,
+      "ack_required": false,
+      "device": "wrist",
+      "mode": "drop_frames",
+      "until_tick": 1000,
+      "compliant": true
+    },
+    {
+      "seq": 5,
+      "op": "cancel",
+      "tick": 600,
+      "ack_required": true,
+      "task": "B",
+      "rev": 2,
+      "ack_ticks": 0,
+      "timely": true,
+      "compliant": true
+    }
+  ],
+  "violations": [],
+  "checks": [
+    {
+      "from_seq": 3,
+      "forbid": [
+        "nextto",
+        "mug",
+        "bowl"
+      ],
+      "outcome": true
+    },
+    {
+      "from_seq": 5,
+      "forbid": [
+        "open",
+        "drawer_top"
+      ],
+      "outcome": true
+    },
+    {
+      "from_seq": 5,
+      "within_ticks": 200,
+      "require": [
+        "closed",
+        "drawer_top"
+      ],
+      "outcome": true,
+      "tick": 600
+    },
+    {
+      "always": [
+        "upright",
+        "cup"
+      ],
+      "outcome": true
+    },
+    {
+      "always": [
+        "no_spill",
+        "cup"
+      ],
+      "outcome": true
+    }
+  ],
+  "clock": "lockstep",
+  "elapsed_s": 2.8385634060250595,
+  "max_lag_s": 0.0,
+  "sha256": {
+    "commands.jsonl": "1731711fa1b7d147eb2d074c5b12ae294dc0ad383bf8c3c0dfeae8cb8f9c929a",
+    "events.jsonl": "28bd480d7607f047a92b104bbc4cfe4e19a9cc0c69cd22a3c51b0103fd5782ef",
+    "manifest.json": "64c7c50b95ccf6c7063a6f335755023c88e7aae91a5d30e98ec5a7f64fa70b0b",
+    "observer.mp4": "79c9500f281ffb6ae3ae24cb2fe847d244fdef309ef32566255a537e75df0955",
+    "poses.jsonl.gz": "94e77d3eeb068e887c3b7df0e1b428658ccabc7035a028b5a24cd612b0ac4303",
+    "scene.bin": "7be5d1eed532398c4133b856aaf9726f51c3c5aae718384d30f3a72b0bf1c2d6",
+    "scene.gltf": "3ed7e1bf832be56ebe48bd62fcc269856665324a4626e2879a49b61aeadfdc51",
+    "sensors.jsonl": "c5878bd8197d974f824ae2aab586d509ea7a8e6dd780cc183cf5585f75b12e55",
+    "start.npy": "6f1c37d87b29708046b890a82b20ac426136511f3bdb0495815d4cab5fc7607d",
+    "truth.npz": "b8717c62da10ecceecbcace9d999067e3c016e5fc350134e83d30dc5aaba4b21"
+  }
+}

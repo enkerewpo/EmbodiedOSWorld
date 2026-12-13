@@ -131,8 +131,10 @@ as `max_lag_s`.
 
 The JSON Lines logs pair simulation ticks with monotonic host nanoseconds. The
 downsampled trace and preview cannot independently regrade transient contacts.
-Sensor images go to the client. The worker stores their frame hashes and timing,
-without archiving the RGB-D arrays.
+By default the worker sends images to the client and stores their hashes and
+timing. Add `--record-fps 10` to save a separate [training recording](data.md)
+under `recording/`. The optional `--privileged` flag adds private scene poses
+and segmentation there. Neither option changes the public protocol.
 
 The optional private episode fields `kitchen` and `liquid` are shown in
 [pour.json](../episodes/pour.json). The MuJoCo integration vector excludes

@@ -40,6 +40,15 @@ jobs:
         env:
           # A fork is served below /<repository>/, a custom domain at its root.
           SITE_BASE: ${{ steps.pages.outputs.base_path }}/
+      # Browsers keep a page for ten minutes, and it still asks for the styles and scripts of the last version.
+      - run: |
+          curl -sfL "$SITE/" | grep -oE 'assets/[^"]+\.(css|js)' | sort -u | while read -r file; do
+            [ -e "$file" ] || curl -sfL --create-dirs -o "$file" "$SITE/$file" || true
+          done
+        shell: bash
+        working-directory: docs/.vitepress/dist
+        env:
+          SITE: ${{ steps.pages.outputs.base_url }}
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: docs/.vitepress/dist

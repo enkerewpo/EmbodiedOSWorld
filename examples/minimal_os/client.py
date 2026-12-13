@@ -1,10 +1,13 @@
-"""Fixed-layout Panda adapter. Only the public bindings and gRPC are required."""
+"""Fixed-layout Panda and TIAGo adapter. Only the public bindings and gRPC are required."""
 import asyncio
 import sys
 
 import grpc
 
 from embodiedosworld import world_pb2 as pb, world_pb2_grpc as rpc
+
+# Known cup axis and table height in each robot's initial base frame.
+STATIONS = {"panda": (.46, 0, .05), "tiago": (.57, -.2, .55)}
 
 
 async def plan(event):
@@ -29,8 +32,9 @@ async def run(address):
                 reply = pb.Input(header=packet.header)
                 if packet.HasField("hello"):
                     h = packet.hello
-                    if h.protocol != "embodiedosworld.v1" or h.profile.robot != "panda":
-                        raise ValueError("Expected v1 Panda")
+                    if h.protocol != "embodiedosworld.v1" or h.profile.robot not in STATIONS:
+                        raise ValueError("Expected v1 Panda or TIAGo")
+                    x, y, table = STATIONS[h.profile.robot]
                     reply.ready.CopyFrom(pb.Ready(protocol=h.protocol, profile_sha256=h.profile_sha256))
                     lead = h.profile.decision_ticks if h.clock == "realtime" else 0
                 for e in packet.events:
@@ -44,8 +48,8 @@ async def run(address):
                     moves.pop(e.task, None)
                     if e.op == "replace" and "lift the orange cup" in e.text:
                         # Use the known lift skill immediately instead of the planner.
-                        moves[e.task] = [(tick, "reach", .096), (tick+1000, "close", None),
-                                         (tick+1400, "lift", .196)]
+                        moves[e.task] = [(tick, "reach", table+.046), (tick+1000, "close", None),
+                                         (tick+1400, "lift", table+.146)]
                     elif e.op in ("add", "replace"):
                         jobs[e.task] = asyncio.create_task(plan(e))
                 for image in packet.sensors.images:
@@ -59,7 +63,7 @@ async def run(address):
                         if z is None:
                             cmd.gripper.force_n = 14
                         else:
-                            cmd.tcp.pose.xyz_m.extend([.46, 0, z])
+                            cmd.tcp.pose.xyz_m.extend([x, y, z])
                             cmd.tcp.pose.wxyz.extend(packet.sensors.tcp.wxyz)
                             cmd.tcp.speed_m_s = .24
                 await stream.write(reply)

@@ -115,6 +115,7 @@ class Recorder(ShowcaseRecorder):
         camera = "observer" if "scene" in cfg else "kitchen"
         super().__init__(sim, root, camera, cfg["video_ticks"])
         self.snapshots = None
+        self.video_plane = self.pending_frame = None
         self.collection = None
         self.cfg = cfg
         self.trace, self.ticks, self.logs, self.volumes = [], [], {}, []
@@ -149,6 +150,18 @@ class Recorder(ShowcaseRecorder):
             self.snapshots = []
             self.callback(self._write_video)
 
+    def pipeline_video(self):
+        # Plane snapshots the scene on the simulation thread. Only the GL draw
+        # runs on its own thread, using a separate context from the sensors.
+        from .realtime import Plane
+        self.video_plane = Plane(self, self.sim.model, self.camera.name)
+        self.callback(self.drain_video)
+
+    def drain_video(self):
+        if self.pending_frame is not None:
+            frame, self.pending_frame = self.pending_frame, None
+            self.video.stdin.write(frame.result())
+
     def _write_video(self):
         renderer = self.sim._renderer.classic
         renderer.disable_depth_rendering()
@@ -172,8 +185,14 @@ class Recorder(ShowcaseRecorder):
         if video:
             if self.snapshots is not None:
                 self.snapshots.append(copy(self.sim.data))
+            elif self.video_plane is not None:
+                self.drain_video()
+                self.pending_frame = self.video_plane.submit(self.sim.data)
             else:
                 self.video.stdin.write(self.camera.render().tobytes())
+        if tick == self.cfg["end_tick"]:
+            # Include the last observer draw and pipe write in elapsed_s.
+            self.drain_video()
 
     def finish(self, verdict):
         if self.collection:

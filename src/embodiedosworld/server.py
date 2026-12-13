@@ -2,9 +2,11 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
+import os
 from pathlib import Path
 from queue import Empty, Queue
 import secrets
+import sys
 from threading import Event, Lock, Thread
 import time
 import traceback
@@ -127,6 +129,11 @@ class World(rpc.WorldServicer):
                 rec.defer_video()
             else:
                 hw.sim.camera.capture()
+        elif (os.getenv("EOW_PIPELINE_VIDEO") == "1" and sys.platform == "linux"
+              and os.getenv("MUJOCO_GL") == "osmesa"
+              and os.getenv("LP_NUM_THREADS") == "1" and hw.sim.liquid is None
+              and hw.sim._renderer.filament is None):
+            rec.pipeline_video()
         receive.expected = 1
         yield output(0, hello=hw.hello)
         ready = receive(0, True).ready
@@ -241,6 +248,8 @@ class World(rpc.WorldServicer):
         if not lockstep:
             late = max(late, elapsed - end/cfg["physics_hz"])
         result.update(clock=self.clock, elapsed_s=elapsed, max_lag_s=late)
+        if rec.video_plane is not None:
+            result["pipeline_video"] = True
         if not lockstep:
             result.update(lag_limit_s=limit, max_frame_delay_s=frame_delay)
         if not lockstep and late > limit:

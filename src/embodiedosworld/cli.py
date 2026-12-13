@@ -83,10 +83,11 @@ def add_scene_arguments(parser, default="episode"):
     room.add_argument("--scene", choices=SCENES, help="Run in a built-in scene")
 
 
-def trial(clock, kitchen="legacy", *, scene=None):
+def trial(clock, kitchen="legacy", *, scene=None, episode="episodes/changes.json", root=None):
     Path("out").mkdir(exist_ok=True)
-    root = Path(os.path.relpath(tempfile.mkdtemp(prefix="quickstart-", dir="out")))
-    cmd = [sys.executable, "-m", "embodiedosworld.server", "episodes/changes.json",
+    if root is None:
+        root = Path(os.path.relpath(tempfile.mkdtemp(prefix="quickstart-", dir="out")))
+    cmd = [sys.executable, "-m", "embodiedosworld.server", str(episode),
            str(root/"trial"), "--clock", clock, "--port", "0"]
     if kitchen == "modeled":
         cmd.extend(["--kitchen", kitchen])

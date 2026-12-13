@@ -4,6 +4,7 @@ import json
 import os
 import platform
 import statistics
+import tempfile
 import time
 from importlib.metadata import version
 from pathlib import Path
@@ -22,22 +23,38 @@ def blocks(count, steps, advance):
     return dict(steps=steps, rates=rates, median=statistics.median(rates))
 
 
-def lockstep():
+def lockstep(scene=None, kitchen="legacy", robot="panda"):
     from embodiedosworld.cli import trial
 
+    Path("out").mkdir(exist_ok=True)
+    pipeline_video = os.getenv("EOW_PIPELINE_VIDEO") == "1"
     records = []
     for _ in range(5):
-        before = set(Path("out").glob("quickstart-*"))
-        if trial("lockstep"):
-            raise RuntimeError("trial failed")
-        folder, = set(Path("out").glob("quickstart-*")) - before
+        folder = Path(tempfile.mkdtemp(prefix="quickstart-", dir="out"))
+        episode = Path("episodes/changes.json")
+        if robot != "panda":
+            cfg = json.loads(episode.read_text())
+            cfg["robot"] = robot
+            for check in cfg["checks"]:
+                if "final" in check:
+                    check["final"] = os.path.relpath(episode.parent / check["final"], folder)
+            episode = folder / "changes.json"
+            episode.write_text(json.dumps(cfg, indent=2) + "\n")
+        if trial("lockstep", kitchen, scene=scene, episode=episode, root=folder):
+            raise RuntimeError(f"trial failed in {folder}")
         result = json.loads((folder / "trial/result.json").read_text())
         cfg = json.loads((folder / "trial/manifest.json").read_text())["episode"]
         if not result["success"] or result.get("invalid") or result["clock"] != "lockstep":
             raise RuntimeError(result)
+        if bool(result.get("pipeline_video")) != pipeline_video:
+            raise RuntimeError(f"Unexpected observer rendering mode in {folder}")
+        if cfg["robot"] != robot or cfg.get("scene") != scene or (
+                cfg.get("kitchen") == "modeled") != (kitchen == "modeled"):
+            raise RuntimeError(f"Unexpected episode in {folder}")
         records.append(dict(run=folder.name, ticks=cfg["end_tick"], elapsed=result["elapsed_s"],
                             rate=cfg["end_tick"] / result["elapsed_s"]))
-    return dict(records=records, median=statistics.median(r["rate"] for r in records))
+    return dict(robot=robot, scene=scene or kitchen, pipeline_video=pipeline_video,
+                records=records, median=statistics.median(r["rate"] for r in records))
 
 
 def genesis():
@@ -146,11 +163,20 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("case", choices=["lockstep", "eow", "robosuite", "playground", "genesis"])
     parser.add_argument("output", type=Path)
+    room = parser.add_mutually_exclusive_group()
+    room.add_argument("--scene", help="Built-in scene for the scored lockstep trial")
+    room.add_argument("--kitchen", choices=["legacy", "modeled"])
+    parser.add_argument("--robot", choices=["panda", "tiago"])
+    parser.add_argument("--pipeline-video", action="store_true",
+                        help="Overlap observer RGB with lockstep simulation on Linux OSMesa")
     args = parser.parse_args()
+    if (args.scene or args.kitchen or args.robot or args.pipeline_video) and args.case != "lockstep":
+        parser.error("--scene, --kitchen, --robot and --pipeline-video require lockstep")
     result = dict(case=args.case, python=platform.python_version(), machine=platform.machine(),
                   affinity=sorted(os.sched_getaffinity(0)), load=os.getloadavg())
     if args.case == "lockstep":
-        result.update(lockstep())
+        os.environ.update(EOW_RENDERER="classic", EOW_PIPELINE_VIDEO=str(int(args.pipeline_video)))
+        result.update(lockstep(args.scene, args.kitchen or "legacy", args.robot or "panda"))
     elif args.case == "genesis":
         result.update(genesis())
     else:

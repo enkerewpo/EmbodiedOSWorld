@@ -4,7 +4,7 @@
 
 <p align="center"><a href="docs/modeled-kitchen.md"><img src="docs/media/modeled-kitchen.jpg" width="520" alt="TIAGo reaching over the island in the modeled kitchen, rendered with Filament"></a></p>
 
-[Documentation](https://enkerewpo.github.io/EmbodiedOSWorld/) · [Run Panda](#quick-start) · [Connect an agent](#coding-agents) · [Watch Robonix](docs/media/robonix.mp4) · [Compare measurements and sources](docs/comparison.md)
+[Documentation](https://enkerewpo.github.io/EmbodiedOSWorld/) · [Run Panda](#quick-start) · [Explore the scenes](docs/scenes.md) · [Connect an agent](#coding-agents) · [Watch Robonix](docs/media/robonix.mp4) · [Compare measurements and sources](docs/comparison.md)
 
 | Environment | Live edits | Spark CPU | What the cited workflow offers |
 | --- | :---: | :---: | --- |
@@ -19,6 +19,14 @@
 | OSWorld 2.0 · desktop | ✓ | — | Change instructions mid-workflow and audit side effects. |
 
 **Live edits** are external requests during an episode. **Spark CPU** means a scene ran on NVIDIA DGX Spark (GB10, aarch64) without GPU acceleration. ✓ indicates support in the cited workflow. ✗ applies only to the [tested package path or documented GPU requirement](docs/comparison.md#spark-cpu-measurements). ND means undocumented, NM unmeasured and — outside scope.
+
+## Indoor and outdoor scenes
+
+| [Apartment](docs/scenes.md#apartment) | [Patio](docs/scenes.md#patio) | [Indoor–outdoor delivery](docs/media/crossing.mp4) |
+| --- | --- | --- |
+| ![Living room opening onto the hall](docs/media/apartment-observer.jpg) | ![Robot worktable on the garden terrace](docs/media/patio-observer.jpg) | ![TIAGo carrying the yellow cube through the doorway](docs/media/connected-approach.jpg) |
+
+Try `./quickstart --scene apartment`, `--scene patio` or `--scene connected` with the same scored Panda task. In the [mobile reference](docs/scenes.md#connected), TIAGo picks up a cube inside, carries it through the doorway, lowers it onto the outdoor table and returns indoors.
 
 ## Quick start
 
@@ -66,7 +74,7 @@ These [scripted demonstrations](docs/showcase.md) use simulator state and live F
 
 | Workload on NVIDIA DGX Spark (GB10, aarch64) | Measurement | Scope |
 | --- | --- | --- |
-| [Scored Panda lockstep](scripts/compare/results/lockstep.json) | **906 ticks/s** median | Five CPU trials, 898–916 ticks/s, including sensors, client exchange and checking. |
+| [Scored Panda lockstep](scripts/compare/results/lockstep.json) | **906 ticks/s** median | Five legacy kitchen CPU trials, 898–916 ticks/s, including sensors, client exchange and checking. [Compare layouts and robots](docs/scenes.md#performance). |
 | [Filament fast RGB](docs/modeled-kitchen.md#frame-time-and-image-quality) | **5.54 ms** mean, 7.08 ms p95 | 120 baked 720p room draws with readback. A busier interval averaged 11.28 ms. |
 | [SmolVLA training](docs/training.md#measured-scaling) | **3.87×** update rate on four hosts vs one | Updates 21–100, global batch 64, BF16 and cached vision on both. |
 

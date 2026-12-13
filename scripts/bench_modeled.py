@@ -10,6 +10,8 @@ import time
 import numpy as np
 from PIL import Image
 
+from embodiedosworld import SCENES
+
 
 def wait_for_window(uuid, deadline):
     """Fail closed on a different device, multiple devices or unavailable telemetry."""
@@ -51,6 +53,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--uuid", required=True)
+    parser.add_argument("--scene", choices=SCENES)
     parser.add_argument("--wait", type=int, default=300)
     parser.add_argument("--frames", type=int, default=40)
     parser.add_argument("--burst", type=int, default=10, help="Recheck load after this many draws")
@@ -70,17 +73,19 @@ def main():
 
     args.output.mkdir(parents=True, exist_ok=True)
     deadline = time.monotonic()+args.wait
-    with Simulation("tiago", kitchen="modeled") as sim:
+    observer = "observer" if args.scene else "kitchen"
+    with Simulation("tiago", kitchen=False if args.scene else "modeled", scene=args.scene) as sim:
         sim.step(250)
-        _, eye, target, fovy = next(views(sim))
-        aim(sim, eye, target, fovy)
+        if not args.scene:
+            _, eye, target, fovy = next(views(sim))
+            aim(sim, eye, target, fovy)
         for preset in args.presets:
             renderer = None
             for height in args.heights:
                 size = (1280, 720) if height == 720 else (640, 480)
-                cameras = ["kitchen", "head_camera"] if height == 720 else ["head_camera"]
+                cameras = [observer, "head_camera"] if height == 720 else ["head_camera"]
                 if args.room_only:
-                    cameras = ["kitchen"]
+                    cameras = [observer]
                 name = f"{preset}-{size[1]}"
                 out = args.output/(name+".json")
                 if out.exists():
@@ -94,7 +99,7 @@ def main():
                     renderer.renderer.target("rgb", renderer.buffer)
                 if not renderer.baked:
                     raise RuntimeError("Run scripts.bake_kitchen before timing")
-                record = dict(size=size, uuid=args.uuid, preset=preset, baked=True,
+                record = dict(size=size, scene=args.scene or "modeled", uuid=args.uuid, preset=preset, baked=True,
                               init_checks=checks, warmups=5, frames=args.frames,
                               burst=args.burst, cameras={})
                 # Setup and uploads can outlast a gap between training batches.

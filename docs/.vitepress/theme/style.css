@@ -52,8 +52,7 @@
 .vp-doc div[class*='language-'] { border: 1px solid var(--vp-c-divider); }
 .vp-doc :focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 3px; }
 
-/* The first row pairs the task with its scene. The second keeps setup and
-   the four common reading paths visible together on a laptop. */
+/* Pair the definition with the scene, then installation with evaluation. */
 .intro, .start {
   display: grid;
   align-items: center;
@@ -61,7 +60,7 @@
 }
 .intro {
   grid-template-columns: 1fr 1.12fr;
-  padding-block: clamp(3rem, 4.4vw, 4.25rem);
+  padding-block: clamp(2rem, 3vw, 3rem);
   border-bottom: 1px solid var(--vp-c-divider);
 }
 .intro > *, .start > * { min-width: 0; }
@@ -71,8 +70,8 @@
   letter-spacing: -.035em;
   font-weight: 700;
 }
-.vp-doc .intro > p { margin: 0; }
-.intro img { width: 100%; border-radius: .85rem; }
+.vp-doc .intro > p { margin: 0; line-height: 0; }
+.vp-doc .intro img { width: 100%; margin-block: 0; border-radius: .85rem; }
 .intro h1 + p {
   color: var(--vp-c-text-2);
   margin: 1.25rem 0 1.8rem;
@@ -108,7 +107,7 @@
   grid-template-columns: 1.5fr 1fr;
   align-items: start;
   gap: 9%;
-  padding-top: 2.5rem;
+  padding-top: 2rem;
 }
 .start h2 { margin: 0 0 1rem; padding: 0; border: none; font-size: 1.6rem; }
 .start p { color: var(--vp-c-text-2); text-wrap: pretty; }
@@ -117,7 +116,7 @@
 .start li {
   position: relative;
   display: grid;
-  grid-template-columns: 6rem 1fr auto;
+  grid-template-columns: 1fr auto;
   align-items: center;
   gap: .5rem;
   min-height: 3.4rem;
@@ -126,6 +125,8 @@
   font-size: .92rem;
 }
 .start li + li { margin: 0; }
+.start li a { line-height: 1.35; padding-block: .55rem; }
+.vp-doc .evaluation p { margin: 1.25rem 0 0; max-width: 80ch; color: var(--vp-c-text-2); }
 .start li a::after { content: ''; position: absolute; inset: 0; }
 .start li::after, .intro > div a:first-child::after {
   content: '';
@@ -144,14 +145,14 @@
   .start { gap: 5%; grid-template-columns: 1.25fr 1fr; }
 }
 @media (max-width: 51rem) {
-  .intro, .start { grid-template-columns: 1fr; gap: 1.6rem; padding-block: 1.85rem; }
+  .intro, .start { grid-template-columns: 1fr; gap: 1.25rem; padding-block: 1.4rem; }
+  .start { padding-bottom: 0; }
   .intro h1 { font-size: clamp(1.8rem, 9.5vw, 3.25rem); }
   .intro h1 + p { max-width: 46ch; margin: .95rem 0 1.25rem; }
   .intro > div p:last-child { gap: 1.2rem; flex-wrap: wrap; }
   .intro > div a:first-child { padding: .55rem .95rem; }
   .start h2 { margin-bottom: .75rem; }
   .start p { margin-block: .75rem; }
-  .start li { grid-template-columns: 5.3rem 1fr auto; font-size: .88rem; }
   .vp-doc div[class*='language-'] pre code {
     font-size: .8125rem;
     white-space: pre-wrap;
@@ -161,5 +162,15 @@
   }
   .start pre code { word-break: break-all; }
   .start div[class*='language-'] pre { padding-block: 1rem; }
-  .VPHome { margin-bottom: 1.5rem; }
 }
+
+/* VitePress hides the default footer on pages with a sidebar. */
+.Layout .VPFooter.has-sidebar { display: block; }
+.Layout .VPFooter { padding: 1.2rem 1rem; }
+@media (min-width: 60rem) {
+  .Layout .VPFooter.has-sidebar {
+    margin-left: calc(var(--vp-sidebar-width) + max(0px, (100vw - var(--vp-layout-max-width)) / 2));
+  }
+}
+.Layout .VPHome { margin-bottom: 2rem; }
+.vp-doc .home-edit { margin: 2rem 0 0; font-size: .875rem; }

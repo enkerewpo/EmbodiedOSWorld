@@ -533,7 +533,7 @@ class Building(Block):
             trim(a, "iron", (0, -deep-.32*(j+1)+.044, .001-j*self.rise/steps), (3., .034, .003))
         run = 12*self.rise
         a.block("ramp", (4.3+run/2, -.91, -self.rise), turn=90, name="ramp", rise=self.rise,
-                width=1.26, rails=False)
+                width=1.26, rails=False, finish="cast")
         # Recess the supporting plinth under the sloping deck.
         count = max(1, round(run/.10))
         for j in range(count):

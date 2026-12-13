@@ -63,7 +63,7 @@ class Elevator(Block):
         car.box("steel", (0, -.86, 2.18), (.98, .03, .16))
         car.box("ceiling", (0, -.02, 2.25), (1.66, 1.70, .03))
         for x in (-.4, .4):
-            car.box("light", (x, 0, 2.23), (.34, .9, .012), contype=0, conaffinity=0)
+            car.box("lit_white", (x, 0, 2.23), (.34, .9, .012), contype=0, conaffinity=0)
         for y in (.74,):
             car.rod("nickel", (-.7, y, .92), (.7, y, .92), .018)
         self.doors = self._doors(car, "car_door", -.882, 0.)

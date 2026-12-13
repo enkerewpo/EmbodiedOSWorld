@@ -9,6 +9,7 @@ class Ramp(Block):
     width = 1.2
     slope = 12  # meters forward for one meter up
     rails = True
+    finish = "concrete"
 
     @property
     def size(self):
@@ -17,7 +18,7 @@ class Ramp(Block):
     def build(self, a):
         length = self.rise*self.slope
         tilt = np.arctan(1/self.slope)
-        a.box("concrete", (0, .025*np.sin(tilt), self.rise/2-.025/np.cos(tilt)), (self.width, np.hypot(length, self.rise), .05),
+        a.box(self.finish, (0, .025*np.sin(tilt), self.rise/2-.025/np.cos(tilt)), (self.width, np.hypot(length, self.rise), .05),
               quat=[np.cos(tilt/2), np.sin(tilt/2), 0, 0])
         for x in (-self.width/2-.02, self.width/2+.02):
             for k, high in ((0, 0.), (1, self.rise)):

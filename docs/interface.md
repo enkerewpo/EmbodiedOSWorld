@@ -78,9 +78,12 @@ with no scheduled image has an empty image list.
 
 ## Private episode.v1
 
-See [changes.json](../episodes/changes.json). The instance selects the
-`kitchen-01/` family. The suffix labels the start. The seed selects up to
-5 mm of bottle jitter along each horizontal axis. Other geometry, physics and
+See [changes.json](../episodes/changes.json). The default instance family is
+`kitchen-01/`. For a [built-in scene](scenes.md) use its `scene` string and
+matching family, for example `connected-01/deliver_block`. The worker
+preserves the suffix when switching a kitchen start to another room.
+Omit `kitchen` and `legacy_objects` when setting `scene`. In kitchens the seed
+selects up to 5 mm of bottle jitter along each horizontal axis. Other geometry, physics and
 events are deterministic. The worker settles, snapshots, resets and restores
 `mjSTATE_INTEGRATION` before checking all task initial conditions. It rejects a
 pre-solved goal. Each process starts with fresh queues and no previous controller

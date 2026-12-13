@@ -4,16 +4,15 @@ import json
 from pathlib import Path
 from time import perf_counter
 
-from embodiedosworld.episode import load_episode, modeled_episode, scene_options
+from embodiedosworld.cli import add_scene_arguments
+from embodiedosworld.episode import load_episode, scene_options
 from embodiedosworld.hardware import Hardware
 from embodiedosworld.record import settle
 from embodiedosworld.sdk import Simulation
 
 
-def measure(episode, seconds, kitchen="episode"):
-    cfg = load_episode(episode)
-    if kitchen == "modeled":
-        cfg = modeled_episode(cfg)
+def measure(episode, seconds, kitchen="episode", *, scene=None):
+    cfg = load_episode(episode, modeled=kitchen == "modeled", scene=scene)
     with Simulation(cfg["robot"], **scene_options(cfg)) as sim:
         hw = Hardware(sim, cfg, "lockstep")
         settle(sim, cfg)
@@ -28,7 +27,8 @@ def measure(episode, seconds, kitchen="episode"):
             sim.step()
         wall = perf_counter()-start
         assert not sim.data.warning.number.any()
-        return dict(episode=episode.name, kitchen=cfg.get("kitchen", True),
+        room = dict(scene=cfg["scene"]) if "scene" in cfg else dict(kitchen=cfg.get("kitchen", True))
+        return dict(episode=episode.name, **room,
                     seconds=seconds, wall_s=wall, rtf=seconds/wall,
                     hz=cfg["physics_hz"]/cfg["camera_ticks"], frames=frames,
                     liquid=sim.liquid.backend if sim.liquid else None)
@@ -39,8 +39,8 @@ if __name__ == "__main__":
     parser.add_argument("episode", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--seconds", type=int, default=2)
-    parser.add_argument("--kitchen", choices=("episode", "modeled"), default="episode")
+    add_scene_arguments(parser)
     args = parser.parse_args()
-    result = measure(args.episode, args.seconds, args.kitchen)
+    result = measure(args.episode, args.seconds, args.kitchen, scene=args.scene)
     args.output.write_text(json.dumps(result, indent=2))
     print(result)

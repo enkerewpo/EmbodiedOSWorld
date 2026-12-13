@@ -13,8 +13,9 @@ from google.protobuf.json_format import MessageToDict
 import grpc
 
 from . import realtime, world_pb2 as pb, world_pb2_grpc as rpc
+from .cli import add_scene_arguments
 from .collection import Collection
-from .episode import Checker, load_episode, modeled_episode, scene_options
+from .episode import Checker, load_episode, scene_options
 from .hardware import Hardware, PROTOCOL
 from .record import Recorder, settle
 from .sdk import Simulation
@@ -40,12 +41,10 @@ def _event(e, end):
 
 class World(rpc.WorldServicer):
     """Single-use worker. A new process gives the next attempt fresh queues."""
-    def __init__(self, episode, output, clock="lockstep", timeout=60, *, modeled=False,
+    def __init__(self, episode, output, clock="lockstep", timeout=60, *, modeled=False, scene=None,
                  record_fps=None, privileged=False, source="os"):
         self.path, self.output, self.clock = Path(episode), Path(output), clock
-        self.cfg = load_episode(episode)
-        if modeled:
-            self.cfg = modeled_episode(self.cfg)
+        self.cfg = load_episode(episode, modeled=modeled, scene=scene)
         self.timeout = timeout
         self.record_fps, self.privileged, self.source = record_fps, privileged, source
         self.used, self.done = Lock(), Event()
@@ -264,13 +263,13 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--port", type=int, default=50051)
     parser.add_argument("--clock", choices=("lockstep", "realtime"), default="lockstep")
-    parser.add_argument("--kitchen", choices=("episode", "modeled"), default="episode",
-                        help="Use the manifest kitchen or switch only its fixtures to modeled")
+    add_scene_arguments(parser)
     parser.add_argument("--record-fps", type=int, help="Also archive training transitions")
     parser.add_argument("--privileged", action="store_true", help="Include private poses and masks")
     parser.add_argument("--source", choices=("os", "teleop"), default="os")
     args = parser.parse_args()
-    world = World(args.episode, args.output, args.clock, modeled=args.kitchen == "modeled",
+    world = World(args.episode, args.output, args.clock,
+                  modeled=args.kitchen == "modeled", scene=args.scene,
                   record_fps=args.record_fps, privileged=args.privileged, source=args.source)
     server, port = serve(world, f"127.0.0.1:{args.port}")
     print(f"Listening on 127.0.0.1:{port}", flush=True)

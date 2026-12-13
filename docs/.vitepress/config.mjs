@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, readdirSync, statSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { defineConfig } from 'vitepress'
 
@@ -31,7 +31,14 @@ export default defineConfig({
       copyright: '© 2026 <a href="https://www.oscommunity.cn/">Yulong Han</a> · ' +
         `<a href="${repo}/blob/main/LICENSE">Apache-2.0</a> · <a href="${repo}">GitHub</a>`
     },
-    search: { provider: 'local' },
+    search: {
+      provider: 'local',
+      options: {
+        // The index splits pages at the links in headings, which the pages themselves do not show.
+        _render: async (source, env, md) => (await md.renderAsync(source, env))
+          .replace(/<h(\d)([^>]* id="([^"]+)"[^>]*)>(.*?)<\/h\1>/gs, '<h$1$2>$4 <a href="#$3"></a></h$1>')
+      }
+    },
     sidebar: [
       group('Get started', {
         setup: 'Installation', 'first-episode': 'Your first episode', connect: 'Connect your system'
@@ -82,6 +89,8 @@ export default defineConfig({
     }
   },
   buildEnd({ outDir }) {
+    const index = readdirSync(join(outDir, 'assets/chunks')).find(name => name.startsWith('@localSearchIndex'))
+    if (readFileSync(join(outDir, 'assets/chunks', index), 'utf8').includes('"documentCount":0')) throw new Error('The search index is empty')
     // Vite bundles inline images, but videos and plain download links need their original paths.
     mkdirSync(join(outDir, 'media'), { recursive: true })
     for (const file of readdirSync('media')) if (file.endsWith('.mp4')) downloads.add('media/' + file)

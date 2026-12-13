@@ -223,7 +223,7 @@ class World(rpc.WorldServicer):
                                 rec.log("events", tick, ack=ack.event_id)
                         for claim in msg.claims:
                             valid = current.get(claim.task) == claim.revision and claim.state in (
-                                "running", "completed", "cancelled", "blocked", "infeasible")
+                                "running", "completed", "canceled", "blocked", "infeasible")
                             rec.log("events", tick, claim=MessageToDict(claim), valid=valid)
                         for cmd in msg.commands:
                             rec.log("commands", tick, command=MessageToDict(cmd))

@@ -19,4 +19,4 @@ body:
     id: material
     attributes:
       label: Models, materials or photographs that could help
-      description: Address, author and licence of each
+      description: Address, author and license of each

@@ -3,7 +3,7 @@ from embodiedosworld.blocks._detail import road_paint, trim
 
 
 class Crosswalk(Block):
-    """Zebra crossing. People walk from the front to the back."""
+    """Crosswalk. People walk from the front to the back."""
     length = 6.4  # width of the road
     width = 3.
     flat = True

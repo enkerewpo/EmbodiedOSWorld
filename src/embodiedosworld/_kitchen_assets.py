@@ -68,7 +68,7 @@ _VESSELS = {
 
 
 def add_object(spec, kind, name, pos, *, color=None):
-    """Add a free vessel with a bottom-centre frame and a named cylindrical interior."""
+    """Add a free vessel with a bottom-center frame and a named cylindrical interior."""
     path, radius, height, half_width, half_height = _VESSELS[kind]
     body = spec.worldbody.add_body(name=name, pos=pos)
     body.add_freejoint()
@@ -124,7 +124,7 @@ def add_object(spec, kind, name, pos, *, color=None):
                 for r in radii for sign in (-1, 1)]
     spec.add_mesh(name=name+"_wall", uservert=np.ravel(vertices))
     # Engage the glass contact before the soft pad compresses. Keep this
-    # allowance off the foot so the glass still rests flush on the worktop.
+    # allowance off the foot so the glass still rests flush on the countertop.
     margin = .00045 if kind == "glass" else 0.
     for t in np.arange(16)*np.pi/8:
         body.add_geom(type=_G.mjGEOM_MESH, meshname=name+"_wall",

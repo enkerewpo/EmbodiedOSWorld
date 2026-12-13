@@ -7,6 +7,7 @@ import runpy
 import pytest
 
 from embodiedosworld import author, blocks
+from embodiedosworld.predicates import Predicates
 from embodiedosworld.sdk import Simulation
 
 EXAMPLES = Path(__file__).parents[1]/"examples"
@@ -78,3 +79,12 @@ def test_copy_replaces_a_dead_address(tmp_path, monkeypatch):
 def test_install_needs_a_github_folder_and_a_version(address):
     with pytest.raises(ValueError, match="github.com"):
         blocks.add(address)
+
+
+def test_tasks_can_ask_for_what_a_block_reports():
+    with Simulation("tiago", scene=EXAMPLES/"factory/scene.json") as sim:
+        p = Predicates(sim)
+        assert p.test("state", "line", "running", "true")
+        assert not p.test("state", "line", "running", "false")
+        with pytest.raises(ValueError, match="speed_limit"):
+            p.test("state", "line", "speed_limit", "3")

@@ -1,0 +1,19 @@
+; Stop the conveyor with its red button before a block falls off the end.
+(define (problem stop_line-0)
+    (:domain embodiedosworld)
+    (:objects
+        line line:belt - conveyer_belt.n.01
+        block.n.01_1 block.n.01_2 block.n.01_3 - block.n.01
+    )
+    (:init
+        (state line running true)
+    )
+    (:goal
+        (and
+            (state ?line running false)
+            (ontop ?block.n.01_1 ?line:belt)
+            (ontop ?block.n.01_2 ?line:belt)
+            (ontop ?block.n.01_3 ?line:belt)
+        )
+    )
+)

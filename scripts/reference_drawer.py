@@ -7,7 +7,7 @@ import numpy as np
 # wrong-drawer trial starts from exactly the same scene as the nominal trial.
 _TOP = {"panda": (.42, -.56, .615), "tiago": (.50, -.80, 1.08)}
 _PITCH = .30
-_FRONT = .39425  # Case origin to bar centre in kitchen._drawers.
+_FRONT = .39425  # Case origin to bar center in kitchen._drawers.
 _GRASP = (2**-.5, 2**-.5, 0., 0.)  # Approach along -Y, close vertically.
 
 # TIAGo joint poses 10 cm in front of each bar. These elbow configurations
@@ -37,7 +37,7 @@ def setup(sim, bottom=False):
     for lower, name in enumerate(("drawer_top_case", "drawer_bottom_case")):
         case = sim.model.body(name)
         case.pos[:] = _handle(sim, lower) - [0, front, 0]
-        case.quat[:] = (0, 0, 0, 1)  # Face +Y, towards the robot.
+        case.quat[:] = (0, 0, 0, 1)  # Face +Y, toward the robot.
     mj.mj_forward(sim.model, sim.data)
 
 

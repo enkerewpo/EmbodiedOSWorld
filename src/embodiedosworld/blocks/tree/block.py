@@ -19,7 +19,7 @@ class Tree(Block):
         foliage("jacaranda_tree.2" if self.kind == "jacaranda" else "tree_small_02.1")
         a.collide((0, 0, 1.14), (2*radius, 2*radius, 2.28))
         if self.bed:
-            a.box("kerb", (0, 0, .13), (1.55, 1.55, .26))
+            a.box("curb", (0, 0, .13), (1.55, 1.55, .26))
             trim(a, "soil", (0, 0, .261), (1.38, 1.38, .01))
             for i in range(4):
                 side = a.turned((0, 0, .26), 90*i)

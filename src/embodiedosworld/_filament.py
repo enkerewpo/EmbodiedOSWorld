@@ -266,7 +266,7 @@ class Filament:
                 material.opacity_texture = self.textures["glass"]
             casts = "/fixture:horizon:" not in part.name
             if fast and kitchen and "/fixture:" in part.name:
-                # Keep window, foliage, worktops and articulated shadows.
+                # Keep window, foliage, countertops and articulated shadows.
                 # Tiny fittings and folded textiles retain their baked AO.
                 casts &= part.name.split(":")[1] not in {
                     "crumb", "brass", "nickel", "dishcloth", "towel", "shoot", "chalk"}

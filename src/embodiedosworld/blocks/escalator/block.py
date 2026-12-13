@@ -4,7 +4,7 @@ from embodiedosworld.blocks import Block
 
 
 class Escalator(Block):
-    """Moving steps with a stop button. It starts at the front and climbs towards the back."""
+    """Moving steps with a stop button. It starts at the front and climbs toward the back."""
     rise = 3.2
     width = .8
     speed = .5

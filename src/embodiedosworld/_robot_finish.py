@@ -15,7 +15,7 @@ _HARDWARE = {"seal": _RUBBER, "bolt": _STEEL, "socket": _GRAPHITE,
 
 
 def detail(spec):
-    """Attach millimetre-scale visual parts to their link, including depth."""
+    """Attach millimeter-scale visual parts to their link, including depth."""
     def add(link, kind, xyz, size):
         body = spec.body(link)
         color = _HARDWARE[kind][0]

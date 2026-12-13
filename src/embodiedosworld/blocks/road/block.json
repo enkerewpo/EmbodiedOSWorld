@@ -1,6 +1,6 @@
 {
   "schema": "block.v1",
-  "description": "Asphalt with lane marks and a pavement on both sides",
+  "description": "Asphalt with lane marks and a sidewalk on both sides",
   "author": "EmbodiedOSWorld",
   "license": "Apache-2.0",
   "files": [

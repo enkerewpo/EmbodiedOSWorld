@@ -1,7 +1,7 @@
 """Bake both kitchen linens. Run with Python from the project root.
 
 The cloth starts gathered by hand. Position-based dynamics then relaxes it
-under gravity on the worktop, with static friction on horizontal contacts.
+under gravity on the countertop, with static friction on horizontal contacts.
 Only the settled midsurfaces ship with the scene.
 """
 from pathlib import Path
@@ -45,7 +45,7 @@ def gather(towel):
 def contacts(p, old, towel):
     _, y, z = p.transpose(2, 0, 1)
     # The slab has a sharp front edge. Use the exterior quarter cylinder
-    # traced by the particle centre as it slides around the corner.
+    # traced by the particle center as it slides around the corner.
     dy, dz = np.maximum(EDGE-y, 0), np.maximum(z-TOP, 0)
     d = np.maximum(np.hypot(dy, dz), 1e-12)
     push = np.maximum(RADIUS/d - 1, 0)

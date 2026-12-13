@@ -34,7 +34,7 @@ def assets():
     objects = {name: dict(about=o.text, size=list(o.size), **({"color": list(files.COLORS)} if o.color else {}))
                for name, o in files.ITEMS.items()}
     return dict(base=list(files.BASES), floor=list(files.FLOORS), walls=list(files.SIDES),
-                ground=list(files.GROUNDS), blocks=files.blocks.catalogue(), furniture=furniture, objects=objects)
+                ground=list(files.GROUNDS), blocks=files.blocks.catalog(), furniture=furniture, objects=objects)
 
 
 def _label(names, name):
@@ -150,7 +150,7 @@ def _outlines(sim):
 
 
 def plan(scene, sim, path):
-    """A labelled floor plan, because a single camera hides things."""
+    """A labeled floor plan, because a single camera hides things."""
     from PIL import Image, ImageDraw
 
     surfaces = files.surfaces_of(scene, _station(sim))

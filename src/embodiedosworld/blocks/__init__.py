@@ -35,7 +35,7 @@ _BARS = {"a": (0, 1, 1), "b": (.5, .5, 0), "c": (.5, -.5, 0), "d": (0, -1, 1),
 
 class Block:
     """Subclass this in a file of your own. Plain class attributes are the options of the block."""
-    size = (1., 1., 1.)  # width, depth, height in metres. The front faces -y, the origin is on the floor.
+    size = (1., 1., 1.)  # width, depth, height in meters. The front faces -y, the origin is on the floor.
     flat = False         # Other things may stand on it.
     files = {}           # Large files named in block.json: path to the downloaded copy.
 
@@ -70,7 +70,7 @@ class Block:
 
 
 class _Device:
-    """Something that the behaviour can read or set. The addresses are known once the model is compiled."""
+    """Something that the behavior can read or set. The addresses are known once the model is compiled."""
 
     def bind(self, model, data):
         self.data = data
@@ -167,7 +167,7 @@ class Motor(_Device):
 
 
 class Belt(_Device):
-    """A surface that keeps moving by `speed` and repeats every `pitch` metres, such as steps or a belt."""
+    """A surface that keeps moving by `speed` and repeats every `pitch` meters, such as steps or a belt."""
 
     def __init__(self, name, pitch, speed):
         self.name, self.pitch, self.speed = name, pitch, speed
@@ -205,7 +205,7 @@ class Sensor:
 
 
 class Builder(Assembly):
-    """The shapes of `Assembly` plus the devices. Coordinates are those of the block, in metres."""
+    """The shapes of `Assembly` plus the devices. Coordinates are those of the block, in meters."""
 
     def __init__(self, spec, body, origin, serial, rename, devices, inner):
         super().__init__(spec, body, origin, serial, rename)
@@ -239,7 +239,7 @@ class Builder(Assembly):
 
     def motor(self, name, xyz, axis, limits, speed=.4, force=200, acceleration=.8, start=0., turns=False,
               stiffness=None):
-        """A part moved by a motor, which slides in metres or turns in radians. Returns (part, motor)."""
+        """A part moved by a motor, which slides in meters or turns in radians. Returns (part, motor)."""
         kind = mj.mjtJoint.mjJNT_HINGE if turns else mj.mjtJoint.mjJNT_SLIDE
         span = np.degrees(limits) if turns and self.spec.compiler.degree else limits
         name, child = self._moving(name, xyz, kind, axis=axis, range=list(span), armature=1.)
@@ -303,7 +303,7 @@ class Builder(Assembly):
     def finish(self, name, color=(1, 1, 1), rough=.6, metal=0., tile=1., glow=False, **maps):
         """Define a finish. `color` is linear RGB or an image file.
 
-        `maps` are image files for roughness and normal. An image covers `tile` metres. Returns the name to use.
+        `maps` are image files for roughness and normal. An image covers `tile` meters. Returns the name to use.
         """
         name = f"{'lit_' if glow else ''}{name}"
         if isinstance(color, (str, Path)):
@@ -406,13 +406,13 @@ class Builder(Assembly):
         return Display(switches)
 
     def block(self, kind, at, turn=0., name=None, **options):
-        """Use another block inside this one. Its behaviour runs too."""
+        """Use another block inside this one. Its behavior runs too."""
         made = load(kind)(**options)
         name = name or kind
         holder = self.turned((*at, 0.) if len(at) == 2 else at, turn)
         holder.rename = lambda part: self.rename(f"{name}:{part}")
         construct(made, holder)
-        made.name = name
+        made.name, made.path = name, self.rename(name)
         self.inner.append(made)
         return made
 
@@ -425,12 +425,13 @@ def construct(block, builder):
 
 
 def place(spec, block, name, xyz, yaw, serial, names):
-    """Put one block into the world. Returns every block with behaviour, inner ones included."""
+    """Put one block into the world. Returns every block with behavior, inner ones included."""
     body = spec.worldbody.add_body(name=name, pos=xyz, quat=[np.cos(yaw/2), 0, 0, np.sin(yaw/2)])
     devices, inner = [], []
     a = Builder(spec, body, np.zeros(3), serial, lambda part: names.get(part, f"{name}:{part}"), devices, inner)
     construct(block, a)
-    block.name, block.inner, block.devices = name, inner, devices
+    block.name = block.path = name
+    block.inner, block.devices = inner, devices
     return block
 
 
@@ -441,6 +442,7 @@ class Running:
         self.blocks = {b.name: b for b in blocks}
         self._devices = [d for b in blocks for d in b.devices]
         self._all = [b for top in blocks for b in (*top.inner, top)]
+        self.parts = {b.path: b for b in self._all}  # inner blocks too, such as office:elevator
         self._data = data
         for device in self._devices:
             device.bind(model, data)
@@ -587,5 +589,5 @@ def describe(kind):
     return out
 
 
-def catalogue():
+def catalog():
     return {kind: describe(kind) for kind in kinds()}

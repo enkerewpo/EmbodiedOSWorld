@@ -34,7 +34,7 @@ def run(address, noop=False):
                     reply.acks.add(event_id=e.event_id)
                     if e.task:
                         reply.claims.add(task=e.task, revision=e.revision,
-                                         state="cancelled" if e.op == "cancel" else "running")
+                                         state="canceled" if e.op == "cancel" else "running")
                     if e.op == "replace" and "lift the orange cup" in e.text and not noop:
                         start = tick
                         actions = [(0, "reach", .096), (1000, "close", None), (1400, "lift", .196)]

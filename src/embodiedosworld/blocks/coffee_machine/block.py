@@ -2,7 +2,7 @@ from embodiedosworld.blocks import Block
 
 
 class CoffeeMachine(Block):
-    """Press the button and coffee runs into the cup below. Stands on a worktop."""
+    """Press the button and coffee runs into the cup below. Stands on a countertop."""
     size = (.30, .40, .40)
     seconds = 8.
 

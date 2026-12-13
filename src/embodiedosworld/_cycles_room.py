@@ -1,4 +1,4 @@
-"""Blender worker for bake_kitchen.py. Scene coordinates are Z-up metres."""
+"""Blender worker for bake_kitchen.py. Scene coordinates are Z-up meters."""
 import json
 from pathlib import Path
 import sys

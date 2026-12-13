@@ -2,21 +2,21 @@ from embodiedosworld.blocks import Block
 
 
 class Elevator(Block):
-    """Lift with call buttons on every floor, buttons in the car, sliding doors and a floor display."""
+    """Elevator with call buttons on every floor, buttons in the car, sliding doors and a floor display."""
     floors = 3
-    storey = 3.2
+    story = 3.2
     start = 1
     hold = 8.  # seconds that the doors stay open
 
     @property
     def size(self):
-        return 2.1, 2.1, self.floors*self.storey+.12
+        return 2.1, 2.1, self.floors*self.story+.12
 
     def places(self):
         return {f"landing_{n}": (0, -1.85, self._height(n), 1.6, 1.4) for n in range(1, self.floors+1)}
 
     def _height(self, floor):
-        return (floor-1)*self.storey
+        return (floor-1)*self.story
 
     def _doors(self, a, name, y, z, finish="steel"):
         """Two leaves that meet in the middle."""
@@ -29,7 +29,7 @@ class Elevator(Block):
         return pair
 
     def build(self, a):
-        top = self.floors*self.storey
+        top = self.floors*self.story
         for x in (-1.02, 1.02):
             a.box("concrete", (x, .05, top/2), (.06, 2., top))
         a.box("concrete", (0, 1.02, top/2), (1.98, .06, top))
@@ -38,9 +38,9 @@ class Elevator(Block):
         for n in range(1, self.floors+1):
             z = self._height(n)
             for side in (-1, 1):
-                a.box("lime", (side*.7725, -1., z+self.storey/2), (.555, .10, self.storey))
+                a.box("lime", (side*.7725, -1., z+self.story/2), (.555, .10, self.story))
                 a.box("steel", (side*.51, -1.004, z+1.05), (.04, .112, 2.1))
-            a.box("lime", (0, -1., z+(2.1+self.storey)/2), (.99, .10, self.storey-2.1))
+            a.box("lime", (0, -1., z+(2.1+self.story)/2), (.99, .10, self.story-2.1))
             a.box("steel", (0, -1.004, z+2.12), (1.06, .112, .05))
             a.box("iron", (0, -.975, z-.02), (.98, .15, .046))
             self.landing[n] = self._doors(a, f"landing_{n}_door", -.925, z)

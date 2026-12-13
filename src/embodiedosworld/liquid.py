@@ -135,7 +135,7 @@ class _Interior:
                 return
             self.width = self.depth = site.size[0]
             self.height = site.size[1]
-        # Mesh wall panels can slope up and outwards. Pick their faces
+        # Mesh wall panels can slope up and outward. Pick their faces
         # looking toward the vessel axis. Horizontal floor/lid faces and
         # handle boxes do not contribute to lateral membership.
         planes = []
@@ -257,7 +257,7 @@ class Liquid:
 
     @property
     def positions(self):
-        """Read-only view in world metres. Copy it before the next step."""
+        """Read-only view in world meters. Copy it before the next step."""
         result = self._x.view()
         result.flags.writeable = False
         return result
@@ -286,7 +286,7 @@ class Liquid:
             d.xfrc_applied[ids] = external
 
     def counts(self):
-        """Partition particle centres once. Small vessels take priority inside a sink."""
+        """Partition particle centers once. Small vessels take priority inside a sink."""
         d, m, x = self.data, self.model, self._x
         if not np.isfinite(x).all():
             raise FloatingPointError("Nonfinite liquid position")

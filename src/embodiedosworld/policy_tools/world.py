@@ -90,7 +90,7 @@ class World:
         self._verdict = None
         self.prompt = (
             f"{TASKS[task]} Robot {robot}. Use state for limits and action fields. "
-            "Positions are metres in the current robot base frame. TCP orientation is a unit "
+            "Positions are meters in the current robot base frame. TCP orientation is a unit "
             "quaternion [w,x,y,z] in that frame. TCP local Y is the jaw opening axis and local +Z the approach direction. "
             "T_base_camera maps OpenCV camera coordinates (right, down, forward) into the TCP "
             "command frame. Actions start immediately and replace the target for that device. "

@@ -2,7 +2,7 @@ from embodiedosworld.blocks import Block
 
 
 class Stairs(Block):
-    """Straight flight of steps. It starts at the front and climbs towards the back."""
+    """Straight flight of steps. It starts at the front and climbs toward the back."""
     rise = 3.2
     width = 1.2
     riser = .17  # highest step

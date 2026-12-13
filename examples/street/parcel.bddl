@@ -1,0 +1,15 @@
+; Open box 7 of the parcel locker beside the office.
+(define (problem parcel-0)
+    (:domain embodiedosworld)
+    (:objects
+        locker - locker.n.02
+    )
+    (:init
+        (not (state locker open 7))
+    )
+    (:goal
+        (and
+            (state ?locker open 7)
+        )
+    )
+)

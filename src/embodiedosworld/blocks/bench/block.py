@@ -3,7 +3,7 @@ from embodiedosworld.blocks._detail import pipe, trim
 
 
 class Bench(Block):
-    """Slatted timber seat on steel frames, with optional armrests."""
+    """Slatted wood seat on steel frames, with optional armrests."""
     length = 1.92
     arms = True
 

@@ -2,17 +2,17 @@
 
 The buildings of the scene decide which satellites the antenna sees. Open sky gives an RTK fix, the foot of a
 tall wall costs satellites and accuracy, and indoors there is no position at all. The model works on ranges and
-geometry. It does not simulate radio signals, so reflections are not modelled.
+geometry. It does not simulate radio signals, so reflections are not modeled.
 """
 import mujoco as mj
 import numpy as np
 
-EARTH, SPIN = 6378137., 7.2921151e-5          # radius in metres, rotation in rad/s
-# Orbit radius in metres, inclination in degrees, planes and satellites per plane of three nominal constellations.
+EARTH, SPIN = 6378137., 7.2921151e-5          # radius in meters, rotation in rad/s
+# Orbit radius in meters, inclination in degrees, planes and satellites per plane of three nominal constellations.
 ORBITS = ((26559.7e3, 55, 6, 4), (29599.8e3, 56, 3, 8), (27906.1e3, 55, 3, 8))
 MASK = np.radians(10)                         # satellites below this elevation are ignored
 EPOCH = .1                                    # seconds between solutions
-ATMOSPHERE, CODE, FLOAT, CARRIER = 1.2, .6, .15, .006   # range error of one satellite in metres
+ATMOSPHERE, CODE, FLOAT, CARRIER = 1.2, .6, .15, .006   # range error of one satellite in meters
 SETTLE = 8.                                   # seconds of unbroken tracking before the receiver fixes
 CORRECTION_LIFE = 10.                         # seconds that old corrections stay useful
 

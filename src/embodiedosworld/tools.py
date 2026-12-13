@@ -32,7 +32,7 @@ def _mobile(spec, robot):
 
 
 def wheels(spec, robot):
-    """Rest the chassis on its wheels, so that it can climb ramps and ride lifts. Call after install."""
+    """Rest the chassis on its wheels, so that it can climb ramps and ride elevators. Call after install."""
     base = spec.body(robot.base)
     base.add_joint(name="base_z", type=mj.mjtJoint.mjJNT_SLIDE, axis=[0, 0, 1])
     for name, axis in (("base_pitch", [0, 1, 0]), ("base_roll", [1, 0, 0])):
@@ -43,7 +43,7 @@ def wheels(spec, robot):
         for side in (-1, 1):
             base.add_geom(type=mj.mjtGeom.mjGEOM_SPHERE, pos=[x, side*y, r], size=[r, 0, 0], mass=0,
                           friction=[.01, 0, 0], priority=2, rgba=[0]*4, group=3, contype=1, conaffinity=1)
-    # Real motors stall at a kerb.
+    # Real motors stall at a curb.
     for name, force in zip(BASE_JOINTS, (300, 300, 150)):
         a = spec.actuator(name)
         a.forcelimited, a.forcerange = True, [-force, force]

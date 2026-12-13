@@ -22,6 +22,8 @@ _STANDARD = {name: len(params) for name, params in parse_domain("omnigibson")[-1
 # episode.v1 also has instantaneous probes outside the BDDL task vocabulary.
 _LEGACY = {**_ARITY, "closed": 1, "grasped": 1, "released": 1, "spilled": 1,
            "volume_at_least": 2, "grasped_in_region": 2}
+# Their last arguments are words and numbers of block.json, not objects of the task.
+_LITERALS = {"state": 2}
 _DOMAINS = {"embodiedosworld": _ARITY, "omnigibson": _STANDARD, "kitchen": _LEGACY}
 
 # Scene bindings, not object-name parsing. Keep the two table and cup roles
@@ -46,6 +48,7 @@ class Predicates:
         self.fingers = sim.robot.gripper
         self.base = getattr(sim.robot, "base", None)
         self.liquid = getattr(sim, "liquid", None)
+        self.blocks = sim.blocks.parts if hasattr(sim, "blocks") else {}
         self._geom_masks = {}
         self.drops = sum(self.model.body(i).name.startswith("drop")
                          for i in range(self.model.nbody))
@@ -98,8 +101,8 @@ class Predicates:
         if mj.mj_name2id(self.model, mj.mjtObj.mjOBJ_BODY, b) < 0 and b != "floor":
             # A tabletop that is a geom of the world. Furniture has a body.
             table = self.data.geom(b)
-            centre = self.data.body(a).xipos
-            local = (centre - table.xpos) @ table.xmat.reshape(3, 3)
+            center = self.data.body(a).xipos
+            local = (center - table.xpos) @ table.xmat.reshape(3, 3)
             if np.any(np.abs(local[:2]) > self.model.geom_size[table.id, :2]):
                 return False
         delta = self._velocity(a) - self._velocity(b)
@@ -206,6 +209,12 @@ class Predicates:
         if len(args) != _LEGACY[predicate]:
             raise ValueError(f"{predicate} expects {_LEGACY[predicate]} arguments")
         a = args[0]
+        if predicate == "state":
+            state = self.blocks[a].state
+            if args[1] not in state:
+                raise ValueError(f"{a} has no property '{args[1]}'. Use {', '.join(state) or 'none'}")
+            value = state[args[1]]
+            return str(args[2]).lower() in [str(v).lower() for v in (value if isinstance(value, list) else [value])]
         if predicate == "touching":
             # For manipulation the agent's contact surface is its two fingers.
             if "agent" in args:
@@ -273,7 +282,8 @@ class _Atom(AtomicFormula):
             raise ValueError(f"{name} expects {backend.arity[name]} arguments")
         self.name = name
         try:
-            self.args = tuple(backend.bindings[scope[x.lstrip("?")]] for x in body)
+            named = len(body)-_LITERALS.get(name, 0)
+            self.args = (*(backend.bindings[scope[x.lstrip("?")]] for x in body[:named]), *body[named:])
         except KeyError as exc:
             raise ValueError(f"Undeclared BDDL object {exc}") from exc
 

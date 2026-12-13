@@ -1,4 +1,4 @@
-"""Read the triangles and materials of a glTF 2.0 file. Positions come out in metres, Z up."""
+"""Read the triangles and materials of a glTF 2.0 file. Positions come out in meters, Z up."""
 from functools import lru_cache
 import json
 from pathlib import Path
@@ -9,7 +9,7 @@ from PIL import Image
 
 _TYPES = {5120: "i1", 5121: "u1", 5122: "i2", 5123: "u2", 5125: "u4", 5126: "f4"}
 _WIDTH = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
-MATERIALS = {}  # material key: colour, roughness, metal and the image files
+MATERIALS = {}  # material key: color, roughness, metal and the image files
 
 
 def _matrix(node):
@@ -81,7 +81,7 @@ def read(path, files):
             n = values(at["NORMAL"]) @ np.linalg.inv(frame[:3, :3])
             n = n/np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
             uv = values(at["TEXCOORD_0"]).astype("f4") if "TEXCOORD_0" in at else np.zeros((len(p), 2), "f4")
-            # All textures of a material share one transform here, that of its colour.
+            # All textures of a material share one transform here, that of its color.
             move = surface.get("baseColorTexture", {}).get("extensions", {}).get("KHR_texture_transform")
             if move:
                 c, s = np.cos(move.get("rotation", 0)), np.sin(move.get("rotation", 0))

@@ -12,7 +12,7 @@ class VendingMachine(Block):
             a.box("enamel", (x, 0, .93), (wide, .78, 1.80))
         a.box("enamel", (-.07, .355, .93), (.82, .06, 1.78))
         a.box("enamel", (-.07, 0, 1.785), (.82, .772, .08))
-        # The tray is open towards the front, behind a clear flap.
+        # The tray is open toward the front, behind a clear flap.
         a.box("enamel", (-.07, .118, .255), (.82, .536, .44))
         a.box("enamel", (-.07, -.268, .14), (.82, .236, .21))
         trim(a, "iron", (0, 0, .015), (.98, .72, .03))

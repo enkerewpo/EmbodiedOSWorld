@@ -63,7 +63,7 @@ message Image {
   Calibration calibration = 1;
   bool valid = 2;
   bytes rgb8 = 3;
-  bytes depth_f32_le = 4; // axial metres
+  bytes depth_f32_le = 4; // axial meters
 }
 
 message Odometry { double x_m = 1; double y_m = 2; double yaw_rad = 3; }

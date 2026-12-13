@@ -74,7 +74,7 @@ def _fill(world, origin, count, r):
 
 
 def particle_counts(data):
-    """Count particle centres in the moving local polygon of each container."""
+    """Count particle centers in the moving local polygon of each container."""
     ids = [i for i in range(data.model.nbody) if data.model.body(i).name.startswith("drop")]
     angles = np.arange(16) * np.pi / 8
     normals = np.stack([np.cos(angles), np.sin(angles)])

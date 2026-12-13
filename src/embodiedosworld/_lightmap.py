@@ -146,7 +146,7 @@ def splash(draws, images, model):
     """
     floor = model.geom("floor").pos[2]
     z, x = np.mgrid[0:1:128j, -2.8:2.8:512j]
-    # Contact at the counter lip, deeper occlusion towards the hood
+    # Contact at the counter lip, deeper occlusion toward the hood
     # and the underside of wall units, with spill from the LED strips.
     recess = .32*np.exp(-z/.07)+.36*np.exp((z-1)/.16)
     spill = sum(np.exp(-((x-center)/width)**4) for center, width in
@@ -287,7 +287,7 @@ def apply(draws, images, path, *, space=None):
             gain = .78
         elif "/fixture:floor:" in part.name or "/fixture:parquet:" in part.name:
             # The warm ceiling LEDs are already represented in the probe.
-            # Restore more neutral diffuse skylight on the floor and worktops.
+            # Restore more neutral diffuse skylight on the floor and countertops.
             bounce = (.58*bounce + np.array([.17, .21, .26], dtype="f"))
             bounce *= (.38+.62*visibility[..., None])
             gain = 1.13

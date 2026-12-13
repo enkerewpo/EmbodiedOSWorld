@@ -5,7 +5,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 
-# World coordinates of the hinge, at the vertical centre of the door.
+# World coordinates of the hinge, at the vertical center of the door.
 _HINGE = {"panda": (.505, .965, .155), "tiago": (.625, .965, .94)}
 
 
@@ -37,7 +37,7 @@ def setup(sim):
         fridge.pos[:] = [x + .38, y - .39, z]
     fridge.quat[:] = [.7071067811865476, 0, 0, -.7071067811865476]
     # Keep the room floor level with the fridge base. Panda's base frame
-    # stays at worktop height, so its pedestal and table legs extend down.
+    # stays at countertop height, so its pedestal and table legs extend down.
     floor = model.geom("floor")
     dz = 0 if modeled else z - .94 - floor.pos[2]
     floor.pos[2] += dz
@@ -84,7 +84,7 @@ def setup(sim):
 
 
 def _orientation(yaw, tilt, roll=0):
-    """Tip the downward-facing tool towards the desired approach direction."""
+    """Tip the downward-facing tool toward the desired approach direction."""
     rotation = (Rotation.from_euler("z", yaw) * Rotation.from_euler("y", -tilt)
                 * Rotation.from_euler("x", np.pi) * Rotation.from_euler("z", roll))
     return rotation.as_quat(scalar_first=True)
@@ -101,7 +101,7 @@ def _pull(sim, stow):
     z += .15
     orientation = _orientation(1.35 if mobile else (1.12 if stow or modeled else 1.23), 1.28)
     # Hook the narrow fingers behind the bar, then withdraw during the pull.
-    # The free hinge coasts through a shorter arc for the stow manoeuvre.
+    # The free hinge coasts through a shorter arc for the stow maneuver.
     sim.gripper.set_width(.002, 40)
     move = sim.arm.move_tcp
     move([x - .067, y - .86, z], orientation, speed=.6)

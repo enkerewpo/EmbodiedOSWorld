@@ -20,5 +20,6 @@
         (lifted ?obj ?support)     ; entire object clears support by 6 cm
         (no_spill ?vessel)         ; entire initial batch remains in this vessel
         (in_region ?obj ?location) ; body origin in a named oriented box site
+        (state ?block ?property ?value) ; what a block reports, as in its block.json
     )
 )

@@ -45,7 +45,8 @@ def catalog(sim):
 
     add("inbox", "Read the oldest unacknowledged user message, or null. Poll during work.")
     add("ack", "Acknowledge the message last read from inbox. Does not change motion.")
-    add("state", "Read joint angles, limits, speeds, base-frame TCP pose, aperture and odometry.")
+    add("state", "Read joint angles, limits, speeds, base-frame TCP pose, aperture and odometry"
+        + (", and the satellite position." if sim.gnss else "."))
     camera = dict(type="string", enum=["external", "wrist"] + (["head"] if sim.base else []))
     add("camera", "Get RGB, axial depth PNG (uint16 mm, 0 missing), and a colour depth preview "
         "with an inverse depth scale below (yellow near, blue far, metres). Use depth_point on this frame_tick. "
@@ -152,6 +153,8 @@ class Worker:
         if sim.base:
             result.update(odometry_xy_yaw=sim.base.get_odometry().tolist(),
                           head_rad=self.aux(AUX[:2]), torso_m=self.aux(AUX[2:])[0])
+        if sim.gnss:
+            result["gnss"] = sim.gnss.read()
         return result
 
     def aux(self, names):

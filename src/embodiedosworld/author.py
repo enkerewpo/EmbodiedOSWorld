@@ -12,6 +12,7 @@ import mujoco as mj
 import numpy as np
 
 from . import scene_files as files
+from .blocks import Belt
 
 SETTLE = 1000
 HOLD = 200
@@ -33,7 +34,7 @@ def assets():
     objects = {name: dict(about=o.text, size=list(o.size), **({"color": list(files.COLORS)} if o.color else {}))
                for name, o in files.ITEMS.items()}
     return dict(base=list(files.BASES), floor=list(files.FLOORS), walls=list(files.SIDES),
-                furniture=furniture, objects=objects)
+                ground=list(files.GROUNDS), blocks=files.blocks.catalogue(), furniture=furniture, objects=objects)
 
 
 def _label(names, name):
@@ -58,16 +59,14 @@ def _overlaps(sim, names, room):
     robot = own[sim.robot.base]
     pieces = {root[i] for i in solid if root[i] and root[i] not in free
               and m.body_parentid[root[i]] == 0 and m.body(root[i]).name in sim.furniture}
-    reach = m.geom_rbound
-    found = {}
+    reach, found = m.geom_rbound, {}
+    others = np.array([j for j in solid if root[j] not in free])
+    piece = np.isin(root[others], list(pieces))
     for i in solid:
         if root[i] not in pieces:
             continue
-        for j in solid:
-            if root[j] == root[i] or root[j] in free or (root[j] in pieces and j < i):
-                continue
-            if np.linalg.norm(d.geom_xpos[i]-d.geom_xpos[j]) > reach[i]+reach[j]:
-                continue
+        far = np.linalg.norm(d.geom_xpos[others]-d.geom_xpos[i], axis=1) > reach[others]+reach[i]
+        for j in others[~far & (root[others] != root[i]) & ~(piece & (others < i))]:
             depth = -mj.mj_geomDistance(m, d, i, j, .01, None)
             if depth > .006:
                 other = ("the robot" if root[j] == m.body_rootid[robot] else
@@ -155,7 +154,17 @@ def plan(scene, sim, path):
     from PIL import Image, ImageDraw
 
     surfaces = files.surfaces_of(scene, _station(sim))
-    room = scene.get("room") or dict(x=[-3.5, 3.5], y=[-3.5, 6.6 if scene["base"] != "kitchen" else 1.8])
+    if "ground" in scene:
+        corners = [(0, 0)]
+        for entry in scene.get("blocks", []):
+            x, y, _, yaw = files.pose(entry, surfaces)
+            w, d, _ = files.blocks.load(entry["block"])(**entry.get("options", {})).size
+            c, s = np.cos(yaw), np.sin(yaw)
+            corners += [(x+c*u-s*v, y+s*u+c*v) for u in (-w/2, w/2) for v in (-d/2, d/2)]
+        low, high = np.min(corners, axis=0)-1, np.max(corners, axis=0)+1
+        room = dict(x=[low[0], high[0]], y=[low[1], high[1]])
+    else:
+        room = scene.get("room") or dict(x=[-3.5, 3.5], y=[-3.5, 6.6 if scene["base"] != "kitchen" else 1.8])
     (x0, x1), (y0, y1) = room["x"], room["y"]
     scale = 1000/max(x1-x0, y1-y0)
     image = Image.new("RGB", (round((x1-x0)*scale)+80, round((y1-y0)*scale)+80), "white")
@@ -173,10 +182,11 @@ def plan(scene, sim, path):
         pen.text(at(x, y), label, anchor="mm", fill="black", font_size=15)
 
     pen.rectangle([*at(x0, y1), *at(x1, y0)], outline="black", width=4)
-    for i in range(int(np.ceil(x0)), int(x1)+1):
+    every = 5 if max(x1-x0, y1-y0) > 20 else 1
+    for i in range(every*int(np.ceil(x0/every)), int(x1)+1, every):
         pen.line([*at(i, y0), *at(i, y1)], fill="#dddddd")
         pen.text((at(i, y0)[0], at(i, y0)[1]+8), f"x={i}", anchor="mt", fill="#666666", font_size=15)
-    for i in range(int(np.ceil(y0)), int(y1)+1):
+    for i in range(every*int(np.ceil(y0/every)), int(y1)+1, every):
         pen.line([*at(x0, i), *at(x1, i)], fill="#dddddd")
         pen.text((4, at(x0, i)[1]), f"y={i}", anchor="lm", fill="#666666", font_size=15)
     if "base" in scene:
@@ -186,13 +196,18 @@ def plan(scene, sim, path):
             if label and not label.endswith((" pot", " legs", " pillow")):
                 label = re.sub(r" \d\d( leaves)?$", "", label)
                 pen.text(np.mean(spots, axis=0).tolist(), label, anchor="mm", fill="#555555", font_size=12)
+    for i, entry in sorted(enumerate(scene.get("blocks", [])), key=lambda e: "on" in e[1]):
+        x, y, _, yaw = files.pose(entry, surfaces)
+        block = files.blocks.load(entry["block"])(**entry.get("options", {}))
+        patch(x, y, yaw, *block.size[:2], "#eeeeee" if block.flat else "#d5e2ec", files.block_name(scene, i))
     for entry in sorted(scene.get("furniture", []), key=lambda e: "on" in e):
         x, y, _, yaw = files.pose(entry, surfaces)
         w, d, _ = files.FURNITURE[entry["asset"]].size
         patch(x, y, yaw, w, d, "#cfe3dc" if entry["asset"] != "rug" else "#f3efe4",
               entry.get("name", entry["asset"]))
-    x, y, *_ = surfaces["table.n.02_1"]
-    patch(x, y, np.pi/2, .72, .47, "#e7d3b5", "")
+    if "table.n.02_1" in surfaces:
+        x, y, *_ = surfaces["table.n.02_1"]
+        patch(x, y, np.pi/2, .72, .47, "#e7d3b5", "")
     base = sim.data.body(sim.robot.base).xpos
     cx, cy = at(*base[:2])
     pen.ellipse([cx-11, cy-11, cx+11, cy+11], fill="#20614f")
@@ -208,8 +223,15 @@ def plan(scene, sim, path):
 
 
 def _station(sim):
+    if mj.mj_name2id(sim.model, mj.mjtObj.mjOBJ_GEOM, "table") < 0:
+        return 0, 0, 0
     table, floor = sim.model.geom("table"), sim.model.geom("floor")
     return table.pos[0], table.pos[1], table.pos[2]+table.size[2]-floor.pos[2]
+
+
+def _robot(scene, name):
+    """The robot asked for, or one that suits the scene: streets need one that drives."""
+    return name or ("tiago" if "ground" in scene else "panda")
 
 
 def _simulation(scene, robot):
@@ -218,6 +240,7 @@ def _simulation(scene, robot):
     sim.furniture = {files.engine_name(e.get("name", f"{e['asset']}_{i}")) +
                      ("_case" if files.FURNITURE[e["asset"]].main else "")
                      for i, e in enumerate(scene.get("furniture", []))}
+    sim.furniture |= {files.block_name(scene, i) for i in range(len(scene.get("blocks", [])))}
     return sim
 
 
@@ -246,7 +269,7 @@ def check_task(sim, scene, path):
     return task, problems, notes
 
 
-def check(source, robot="panda", task=None, output=None):
+def check(source, robot=None, task=None, output=None):
     """Build a scene, let it settle and report problems in plain words."""
     try:
         scene = json.loads(Path(source).read_text())
@@ -255,7 +278,7 @@ def check(source, robot="panda", task=None, output=None):
     problems = files.validate(scene)
     if problems:
         return dict(ok=False, problems=problems, notes=[], names=[], pictures=[])
-    notes, pictures = [], []
+    notes, pictures, robot = [], [], _robot(scene, robot)
     with _simulation(scene, robot) as sim:
         m, d = sim.model, sim.data
         names = files.instances(scene, sim)
@@ -268,10 +291,13 @@ def check(source, robot="panda", task=None, output=None):
                     text = " and ".join(sorted(_label(names, p) if p != "world" else "a table" for p in pair))
                     problems.append(f"{text} start inside each other")
         before = {name: (d.body(name).xpos.copy(), d.body(name).xmat[8]) for name in loose}
+        belts = {name for name, block in sim.blocks.blocks.items() if any(isinstance(x, Belt) for x in block.devices)}
         sim.step(SETTLE)
         for name, (where, upright) in before.items():
             body, label = d.body(name), loose[name]["name"]
-            moved = np.linalg.norm(body.xpos-where)
+            # A belt carries what lies on it, so only a fall counts there.
+            axes = slice(2, 3) if loose[name]["on"].split(":")[0] in belts else slice(3)
+            moved = np.linalg.norm((body.xpos-where)[axes])
             if moved > .02 or body.xmat[8] < upright-.05:
                 problems.append(f"{label} does not stay on {loose[name]['on']}. It moved {100*moved:.0f} cm "
                                 "in the first second")
@@ -305,7 +331,7 @@ def check(source, robot="panda", task=None, output=None):
                 names=sorted(names), pictures=pictures)
 
 
-def attempt(source, task, solution, robot="panda", output=None):
+def attempt(source, task, solution, robot=None, output=None):
     """Run solve(sim, where) from a Python file, then score the goal for 200 ticks."""
     import imageio_ffmpeg
     from .camera import Camera
@@ -313,6 +339,7 @@ def attempt(source, task, solution, robot="panda", output=None):
 
     scene = files.read(source)
     solve = runpy.run_path(str(solution))["solve"]
+    robot = _robot(scene, robot)
     with _simulation(scene, robot) as sim:
         sim.step(SETTLE)
         goal, problems, _ = check_task(sim, scene, task)
@@ -364,10 +391,94 @@ def attempt(source, task, solution, robot="panda", output=None):
                     **({"error": error} if error else {}), **({"video": str(path)} if video else {}))
 
 
-def episode(source, task, text, output, robot="panda", seconds=60):
+def block(kind, output=None, options=None):
+    """Build one block alone, press its buttons as block.json says and take pictures."""
+    from .blocks import Button, load, manifest
+    from .camera import Camera
+    from .sdk import Simulation
+    from PIL import Image
+
+    made = load(kind)(**(options or {}))
+    width, depth, height = made.size
+    away = depth/2+max(1.2, depth/2)
+    entry = dict(block=str(kind), name="it", at=[away+.8, 0], turn=-90, options=options or {})
+    center, reach = np.array([away+.8, 0, height/2]), .62*np.linalg.norm(made.size)
+    problems, notes, pictures = [], [], []
+
+    def simulate(**camera):
+        sim = Simulation("tiago", scene=dict(schema="scene.v1", ground="paving", blocks=[entry], **camera))
+        sim.model.vis.map.znear = min(.05, .2*reach)/sim.model.stat.extent
+        return sim
+
+    with simulate() as sim:
+        m, d = sim.model, sim.data
+        body = m.body("it").id
+        own = [g for g in range(m.ngeom) if m.body_rootid[m.geom_bodyid[g]] == body]
+        low = np.min([d.geom_xpos[g]-_extent(m, d, g) for g in own], axis=0)
+        high = np.max([d.geom_xpos[g]+_extent(m, d, g) for g in own], axis=0)
+        real = (high-low)[[1, 0, 2]]
+        for label, is_, says in zip(("width", "depth", "height"), real, made.size):
+            if is_ > says+.05:
+                problems.append(f"the {label} is {is_:.2f} m, but size says {says:.2f} m")
+        sim.step(SETTLE)
+        live = sim.blocks["it"]
+        buttons = {x.name[3:]: x for x in live.devices if isinstance(x, Button)}
+
+        def state():
+            inner = {f"{b.name}.{k}": v for b in live.inner for k, v in b.state.items()}
+            return {**inner, **live.state}
+
+        told = manifest(kind)
+        for name, rule in told.get("properties", {}).items():
+            value = state().get(name)
+            if value is None or "enum" in rule and value not in rule["enum"]:
+                problems.append(f"block.json describes the property '{name}', but the state is {state()}")
+        for name, f in told.get("actions", {}).items():
+            if name not in buttons:
+                problems.append(f"block.json presses '{name}'. Buttons are {', '.join(sorted(buttons)) or 'none'}")
+                continue
+            # A fingertip pushes with a few newtons, so a stuck button fails here.
+            joint = m.joint(buttons[name].name).dofadr[0]
+            d.qfrc_applied[joint] = 4
+            sim.step(150)
+            d.qfrc_applied[joint] = 0
+            for waited in range(round(100*f.get("within", 1))+1):
+                if f["result"].items() <= state().items():
+                    notes.append(f"{name}: {f['description']} ({waited/100:.1f} s)")
+                    break
+                sim.step(10)
+            else:
+                problems.append(f"{name} should lead to {f['result']}, but the state is {state()}")
+        missing = sorted(buttons.keys())
+        if missing and not told.get("actions"):
+            notes.append(f"block.json describes none of the buttons: {', '.join(missing)}")
+        if d.warning.number.any():
+            problems.append("the simulation became unstable")
+    if output is not None:
+        output = Path(output)
+        output.mkdir(parents=True, exist_ok=True)
+        for view, way in (("front", (-1, -.45, .35)), ("side", (-.35, -1, .25)), ("back", (1, .5, .5))):
+            eye = center+np.divide(way, np.linalg.norm(way))*reach*2.3
+            eye[2] = max(eye[2], .1)
+            with simulate(camera=dict(eye=eye.tolist(), target=center.tolist(), fov=36)) as sim:
+                sim.step(SETTLE)
+                Image.fromarray(Camera(sim, "observer").render()).save(output/f"{view}.png")
+            pictures.append(str(output/f"{view}.png"))
+    return dict(ok=not problems, problems=problems, notes=notes, pictures=pictures)
+
+
+def _extent(m, d, geom):
+    """Half sizes of a geom along the world axes."""
+    middle, half = m.geom_aabb[geom, :3], m.geom_aabb[geom, 3:]
+    turn = d.geom_xmat[geom].reshape(3, 3)
+    return abs(turn) @ half+abs(turn @ middle)
+
+
+def episode(source, task, text, output, robot=None, seconds=60):
     """Write an episode.v1 file for your own system."""
     output = Path(output)
     here = output.resolve().parent
+    robot = _robot(json.loads(Path(source).read_text()), robot)
     source, task = (Path(os.path.relpath(Path(p).resolve(), here)).as_posix() for p in (source, task))
     ticks = round(1000*seconds)
     result = dict(schema="episode.v1", instance=f"{Path(source).stem}/{Path(task).stem}", scene=source,
@@ -383,13 +494,18 @@ def main():
     from .robots import ROBOTS
     parser = argparse.ArgumentParser(prog="python -m embodiedosworld.author", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("assets", help="list rooms, furniture and objects as JSON")
+    commands.add_parser("assets", help="list rooms, furniture, blocks and objects as JSON")
+    four = commands.add_parser("block", help="build one block alone, press its buttons and take pictures")
+    four.add_argument("block", help="a name, a folder with block.json, or a .py file")
+    four.add_argument("--output", type=Path, help="folder for pictures")
+    five = commands.add_parser("add", help="install a block from GitHub")
+    five.add_argument("address", help="github.com/<owner>/<repository>/<folder>@<tag or commit>")
     one = commands.add_parser("check", help="build a scene, report problems and take pictures")
     two = commands.add_parser("try", help="run solve(sim, where) from a Python file and score the goal")
     three = commands.add_parser("episode", help="write an episode file for your own system")
     for p in (one, two, three):
         p.add_argument("scene", type=Path)
-        p.add_argument("--robot", choices=ROBOTS, default="panda")
+        p.add_argument("--robot", choices=ROBOTS, help="default: tiago in a scene with ground, else panda")
     one.add_argument("--task", type=Path, help="also check this BDDL file against the scene")
     for p in (two, three):
         p.add_argument("task", type=Path)
@@ -402,6 +518,11 @@ def main():
     args = parser.parse_args()
     if args.command == "assets":
         result = assets()
+    elif args.command == "block":
+        result = block(args.block, args.output)
+    elif args.command == "add":
+        from .blocks import add
+        result = dict(ok=True, block=add(args.address))
     elif args.command == "check":
         result = check(args.scene, args.robot, args.task, args.output)
     elif args.command == "try":

@@ -270,7 +270,8 @@ class Filament:
                 # Tiny fittings and folded textiles retain their baked AO.
                 casts &= part.name.split(":")[1] not in {
                     "crumb", "brass", "nickel", "dishcloth", "towel", "shoot", "chalk"}
-            draw = self._add(part.mesh, material, transparent=glass, casts=casts)
+            pane = "/fixture:pane:" in part.name
+            draw = self._add(part.mesh, material, transparent=glass or pane, casts=casts and not pane)
             if glass:
                 self.glass = (part.geom, part.mesh, draw[1])
             if part.geom is None:
@@ -283,7 +284,7 @@ class Filament:
             material = rf.Material(color=model.flex_rgba[i], roughness=.85)
             self.cloth.append((i, *self._add(_cloth_mesh(model, data, i), material)))
         self.contacts = self.base = None
-        if self.room and not fast:
+        if self.room and not fast and mj.mj_name2id(model, mj.mjtObj.mjOBJ_GEOM, "table") >= 0:
             self.contacts = _contact.Contacts(model)
             self.contact_map = self._shadow(_contact.plane(self.contacts.center, self.contacts.size),
                                             self.contacts.mask(data))[1]

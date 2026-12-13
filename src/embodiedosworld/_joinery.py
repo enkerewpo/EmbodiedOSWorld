@@ -51,7 +51,24 @@ FINISH = {
     "sage": ((.139, .25, .064), .68, 0),
     "linen": ((.68, .55, .4), .81, 0),
     "light": ((1., .64, .32), .35, 0),
+    "lit_white": ((1., .86, .62), .35, 0),
+    "lit_green": ((.05, .85, .22), .35, 0),
+    "lit_amber": ((1., .36, .02), .35, 0),
+    "lit_red": ((.95, .03, .02), .35, 0),
+    "pane": ((.50, .62, .62), .05, 0),
+    "screen": ((.02, .09, .12), .12, 0),
+    "carton": ((.43, .27, .14), .88, 0),
+    "safety": ((.80, .42, .02), .48, 0),
+    "lit_screen": ((.16, .42, .52), .20, 0),
+    "lens": ((.018, .019, .021), .16, 0),
+    "marking": ((.74, .74, .70), .62, 0),
+    "asphalt": ((.052, .054, .058), .93, 0),
+    "concrete": ((.33, .32, .30), .86, 0),
+    "kerb": ((.42, .41, .38), .84, 0),
+    "rubber": ((.045, .047, .05), .78, 0),
+    "enamel": ((.10, .21, .15), .46, .1),
 }
+MAPS = {}  # finishes with photographs: role to file, and the width of one tile in metres
 G = mj.mjtGeom
 
 
@@ -77,7 +94,7 @@ class Assembly:
     def solid(self, finish, kind, size, **kwargs):
         color = FINISH[finish][0]
         self.body.add_geom(name=f"fixture:{finish}:{next(self.serial)}", type=kind, size=size,
-                           rgba=[*color, 1], density=520, **kwargs)
+                           rgba=[*color, .22 if finish == "pane" else 1], density=520, **kwargs)
 
     def mesh(self, finish, vertices, faces, uv):
         """Visible, range-sensed surface. Keep concave dressing out of convex contacts."""

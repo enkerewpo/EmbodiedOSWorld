@@ -31,6 +31,24 @@ def _mobile(spec, robot):
                             size=size, mass=0, group=3, rgba=[0]*4, contype=1)
 
 
+def wheels(spec, robot):
+    """Rest the chassis on its wheels, so that it can climb ramps and ride lifts. Call after install."""
+    base = spec.body(robot.base)
+    base.add_joint(name="base_z", type=mj.mjtJoint.mjJNT_SLIDE, axis=[0, 0, 1])
+    for name, axis in (("base_pitch", [0, 1, 0]), ("base_roll", [1, 0, 0])):
+        base.add_joint(name=name, type=mj.mjtJoint.mjJNT_HINGE, axis=axis, damping=200)
+    base.gravcomp = 0
+    # The servos already steer, so the wheels only carry the weight.
+    for x, y, r in ((0, .2022, .0985), (.155, .102, .025), (-.19, .102, .025)):
+        for side in (-1, 1):
+            base.add_geom(type=mj.mjtGeom.mjGEOM_SPHERE, pos=[x, side*y, r], size=[r, 0, 0], mass=0,
+                          friction=[.01, 0, 0], priority=2, rgba=[0]*4, group=3, contype=1, conaffinity=1)
+    # Real motors stall at a kerb.
+    for name, force in zip(BASE_JOINTS, (300, 300, 150)):
+        a = spec.actuator(name)
+        a.forcelimited, a.forcerange = True, [-force, force]
+
+
 def install(spec, robot, root):
     """Keep native linkages, collision shapes and coupled transmissions."""
     for key in list(spec.keys):

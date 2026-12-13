@@ -1,0 +1,26 @@
+{
+  "schema": "block.v1",
+  "description": "Office desk with a screen, a keyboard and a power button",
+  "author": "EmbodiedOSWorld",
+  "license": "Apache-2.0",
+  "properties": {
+    "screen": {
+      "enum": ["on", "off"]
+    }
+  },
+  "actions": {
+    "power": {
+      "description": "turns the screen off, or on again",
+      "result": {
+        "screen": "off"
+      },
+      "within": 1
+    }
+  },
+  "files": [
+    {"path": "screen.jpg",
+     "url": "https://github.com/enkerewpo/EmbodiedOSWorld/releases/download/assets/bf1988a06c95e2831d6af07ca8d5140b7161b4441d09b315c68abd22dc7ed547",
+     "sha256": "bf1988a06c95e2831d6af07ca8d5140b7161b4441d09b315c68abd22dc7ed547",
+     "license": "CC0-1.0", "author": "EmbodiedOSWorld"}
+  ]
+}

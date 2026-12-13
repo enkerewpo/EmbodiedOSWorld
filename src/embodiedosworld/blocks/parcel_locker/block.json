@@ -1,0 +1,29 @@
+{
+  "schema": "block.v1",
+  "description": "Parcel lockers that open by number",
+  "author": "EmbodiedOSWorld",
+  "license": "Apache-2.0",
+  "properties": {
+    "open": {
+      "type": "array",
+      "description": "numbers of the open doors"
+    }
+  },
+  "actions": {
+    "key_7": {
+      "description": "opens door 7 for ten seconds",
+      "result": {
+        "open": [
+          7
+        ]
+      },
+      "within": 3
+    }
+  },
+  "files": [
+    {"path": "label.jpg",
+     "url": "https://github.com/enkerewpo/EmbodiedOSWorld/releases/download/assets/dd79413f7a2d60cfde84bfe692544018baddf152133e914c0cd54fc6b354f3d9",
+     "sha256": "dd79413f7a2d60cfde84bfe692544018baddf152133e914c0cd54fc6b354f3d9",
+     "license": "CC0-1.0", "author": "EmbodiedOSWorld"}
+  ]
+}

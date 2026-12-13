@@ -1,0 +1,32 @@
+{
+  "schema": "block.v1",
+  "description": "Limestone apartment corner with recessed balconies over shop windows.",
+  "author": "EmbodiedOSWorld",
+  "license": "Apache-2.0",
+  "files": [
+    {"path": "concrete_panels/Diffuse.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_panels/concrete_panels_diff_1k.jpg",
+     "sha256": "f7f9d5102b2daa199b42cae7d67d0b7a2977d98d80f45c302f93454224ebd140",
+     "license": "CC0-1.0", "author": "Poly Haven"},
+    {"path": "concrete_panels/Rough.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_panels/concrete_panels_rough_1k.jpg",
+     "sha256": "256ddcddfdf011be8ba397a3ccc92fd98ba452f57fab44e5db6d1aefb5d9286f",
+     "license": "CC0-1.0", "author": "Poly Haven"},
+    {"path": "concrete_panels/nor_gl.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_panels/concrete_panels_nor_gl_1k.jpg",
+     "sha256": "c971054512ff5e5b7c98db866d6018160161071a730bdfee11cada2d3d5fbcb5",
+     "license": "CC0-1.0", "author": "Poly Haven"},
+    {"path": "concrete_tile_facade/Diffuse.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_tile_facade/concrete_tile_facade_diff_1k.jpg",
+     "sha256": "5ee9dbcaf3351b3d8193a5bd9e024adb484a078a60acf90eb240f7aaae1b53cd",
+     "license": "CC0-1.0", "author": "Poly Haven"},
+    {"path": "concrete_tile_facade/Rough.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_tile_facade/concrete_tile_facade_rough_1k.jpg",
+     "sha256": "4b59a6267c5301b61ad9c4498a9a09eaced6d448f1e503164f8b9cbf2408a62e",
+     "license": "CC0-1.0", "author": "Poly Haven"},
+    {"path": "concrete_tile_facade/nor_gl.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_tile_facade/concrete_tile_facade_nor_gl_1k.jpg",
+     "sha256": "a11ac18036dac0a5a548552a3d859ddec778d4f1eb82e051b5169379125fd987",
+     "license": "CC0-1.0", "author": "Poly Haven"}
+  ]
+}

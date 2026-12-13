@@ -1,0 +1,12 @@
+{
+  "schema": "block.v1",
+  "description": "Electrical cabinet with a hinged door and a main switch",
+  "author": "EmbodiedOSWorld",
+  "license": "Apache-2.0",
+  "properties": {
+    "power": {"enum": ["on", "off"]}
+  },
+  "actions": {
+    "main_switch": {"description": "turns the power off, or on again", "result": {"power": "off"}, "within": 1}
+  }
+}

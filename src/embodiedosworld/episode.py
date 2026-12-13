@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 
 from . import SCENES, scene_files
+from .faults import FAULTS
 from .predicates import Predicates, load_task
 from .scene import _liquid_options
 
@@ -58,8 +59,8 @@ def _validate_rule(rule):
 
 def validate_episode(cfg):
     """Validate an episode and order its events in place."""
+    own = isinstance(cfg.get("scene"), dict)
     if "scene" in cfg:
-        own = isinstance(cfg["scene"], dict)
         if own:
             cfg["scene"] = scene_files.read(cfg["scene"])
         elif cfg["scene"] not in SCENES:
@@ -69,7 +70,7 @@ def validate_episode(cfg):
         # Allow an existing kitchen task to keep its start label in a new room.
         if not own and cfg["instance"].startswith("kitchen-01/"):
             cfg["instance"] = f"{cfg['scene']}-01/" + cfg["instance"].split("/", 1)[1]
-    if not isinstance(cfg.get("scene"), dict) and not cfg["instance"].startswith(
+    if not own and not cfg["instance"].startswith(
             f"{cfg.get('scene', 'kitchen')}-01/"):
         raise ValueError("Unknown scene instance")
     if cfg.get("kitchen", True) not in (True, "real", "modeled"):
@@ -100,13 +101,12 @@ def validate_episode(cfg):
             if (type(e["until_tick"]) is not int or
                     not e["tick"] < e["until_tick"] <= cfg["end_tick"]):
                 raise ValueError("Invalid fault interval")
-            if e["mode"] == "drop_frames" and e["device"] in ("external", "wrist"):
-                continue
-            if (e["mode"] == "delay" and e["device"] == "base"
-                    and cfg["robot"] == "tiago" and type(e["delay_ticks"]) is int
-                    and e["delay_ticks"] > 0):
-                continue
-            raise ValueError("Unsupported fault")
+            fault = FAULTS.get(e["mode"])
+            if (fault is None or e["device"] not in fault.devices or not fault.valid(e)
+                    or (e["device"] in ("base", "odometry") and cfg["robot"] != "tiago")
+                    or (e["device"] == "gnss" and not (own and "gnss" in cfg["scene"]))):
+                raise ValueError("Unsupported fault")
+            continue
         task = e["task"]
         if op == "add":
             valid = task not in revisions and e["rev"] == 1

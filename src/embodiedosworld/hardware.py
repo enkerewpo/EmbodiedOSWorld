@@ -6,8 +6,10 @@ import numpy as np
 
 from . import world_pb2 as pb
 from .camera import _pose
+from .faults import FAULTS
 
 PROTOCOL = "embodiedosworld.v1"
+DEVICES = dict(joints="arm", tcp="arm", gripper="gripper", base="base")
 
 
 def _calibration(cam):
@@ -32,6 +34,8 @@ class Hardware:
         self.capture = None
         self.cameras = (sim.camera, sim.wrist)
         self.pending, self.seen, self.expiry, self.receipts = [], {}, {}, []
+        self.pictures = {}
+        self.slip = np.zeros(3)
         robot = sim.robot
         self.dofs = [sim.model.joint(j).dofadr[0] for j in robot.joints]
         profile = pb.RobotProfile(
@@ -51,6 +55,14 @@ class Hardware:
                               clock=clock, end_tick=cfg["end_tick"],
                               task_ack_limit_ticks=cfg["task_ack_limit_ticks"])
 
+    def odometry(self):
+        return self.sim.base.get_odometry() + self.slip
+
+    def replaced(self, faults):
+        """What each faulty camera sends in place of a new picture."""
+        return {e["device"]: picture(self.pictures.get(e["device"])) for e in faults
+                if (picture := FAULTS[e["mode"]].picture)}
+
     def sensors(self, tick, faults):
         sim = self.sim
         frame = pb.SensorFrame(capture_tick=tick, delivery_tick=tick,
@@ -58,20 +70,30 @@ class Hardware:
                                velocity_rad_s=sim.data.qvel[self.dofs],
                                tcp=_pose_message(sim), width_m=sim.gripper.get_width())
         if sim.base:
-            x, y, yaw = sim.base.get_odometry()
+            x, y, yaw = self.odometry()
             frame.odometry.CopyFrom(pb.Odometry(x_m=x, y_m=y, yaw_rad=yaw))
+        if sim.gnss:
+            seen = sim.gnss.read()
+            frame.gnss.CopyFrom(pb.Gnss(
+                fix=seen["fix"], satellites=seen["satellites"], latitude_deg=seen.get("latitude", 0),
+                longitude_deg=seen.get("longitude", 0), altitude_m=seen.get("altitude_m", 0),
+                accuracy_m=seen.get("accuracy_m", 0)))
         if tick % self.hello.profile.camera_ticks == 0:
-            missing = {e["device"] for e in faults}
+            replaced = self.replaced(faults)
             if self.capture and tick:
-                names = [c.name for c in self.cameras if c.name not in missing]
+                names = [c.name for c in self.cameras if c.name not in replaced]
                 self.capture.start(sim.data, names)
             for cam in self.cameras:
-                valid = cam.name not in missing
+                last = replaced.get(cam.name)
+                valid = cam.name not in replaced or last is not None
                 image = frame.images.add(calibration=_calibration(cam), valid=valid)
-                if valid and not self.capture:
+                if last is not None:
+                    image.rgb8, image.depth_f32_le = last.rgb8, last.depth_f32_le
+                elif valid and not self.capture:
                     rgb, depth, _, _ = cam.capture()
                     image.rgb8 = rgb.tobytes()
                     image.depth_f32_le = depth.astype("<f4", copy=False).tobytes()
+                    self.pictures[cam.name] = image
         return frame
 
     def _receipt(self, cmd, tick, state, reason=""):
@@ -89,20 +111,42 @@ class Hardware:
             return self._receipt(cmd, tick, "rejected", "invalid command or window")
         if due < tick:
             return self._receipt(cmd, tick, "expired", "missed target tick")
-        if kind == "base":
-            due += max((e["delay_ticks"] for e in faults if e["device"] == "base"), default=0)
+        due += max((delay(e) for e in faults if e["device"] == DEVICES[kind]
+                    and (delay := FAULTS[e["mode"]].delay)), default=0)
         self.pending.append((due, cmd))
         self._receipt(cmd, tick, "accepted")
 
-    def apply(self, tick):
+    def _stop(self, device):
+        sim = self.sim
+        if device == "base":
+            sim.base.stop()
+        elif device == "arm":
+            lo, hi = np.array(sim.robot.limits).T
+            sim.arm.move_joints(np.clip(sim.arm.get_joint_positions(), lo, hi), blocking=False)
+        else:
+            width = sim.gripper.get_width()
+            contact = sim.data.contact
+            touched = sim.model.geom_bodyid[contact.geom[contact.efc_address >= 0]]
+            # A closed grip is already still, and a new target would release the object.
+            if (sim.gripper.target[0] > width
+                    or not all(sim.model.body(f).id in touched for f in sim.robot.gripper)):
+                sim.gripper.set_width(np.clip(width, 0, sim.gripper.max_width))
+
+    def stall(self, device):
+        """End the motion in progress and refuse commands that start in this tick."""
+        self.stalled.add(device)
+        if device in self.expiry:
+            self._stop(device)
+            del self.expiry[device]
+
+    def apply(self, tick, faults=()):
+        self.stalled = set()
+        for e in faults:
+            if FAULTS[e["mode"]].tick:
+                FAULTS[e["mode"]].tick(self, e)
         for device, end in list(self.expiry.items()):
             if tick >= end:
-                if device == "base":
-                    self.sim.base.stop()
-                elif device == "arm":
-                    arm = self.sim.arm
-                    lo, hi = np.array(self.sim.robot.limits).T
-                    arm.move_joints(np.clip(arm.get_joint_positions(), lo, hi), blocking=False)
+                self._stop(device)
                 del self.expiry[device]
         queued, self.pending = self.pending, []
         for due, cmd in queued:
@@ -110,6 +154,8 @@ class Hardware:
                 self._receipt(cmd, tick, "expired")
             elif tick < due:
                 self.pending.append((due, cmd))
+            elif DEVICES[cmd.WhichOneof("target")] in self.stalled:
+                self._receipt(cmd, tick, "rejected", "device fault")
             else:
                 try:
                     self._execute(cmd)
@@ -132,6 +178,7 @@ class Hardware:
             if not 0 < target.force_n <= profile.max_force_n:
                 raise ValueError
             sim.gripper.set_width(target.width_m, target.force_n)
+            self.expiry["gripper"] = np.inf
         elif kind == "joints":
             if (not profile.min_joint_speed_rad_s <= target.speed_rad_s <= profile.max_joint_speed_rad_s
                     or len(target.position_rad) != len(profile.joints)

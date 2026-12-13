@@ -1,0 +1,16 @@
+{
+  "schema": "block.v1",
+  "description": "Washing machine with three programmes, a turning drum and a door that locks",
+  "author": "EmbodiedOSWorld",
+  "license": "Apache-2.0",
+  "properties": {
+    "washer": {"enum": ["idle", "washing"]},
+    "programme": {"enum": ["quick", "cotton", "wool"]},
+    "door": {"enum": ["open", "closed"]}
+  },
+  "actions": {
+    "open_door": {"description": "opens the door, or closes it, when nothing is being washed", "result": {"door": "open"}, "within": 2},
+    "programme": {"description": "chooses the next programme", "result": {"programme": "cotton"}, "within": 1},
+    "start": {"description": "closes the door and starts the chosen programme", "result": {"washer": "washing"}, "within": 1}
+  }
+}

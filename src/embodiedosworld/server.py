@@ -149,6 +149,7 @@ class World(rpc.WorldServicer):
             frame.delivery_tick = tick
             if hw.capture and frame.images:
                 hw.capture.finish(frame)
+                hw.pictures.update({i.calibration.name: i for i in frame.images if i.valid})
             if rec.collection:
                 rec.collection.frame = frame
             rec.log("sensors", tick, capture=frame.capture_tick, delivery=tick,
@@ -229,7 +230,7 @@ class World(rpc.WorldServicer):
                             hw.submit(cmd, tick, faults)
                         if lockstep:
                             break
-                hw.apply(tick)
+                hw.apply(tick, faults)
                 for receipt in hw.receipts:
                     if receipt.tick == tick:
                         rec.log("commands", tick, receipt=MessageToDict(receipt))

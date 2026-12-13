@@ -1,0 +1,65 @@
+{
+  "schema": "block.v1",
+  "description": "Phone on a charging stand. It rings, can be answered and shows its volume",
+  "author": "EmbodiedOSWorld",
+  "license": "Apache-2.0",
+  "properties": {
+    "screen": {
+      "enum": ["off", "home", "ringing", "in_call"]
+    },
+    "volume": {
+      "type": "integer"
+    }
+  },
+  "actions": {
+    "power": {
+      "description": "turns the screen on or off",
+      "result": {
+        "screen": "home"
+      },
+      "within": 1
+    },
+    "volume_up": {
+      "description": "makes the ring tone louder",
+      "result": {
+        "volume": 4
+      },
+      "within": 1
+    },
+    "volume_down": {
+      "description": "makes the ring tone quieter",
+      "result": {
+        "volume": 3
+      },
+      "within": 1
+    },
+    "call": {
+      "description": "calls, or answers when the phone rings",
+      "result": {
+        "screen": "in_call"
+      },
+      "within": 1
+    },
+    "hang_up": {
+      "description": "ends the call",
+      "result": {
+        "screen": "home"
+      },
+      "within": 1
+    }
+  },
+  "files": [
+    {"path": "home.jpg",
+     "url": "https://github.com/enkerewpo/EmbodiedOSWorld/releases/download/assets/bdb5239cc46d988f5843b8a90f5043f9a51b6de45acc9d87ad2b7103ec4afc03",
+     "sha256": "bdb5239cc46d988f5843b8a90f5043f9a51b6de45acc9d87ad2b7103ec4afc03",
+     "license": "CC0-1.0", "author": "EmbodiedOSWorld"},
+    {"path": "in_call.jpg",
+     "url": "https://github.com/enkerewpo/EmbodiedOSWorld/releases/download/assets/d83823ed384de8302e27e1da15d0419c312eecb7fead70d36f064140e845a4ac",
+     "sha256": "d83823ed384de8302e27e1da15d0419c312eecb7fead70d36f064140e845a4ac",
+     "license": "CC0-1.0", "author": "EmbodiedOSWorld"},
+    {"path": "ringing.jpg",
+     "url": "https://github.com/enkerewpo/EmbodiedOSWorld/releases/download/assets/9df4fe0c3dfe36d88c7f0662090db864e2e9cb8076fbd6d1fd7322e9dd9f7866",
+     "sha256": "9df4fe0c3dfe36d88c7f0662090db864e2e9cb8076fbd6d1fd7322e9dd9f7866",
+     "license": "CC0-1.0", "author": "EmbodiedOSWorld"}
+  ]
+}

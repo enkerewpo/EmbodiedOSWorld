@@ -1,0 +1,20 @@
+{
+  "schema": "block.v1",
+  "description": "Asphalt with lane marks and a pavement on both sides",
+  "author": "EmbodiedOSWorld",
+  "license": "Apache-2.0",
+  "files": [
+    {"path": "asphalt_pit_lane/Diffuse.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_pit_lane/asphalt_pit_lane_diff_2k.jpg",
+     "sha256": "35f41f618a4342454b9a46d136b5086e8f1872a866aa1a7db2f813be3c6059d3",
+     "license": "CC0-1.0", "author": "Poly Haven"},
+    {"path": "asphalt_pit_lane/Rough.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_pit_lane/asphalt_pit_lane_rough_2k.jpg",
+     "sha256": "cf54b6ad76bd641cc5e9fc2fa0378899839c1e2a95630f844e6ed825510d0644",
+     "license": "CC0-1.0", "author": "Poly Haven"},
+    {"path": "asphalt_pit_lane/nor_gl.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_pit_lane/asphalt_pit_lane_nor_gl_2k.jpg",
+     "sha256": "ff7aea390e34d05cb41afb93b90f043711736c252e9c5766e412efe756bf3660",
+     "license": "CC0-1.0", "author": "Poly Haven"}
+  ]
+}

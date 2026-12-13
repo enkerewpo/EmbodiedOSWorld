@@ -1,0 +1,16 @@
+name: Something does not work
+description: A crash, a wrong score, or something that looks or moves wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, and what happened?
+      description: Paste the command and its output. A picture or the recording helps.
+    validations: {required: true}
+  - type: input
+    id: where
+    attributes:
+      label: System and version
+      placeholder: Ubuntu 24.04, no GPU, commit 99f3edf
+    validations: {required: true}

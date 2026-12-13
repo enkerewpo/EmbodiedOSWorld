@@ -43,6 +43,23 @@ Copy from `examples/studio`, which has all four files. Add `--robot tiago` to st
 - A fixed arm reaches about 0.75 m, the circle in `plan.png`. Put what it must handle on the worktable.
 - Leave 0.6 m in front of doors and drawers, and 0.9 m where TIAGo has to pass.
 
+## Blocks
+
+Blocks are things that work: doors, lifts, traffic lights, machines, whole buildings. `assets` lists them with their options, state and buttons. [Build with blocks](docs/blocks.md) is the full guide.
+
+- `"blocks": [{"block": "elevator", "name": "lift", "at": [2, 3], "turn": 90, "options": {"floors": 4}}]` places one. Use `"on"` with a place such as `office:lobby` to stand something in a room of a building.
+- `"ground": "paving"` in place of `room` gives an open site. Only `tiago` can be used there, and there is no worktable. Other grounds are `asphalt`, `concrete` and `grass`.
+- `"gnss": {"latitude": 51.4779, "longitude": 0}` gives the robot satellite positioning.
+- TIAGo has wheels. It takes ramps and lifts, never steps or kerbs. Leave it 0.9 m.
+
+To write a new block, make a folder with `block.py` and `block.json`. Start from [`examples/blocks/wall_lamp`](examples/blocks/wall_lamp) and read the methods of `Builder` in [`blocks/__init__.py`](src/embodiedosworld/blocks/__init__.py).
+
+1. The front faces -y and the origin is on the floor in the middle. All lengths are in metres.
+2. Every part that moves is a `motor`, `switch`, `button` or `belt`. Never set positions directly.
+3. `step` runs a thousand times per simulated second. Keep it to a few comparisons.
+4. `block <folder> --output out/<name>` must print `"ok": true`. **Then look at the three pictures.** Compare them with a photograph of the real thing, name the three worst differences and fix them.
+5. `examples/street` has a robot that presses buttons, as a test that a finger can reach yours.
+
 ## task.bddl
 
 Declare every object you use, with its type. Put conditions that hold at the start in `:init`. In `:goal`, write `?` before each name. Combine conditions with `and`, `or`, `not`, `forall` and `exists`.

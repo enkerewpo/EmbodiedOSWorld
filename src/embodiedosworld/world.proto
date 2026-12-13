@@ -68,6 +68,14 @@ message Image {
 
 message Odometry { double x_m = 1; double y_m = 2; double yaw_rad = 3; }
 message Pose { repeated double xyz_m = 1; repeated double wxyz = 2; }
+message Gnss {
+  string fix = 1; // none, single, float or fixed
+  uint32 satellites = 2;
+  double latitude_deg = 3;
+  double longitude_deg = 4;
+  double altitude_m = 5;
+  double accuracy_m = 6; // one sigma, horizontal
+}
 message SensorFrame {
   uint64 capture_tick = 1;
   uint64 delivery_tick = 2;
@@ -77,6 +85,7 @@ message SensorFrame {
   Odometry odometry = 6;
   repeated Image images = 7;
   Pose tcp = 8;
+  Gnss gnss = 9; // only where the scene says where on earth it is
 }
 
 message JointTarget { repeated double position_rad = 1; double speed_rad_s = 2; }

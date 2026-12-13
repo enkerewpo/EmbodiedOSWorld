@@ -1,0 +1,18 @@
+name: I tested a system
+description: Share how an agent, an operating system or a model did
+labels: [trial]
+body:
+  - type: input
+    id: system
+    attributes: {label: System and model, placeholder: "OpenCode with Qwen3.6"}
+    validations: {required: true}
+  - type: input
+    id: episode
+    attributes: {label: Episode or scene}
+    validations: {required: true}
+  - type: textarea
+    id: result
+    attributes:
+      label: Result, and a link to the recording
+      description: Failures are just as welcome as successes.
+    validations: {required: true}

@@ -26,9 +26,31 @@ def surface(record):
     if color[3] < 1:
         bsdf["Transmission Weight"].default_value = .98
         bsdf["IOR"].default_value = 1.49
+    if ":pane:" in record["name"]:
+        # Window glass is thin: light goes straight through, and the rest is a sharp reflection.
+        fresnel, clear = nodes.new("ShaderNodeFresnel"), nodes.new("ShaderNodeBsdfTransparent")
+        gloss, mix = nodes.new("ShaderNodeBsdfGlossy"), nodes.new("ShaderNodeMixShader")
+        clear.inputs[0].default_value = (.95, .98, .97, 1)
+        gloss.inputs["Roughness"].default_value = 0
+        # A pane is a box. Its far side needs the inverse index, or it turns into a mirror.
+        side, index = nodes.new("ShaderNodeNewGeometry"), nodes.new("ShaderNodeMapRange")
+        index.inputs["To Min"].default_value, index.inputs["To Max"].default_value = 1.45, 1/1.45
+        link(side.outputs["Backfacing"], index.inputs["Value"])
+        link(index.outputs["Result"], fresnel.inputs["IOR"])
+        link(fresnel.outputs[0], mix.inputs[0])
+        link(clear.outputs[0], mix.inputs[1])
+        link(gloss.outputs[0], mix.inputs[2])
+        link(mix.outputs[0], nodes["Material Output"].inputs["Surface"])
+        return mat
     if record["glow"] > 0:
         bsdf["Emission Color"].default_value = color
         bsdf["Emission Strength"].default_value = 4
+        if cfg.get("scene") == "patio" and not record["maps"]:
+            # A lamp lights its room as a lamp does, but the camera sees it without glare.
+            path, strength = nodes.new("ShaderNodeLightPath"), nodes.new("ShaderNodeMapRange")
+            strength.inputs["To Min"].default_value, strength.inputs["To Max"].default_value = 30, 4
+            link(path.outputs["Is Camera Ray"], strength.inputs["Value"])
+            link(strength.outputs["Result"], bsdf["Emission Strength"])
     for role, key in record["maps"].items():
         image = bpy.data.images.load(str(work/f"{key}.png"), check_existing=True)
         tex = nodes.new("ShaderNodeTexImage")
@@ -43,9 +65,17 @@ def surface(record):
             link(output, mix.inputs[1])
             mix.inputs[2].default_value = color
             link(mix.outputs[0], bsdf["Base Color"])
+            if image.channels == 4:
+                link(tex.outputs["Alpha"], bsdf["Alpha"])
         elif role == "emissive":
             link(output, bsdf["Emission Color"])
             bsdf["Emission Strength"].default_value = record["glow"]
+            if record["glow"] > 0:
+                bsdf["Emission Strength"].default_value = .9
+                # A lit screen shows its own picture and reflects little, or sunlight would wash it out.
+                bsdf["Base Color"].default_value = (.01, .01, .01, 1)
+                for old in bsdf["Base Color"].links:
+                    mat.node_tree.links.remove(old)
         elif role == "normal":
             normal = nodes.new("ShaderNodeNormalMap")
             link(output, normal.inputs["Color"])
@@ -57,7 +87,85 @@ def surface(record):
             link(split.outputs[2], bsdf["Metallic"])
         elif role in ("roughness", "metallic"):
             link(output, bsdf[role.title()])
+    if not record["maps"] and record["glow"] <= 0 and color[3] == 1:
+        weather(mat, record)
     return mat
+
+
+COATED = {"iron", "paint", "lip", "enamel", "safety", "alloy", "graphite", "fins", "juniper", "marking"}
+
+
+def weather(mat, record):
+    """Give a plain finish rounded edges and the small flaws of a real one."""
+    nodes, link = mat.node_tree.nodes, mat.node_tree.links.new
+    bsdf = nodes["Principled BSDF"].inputs
+    finish = record["name"].split("fixture:")[-1].split(":")[0]
+    coated = finish in COATED
+    place = nodes.new("ShaderNodeTexCoord").outputs["Object"]
+
+    def noise(scale, detail=4):
+        node = nodes.new("ShaderNodeTexNoise")
+        node.inputs["Scale"].default_value, node.inputs["Detail"].default_value = scale, detail
+        link(place, node.inputs["Vector"])
+        return node.outputs[0]
+
+    def ramp(value, low, high, start=0., end=1.):
+        node = nodes.new("ShaderNodeMapRange")
+        for key, number in zip(("From Min", "From Max", "To Min", "To Max"), (low, high, start, end)):
+            node.inputs[key].default_value = number
+        link(value, node.inputs["Value"])
+        return node.outputs["Result"]
+
+    def combine(operation, a, b):
+        node = nodes.new("ShaderNodeMath")
+        node.operation = operation
+        link(a, node.inputs[0])
+        if isinstance(b, (int, float)):
+            node.inputs[1].default_value = b
+        else:
+            link(b, node.inputs[1])
+        return node.outputs[0]
+
+    def blend(mask, below, above):
+        node = nodes.new("ShaderNodeMixRGB")
+        link(mask, node.inputs[0])
+        for socket, value in zip(node.inputs[1:], (below, above)):
+            if isinstance(value, tuple):
+                socket.default_value = value
+            else:
+                link(value, socket)
+        return node.outputs[0]
+
+    color, rough = tuple(record["color"]), record["rough"]
+    edge = nodes.new("ShaderNodeBevel")
+    edge.samples, edge.inputs["Radius"].default_value = 4, .003
+    bump = nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = .16 if coated else .06
+    bump.inputs["Distance"].default_value = .001
+    link(noise(700 if coated else 260, 2), bump.inputs["Height"])
+    link(edge.outputs[0], bump.inputs["Normal"])
+    link(bump.outputs[0], bsdf["Normal"])
+    patches = noise(7, 6)
+    if not coated:
+        link(ramp(patches, .3, .7, rough*.82, min(1, rough*1.25)), bsdf["Roughness"])
+        link(blend(ramp(patches, .3, .7, 0, .22), color, (*[c*.72 for c in color[:3]], 1)), bsdf["Base Color"])
+        return
+
+    # Powder coat is not metal. Bare metal shows only where the edges have worn.
+    flat = nodes.new("ShaderNodeNewGeometry")
+    turn = nodes.new("ShaderNodeVectorMath")
+    turn.operation = "DOT_PRODUCT"
+    link(edge.outputs[0], turn.inputs[0])
+    link(flat.outputs["True Normal"], turn.inputs[1])
+    worn = combine("MULTIPLY", ramp(turn.outputs["Value"], .985, .90), ramp(noise(38, 8), .55, .66))
+    up = nodes.new("ShaderNodeSeparateXYZ")
+    link(flat.outputs["Normal"], up.inputs[0])
+    dust = combine("MULTIPLY", ramp(up.outputs["Z"], -.4, 1, .05, .42), ramp(patches, .35, .7))
+    coat = blend(ramp(noise(2.5, 5), .3, .7, 0, .5), color, tuple(min(1, c*1.35+.012) for c in color[:3])+(1,))
+    link(blend(worn, blend(dust, coat, (.23, .205, .17, 1)), (.36, .35, .33, 1)), bsdf["Base Color"])
+    link(worn, bsdf["Metallic"])
+    grain = combine("ADD", ramp(noise(16, 8), .3, .7, .42, .66), combine("MULTIPLY", dust, .35))
+    link(grain, bsdf["Roughness"])
 
 
 def geometry(name, points, triangles, uv, normals=None):

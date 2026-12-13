@@ -1,0 +1,30 @@
+{
+  "schema": "block.v1",
+  "description": "Drinks machine with six numbered keys and a tray",
+  "author": "EmbodiedOSWorld",
+  "license": "Apache-2.0",
+  "properties": {
+    "tray": {
+      "enum": ["empty", "full"]
+    },
+    "sold": {
+      "type": "integer"
+    }
+  },
+  "actions": {
+    "key_1": {
+      "description": "drops a can of drink 1 into the tray. Keys 2 to 6 work alike",
+      "result": {
+        "tray": "full",
+        "sold": 1
+      },
+      "within": 4
+    }
+  },
+  "files": [
+    {"path": "label.jpg",
+     "url": "https://github.com/enkerewpo/EmbodiedOSWorld/releases/download/assets/ae112d9e7ae2930c2cd380388b689aa23ba0e758303700ea1718a68a37d2cd26",
+     "sha256": "ae112d9e7ae2930c2cd380388b689aa23ba0e758303700ea1718a68a37d2cd26",
+     "license": "CC0-1.0", "author": "EmbodiedOSWorld"}
+  ]
+}

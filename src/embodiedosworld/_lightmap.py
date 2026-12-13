@@ -30,7 +30,7 @@ def cache_path(draws, images, data, samples=None):
     digest = sha256(repr((6, SUN, LAMPS, SIZE, PROBE, samples)).encode())
     if scene:
         digest.update(Path(__file__).with_name("_cycles_room.py").read_bytes())
-        digest.update(repr((scene, environments.SUN, environments.lamps(scene),
+        digest.update(repr((scene, environments.SUN, environments.lamps(scene, data.model),
                             environments.LUMENS)).encode())
     digest.update(PARK.read_bytes() if PARK.is_file() else b"missing HDR")
     seen = set()
@@ -331,7 +331,7 @@ def _prepare(draws, images, data, floor, work, views, out, samples, device):
     from . import environments
     scene = environments.layout(data.model)
     if scene:
-        fields.update(scene=scene, sun=environments.SUN, lamps=environments.lamps(scene),
+        fields.update(scene=scene, sun=environments.SUN, lamps=environments.lamps(scene, data.model),
                       lumens=environments.LUMENS)
     atlas = {i: (face, rect) for i, face, rect in receivers(draws)}
     for i, part in enumerate(draws):

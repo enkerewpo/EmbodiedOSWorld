@@ -1,0 +1,32 @@
+{
+  "schema": "episode.v1",
+  "instance": "scene/tidy",
+  "scene": "scene.json",
+  "robot": "panda",
+  "seed": 1,
+  "physics_hz": 1000,
+  "settle_ticks": 1000,
+  "end_tick": 60000,
+  "decision_ticks": 50,
+  "camera_ticks": 100,
+  "video_ticks": 40,
+  "trace_ticks": 20,
+  "task_ack_limit_ticks": 500,
+  "events": [
+    {
+      "seq": 1,
+      "tick": 0,
+      "op": "add",
+      "task": "task",
+      "rev": 1,
+      "text": "Put both blocks into the basket and leave the mug where it is."
+    }
+  ],
+  "checks": [
+    {
+      "for": "task@1",
+      "final": "tidy.bddl",
+      "hold_ticks": 200
+    }
+  ]
+}

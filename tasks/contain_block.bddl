@@ -1,6 +1,23 @@
-(define (problem contain_block)
-    (:domain kitchen)
-    (:objects block0 - block.n.01 bowl - bowl.n.01 table - table.n.02)
-    (:init (ontop block0 table) (ontop bowl table))
-    (:goal (and (in block0 bowl) (inside block0 bowl) (released block0)
-                (ontop bowl table) (upright bowl) (released bowl))))
+(define (problem contain_block-0)
+    (:domain embodiedosworld)
+    (:objects
+        block.n.01_1 - block.n.01
+        bowl.n.01_1 - bowl.n.01
+        table.n.02_1 - table.n.02
+        floor.n.01_1 - floor.n.01
+        agent.n.01_1 - agent.n.01
+    )
+    (:init
+        (ontop agent.n.01_1 floor.n.01_1)
+        (ontop block.n.01_1 table.n.02_1)
+        (ontop bowl.n.01_1 table.n.02_1)
+    )
+    (:goal (and
+        (in ?block.n.01_1 ?bowl.n.01_1)
+        (inside ?block.n.01_1 ?bowl.n.01_1)
+        (not (touching ?agent.n.01_1 ?block.n.01_1))
+        (ontop ?bowl.n.01_1 ?table.n.02_1)
+        (upright ?bowl.n.01_1)
+        (not (touching ?agent.n.01_1 ?bowl.n.01_1))
+    ))
+)

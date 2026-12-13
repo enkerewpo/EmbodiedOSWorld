@@ -56,17 +56,19 @@ G = mj.mjtGeom
 
 
 class Assembly:
-    def __init__(self, spec, body, origin, serial):
+    def __init__(self, spec, body, origin, serial, rename=str):
         self.spec, self.body, self.origin, self.serial = spec, body, np.array(origin), serial
+        self.rename = rename  # Scene files place several copies of one fixture.
 
     def part(self, name, xyz, axis=None, limit=1.59, slide=False):
+        name = self.rename(name)
         body = self.body.add_body(name=name, pos=xyz-self.origin)
         if axis:
             end = np.degrees(limit) if not slide and self.spec.compiler.degree else limit
             body.add_joint(name=name, axis=axis, limited=True, range=[0, end],
                            type=mj.mjtJoint.mjJNT_SLIDE if slide else mj.mjtJoint.mjJNT_HINGE,
                            frictionloss=.5 if slide else .08, damping=18 if slide else 2)
-        return Assembly(self.spec, body, xyz, self.serial)
+        return Assembly(self.spec, body, xyz, self.serial, self.rename)
 
     def inside(self, xyz, dims):
         self.body.add_site(name=self.body.name+"_inside", type=G.mjGEOM_BOX,
@@ -289,6 +291,12 @@ def refrigeration(a):
 
 
 def cooking(a):
+    oven(a)
+    _range_units(a)
+    microwave(a)
+
+
+def oven(a):
     x = -1.597
     stove = a.part("stove", (x, 1.16, .46))
     stove.inside((x, 1.15, .454), (.51, .48, .405))
@@ -324,6 +332,10 @@ def cooking(a):
     for dx, dy, r in ((-.151, -.157, .107), (.151, -.157, .074), (-.151, .153, .068), (.151, .153, .092)):
         for mat, z, radius in (("steel", .9, r), ("iron", .902, r-.002)):
             stove.disc(mat, x+dx, 1.15+dy, z, .002, radius)
+
+
+def _range_units(a):
+    x = -1.597
     a.box("steel", (x, 1.321, 2.19), (.273, .394, 1.02))
     a.box("steel", (x, 1.223, 1.698), (.793, .567, .061))
     a.box("iron", (x, .936, 1.699), (.787, .009, .037))
@@ -338,6 +350,9 @@ def cooking(a):
     for i in range(3):
         a.box("paint", (-2.327, .848, .236+i*.251), (.78, .02, .246))
         a.handle(-2.327, .838, .252+i*.251)
+
+
+def microwave(a):
     micro = a.part("microwave", (.76, 1.265, 1.64))
     micro.inside((.69, 1.308, 1.65), (.46, .34, .263))
     for z in (1.476, 1.826):
@@ -387,7 +402,8 @@ def build(spec, floor):
     assembly = fixtures(spec, floor)
     _island(assembly, spec.geom("table"), floor)
     for i, color in enumerate(((.72, .395, .115), (.36, .076, .048))):
-        spec.body(f"block{i}").geoms[0].rgba = [*color, 1.]
+        if spec.body(f"block{i}") is not None:
+            spec.body(f"block{i}").geoms[0].rgba = [*color, 1.]
     from ._robot_finish import detail
     detail(spec)
 

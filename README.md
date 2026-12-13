@@ -22,6 +22,7 @@ Panda lifts the orange cup and leaves the drawer closed. Look for **VALID — PA
 
 - [Inspect the episode](docs/first-episode.md) and run a negative control that opens the drawer for one millisecond.
 - [Connect an agent](docs/agents.md) or start from the [minimal gRPC client](examples/minimal_os/client.py). Claude Code, OpenCode and Codex are examples of connected clients.
+- [Let a model build the test](docs/author.md). Ask Codex, Claude Code or another coding agent for a new room and a BDDL task. It checks the scene, solves the task and shows you the video.
 - [Record demonstrations](docs/data.md) and export LeRobot v3, RLDS/TFDS or robomimic HDF5.
 
 ## What it tests that others do not

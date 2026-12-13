@@ -1,8 +1,22 @@
-(define (problem showcase_pick)
-    (:domain kitchen)
-    (:objects mug - mug.n.04 table - table.n.02)
-    (:init (ontop mug table) (upright mug) (released mug))
+(define (problem showcase_pick-0)
+    (:domain embodiedosworld)
+    (:objects
+        mug.n.04_1 - mug.n.04
+        table.n.02_1 - table.n.02
+        floor.n.01_1 - floor.n.01
+        agent.n.01_1 - agent.n.01
+    )
+    (:init
+        (ontop agent.n.01_1 floor.n.01_1)
+        (ontop mug.n.04_1 table.n.02_1)
+        (upright mug.n.04_1)
+        (not (touching agent.n.01_1 mug.n.04_1))
+        (inroom table.n.02_1 kitchen)
+        (inroom floor.n.01_1 kitchen)
+    )
     (:goal (and
-        (grasped mug)
-        (upright mug)
-        (lifted mug table))))
+        (grasped ?agent.n.01_1 ?mug.n.04_1)
+        (upright ?mug.n.04_1)
+        (lifted ?mug.n.04_1 ?table.n.02_1)
+    ))
+)

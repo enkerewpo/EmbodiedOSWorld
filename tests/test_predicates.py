@@ -43,14 +43,18 @@ def test_tasks_start_unsolved(state):
 def test_stack_accepts_either_order_with_matching_support(state, top, bottom):
     goal = load_task(TASKS / "showcase_stack.bddl")
     facts = {("ontop", top, bottom), ("ontop", bottom, "table"),
-             ("upright", top), ("upright", bottom),
-             ("released", top), ("released", bottom)}
+             ("upright", top), ("upright", bottom)}
     state.test = lambda *atom: atom in facts
     assert goal(state)
     for required in facts.copy():
         facts.remove(required)
         assert not goal(state), required
         facts.add(required)
+    for cup in (top, bottom):
+        contact = ("touching", "agent", cup)
+        facts.add(contact)
+        assert not goal(state)
+        facts.remove(contact)
     # The upper cup touching the table cannot substitute for the lower one.
     facts.remove(("ontop", bottom, "table"))
     facts.add(("ontop", top, "table"))

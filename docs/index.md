@@ -71,6 +71,18 @@ A task describes the result, not the motion. Any way of getting there counts.
 
 </div>
 
+## Let a model build the test
+
+Ask a coding agent for a new room and a task. It picks the furniture and objects, writes the goal in BDDL, solves the task once and shows you the video. No 3D editor is involved.
+
+<div class="catalog pair">
+
+<Plate title="It builds the room" photo="studio" alt="A study with bookcases, a sofa, a large window and a Panda arm at its bench" caption="20 pieces of furniture, 10 kinds of objects" link="/author.html" />
+
+<Plate title="It proves the task works" photo="studio-table" alt="Panda lifting a blue block towards a wooden box beside a red mug" caption="Mistakes are reported in plain words" link="/author.html" />
+
+</div>
+
 ## Robonix puts a bottle in the fridge
 
 <div class="replay">

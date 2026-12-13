@@ -92,6 +92,10 @@ The kitchen used in [your first episode](first-episode.md). It has a cabinet, tw
 
 Use it for grasping tests from the [Python API](motion.md).
 
+## Build your own room
+
+A scene can also be a short JSON file with a room, furniture and objects. [Let a model build the test](author.md) explains the format.
+
 ## Use a scene in your own test
 
 In an episode file, set `"scene": "apartment"` or `"kitchen": "modeled"`. From Python, pass the same name to `Simulation`.

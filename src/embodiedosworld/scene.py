@@ -95,7 +95,15 @@ def particle_counts(data):
 def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False,
           legacy_objects=False, domain=None, scene=None):
     """Return a compiled model and initialized data, ready for mj_step."""
-    if scene is not None and (scene not in SCENES or kitchen):
+    custom = None
+    if scene is not None and scene not in SCENES:
+        from . import scene_files
+        if isinstance(scene, str) and not scene.endswith(".json"):
+            raise ValueError(f"Choose a scene from {SCENES} or give a .json scene file")
+        custom = scene_files.read(scene)
+        if particles or cloth:
+            raise ValueError("Scene files support liquid, not legacy particles or cloth")
+    if scene is not None and kitchen:
         raise ValueError(f"Choose a scene from {SCENES} or a kitchen, separately")
     if kitchen not in (False, True, "real", "modeled"):
         raise ValueError("kitchen must be a boolean, 'real' or 'modeled'")
@@ -177,15 +185,17 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False,
         for dy in (-.32, .32):
             world.add_geom(type=_G.mjGEOM_BOX, pos=[x+dx, y+dy, floor+h],
                            size=[.018, .018, h], rgba=_ink)
-    if not textured_objects:
+    if not textured_objects and not custom:
         _container(world, "cup", origin, [.9, .26, .09, 1])
         _container(world, "bowl", origin+[.02, .235, 0], _blue, fixed=not (kitchen or scene))
         _container(world, "mug", origin+[-.11, .11, 0], [.28, .65, .49, 1])
-    for i, color in enumerate(([.92, .67, .08, 1], [.77, .1, .19, 1])):
+    for i, color in enumerate(() if custom else ([.92, .67, .08, 1], [.77, .1, .19, 1])):
         b = world.add_body(name=f"block{i}", pos=origin+[.12, -.13+.08*i, .024])
         b.add_freejoint()
         b.add_geom(type=_G.mjGEOM_BOX, size=[.024]*3, rgba=color, mass=.08, **_contact)
-    if scene:
+    if custom:
+        scene_files.build(spec, custom, floor, origin)
+    elif scene:
         from .environments import build as populate
         populate(spec, scene, floor)
     elif kitchen in ("real", "modeled"):
@@ -210,7 +220,9 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False,
                         pos=origin+[.14, -.17, .12])
     world.add_camera(name="external", pos=origin+[.77, -1., .85],
                      xyaxes=[1, .85, 0, -.85*.65, .65, .85**2+1], fovy=46)
-    world.add_light(pos=[x+.35, y-.4, z+1.25], dir=[-.35, .4, -1], castshadow=False)
+    # Apple's OpenGL turns every surface behind a spot light black, walls included.
+    lamp = dict(cutoff=180, diffuse=[.33]*3) if scene else {}
+    world.add_light(pos=[x+.35, y-.4, z+1.25], dir=[-.35, .4, -1], castshadow=False, **lamp)
     if domain:
         if name != "panda" or (kitchen is not True and not legacy_objects) or particles or cloth:
             raise ValueError("Lift randomization requires Panda with the original lift objects")

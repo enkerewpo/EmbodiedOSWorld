@@ -1,0 +1,24 @@
+; Standalone MuJoCo domain. The first group follows domain_omnigibson.bddl
+; (bddl 3.6.0). Only list relations implemented by this backend.
+(define (domain embodiedosworld)
+    (:requirements :strips :adl)
+    (:predicates
+        (ontop ?obj ?support)
+        (inside ?obj ?container)
+        (nextto ?obj ?other)
+        (touching ?obj ?other)
+        (open ?fixture)
+        (filled ?container ?substance)
+        (grasped ?agent ?obj)
+        (inroom ?fixture ?room)
+
+        ; LIBERO In and Close with the local vessel and joint tolerances.
+        (in ?obj ?vessel)          ; stable interior floor support, rim protrusion allowed
+        (close ?fixture)           ; <= 5% travel, stricter than not open
+        ; See docs/tasks.md for geometry and the episode-only history checks.
+        (upright ?obj)             ; z-axis within 15 degrees of vertical
+        (lifted ?obj ?support)     ; entire object clears support by 6 cm
+        (no_spill ?vessel)         ; entire initial batch remains in this vessel
+        (in_region ?obj ?location) ; body origin in a named oriented box site
+    )
+)

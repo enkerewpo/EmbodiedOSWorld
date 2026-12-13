@@ -67,7 +67,7 @@ _VESSELS = {
 }
 
 
-def add_object(spec, kind, name, pos):
+def add_object(spec, kind, name, pos, *, color=None):
     """Add a free vessel with a bottom-centre frame and a named cylindrical interior."""
     path, radius, height, half_width, half_height = _VESSELS[kind]
     body = spec.worldbody.add_body(name=name, pos=pos)
@@ -86,6 +86,8 @@ def add_object(spec, kind, name, pos):
     def tint(material, rgba):
         if kind == "glass":
             return [.68, .90, .98, .32]
+        if color is not None and material.startswith("Paint"):
+            return [*color, 1]
         if name == "cup2" and material.startswith("Paint"):
             return [.08, .42, .51, 1]
         return rgba

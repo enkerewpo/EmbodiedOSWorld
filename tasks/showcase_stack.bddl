@@ -1,11 +1,27 @@
-(define (problem showcase_stack)
-    (:domain kitchen)
-    (:objects cup cup2 - cup.n.01 table - table.n.02)
-    (:init (ontop cup table) (ontop cup2 table) (released cup) (released cup2))
+(define (problem showcase_stack-0)
+    (:domain embodiedosworld)
+    (:objects
+        cup.n.01_1 cup.n.01_2 - cup.n.01
+        table.n.02_1 - table.n.02
+        floor.n.01_1 - floor.n.01
+        agent.n.01_1 - agent.n.01
+    )
+    (:init
+        (ontop agent.n.01_1 floor.n.01_1)
+        (ontop cup.n.01_1 table.n.02_1)
+        (ontop cup.n.01_2 table.n.02_1)
+        (not (touching agent.n.01_1 cup.n.01_1))
+        (not (touching agent.n.01_1 cup.n.01_2))
+        (inroom table.n.02_1 kitchen)
+        (inroom floor.n.01_1 kitchen)
+    )
     (:goal (and
-        (or (and (ontop cup cup2) (ontop cup2 table))
-            (and (ontop cup2 cup) (ontop cup table)))
-        (upright cup)
-        (upright cup2)
-        (released cup)
-        (released cup2))))
+        (or
+            (and (ontop ?cup.n.01_1 ?cup.n.01_2) (ontop ?cup.n.01_2 ?table.n.02_1))
+            (and (ontop ?cup.n.01_2 ?cup.n.01_1) (ontop ?cup.n.01_1 ?table.n.02_1)))
+        (upright ?cup.n.01_1)
+        (upright ?cup.n.01_2)
+        (not (touching ?agent.n.01_1 ?cup.n.01_1))
+        (not (touching ?agent.n.01_1 ?cup.n.01_2))
+    ))
+)

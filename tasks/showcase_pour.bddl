@@ -1,11 +1,27 @@
-(define (problem showcase_pour)
-    (:domain kitchen)
-    (:objects glass - glass.n.02 bowl - bowl.n.01 table - table.n.02 water - water.n.06)
-    (:init (ontop glass table) (filled glass water) (ontop bowl table))
+(define (problem showcase_pour-0)
+    (:domain embodiedosworld)
+    (:objects
+        glass.n.02_1 - glass.n.02
+        bowl.n.01_1 - bowl.n.01
+        table.n.02_1 - table.n.02
+        water.n.06_1 - water.n.06
+        floor.n.01_1 - floor.n.01
+        agent.n.01_1 - agent.n.01
+    )
+    (:init
+        (ontop agent.n.01_1 floor.n.01_1)
+        (ontop glass.n.02_1 table.n.02_1)
+        (filled glass.n.02_1 water.n.06_1)
+        (ontop bowl.n.01_1 table.n.02_1)
+        (inroom table.n.02_1 kitchen)
+        (inroom floor.n.01_1 kitchen)
+    )
     (:goal (and
-        (grasped glass)
-        (lifted glass table)
-        (filled bowl water)
-        (ontop bowl table)
-        (upright bowl)
-        (released bowl))))
+        (grasped ?agent.n.01_1 ?glass.n.02_1)
+        (lifted ?glass.n.02_1 ?table.n.02_1)
+        (filled ?bowl.n.01_1 ?water.n.06_1)
+        (ontop ?bowl.n.01_1 ?table.n.02_1)
+        (upright ?bowl.n.01_1)
+        (not (touching ?agent.n.01_1 ?bowl.n.01_1))
+    ))
+)

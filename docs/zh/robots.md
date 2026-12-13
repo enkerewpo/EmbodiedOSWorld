@@ -53,6 +53,8 @@ EmbodiedOSWorld 有六种机器人。你的系统用同一种[连接方式](conn
 
 每张图像都附带以米为单位的深度、相机内参和拍摄时的相机位姿。当前机器人有哪些相机，见 `Hello.profile`。
 
+TIAGo 的头部还有第三个相机。
+
 | 外部相机，第三人称视角 | TIAGo 腕部相机 |
 | --- | --- |
 | ![公寓里，TIAGo 站在矮桌旁](../media/apartment-observer.jpg) | ![从夹爪处看到的杯子、碗和两个方块](../media/apartment-wrist.jpg) |

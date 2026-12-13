@@ -38,7 +38,7 @@
 
 ## 编程智能体 {#coding-agents}
 
-这些项目中有两个也支持编程智能体，各做了其中一个方面。
+其他项目中有两个也支持编程智能体，各做了其中一个方面。EmbodiedOSWorld 两方面都支持。
 
 - **MuJoCo Playground** 让智能体控制桌面机械臂。智能体[看一张腕部图像，用 Python 计划作答](https://github.com/google-deepmind/mujoco_playground/blob/5b407ae3cf9c84d77ff4fac4503ef0e1c1846c8f/mujoco_playground/tasks/agentic/tabletop_v0/README.md)，仿真和真实机械臂都可以用。
 - **Isaac Lab-Arena** 让智能体[把任务描述变成环境](https://github.com/isaac-sim/IsaacLab-Arena/blob/c0538a1b4195e6d989e8ff0037b11ed9c7b0d249/docs/pages/example_workflows/agentic_authoring/index.rst)，并检查任务能否完成。

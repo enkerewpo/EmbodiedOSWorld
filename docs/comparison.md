@@ -38,7 +38,7 @@ Notes on the entries:
 
 ## Coding agents
 
-Two of these projects also work with coding agents, each from one side.
+Two of the other projects also work with coding agents, each from one side. EmbodiedOSWorld covers both.
 
 - **MuJoCo Playground** lets an agent control a tabletop arm. The agent [reads a wrist picture and answers with a Python plan](https://github.com/google-deepmind/mujoco_playground/blob/5b407ae3cf9c84d77ff4fac4503ef0e1c1846c8f/mujoco_playground/tasks/agentic/tabletop_v0/README.md), in simulation or on a real arm.
 - **Isaac Lab-Arena** lets an agent [turn a task description into an environment](https://github.com/isaac-sim/IsaacLab-Arena/blob/c0538a1b4195e6d989e8ff0037b11ed9c7b0d249/docs/pages/example_workflows/agentic_authoring/index.rst) and check that the task can be completed.

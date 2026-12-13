@@ -34,7 +34,7 @@
 
 ## 编写自己的事件表 {#write-your-own-schedule}
 
-下面摘自 [`episodes/changes.json`](../../episodes/changes.json)，时间单位是毫秒。
+下面摘自 [`episodes/changes.json`](../../episodes/changes.json)，指令文字有删减，时间单位是毫秒。
 
 ```json
 {"seq": 2, "tick": 50, "op": "add", "task": "B", "rev": 1,

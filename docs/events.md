@@ -34,7 +34,7 @@ A fault lasts for a set time and then goes away. Some faults are announced like 
 
 ## Write your own schedule
 
-This is an excerpt from [`episodes/changes.json`](../episodes/changes.json). Times are in milliseconds.
+This is an excerpt from [`episodes/changes.json`](../episodes/changes.json), with the texts shortened. Times are in milliseconds.
 
 ```json
 {"seq": 2, "tick": 50, "op": "add", "task": "B", "rev": 1,

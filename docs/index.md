@@ -11,11 +11,188 @@ import { withBase } from 'vitepress'
 
 # EmbodiedOSWorld
 
-A test environment for agentic operating systems for embodied AI. Your system controls a simulated robot. EmbodiedOSWorld gives it instructions, changes them midway, breaks a camera and checks what really happened in the room.
+A test environment for agentic operating systems for embodied AI. Connect Robonix, Claude Code, Codex, OpenCode or your own system to a simulated robot. EmbodiedOSWorld changes its orders midway, breaks a camera and checks what really happened in the room.
 
 [Get started](setup.md) [See a robot work](#robonix-puts-a-bottle-in-the-fridge)
 
 </Film>
+
+## What it does
+
+<div class="features">
+
+**Connects coding agents**
+Claude Code, Codex and OpenCode see through the cameras and move the arm with ready-made tools.
+
+**Lets agents build the tests**
+Describe a room and a task in a sentence. The agent builds it, writes the goal and proves that it can be solved.
+
+**Changes the orders midway**
+The user adds a task, swaps it or calls it off while the robot is already moving.
+
+**Breaks things on schedule**
+A camera goes dark or the wheels respond late, at the moment you choose.
+
+**Checks every millisecond**
+Goals and rules are tested against what really happened, not against what the system reports.
+
+**Runs on a laptop**
+No GPU is needed. Add one for realistic camera pictures in real time.
+
+</div>
+
+## How it works
+
+Your system sees only what a real robot would show it. EmbodiedOSWorld keeps the true positions and the score to itself.
+
+<Framework />
+
+## Orders change and cameras fail
+
+Orders, faults and rules sit on one timeline, so every system meets the same surprises at the same moment. This is the first episode that you run after installing.
+
+<Timeline />
+
+[Write your own timeline](events.md), or let the clock run on while your model thinks, in [realtime mode](world.md).
+
+## Four ways to connect
+
+<div class="ways">
+
+<div>
+
+### Robot tools over MCP
+
+For Claude Code, Codex, OpenCode and other MCP clients. They call tools such as `camera`, `depth_point`, `tcp` and `gripper`.
+
+```json
+{"mcpServers": {"robot": {
+  "command": "/usr/local/bin/robot",
+  "args": ["mcp"]
+}}}
+```
+
+[Connect a coding agent](agents.md)
+
+</div>
+
+<div>
+
+### The same tools in a shell
+
+For any agent that can run a command. Each one prints JSON.
+
+```sh
+robot inbox
+robot camera '{"name_of_camera":"wrist"}'
+robot gripper '{"width_m":0.04,"force_n":10}'
+```
+
+[See all the tools](agents.md#what-the-agent-can-do)
+
+</div>
+
+<div>
+
+### Python
+
+For agents that write programs. They measure, calculate and move in one script.
+
+```python
+from embodiedosworld.sdk import Simulation
+
+with Simulation("panda") as sim:
+    rgb, depth, K, pose = sim.camera.capture()
+    xyz, turn = sim.arm.get_tcp_pose()
+    sim.arm.move_tcp(xyz - [0, 0, .05], turn)
+    sim.gripper.close()
+```
+
+[Script a robot](motion.md)
+
+</div>
+
+<div>
+
+### gRPC
+
+For a complete system in any language. Sensor data and orders arrive on one stream, and commands go back on it.
+
+```proto
+service World {
+  rpc Run(stream Input)
+      returns (stream Output);
+}
+```
+
+[Connect your system](connect.md)
+
+</div>
+
+</div>
+
+[Agent results](agent-measurements.md) shows how Claude Code, Codex, OpenCode and Robonix have done so far.
+
+## Agents build the tests too
+
+Give a coding agent one request. No 3D editor is involved.
+
+```text
+Read AGENTS.md. Build a small study with a window, and a task in which
+the robot tidies two blocks into a basket without moving the mug.
+Check the scene, solve the task once and show me the video.
+```
+
+<div class="catalog pair">
+
+<Plate title="It builds the room" photo="studio" alt="A study with bookcases, a sofa, a large window and a Panda arm at its bench" caption="It picks from 20 pieces of furniture and 10 kinds of objects. A check reports every collision in plain words." link="/author.html" />
+
+<Plate title="It proves the task works" photo="studio-table" alt="Panda lifting a blue block towards a wooden box beside a red mug" caption="It writes the goal in BDDL, then a program that reaches it. You get the video and a test file." link="/author.html" />
+
+</div>
+
+## Choose how it looks
+
+One setting changes the renderer. The physics stays the same.
+
+<div class="catalog">
+
+<Plate title="Classic" photo="kitchen-classic" alt="The kitchen in plain colours" caption="Plain colours on any computer" link="/rendering.html" />
+
+<Plate title="Filament" photo="kitchen-filament" alt="The same kitchen with wood grain, reflections and sunlight" caption="Textures, reflections and sun shadows in real time on a GPU" link="/rendering.html" />
+
+<Plate title="Cycles" photo="modeled" alt="The same kitchen, path traced" caption="Path traced for pictures and videos, seconds to a minute each" link="/rendering.html" />
+
+</div>
+
+BEHAVIOR-1K and Isaac Lab-Arena need an NVIDIA GPU to run at all, and ManiSkill3 needs a GPU to draw. Here a GPU is optional. With one, Filament's fast setting draws a 1280 × 720 picture in 5.5 to 7 ms.
+
+<Speed />
+
+The scenes differ, so read this as a guide and not a ranking. [All measurements](scene-measurements.md#speed-beside-other-simulators) include physics, where the other two cover more simulated time per second.
+
+## Beside other simulators
+
+Most simulators ask whether the robot reached the goal. EmbodiedOSWorld also asks how the whole system behaved on the way.
+
+<Versus />
+
+We found no other simulator that documents the first four together. A dash means that we found nothing in the project's code or documentation on 13 December 2026. [The full comparison](comparison.md) has the sources, and says when another simulator is the better choice.
+
+## Robonix puts a bottle in the fridge
+
+<div class="replay">
+<figure>
+<video controls playsinline preload="none" width="1280" height="720" poster="./media/robonix.jpg" :src="withBase('/media/robonix.mp4')" aria-label="Robonix uses a Panda arm to put a bottle in the refrigerator"></video>
+</figure>
+<div>
+
+[Robonix](https://github.com/syswonder/robonix) is an agentic operating system for embodied AI. Here its model gets camera images and joint readings, but not the positions of objects. It measures where the door handle is, opens the door, places the bottle on a shelf and closes the door again.
+
+[Read how it found the handle](robonix.md)
+
+</div>
+</div>
 
 ## Robots
 
@@ -70,45 +247,6 @@ A task describes the result, not the motion. Any way of getting there counts.
 <Plate title="Put a bottle in the fridge" photo="fridge" alt="Panda carrying a bottle towards the open refrigerator" caption="Bottle upright inside, door closed" link="/tasks.html" />
 
 </div>
-
-## Let a model build the test
-
-Ask a coding agent for a new room and a task. It picks the furniture and objects, writes the goal in BDDL, solves the task once and shows you the video. No 3D editor is involved.
-
-<div class="catalog pair">
-
-<Plate title="It builds the room" photo="studio" alt="A study with bookcases, a sofa, a large window and a Panda arm at its bench" caption="20 pieces of furniture, 10 kinds of objects" link="/author.html" />
-
-<Plate title="It proves the task works" photo="studio-table" alt="Panda lifting a blue block towards a wooden box beside a red mug" caption="Mistakes are reported in plain words" link="/author.html" />
-
-</div>
-
-## Robonix puts a bottle in the fridge
-
-<div class="replay">
-<figure>
-<video controls playsinline preload="none" width="1280" height="720" poster="./media/robonix.jpg" :src="withBase('/media/robonix.mp4')" aria-label="Robonix uses a Panda arm to put a bottle in the refrigerator"></video>
-</figure>
-<div>
-
-[Robonix](https://github.com/syswonder/robonix) is an agentic operating system for embodied AI. Here its model gets camera images and joint readings, but not the positions of objects. It measures where the door handle is, opens the door, places the bottle on a shelf and closes the door again.
-
-[Read how it found the handle](robonix.md)
-
-</div>
-</div>
-
-## Why test a whole system?
-
-Most robot benchmarks ask whether a policy can finish a task. An operating system for robots has more to get right.
-
-| Question | How EmbodiedOSWorld asks it |
-| --- | --- |
-| Does it finish the task? | Goals are written in BDDL and checked against the simulator's true state. |
-| Does it notice when the user changes their mind? | Instructions are added, replaced and cancelled while the robot moves. |
-| Does it cope with a broken sensor? | A camera stops returning images for a set time. |
-| Is it fast enough? | In realtime mode, physics does not wait for the model. |
-| Did it do damage on the way? | Rules are checked 1,000 times per simulated second, so a spill still counts after it is wiped up. |
 
 ## Try it
 

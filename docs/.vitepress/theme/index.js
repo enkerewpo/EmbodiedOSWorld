@@ -6,6 +6,10 @@ import './style.css'
 import Plate from './Plate.vue'
 import Exchange from './Exchange.vue'
 import Film from './Film.vue'
+import Framework from './Framework.vue'
+import Speed from './Speed.vue'
+import Timeline from './Timeline.vue'
+import Versus from './Versus.vue'
 
 export default {
   extends: Theme,
@@ -13,5 +17,9 @@ export default {
     app.component('Plate', Plate)
     app.component('Exchange', Exchange)
     app.component('Film', Film)
+    app.component('Framework', Framework)
+    app.component('Speed', Speed)
+    app.component('Timeline', Timeline)
+    app.component('Versus', Versus)
   }
 }

@@ -22,6 +22,10 @@ LIVE = ORDER
 MESSAGES = "/v1/messages"
 COUNT = MESSAGES + "/count_tokens"
 ENDPOINT = "https://" + HOST + MESSAGES
+MAX_BODY = 16_000_000
+SETTINGS = ("temperature", "max_tokens", "thinking", "output_config", "top_p", "top_k",
+            "max_output_tokens", "reasoning", "parallel_tool_calls", "tool_choice", "text",
+            "store", "include", "service_tier", "truncation")
 
 
 def connect_verified(stack, proxy, entry):
@@ -248,8 +252,6 @@ class Model(BaseHTTPRequestHandler):
 
     def do_POST(self):
         s = self.server
-        responses = s.agent == "codex"
-        path = "/v1/responses" if responses else MESSAGES
         entry = {"allowed": False, "fixture": not s.live, "endpoint": None}
         if getattr(s, "refusal", None):
             return self.refuse_budget(s.refusal)
@@ -259,176 +261,221 @@ class Model(BaseHTTPRequestHandler):
                 s.ledger.append(entry)
             return self.refuse_budget(entry["error"])
         s.ledger.append(entry)
-        started = False
-        stage = "client"
+        self.stage, self.started = "client", False
         try:
-            if s.live and s.halted.is_set():
-                entry["error"] = "batch halted"
-                return self.send_error(403)
-            size = int(self.headers.get("Content-Length", "0"))
-            if (s.agent == "script" or self.path not in (path, path+"?beta=true")
-                    or not 0 < size <= 16_000_000
-                    or self.headers.get("Transfer-Encoding") or (s.live and s.agent not in LIVE)):
-                return self.send_error(403)
-            token = self.headers.get("x-api-key") or self.headers.get("Authorization", "").removeprefix("Bearer ")
-            if not secrets.compare_digest(token, s.token):
-                return self.send_error(403)
-            data = json.loads(self.rfile.read(size))
-            if data["model"] != HAIKU:
-                entry["error"] = "wrong model"
-                return self.send_error(403)
-            if responses:
-                entry["input_types"] = sorted({(item.get("type", ""), item.get("role", ""))
-                                               for item in data.get("input", []) if isinstance(item, dict)})
-                entry["client_tools"] = [[t.get("type"), t.get("name"),
-                                          [[c.get("type"), c.get("name")] for c in t.get("tools", [])]]
-                                         for t in data.get("tools", [])]
-            if not local_tools(data, responses):
-                entry["error"] = "remote tools prohibited"
-                return self.send_error(403)
-            settings = ("temperature", "max_tokens", "thinking", "output_config", "top_p", "top_k",
-                        "max_output_tokens", "reasoning", "parallel_tool_calls", "tool_choice", "text",
-                        "store", "include", "service_tier", "truncation")
-            entry.update(model=data["model"], bytes=size, path=self.path, fields=sorted(data),
-                         requested={k: data[k] for k in settings if k in data})
-            with ExitStack() as stack:
-                if responses:
-                    if data.get("stream") is not True or "previous_response_id" in data:
-                        return self.send_error(403)
-                    convert, send, frames = stack.enter_context(translator(entry))
-                    data = convert(data)
-                    data.pop("metadata", None)
-                    if data["model"] != HAIKU or not data.get("messages") or not local_tools(data, False):
-                        raise ValueError("Unsafe translation")
-                    cache_codex_prefixes(data)
-                    entry["translated_fields"] = sorted(data)
-                    entry["translated_tools"] = [t["name"] for t in data.get("tools", [])]
-                    entry["message_roles"] = [m["role"] for m in data["messages"]]
-                    entry["history"] = [
-                        [block["type"], block.get("name")]
-                        for message in data["messages"] if isinstance(message.get("content"), list)
-                        for block in message["content"] if block["type"] in ("tool_use", "tool_result")]
-                normalize(data)
-                names = [t.get("name", "") for t in data.get("tools", [])]
-                tool = next((t for t in names if t.endswith("inbox")), None)
-                if tool:
-                    prefix = tool[:-len("inbox")]
-                    entry["robot_descriptions"] = {
-                        t["name"][len(prefix):]: hashlib.sha256(t["description"].encode()).hexdigest()
-                        for t in data["tools"] if t["name"].startswith(prefix)}
-                messages_body = data.get("messages", [])
-                entry["images"] = list(image_hashes(messages_body))
-                if not s.live:
-                    entry["prompt_present"] = json.dumps(s.prompt)[1:-1] in json.dumps(messages_body)
-                entry.update(target=ENDPOINT, inbox=tool,
-                             effective={k: data[k] for k in settings if k in data})
-                body = json.dumps(data, allow_nan=False).encode()
-                if len(body) > 16_000_000:
-                    return self.send_error(413)
-                if responses:
-                    send(data)
-                if s.live:
-                    stage = "isolation"
-                    s.inspect()
-                    headers = {"Host": HOST, "Content-Type": "application/json", "Accept": "text/event-stream",
-                               "x-api-key": self.credential, "anthropic-version": "2023-06-01"}
-                    beta = self.headers.get("anthropic-beta", "")
-                    if not responses and beta and re.fullmatch(r"[a-zA-Z0-9_., -]+", beta):
-                        headers["anthropic-beta"] = beta
-
-                    def counter(prompt):
-                        return count_tokens(s.proxy, prompt, headers, entry)
-
-                    stage = "reserve"
-                    if not s.budget.reserve(body, entry, counter=counter):
-                        return self.refuse_budget(entry["error"])
-                    stage = "connect"
-                    conn = connect_verified(stack, s.proxy, entry)
-                    # sendall may partially write before raising. Never replay beyond this point.
-                    stage = "send"
-                    entry.update(endpoint=ENDPOINT, send_started=True)
-                    conn.request("POST", MESSAGES, body, headers)
-                    entry.update(allowed=True, endpoint=ENDPOINT, sent_bytes=len(body))
-                    stage = "read"
-                    res = conn.getresponse()
-                    entry["status"] = res.status
-                    if res.status != 200:
-                        raise http.client.HTTPException("Provider status")
-                    stage = "parse"
-                    events = messages(res)
+            try:
+                self.serve(entry)
+            except Refused as exc:
+                if exc.reason:
+                    entry["error"] = exc.reason
+                if exc.status is None:
+                    self.refuse_budget(entry["error"])
                 else:
-                    if getattr(s, "fixture_budget", False) and tool:
-                        entry["error"] = "trial cap"
-                        return self.refuse_budget(entry["error"])
-                    # The only double is a Messages provider. It sees the same
-                    # serialized body as the live HTTPS connection.
-                    action, args = scripted_reply(json.loads(body), tool, s.step)
-                    entry.update(allowed=True, status=200, fixture_action=action)
-                    text = "Offline response."
-                    if s.fixture_question and tool:
-                        entry["fixture_action"] = action = None
-                        text = "Which object do you mean? Please confirm."
-                    stream = b"".join(map(sse, fake(HAIKU, action, args, s.step, text)))
-                    events = messages(io.BytesIO(stream))
-                    s.step += int(bool(tool))
-                # Only downstream writes may fail without stopping the meter.
-                # Keep consuming upstream SSE to obtain final cumulative usage.
-                def deliver(write, *args):
-                    if "client_abandoned" in entry:
-                        return
-                    try:
-                        write(*args)
-                    except OSError as exc:
-                        if not s.live:
-                            raise
-                        entry["client_abandoned"] = dict(error=type(exc).__name__,
-                                                         after_events=len(entry.get("events", [])))
-                        self.close_connection = True
-
-                self.send_response(200)
-                self.send_header("Content-Type", "text/event-stream")
-                deliver(self.end_headers)
-                started = True
-                entry["events"] = []
-                for event in metered(events, entry):
-                    if s.live and event["type"] == "message_stop":
-                        stage = "settle"
-                        s.budget.settle(entry)
-                        s.consecutive_errors = 0
-                        if s.budget.spent > s.alert_nusd:
-                            entry["warning"] = "cost exceeds twice the estimated amount"
-                    entry["events"].append(event["type"])
-                    if responses:
-                        for frame in frames(event):
-                            label = frame.splitlines()[0].removeprefix(b"event:").strip().decode()
-                            entry.setdefault("responses_events", []).append(label)
-                            deliver(self.wfile.write, frame)
-                    else:
-                        deliver(self.wfile.write, sse(event))
-                if responses and entry["responses_events"][-1] not in ("response.completed", "response.incomplete"):
-                    raise ValueError("Incomplete translated response")
+                    self.send_error(exc.status)
         except (OSError, http.client.HTTPException, KeyError, ValueError, TypeError,
                 AttributeError, RuntimeError, RecursionError, IndexError) as exc:
-            if stage == "parse" and isinstance(exc, (OSError, http.client.HTTPException)):
-                stage = "read"
-            setup = stage == "connect"
-            if setup and entry.get("connections"):
-                stage = entry["connections"][-1].get("stage", stage)
-            entry.update(error="request failed", stage=stage, exception=type(exc).__name__)
-            if s.live:
-                transient = False
-                if s.budget.pending and stage != "settle":
-                    s.budget.failed(entry, unsent=setup)
-                    wrong_model = entry.get("upstream_model", HAIKU) != HAIKU
-                    route_failure = isinstance(exc, (RuntimeError, ssl.SSLCertVerificationError))
-                    s.consecutive_errors = getattr(s, "consecutive_errors", 0) + 1
-                    transient = not (wrong_model or route_failure or s.consecutive_errors >= 3)
-                    entry["persistent"] = s.consecutive_errors >= 3
-                if not transient:
-                    s.halted.set()
-            if not started:
-                # Bypass the policy rejection handler for native CLI retryable errors.
-                super().send_error(502)
+            self.fail(exc, entry)
+
+    def serve(self, entry):
+        s = self.server
+        responses = s.agent == "codex"
+        data = self.admit(entry, responses)
+        with ExitStack() as stack:
+            send = frames = None
+            if responses:
+                if data.get("stream") is not True or "previous_response_id" in data:
+                    raise Refused(403)
+                convert, send, frames = stack.enter_context(translator(entry))
+                data = convert(data)
+                data.pop("metadata", None)
+                if data["model"] != HAIKU or not data.get("messages") or not local_tools(data, False):
+                    raise ValueError("Unsafe translation")
+                cache_codex_prefixes(data)
+                record_translation(entry, data)
+            normalize(data)
+            inbox = record_request(entry, data, None if s.live else s.prompt)
+            body = json.dumps(data, allow_nan=False).encode()
+            if len(body) > MAX_BODY:
+                raise Refused(413)
+            if send:
+                send(data)
+            events = self.forward(stack, body, entry, responses) if s.live else self.rehearse(body, entry, inbox)
+            self.respond(events, entry, frames)
+
+    def admit(self, entry, responses):
+        """Read the request if it comes from the agent of this trial and asks for what a trial allows."""
+        s = self.server
+        path = "/v1/responses" if responses else MESSAGES
+        if s.live and s.halted.is_set():
+            raise Refused(403, "batch halted")
+        size = int(self.headers.get("Content-Length", "0"))
+        if (s.agent == "script" or self.path not in (path, path+"?beta=true")
+                or not 0 < size <= MAX_BODY
+                or self.headers.get("Transfer-Encoding") or (s.live and s.agent not in LIVE)):
+            raise Refused(403)
+        token = self.headers.get("x-api-key") or self.headers.get("Authorization", "").removeprefix("Bearer ")
+        if not secrets.compare_digest(token, s.token):
+            raise Refused(403)
+        data = json.loads(self.rfile.read(size))
+        if data["model"] != HAIKU:
+            raise Refused(403, "wrong model")
+        if responses:
+            entry["input_types"] = sorted({(item.get("type", ""), item.get("role", ""))
+                                           for item in data.get("input", []) if isinstance(item, dict)})
+            entry["client_tools"] = [[t.get("type"), t.get("name"),
+                                      [[c.get("type"), c.get("name")] for c in t.get("tools", [])]]
+                                     for t in data.get("tools", [])]
+        if not local_tools(data, responses):
+            raise Refused(403, "remote tools prohibited")
+        entry.update(model=data["model"], bytes=size, path=self.path, fields=sorted(data),
+                     requested={k: data[k] for k in SETTINGS if k in data})
+        return data
+
+    def forward(self, stack, body, entry, responses):
+        """Reserve the cost, then send the request to the provider over a verified connection."""
+        s = self.server
+        self.stage = "isolation"
+        s.inspect()
+        headers = {"Host": HOST, "Content-Type": "application/json", "Accept": "text/event-stream",
+                   "x-api-key": self.credential, "anthropic-version": "2023-06-01"}
+        beta = self.headers.get("anthropic-beta", "")
+        if not responses and beta and re.fullmatch(r"[a-zA-Z0-9_., -]+", beta):
+            headers["anthropic-beta"] = beta
+
+        def counter(prompt):
+            return count_tokens(s.proxy, prompt, headers, entry)
+
+        self.stage = "reserve"
+        if not s.budget.reserve(body, entry, counter=counter):
+            raise Refused(None)
+        self.stage = "connect"
+        conn = connect_verified(stack, s.proxy, entry)
+        # sendall may partially write before raising. Never replay beyond this point.
+        self.stage = "send"
+        entry.update(endpoint=ENDPOINT, send_started=True)
+        conn.request("POST", MESSAGES, body, headers)
+        entry.update(allowed=True, endpoint=ENDPOINT, sent_bytes=len(body))
+        self.stage = "read"
+        res = conn.getresponse()
+        entry["status"] = res.status
+        if res.status != 200:
+            raise http.client.HTTPException("Provider status")
+        self.stage = "parse"
+        return messages(res)
+
+    def rehearse(self, body, entry, inbox):
+        """Answer from the script. It sees the same serialized body as the live connection."""
+        s = self.server
+        if getattr(s, "fixture_budget", False) and inbox:
+            raise Refused(None, "trial cap")
+        action, args = scripted_reply(json.loads(body), inbox, s.step)
+        entry.update(allowed=True, status=200, fixture_action=action)
+        text = "Offline response."
+        if s.fixture_question and inbox:
+            entry["fixture_action"] = action = None
+            text = "Which object do you mean? Please confirm."
+        stream = b"".join(map(sse, fake(HAIKU, action, args, s.step, text)))
+        s.step += int(bool(inbox))
+        return messages(io.BytesIO(stream))
+
+    def respond(self, events, entry, frames):
+        """Stream the answer to the agent, translated by frames if there are any, and settle its cost."""
+        s = self.server
+
+        # Only downstream writes may fail without stopping the meter.
+        # Keep consuming upstream SSE to obtain final cumulative usage.
+        def deliver(write, *args):
+            if "client_abandoned" in entry:
+                return
+            try:
+                write(*args)
+            except OSError as exc:
+                if not s.live:
+                    raise
+                entry["client_abandoned"] = dict(error=type(exc).__name__,
+                                                 after_events=len(entry.get("events", [])))
+                self.close_connection = True
+
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        deliver(self.end_headers)
+        self.started = True
+        entry["events"] = []
+        for event in metered(events, entry):
+            if s.live and event["type"] == "message_stop":
+                self.stage = "settle"
+                s.budget.settle(entry)
+                s.consecutive_errors = 0
+                if s.budget.spent > s.alert_nusd:
+                    entry["warning"] = "cost exceeds twice the estimated amount"
+            entry["events"].append(event["type"])
+            if frames:
+                for frame in frames(event):
+                    label = frame.splitlines()[0].removeprefix(b"event:").strip().decode()
+                    entry.setdefault("responses_events", []).append(label)
+                    deliver(self.wfile.write, frame)
+            else:
+                deliver(self.wfile.write, sse(event))
+        if frames and entry["responses_events"][-1] not in ("response.completed", "response.incomplete"):
+            raise ValueError("Incomplete translated response")
+
+    def fail(self, exc, entry):
+        """Record where it broke. Live trials stop unless the agent may safely try again."""
+        s, stage = self.server, self.stage
+        if stage == "parse" and isinstance(exc, (OSError, http.client.HTTPException)):
+            stage = "read"
+        setup = stage == "connect"
+        if setup and entry.get("connections"):
+            stage = entry["connections"][-1].get("stage", stage)
+        entry.update(error="request failed", stage=stage, exception=type(exc).__name__)
+        if s.live:
+            transient = False
+            if s.budget.pending and stage != "settle":
+                s.budget.failed(entry, unsent=setup)
+                wrong_model = entry.get("upstream_model", HAIKU) != HAIKU
+                route_failure = isinstance(exc, (RuntimeError, ssl.SSLCertVerificationError))
+                s.consecutive_errors = getattr(s, "consecutive_errors", 0) + 1
+                transient = not (wrong_model or route_failure or s.consecutive_errors >= 3)
+                entry["persistent"] = s.consecutive_errors >= 3
+            if not transient:
+                s.halted.set()
+        if not self.started:
+            # Bypass the policy rejection handler for native CLI retryable errors.
+            super().send_error(502)
+
+
+class Refused(Exception):
+    """The relay will not forward this. Without a status, the reason is the budget."""
+
+    def __init__(self, status, reason=""):
+        super().__init__(reason)
+        self.status, self.reason = status, reason
+
+
+def record_translation(entry, data):
+    entry["translated_fields"] = sorted(data)
+    entry["translated_tools"] = [t["name"] for t in data.get("tools", [])]
+    entry["message_roles"] = [m["role"] for m in data["messages"]]
+    entry["history"] = [
+        [block["type"], block.get("name")]
+        for message in data["messages"] if isinstance(message.get("content"), list)
+        for block in message["content"] if block["type"] in ("tool_use", "tool_result")]
+
+
+def record_request(entry, data, prompt):
+    """Note what the agent sees. Returns the name under which it knows the inbox tool."""
+    tools, history = data.get("tools", []), data.get("messages", [])
+    inbox = next((t["name"] for t in tools if t.get("name", "").endswith("inbox")), None)
+    if inbox:
+        prefix = inbox[:-len("inbox")]
+        entry["robot_descriptions"] = {
+            t["name"][len(prefix):]: hashlib.sha256(t["description"].encode()).hexdigest()
+            for t in tools if t["name"].startswith(prefix)}
+    entry["images"] = list(image_hashes(history))
+    if prompt is not None:
+        entry["prompt_present"] = json.dumps(prompt)[1:-1] in json.dumps(history)
+    entry.update(target=ENDPOINT, inbox=inbox, effective={k: data[k] for k in SETTINGS if k in data})
+    return inbox
 
 
 def local_tools(data, responses):

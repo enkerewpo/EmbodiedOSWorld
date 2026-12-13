@@ -56,6 +56,22 @@ EmbodiedOSWorld 是一个积木库，用的人越多，里面的东西就越多�
 
 合并之后，我们会按校验和为每个文件保存一份副本。原来的地址失效了，你的积木也还能用。细节见[规范](block-spec.md#assets)。
 
+## 代码在哪里 {#find-your-way-around-the-code}
+
+| 目录 | 内容 |
+| --- | --- |
+| [`src/embodiedosworld`](../../src/embodiedosworld) | 供你导入的模块：`robot.py`、`sdk.py`、`camera.py`、`predicates.py`，以及命令 `author`、`server`、`cli` |
+| [`blocks`](../../src/embodiedosworld/blocks) | 每个积木一个目录，`__init__.py` 里是搭积木用的零件 |
+| [`scenes`](../../src/embodiedosworld/scenes) | 场景文件、房间、家具，以及 MuJoCo 运行的模型 |
+| [`robots`](../../src/embodiedosworld/robots) | 机器人参数、夹爪、会走路的机器狗 |
+| [`rendering`](../../src/embodiedosworld/rendering) | 画面、烘焙光照和导出 |
+| [`episodes`](../../src/embodiedosworld/episodes) | 一次计分的测试：设备、指令、故障、录制和判定 |
+| [`agents`](../../agents) | 在容器里测试编程智能体 |
+| [`scripts`](../../scripts) | 下载、测量、录制和标准解法。软件包不会反过来导入这里的代码 |
+| [`tests`](../../tests) | 用 `uv run pytest` 运行 |
+
+`uvx ruff check` 必须通过。
+
 ## 审阅者看什么 {#what-a-reviewer-looks-for}
 
 - **能用。** 检查通过，每个按钮的效果都与说明表一致。

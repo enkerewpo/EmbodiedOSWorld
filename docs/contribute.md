@@ -56,6 +56,22 @@ Both follow the same [specification](block-spec.md), so a block can move from on
 
 After the merge we keep a copy of each file under its checksum, so your block survives if your address does not. [The specification](block-spec.md#assets) has the details.
 
+## Find your way around the code
+
+| Folder | What is in it |
+| --- | --- |
+| [`src/embodiedosworld`](../src/embodiedosworld) | What you import: `robot.py`, `sdk.py`, `camera.py`, `predicates.py`, and the commands `author`, `server` and `cli` |
+| [`blocks`](../src/embodiedosworld/blocks) | One folder per block, and in `__init__.py` the parts that blocks are made of |
+| [`scenes`](../src/embodiedosworld/scenes) | Scene files, rooms, furniture and the model that MuJoCo runs |
+| [`robots`](../src/embodiedosworld/robots) | Robot data, grippers and the walking robot dog |
+| [`rendering`](../src/embodiedosworld/rendering) | Pictures, baked light and export |
+| [`episodes`](../src/embodiedosworld/episodes) | A scored run: devices, orders, faults, recording and verdict |
+| [`agents`](../agents) | Trials with coding agents in a container |
+| [`scripts`](../scripts) | Downloads, measurements, recordings and solved tasks. The package never imports from here |
+| [`tests`](../tests) | Run them with `uv run pytest` |
+
+`uvx ruff check` must pass.
+
 ## What a reviewer looks for
 
 - **It works.** The check passes, and every button does what the sheet says.

@@ -48,11 +48,13 @@
 
 ## 较新的基准 {#newer-benchmarks}
 
-近来有几个基准深入研究了上面的某一个问题。
+近来有几个基准深入研究了上面的一个或几个问题。
 
 | 基准 | 测试内容 |
 | --- | --- |
 | [DTU-Bench](https://arxiv.org/abs/2611.34538) | 40 个任务，机器人工作途中目标会修改 |
+| [RoboARCade](https://arxiv.org/abs/2611.08209) | 大模型智能体直接充当机器人策略，完成长操作任务，同样基于 MuJoCo |
+| [EmbodiedWorldBench](https://arxiv.org/abs/2607.10350) | 在 16 个室内、室外和混合场景里测试智能体操作系统，包含对话和动态事件 |
 | [vla-eval](https://arxiv.org/abs/2603.13966) | 实时模式，世界不等模型 |
 | [VLALagBench](https://arxiv.org/abs/2611.03103) | 目标在移动，模型延迟经过实测 |
 | [SafeVLA-Bench](https://arxiv.org/abs/2606.00773) | 对记录下来的整条路径检查安全规则 |
@@ -62,6 +64,7 @@
 
 ## 什么时候该用别的工具 {#when-to-use-something-else}
 
+- **比较大模型智能体的精细操作能力：** RoboARCade 公布了主流模型的得分。
 - **大规模强化学习训练：** ManiSkill3、Isaac Lab 和 MuJoCo Playground 能在一块 GPU 上并行运行几千个世界。
 - **大量家务活动和示范：** BEHAVIOR-1K 和 RoboCasa 的任务和录制数据多得多。
 - **场景里有人：** Habitat 3 可以仿真在机器人旁边活动的人。

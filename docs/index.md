@@ -1,5 +1,6 @@
 ---
 layout: home
+title: EmbodiedOSWorld, an embodied AI benchmark and robot simulator for agents
 titleTemplate: false
 ---
 

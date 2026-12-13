@@ -4,7 +4,7 @@
 
 **用能运转的积木搭出街道和楼房，让任何智能体控制机器人，从马路一直走进电梯。途中改指令、让设备出故障，看它怎么应对。**
 
-EmbodiedOSWorld 是面向具身智能的智能体操作系统测试环境，室内室外是同一个世界。[OSWorld](https://osworld-v1.xlang.ai/) 测试操作电脑的智能体，EmbodiedOSWorld 测试控制机器人的系统。
+EmbodiedOSWorld 是开源的具身智能仿真器和评测环境（benchmark），测试控制机器人的大模型智能体、编程智能体、智能体操作系统、VLA 和 VLN 策略，室内室外是同一个世界。[OSWorld](https://osworld-v1.xlang.ai/) 测试操作电脑的智能体，EmbodiedOSWorld 测试控制机器人的系统。
 
 <p align="center"><a href="https://embodiedos.world/zh/"><img src="docs/media/gallery/street.jpg" width="860" alt="十字路口旁的办公楼剖开露出各层，旁边是咖啡馆、红绿灯和树，机器人正在过斑马线"></a></p>
 

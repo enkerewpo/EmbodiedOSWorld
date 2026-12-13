@@ -26,7 +26,7 @@ cd ../..
 python3 agents/build.py
 ```
 
-The builder verifies npm SHA-512 digests and records image IDs and input
+The builder copies the [robot library](agents.md#write-a-program) into the image, verifies npm SHA-512 digests and records image IDs and input
 hashes under `out/agents/images/`. For a registry mirror, set `PYTHON_BASE`
 and keep the Dockerfile digest.
 

@@ -8,3 +8,14 @@ if _sys.platform.startswith("linux") and not _os.getenv("DISPLAY"):
     _os.environ.setdefault("EGL_PLATFORM", "surfaceless")
 
 SCENES = ("apartment", "patio", "connected")
+
+
+def __getattr__(name):
+    # Loaded on use, because the simulator takes a second to import and a trial does not have it.
+    if name in ("Robot", "RobotError", "NewMessage", "Picture"):
+        from . import robot
+        return getattr(robot, name)
+    if name == "Simulation":
+        from .sdk import Simulation
+        return Simulation
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

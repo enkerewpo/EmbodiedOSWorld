@@ -2,7 +2,7 @@
 
 Claude Code、Codex、OpenCode 等工具可以用三种方式控制机器人，也可以混合使用：
 
-- **编写程序**，用 Python 或其他语言调用机器人。
+- **编写程序**，导入[机器人库](#write-a-program)，直接使用机械臂、夹爪和相机。
 - **调用工具**，通过 [MCP](https://modelcontextprotocol.io/) 查看相机、移动机械臂或读取消息。
 - **执行命令**，在 shell 里操作。
 
@@ -61,37 +61,86 @@ robot depth_point '{"name_of_camera":"wrist",
 
 ## 编写程序 {#write-a-program}
 
-智能体不必一次只调用一个工具。它可以写一个脚本，把测量、计算、运动和应对变化都放进去，再运行这个脚本。只要一种语言能启动进程，就能使用 `robot` 命令。
-
-下面的 Python 程序在外部相机的图像中找到黄色方块，把它拿起来，并打印机械臂运动期间收到的指令。
+机器人就是一个 Python 库。程序可以拍照，把像素当作 NumPy 数组处理，计算，运动，再检查自己的结果。下面的程序按颜色找到两个方块，把它们叠起来。
 
 ```python
-import json, subprocess
+import numpy as np
 
-def robot(tool, **args):
-    run = subprocess.run(["robot", tool, json.dumps(args)], capture_output=True, text=True)
-    return json.loads(json.loads(run.stdout)["content"][0]["text"])
+from embodiedosworld import Robot
 
-def finish(device):
-    while robot("wait", device=device, timeout_ms=4000)["reason"] == "inbox":
-        print("New message:", robot("inbox"))
-        robot("ack")
 
-def move(x, y, z):
-    robot("tcp", xyz_m=[x, y, z], wxyz=[0, 1, 0, 0], speed_m_s=0.2)
-    finish("arm")
+def find(picture, color):
+    """Middle of a block's top face, and its height."""
+    total = picture.rgb.sum(axis=2, keepdims=True).clip(1)
+    share = np.divide(color, sum(color))
+    error = abs(picture.rgb / total - share)
+    rows, columns = np.nonzero(error.max(axis=2) < .06)
+    points = np.array([picture.point(u, v)
+                       for u, v in zip(columns, rows)])
+    low, high = points[:, 2].min(), points[:, 2].max()
+    top = points[points[:, 2] > high - .004]
+    middle = (top.min(axis=0) + top.max(axis=0)) / 2
+    return middle, high - low
 
-picture = robot("camera", name_of_camera="external")
-x, y, z = robot("depth_point", name_of_camera="external",
-                frame_tick=picture["frame_tick"], u=350, v=341)["xyz_m"]
-move(x, y, z + 0.10)
-move(x, y, z - 0.02)
-robot("gripper", width_m=0.02, force_n=20)
-finish("gripper")
-move(x, y, z + 0.15)
+
+YELLOW, RED = (225, 160, 20), (170, 20, 40)
+
+with Robot("panda") as robot:
+    robot.gripper.open()
+    picture = robot.camera.capture()
+    yellow, size = find(picture, YELLOW)
+    red, _ = find(picture, RED)
+
+    grasp = yellow - [0, 0, size / 2]
+    robot.arm.move_tcp(grasp + [0, 0, .12])
+    robot.arm.move_tcp(grasp)
+    if not robot.gripper.close(force=20):
+        raise SystemExit("Missed the yellow block")
+    robot.arm.move_tcp(grasp + [0, 0, .12])
+
+    place = red + [0, 0, size / 2 + .004]
+    robot.arm.move_tcp(place + [0, 0, .08])
+    robot.arm.move_tcp(place, speed=.1)
+    robot.gripper.open()
+    robot.arm.move_tcp(place + [0, 0, .12])
+
+    yellow, _ = find(robot.camera.capture(), YELLOW)
+    rise = 1000 * (yellow - red)[2]
+    print(f"Yellow now sits {rise:.0f} mm above red")
 ```
 
-程序里的像素坐标是先看过图像才选定的。有消息到达时 `wait` 会提前返回，所以程序不会错过计划的变化。
+在仓库目录里用 `uv run examples/stack_blocks.py` 运行。它会打印 `Yellow now sits 48 mm above red`。
+
+| 机器人的部件 | 可以调用 |
+| --- | --- |
+| `robot.camera`、`robot.wrist` | `capture()` 返回一张图像，包含 `rgb`、以米为单位的 `depth`、标定参数，以及把像素换算成位置的 `point(u, v)`。 |
+| `robot.arm` | `move_tcp(position, quaternion)`、`move_joints(angles)`、`get_tcp_pose()`、`get_joint_positions()` |
+| `robot.gripper` | `open()`、`set_width(width)`、`get_width()`，以及 `close()`。夹到东西时 `close()` 返回真。 |
+| `robot.base`、`robot.head`、`robot.torso` | 仅 TIAGo：`navigate(x, y, yaw)`、`turn(pan, tilt)`、`move(height)` |
+| `robot` | `read()` 读取用户的下一条消息，另有 `state()` 和 `stop()` |
+
+运动会等到完成才返回。加上 `blocking=False`，程序会继续往下走，之后再调用 `wait()`。没有到达目标的运动会抛出 `RobotError`，并说明原因。
+
+### 同一个程序用于正式测试 {#library-in-a-trial}
+
+`Robot("panda")` 在你自己的进程里启动仿真，选项与 [`Simulation`](api.md) 相同，例如 `scene="my-scene.json"`。`Robot()` 使用程序所在测试中的机器人。其余代码完全不用改。
+
+正式测试中，用户可能在机械臂运动时改变要求，这时程序会收到 `NewMessage`。
+
+```python
+from embodiedosworld import NewMessage, Robot
+
+robot = Robot()
+print("Order:", robot.read())
+position, _ = robot.arm.get_tcp_pose()
+try:
+    robot.arm.move_tcp(position + [0, .1, 0])
+except NewMessage as order:
+    robot.stop()
+    print("New order:", order)
+```
+
+容器里有 Python、NumPy 和 Pillow，没有网络。模拟器、物体的真实位置和评分都不在容器里。
 
 ## 用户中途改主意的测试 {#trial}
 

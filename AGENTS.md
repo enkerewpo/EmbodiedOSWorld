@@ -43,6 +43,20 @@ Copy from `examples/studio`, which has all four files. Add `--robot tiago` to st
 - A fixed arm reaches about 0.75 m, the circle in `plan.png`. Put what it must handle on the worktable.
 - Leave 0.6 m in front of doors and drawers, and 0.9 m where TIAGo has to pass.
 
+## Drive a robot
+
+Import the library. Do not start a process for each command.
+
+```python
+from embodiedosworld import Robot
+
+robot = Robot("panda")  # Robot() inside a trial
+position = robot.camera.capture().point(350, 341)
+robot.arm.move_tcp(position + [0, 0, .10])
+```
+
+[`examples/stack_blocks.py`](examples/stack_blocks.py) is a complete program, and [the guide](docs/agents.md#write-a-program) lists the calls.
+
 ## Blocks
 
 Blocks are things that work: doors, elevators, traffic lights, machines, whole buildings. `assets` lists them with their options, state and buttons. [Build with blocks](docs/blocks.md) is the full guide.

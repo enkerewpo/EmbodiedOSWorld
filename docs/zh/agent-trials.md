@@ -23,7 +23,7 @@ cd ../..
 python3 agents/build.py
 ```
 
-构建脚本会校验 npm 的 SHA-512 摘要，并把镜像 ID 和输入文件的哈希记录到 `out/agents/images/`。使用镜像仓库时，设置 `PYTHON_BASE`，并保留 Dockerfile 里的摘要。
+构建脚本会把[机器人库](agents.md#write-a-program)放进镜像，校验 npm 的 SHA-512 摘要，并把镜像 ID 和输入文件的哈希记录到 `out/agents/images/`。使用镜像仓库时，设置 `PYTHON_BASE`，并保留 Dockerfile 里的摘要。
 
 在控制端，把示例中的 SSH 别名和代理端口换成你自己的。`WORKDIR` 可以是相对于 worker 主目录的路径，也可以是绝对路径。`PYTHON` 和每个**新的**输出目录都相对于这个代码目录。先运行 Panda 的脚本客户端。
 

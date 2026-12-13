@@ -22,11 +22,14 @@ cd EmbodiedOSWorld
 
 ## 测试一个系统 {#test-a-system}
 
-**编程智能体**，例如 Claude Code 或 Codex，把机器人当作一组工具来用。它可以看图像、测距离、移动机器人和读取新指令，也可以写一个程序来完成这些事。
+**编程智能体**，例如 Claude Code 或 Codex，写程序导入机器人库，直接控制机器人。它也可以把机器人当作 MCP 工具或 shell 命令来用。
 
-```sh
-robot camera '{"name_of_camera":"wrist"}'
-robot gripper '{"width_m":0.04,"force_n":10}'
+```python
+from embodiedosworld import Robot
+
+robot = Robot("panda")
+picture = robot.camera.capture()
+robot.arm.move_tcp(picture.point(350, 341) + [0, 0, .10])
 ```
 
 [接入编程智能体](agents.md)说明怎样在容器里完成配置。一次测试的费用就是模型服务商收取的费用。

@@ -47,7 +47,7 @@ The [protocol reference](interface.md) lists every message. The [example client]
 
 ## Connect an agentic operating system {#operating-systems}
 
-You do not have to write a gRPC client for a system that already speaks MCP. Register the [robot tools](agents.md) in its own settings.
+A system in Python can import the [robot library](agents.md#write-a-program). For a system that already speaks MCP, register the [robot tools](agents.md) in its own settings.
 
 **OM1**, in the JSON5 configuration:
 

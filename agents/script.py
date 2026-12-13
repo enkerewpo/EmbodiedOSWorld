@@ -68,8 +68,19 @@ def call(name, **args):
     return value
 
 
+def library():
+    """The same robot, from a Python program."""
+    from embodiedosworld import Robot
+    robot = Robot()
+    picture = robot.camera.capture()
+    print(json.dumps(dict(library="Robot", size=picture.rgb.shape, center=picture.point(320, 240).tolist())), flush=True)
+    if robot.simulation is not None:
+        raise RuntimeError("The simulator is inside the container")
+
+
 def exercise(prompt):
     probes()
+    library()
     rpc("initialize", protocolVersion="2025-06-18", capabilities={}, clientInfo={"name":"test","version":"1"})
     child.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
     tools = rpc("tools/list")

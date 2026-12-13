@@ -207,6 +207,7 @@ ITEMS = {
     "book": Item("Hardback book, lying flat", (.15, .21, .028), True),
     "plate": Item("Flat plate", (.20, .20, .014), True),
     "basket": Item("Open wooden box", (.30, .22, .09)),
+    "parcel": Item("Narrow cardboard parcel of 350 g, standing upright", (.06, .12, .18)),
 }
 _KINDS = {"small_bottle": "bottle2"}
 # Names that a built-in room already uses for its own furniture.
@@ -388,6 +389,13 @@ def _item(spec, entry, name, xyz, yaw):
                           rgba=[*(color or COLORS["white"]), 1], mass=.15, **contact)
             body.add_geom(type=_G.mjGEOM_CYLINDER, pos=[0, 0, .011], size=[.10, .003, 0],
                           rgba=[*(color or COLORS["white"]), 1], mass=.15, **contact)
+        elif kind == "parcel":
+            box([0, 0, height/2], ITEMS[kind].size, (.46, .29, .15), .35)
+            body.geoms[0].friction[0] = .6
+            # Tape around it and a label on one side.
+            free = dict(type=_G.mjGEOM_BOX, contype=0, conaffinity=0, mass=0)
+            body.add_geom(pos=[0, 0, height/2], size=[.011, depth/2+.0004, height/2+.0004], rgba=[.60, .43, .25, 1], **free)
+            body.add_geom(pos=[-width/2, 0, .115], size=[.0005, .042, .030], rgba=[.80, .79, .75, 1], **free)
         elif kind == "basket":
             oak = (.45, .242, .103)
             box([0, 0, .005], (width, depth, .010), oak, .30)

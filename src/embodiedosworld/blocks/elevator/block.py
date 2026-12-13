@@ -7,6 +7,7 @@ class Elevator(Block):
     story = 3.2
     start = 1
     hold = 8.  # seconds that the doors stay open
+    low_panel = False  # a second row of buttons in the car, 1 m above the floor for people who sit
 
     @property
     def size(self):
@@ -68,9 +69,17 @@ class Elevator(Block):
         self.doors = self._doors(car, "car_door", -.882, 0.)
         panel = car.turned((.83, .02, 0), -90)
         panel.box("iron", (0, -.006, 1.15), (.24, .012, .36+.1*self.floors))
-        self.inside = {n: panel.button(f"floor_{n}", (.03, -.012, .93+.1*n), n) for n in range(1, self.floors+1)}
-        self.open = panel.button("open", (-.03, -.012, .92), color="green")
-        self.close = panel.button("close", (.06, -.012, .92), color="red")
+        self.inside = [(n, panel.button(f"floor_{n}", (.03, -.012, .93+.1*n), n)) for n in range(1, self.floors+1)]
+        self.open = [panel.button("open", (-.03, -.012, .92), color="green")]
+        self.close = [panel.button("close", (.06, -.012, .92), color="red")]
+        if self.low_panel:
+            wide = .09*(self.floors+2)
+            row = car.turned((.83, .50, 1.), -90)
+            row.box("iron", (0, -.006, 0), (wide+.04, .012, .11))
+            x = [.06+.09*i-wide/2 for i in range(self.floors+2)]
+            self.inside += [(n, row.button(f"low_floor_{n}", (x[n-1], -.012, 0), n)) for n in range(1, self.floors+1)]
+            self.open.append(row.button("low_open", (x[-2], -.012, 0), color="green"))
+            self.close.append(row.button("low_close", (x[-1], -.012, 0), color="red"))
         self.shown.append(panel.display("car_display", (0, -.012, 1.10+.1*self.floors), range(1, self.floors+1), .07))
 
         self.calls, self.direction, self.opened = set(), 0, None
@@ -91,7 +100,7 @@ class Elevator(Block):
         return self.motor.target
 
     def step(self):
-        for n, button in self.inside.items():
+        for n, button in self.inside:
             if button.pressed:
                 self.calls.add((n, 0))
         for way, buttons in ((1, self.up), (-1, self.down)):
@@ -106,14 +115,14 @@ class Elevator(Block):
         shut = all(d.position < .01 for d in doors)
         if level:
             here = {call for call in self.calls if call[0] == floor}
-            if here or self.open.pressed:
+            if here or any(b.pressed for b in self.open):
                 self.calls -= here
                 self.opened = self.time
             if self.opened is not None:
                 trapped = any(d.target == 0 and d.blocked for d in doors)
-                if self.open.down or trapped:
+                if trapped or any(b.down for b in self.open):
                     self.opened = self.time
-                if self.time-self.opened > self.hold or self.close.pressed:
+                if self.time-self.opened > self.hold or any(b.pressed for b in self.close):
                     self.opened = None
         if self.opened is None and shut:
             self.motor.target = self._next()
@@ -124,7 +133,7 @@ class Elevator(Block):
             door.target = .47 if level and self.opened is not None else 0.
 
         wanted = {n for n, way in self.calls if way == 0}
-        for n, button in self.inside.items():
+        for n, button in self.inside:
             button.light.on = n in wanted
         for way, buttons in ((1, self.up), (-1, self.down)):
             for n, button in buttons.items():

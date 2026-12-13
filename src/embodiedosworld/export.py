@@ -144,7 +144,8 @@ def _geometry(model, i):
             points = model.mesh_vert[model.mesh_vertadr[mesh] + vertices]
             directions = model.mesh_normal[model.mesh_normaladr[mesh] + normals]
             return points, np.arange(len(points)), directions, project(model, mesh, points)
-        if _texture_id(model, i) >= 0:
+        surface = model.mesh(mesh).name.startswith("surface_")
+        if surface or _texture_id(model, i) >= 0:
             # UVs split vertices independently of normals, including at seams.
             uv = model.mesh_facetexcoord[faces].ravel()
             keys, indices = np.unique(np.stack((vertices, normals, uv), axis=1),
@@ -152,7 +153,8 @@ def _geometry(model, i):
             points = model.mesh_vert[model.mesh_vertadr[mesh] + keys[:, 0]]
             directions = model.mesh_normal[model.mesh_normaladr[mesh] + keys[:, 1]]
             coords = model.mesh_texcoord[model.mesh_texcoordadr[mesh] + keys[:, 2]]
-            return points, indices, directions, coords * model.mat_texrepeat[model.geom_matid[i]]
+            repeat = 1 if surface else model.mat_texrepeat[model.geom_matid[i]]
+            return points, indices, directions, coords * repeat
         pairs, indices = np.unique((vertices << 32) | normals, return_inverse=True)
         points = model.mesh_vert[model.mesh_vertadr[mesh] + (pairs >> 32)]
         directions = model.mesh_normal[model.mesh_normaladr[mesh] + (pairs & 0xffffffff)]

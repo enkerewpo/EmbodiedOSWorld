@@ -206,6 +206,7 @@ def main():
     parser.add_argument("--robot", required=True, choices=("panda", "tiago"))
     parser.add_argument("--task", required=True, choices=_SOURCE)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--kitchen", choices=("real", "modeled"), default="real")
     parser.add_argument("--camera", default="external",
                         help="external (close-up), wide (original external) or a named camera")
     parser.add_argument("--hd", action="store_true",
@@ -220,11 +221,14 @@ def main():
     liquid = None
     if args.task == "pour":
         liquid = dict(source="glass", particles=args.particles, volume_ml=80., backend=args.backend)
-    with Simulation(args.robot, kitchen="real", liquid=liquid) as sim:
+    with Simulation(args.robot, kitchen=args.kitchen, liquid=liquid) as sim:
         camera = _camera(sim, args.task, args.camera)
         with ShowcaseRecorder(sim, args.output, camera=camera,
                               video_ticks=args.video_ticks, hd=args.hd) as recorder:
             verdict = run(sim, args.task, recorder, args.video_ticks)
+            verdict["kitchen"] = args.kitchen
+            if recorder.observer is not None:
+                verdict["baked"] = recorder.observer.baked
             recorder.finish(verdict)
     print(json.dumps(verdict, indent=2, allow_nan=False))
     if not verdict["success"]:

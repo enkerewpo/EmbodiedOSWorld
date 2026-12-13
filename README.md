@@ -13,6 +13,9 @@ runtime](#first-install), run one command.
 ./quickstart
 ```
 
+Use `./quickstart --kitchen modeled` for the [modeled kitchen](docs/modeled-kitchen.md).
+The same switch works with the worker, known-answer checks and showcase.
+
 Look for **VALID — PASS**, **Goal A@2 PASS** and paths to `observer.mp4`
 and `result.json`. In [this episode](episodes/changes.json), a mug request
 becomes a cup lift and the user cancels a drawer request. The scripted Panda
@@ -36,7 +39,7 @@ adapter lifts the cup upright and leaves the drawer closed. Its log shows
 
 The stills and videos use the same [live Filament renderer](docs/rendering.md)
 as sensor RGB. Each 1280 × 720 video shows three separate scripted
-[demonstrations](docs/showcase.md) in Filament. The scripts read simulator
+[demonstrations](docs/showcase.md) in the [modeled kitchen](docs/modeled-kitchen.md). The scripts read simulator
 state and demonstrate the physics and scoring.
 
 ## Why this environment?
@@ -262,7 +265,8 @@ Planning, recording and network time are outside these rates. See also the
   Sampled traces alone can miss transient contact violations.
 - Validate contact and force settings against hardware, extend self-collision
   checks to full trajectories and model wheel slip. The TIAGo base currently
-  uses planar servos. The liquid surface has no depth return.
+  uses planar servos. The modeled kitchen gives the nearest liquid surface
+  an ideal depth return. Older scenes omit liquid from depth.
 
 ## Assets and license
 

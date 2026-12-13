@@ -25,6 +25,18 @@ with Simulation("panda", kitchen=True, particles=8) as sim:
     print(goal(state))         # False
 ```
 
+To run the same example in the [modeled kitchen](modeled-kitchen.md),
+use `Simulation("panda", kitchen="modeled", legacy_objects=True, particles=8)`.
+This configuration uses the original primitive vessels, bottle and rigid
+beads. Its only extra kitchen asset is the oak tabletop texture, available
+with `uv run scripts/fetch_kitchen.py --oak-only`.
+
+In a private episode set `"kitchen": "modeled"` and `"legacy_objects": true`
+for the legacy tabletop. Omit `legacy_objects` for the textured vessel set
+and the glass-based liquid demonstration. The [worker](connect.md) and
+[known-answer runner](known-answers.md) accept `--kitchen modeled` to
+preserve the original object set automatically.
+
 `load_task` uses the local `kitchen` domain. Declare every instance once in
 `:objects` and group names of each type on the same line. Instance names
 default to their matching scene names. The optional map above rebinds the

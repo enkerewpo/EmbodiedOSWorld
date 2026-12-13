@@ -10,6 +10,18 @@ def load_episode(path):
     return validate_episode(json.loads(Path(path).read_text()))
 
 
+def modeled_episode(cfg):
+    """Change the fixtures while retaining the original task objects and rules."""
+    if cfg.get("kitchen", True) is True:
+        cfg = dict(cfg, legacy_objects=True)
+    return validate_episode(dict(cfg, kitchen="modeled"))
+
+
+def scene_options(cfg):
+    return dict(kitchen=cfg.get("kitchen", True), legacy_objects=cfg.get("legacy_objects", False),
+                particles=cfg.get("particles", 0), liquid=cfg.get("liquid"))
+
+
 def _validate_rule(rule):
     if {"previous", "outcome", "tick"} & rule.keys():
         raise ValueError("Unexpected runtime rule state in check")
@@ -22,7 +34,10 @@ def validate_episode(cfg):
     if cfg.get("kitchen", True) not in (True, "real", "modeled"):
         raise ValueError("Expected kitchen=true, 'real' or 'modeled'")
     _liquid_options(cfg.get("liquid"), cfg.get("particles"))
-    if cfg.get("kitchen") in ("real", "modeled") and cfg.get("particles"):
+    legacy = cfg.get("legacy_objects", False)
+    if type(legacy) is not bool or (legacy and cfg.get("kitchen") != "modeled"):
+        raise ValueError("legacy_objects is a boolean override for the modeled kitchen")
+    if cfg.get("kitchen") in ("real", "modeled") and not legacy and cfg.get("particles"):
         raise ValueError("Use liquid in the real kitchen")
     if cfg["schema"] != "episode.v1" or cfg["physics_hz"] != 1000:
         raise ValueError("Expected episode.v1 and the 1 ms controller")

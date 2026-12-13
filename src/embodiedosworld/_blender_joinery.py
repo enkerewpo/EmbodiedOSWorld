@@ -13,6 +13,13 @@ def fabricate(obj, record):
         return
     key = record["name"].split(":")[1]
     mesh = obj.data
+    if key == "horizon":
+        obj.visible_shadow = obj.visible_diffuse = False
+    if key in ("leaf", "sage"):
+        shader = mesh.materials[0].node_tree.nodes.get("Principled BSDF")
+        shader.inputs["Subsurface Weight"].default_value = .22
+        shader.inputs["Subsurface Scale"].default_value = .00045
+        shader.inputs["Subsurface Radius"].default_value = (.51, 1., .22)
     if key == "steel":
         shader = mesh.materials[0].node_tree.nodes.get("Principled BSDF")
         shader.inputs["Anisotropic"].default_value = .37

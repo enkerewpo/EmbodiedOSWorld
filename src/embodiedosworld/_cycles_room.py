@@ -43,6 +43,9 @@ def surface(record):
             link(output, mix.inputs[1])
             mix.inputs[2].default_value = color
             link(mix.outputs[0], bsdf["Base Color"])
+        elif role == "emissive":
+            link(output, bsdf["Emission Color"])
+            bsdf["Emission Strength"].default_value = record["glow"]
         elif role == "normal":
             normal = nodes.new("ShaderNodeNormalMap")
             link(output, normal.inputs["Color"])

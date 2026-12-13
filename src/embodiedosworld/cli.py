@@ -74,11 +74,13 @@ def preflight():
     print(test.stdout.strip(), flush=True)
 
 
-def trial(clock):
+def trial(clock, kitchen="legacy"):
     Path("out").mkdir(exist_ok=True)
     root = Path(os.path.relpath(tempfile.mkdtemp(prefix="quickstart-", dir="out")))
     cmd = [sys.executable, "-m", "embodiedosworld.server", "episodes/changes.json",
            str(root/"trial"), "--clock", clock, "--port", "0"]
+    if kitchen == "modeled":
+        cmd.extend(["--kitchen", kitchen])
     with (root/"worker.log").open("w") as log, (root/"client.log").open("w") as client_log:
         worker = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=log, text=True)
         try:
@@ -109,6 +111,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["quickstart"])
     parser.add_argument("--clock", choices=["lockstep", "realtime"], default="lockstep")
+    parser.add_argument("--kitchen", choices=("legacy", "modeled"), default="legacy",
+                        help="Choose the room for the scored Panda episode")
     args = parser.parse_args()
     if not Path("episodes/changes.json").is_file():
         parser.error("Run from the repository root")
@@ -118,13 +122,16 @@ def main():
         print(exc, MAC if sys.platform == "darwin" else INSTALL, sep="\n", file=sys.stderr)
         return 2
     try:
-        for script in ("scripts/fetch_panda.py", "scripts/fetch_kitchen.py"):
-            subprocess.run([sys.executable, script], check=True, timeout=300)
+        kitchen_assets = ["scripts/fetch_kitchen.py"]
+        if args.kitchen == "modeled":
+            kitchen_assets.append("--oak-only")
+        for command in (["scripts/fetch_panda.py"], kitchen_assets):
+            subprocess.run([sys.executable, *command], check=True, timeout=300)
     except (OSError, subprocess.SubprocessError) as exc:
         print(f"{exc}\nCheck GitHub access or HTTPS_PROXY, then retry ./quickstart", file=sys.stderr)
         return 2
     try:
-        return trial(args.clock)
+        return trial(args.clock, args.kitchen)
     except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
         print(f"INVALID — {exc}", file=sys.stderr)
         return 2

@@ -19,8 +19,8 @@ def _rate(count, call):
 
 def _bench(args):
     start = perf_counter()
-    with Simulation(args.robot, kitchen="real") as sim:
-        results = dict(robot=args.robot, mujoco=mj.__version__, frames=args.frames,
+    with Simulation(args.robot, kitchen=args.kitchen) as sim:
+        results = dict(robot=args.robot, kitchen=args.kitchen, mujoco=mj.__version__, frames=args.frames,
                        steps=args.steps, scene_load_s=perf_counter()-start,
                        meshes=sim.model.nmesh, geoms=sim.model.ngeom)
         sim.step(250)
@@ -49,7 +49,7 @@ def _bench(args):
     results["liquid"] = []
     for count in (5000, 10000):
         config = dict(source="glass", particles=count, volume_ml=80., backend=args.backend)
-        with Simulation(args.robot, kitchen="real", liquid=config) as sim:
+        with Simulation(args.robot, kitchen=args.kitchen, liquid=config) as sim:
             sim.step(100)
             rate = _rate(args.steps, sim.step)
             if sim.data.warning.number.any():
@@ -71,6 +71,7 @@ def _bench(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--kitchen", choices=("real", "modeled"), default="real")
     parser.add_argument("--robot", choices=("panda", "tiago"), default="panda")
     parser.add_argument("--backend", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--steps", type=int, default=1000)

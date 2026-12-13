@@ -45,14 +45,16 @@ def audit(sim):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--kitchen", choices=("real", "modeled"), default="real")
     parser.add_argument("output", type=Path)
+    parser.add_argument("--robots", choices=tuple(ROBOTS), nargs="+", default=list(ROBOTS))
     args = parser.parse_args()
     with args.output.open("w", newline="") as stream:
         writer = csv.DictWriter(stream, ["robot", "part", "geom", "material", "roughness",
                                          "metallic", "static", "color", "orm", "normal",
-                                         "occlusion", "roughness_map", "metallic_map"])
+                                         "occlusion", "roughness_map", "metallic_map", "emissive"])
         writer.writeheader()
-        for robot in ROBOTS:
-            with Simulation(robot, kitchen="real") as sim:
+        for robot in args.robots:
+            with Simulation(robot, kitchen=args.kitchen) as sim:
                 for row in audit(sim):
                     writer.writerow(dict(robot=robot, **row))

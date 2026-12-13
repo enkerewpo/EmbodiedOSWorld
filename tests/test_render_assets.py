@@ -74,18 +74,19 @@ def _render(optics, rgb, surface=None, eye=0.):
 
 
 @pytest.mark.parametrize("liquid", [True, False])
-def test_refraction_visibility_and_empty_frame(liquid):
+@pytest.mark.parametrize("scale", [1, 2])
+def test_refraction_visibility_and_empty_frame(liquid, scale):
     glass = _plane("glass/test", -.2)
     p, n, _, f = glass.mesh
     water = (p, n, f) if liquid else None
     parts = [] if liquid else [glass]
     background = np.broadcast_to(np.arange(80, dtype="uint8")[None, :, None]*3, (60, 80, 3))
-    rgb = background.repeat(2, axis=0).repeat(2, axis=1)
-    optics = Optics(parts or [_plane("background", -1)], 0., None)
+    rgb = background.repeat(scale, axis=0).repeat(scale, axis=1)
+    optics = Optics(parts or [_plane("background", -1)], 0., None, scale)
     result = _render(optics, rgb, water)
     assert result[30, 40, 0] < background[30, 40, 0]
     np.testing.assert_array_equal(result[0, 0], background[0, 0])
-    covered = Optics(parts+[_plane("foreground", -.1)], 0., None)
+    covered = Optics(parts+[_plane("foreground", -.1)], 0., None, scale)
     np.testing.assert_array_equal(_render(covered, rgb, water), background)
     if liquid:
         np.testing.assert_array_equal(_render(optics, rgb), background)

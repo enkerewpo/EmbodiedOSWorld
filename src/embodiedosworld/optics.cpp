@@ -227,10 +227,12 @@ extern "C" int project_scene(int w, int h, float focal, float near, int count, i
   return pass.shade(blend, probe, room);
 }
 
-// Resolve the 2x frame only after Studio has finished this camera's readback.
+// Read refracted samples from the original buffer, never a previously blended pixel.
 extern "C" void resolve(int w, int h, const Pixel* __restrict src, Pixel* __restrict out,
-                        const Blend* blend, int count) {
-  for (int y = 0; y < h; ++y) {
+                        const Blend* blend, int count, int scale) {
+  if (scale == 1) {
+    std::copy_n(src, w * h, out);
+  } else for (int y = 0; y < h; ++y) {
     auto* row = src + 4 * y * w;
     for (int x = 0; x < w; ++x)
       for (int k = 0; k < 3; ++k)
@@ -242,7 +244,9 @@ extern "C" void resolve(int w, int h, const Pixel* __restrict src, Pixel* __rest
     const Blend& b = blend[i];
     auto& pixel = out[b.dst];
     Pixel sample = b.color;
-    if (b.src >= 0) {
+    if (b.src >= 0 && scale == 1) {
+      sample = src[b.src];
+    } else if (b.src >= 0) {
       const Pixel* p = src + 4 * w * (b.src / w) + 2 * (b.src % w);
       for (int k = 0; k < 3; ++k)
         sample.c[k] = (p[0].c[k] + p[1].c[k] + p[2 * w].c[k] + p[2 * w + 1].c[k] + 2) / 4;

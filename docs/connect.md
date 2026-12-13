@@ -18,6 +18,12 @@ if [ "$(uname)" = Linux ]; then export MUJOCO_GL=osmesa; fi
 uv run python -m embodiedosworld.server episodes/changes.json out/my-first-run
 ```
 
+For the [modeled kitchen](modeled-kitchen.md), use
+`./quickstart --kitchen modeled` once and append `--kitchen modeled` to
+the worker command above. This preserves the orange cup, eight beads and
+all scored events. The trial's `manifest.json` records the effective
+episode. Omit the flag to run the episode as written.
+
 Wait for `Listening on 127.0.0.1:50051`. In **terminal B**, from the checkout,
 run the [copyable adapter](../examples/minimal_os/client.py).
 

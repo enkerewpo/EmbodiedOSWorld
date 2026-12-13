@@ -1,7 +1,7 @@
 # Kitchen demonstrations
 
 Each robot has three independent takes. Each take starts from a fresh
-`Simulation(robot, kitchen="real")`. The script reads the initial vessel
+simulation. The script reads the initial vessel
 positions and uses the SDK's Cartesian arm controller and gripper. MuJoCo
 contacts carry and release the objects. The scripts assume the provided
 layout and home poses. They use simulator state and do not measure policy
@@ -12,31 +12,39 @@ performance from camera input.
 | [Panda](media/panda.mp4) | [Room](media/panda-kitchen.jpg) | [Mug](media/panda-pick.jpg) | [Glass](media/panda-pour.jpg) | [Cups](media/panda-stack.jpg) |
 | [TIAGo](media/tiago.mp4) | [Room](media/tiago-kitchen.jpg) | [Mug](media/tiago-pick.jpg) | [Glass](media/tiago-pour.jpg) | [Cups](media/tiago-stack.jpg) |
 
-The 1280 × 720 stills and videos use Filament with the quality preset.
+The 1280 × 720 stills and videos use the [modeled kitchen](modeled-kitchen.md)
+and the Filament quality preset.
 The room views, action stills and videos share the same daylight settings,
 baked indirect lighting, appliance reflections and refraction pass.
 Both pours started with 80 mL in 5,000 particles. The checker measured
-80 mL in the bowl at the end of each recorded take.
+80 mL in Panda’s bowl and 79.984 mL in TIAGo’s, with 0.016 mL spilled.
+The recordings used CPU liquid simulation and software Vulkan. Playback
+is at simulated speed and does not measure renderer throughput.
 
 ## Record and replay
 
 Fetch the assets once, then use a fresh output directory for each take.
-The following recipe requires [Filament Vulkan](rendering.md) and CUDA.
+The following recipe uses [Filament Vulkan](rendering.md) and a local lighting bake.
 
 ```sh
 uv run scripts/fetch_assets.py
 uv run scripts/fetch_kitchen.py --real
 uv run scripts/fetch_render.py
-export EOW_RENDERER=filament
+export EOW_RENDERER=filament EOW_RENDER_QUALITY=quality
 for robot in panda tiago; do
+  uv run python -m scripts.bake_kitchen --robot "$robot" --kitchen modeled
   for task in pick pour stack; do
     uv run scripts/showcase.py --robot "$robot" --task "$task" \
-      --hd --backend cuda --particles 5000 --output "out/$robot/$task"
+      --kitchen modeled --hd --backend cpu --particles 5000 --output "out/$robot/$task"
   done
 done
 ```
 
-For a CPU physics check use `--backend cpu`. The solver defaults to `auto`.
+Omit `--kitchen modeled` from both commands to use the default `real` room.
+Both use the textured task vessels. The chosen kitchen is recorded in
+`result.json`.
+
+Use `--backend cuda` for CUDA liquid simulation. The solver defaults to `auto`.
 Only `pour` uses the solver and `--particles`. The initial volume is 80 mL.
 The `external` camera frames the action by default. Use `--camera wide`
 for the original external view or `--camera kitchen` for a room view.

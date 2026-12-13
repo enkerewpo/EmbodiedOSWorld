@@ -129,6 +129,9 @@ def parts(m):
             coat(part, images)
             axis = m.geom_size[i].argmin()
             part.inward_positive = m.geom_pos[i, axis] < 0
+        elif custom:
+            from ._robot_finish import finish
+            finish(m, i, part, images)
         draws.append(part)
     if room and not custom:
         draws.extend(_dressing(m, images))
@@ -313,24 +316,34 @@ def detail(draws, images, model=None):
         part.rough = part.metal = 1.
 
 
-def batch_stock(parts, data):
-    """One world-space buffer per static finish. Keep moving parts in local space."""
+def batch_stock(parts, data, *, articulated=False):
+    """Combine common finishes, optionally in a moving link's first geom frame."""
     from dataclasses import replace
 
     groups = {}
     for part in parts:
-        if not part.static or "/r5:" not in part.name:
+        if (not part.static and not articulated) or "/r5:" not in part.name:
             yield part
             continue
-        key = (part.color, part.rough, part.metal, part.glow, tuple(part.maps.items()))
+        link = None if part.static else int(data.model.geom_bodyid[part.geom])
+        key = (link, part.color, part.rough, part.metal, part.glow, tuple(part.maps.items()))
         groups.setdefault(key, []).append(part)
     for group in groups.values():
+        anchor = None if group[0].static else group[0].geom
+        if anchor is not None and len(group) == 1:
+            yield group[0]
+            continue
         meshes = []
         offset = 0
         for part in group:
             p, n, uv, f = part.mesh
             rot = data.geom_xmat[part.geom].reshape(3, 3).T
-            meshes.append((p @ rot+data.geom_xpos[part.geom], n @ rot, uv, f+offset))
+            translation = data.geom_xpos[part.geom]
+            if anchor is not None:
+                frame = data.geom_xmat[anchor].reshape(3, 3)
+                rot = rot @ frame
+                translation = (translation-data.geom_xpos[anchor]) @ frame
+            meshes.append((p @ rot+translation, n @ rot, uv, f+offset))
             offset += len(p)
         mesh = tuple(np.concatenate(values) for values in zip(*meshes))
-        yield replace(group[0], mesh=mesh, geom=None)
+        yield replace(group[0], mesh=mesh, geom=anchor)

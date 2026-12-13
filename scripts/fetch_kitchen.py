@@ -126,10 +126,15 @@ def _fetch_group(group):
     return len(data)
 
 
-def fetch_real():
+def fetch_real(*, oak_only=False):
     manifest = json.loads(Path(__file__).with_name("kitchen_assets.json").read_text())
     groups = [(source["url"], files) for source in manifest.values()
               for files in source["groups"]]
+    if oak_only:
+        groups = [(url, [file]) for url, files in groups for file in files
+                  if file[0] == "textures/wood/wood_grain_1.png"]
+        if len(groups) != 1:
+            raise ValueError("Expected one pinned table texture")
     with ThreadPoolExecutor(max_workers=4) as pool:
         downloaded = sum(pool.map(_fetch_group, groups))
     print(f"RoboCasa365 (CC BY 4.0): {sum(len(files) for _, files in groups)} "
@@ -139,8 +144,14 @@ def fetch_real():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--real", action="store_true", help="include textured kitchen and vessels")
+    options = parser.add_mutually_exclusive_group()
+    options.add_argument("--oak-only", action="store_true",
+                         help="only the table texture for modeled quickstart")
+    options.add_argument("--real", action="store_true", help="include textured kitchen and vessels")
     args = parser.parse_args()
-    fetch()
+    if args.oak_only:
+        fetch_real(oak_only=True)
+    else:
+        fetch()
     if args.real:
         fetch_real()

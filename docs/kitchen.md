@@ -1,5 +1,8 @@
 # Kitchen scene
 
+The [modeled kitchen](modeled-kitchen.md) adds a 900 mm counter, articulated
+appliances and a shared physical window to the optional `kitchen="modeled"` scene.
+
 The kitchen adds a working cabinet, two drawers, a refrigerator, a counter with a
 recessed sink, a sealed bottle and a flexible towel to the robot's work table.
 Run these commands from a checkout after installing the project dependencies.

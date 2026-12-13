@@ -195,17 +195,21 @@ def add(spec, origin):
                      xyaxes=[1, .395, 0, -.395*.33, .33, 1.156], fovy=46)
 
 
-def add_real(spec, origin):
+def add_real(spec, origin, *, modeled=False):
     """Build a textured kitchen with RoboCasa365 appliances and free vessels."""
     floor = spec.geom("floor").pos[2]
     try:
-        _room(spec, floor)
+        if modeled:
+            from . import _joinery
+            _joinery.build(spec, floor)
+        else:
+            _room(spec, floor)
         for name, x, y in (("glass", 0, 0), ("cup", -.12, 0), ("cup2", -.12, -.16),
                            ("mug", 0, -.16), ("bowl", .02, .235)):
             add_object(spec, "cup" if name == "cup2" else name, name,
                        np.asarray(origin)+[x, y, 0])
         for name, x in (("bottle", .39), ("bottle2", .51)):
-            add_object(spec, name, name, [x, 1.24, floor+.831])
+            add_object(spec, name, name, [x, 1.24, floor+(.901 if modeled else .831)])
     except FileNotFoundError as exc:
         raise FileNotFoundError("Run python scripts/fetch_kitchen.py --real") from exc
 

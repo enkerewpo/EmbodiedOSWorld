@@ -89,6 +89,8 @@ def construct():
             f = np.delete(f, [2*face, 2*face+1], axis=0)
         ob = geometry(record["name"], p, f, uv, n)
         ob.data.materials.append(mat)
+        if modeled:
+            joinery.fabricate(ob, record)
     if points:
         # Keep the material UVs for bounce rays and the reflection panorama.
         # Only bake writes use the second, non-overlapping UV layer.
@@ -192,7 +194,13 @@ scene.cycles.sample_clamp_indirect = 5
 scene.view_settings.view_transform = "AgX"
 scene.view_settings.look = "AgX - Medium High Contrast"
 scene.camera = camera = object_for("Sensor", bpy.data.cameras.new("Sensor"))
-lighting()
+modeled = cfg.get("modeled", False)
+if modeled:
+    sys.path.insert(0, str(Path(__file__).parent))
+    import _blender_joinery as joinery
+    joinery.light(scene, cfg, object_for)
+else:
+    lighting()
 target = construct()
 if cfg["views"]:
     for name, view in cfg["views"].items():
@@ -201,6 +209,11 @@ if cfg["views"]:
         camera.matrix_world = matrix
         camera.data.sensor_fit = "VERTICAL"
         camera.data.lens = camera.data.sensor_height/(2*np.tan(np.radians(view["fovy"])/2))
+        if modeled:
+            joinery.optics(scene, camera, name)
+            if "focus_m" in view:
+                camera.data.dof.focus_distance = view["focus_m"]
+                print("Manual focus", view["focus_m"], "m")
         render(out/f"{name}.png", view["size"])
 else:
     bake(target)

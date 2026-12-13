@@ -16,12 +16,15 @@ def main():
     parser.add_argument("--cameras", type=Path, help="Render references instead of baking")
     parser.add_argument("--output", type=Path, default=Path("out/cycles"))
     parser.add_argument("--device", choices=("CPU", "CUDA", "OPTIX", "METAL", "HIP"), default="CPU")
+    parser.add_argument("--kitchen", choices=("real", "modeled"), default="real")
     args = parser.parse_args()
     views = {}
     if args.cameras:
         cameras = json.loads(args.cameras.read_text())
         views = {k: cameras[k] for k in ("room", "robot", "table", "head_camera") if k in cameras}
-    with Simulation(args.robot, kitchen="real") as sim:
+        if args.kitchen == "modeled" and "portrait" in cameras:
+            views["portrait"] = cameras["portrait"]
+    with Simulation(args.robot, kitchen=args.kitchen) as sim:
         sim.step(250)
         draws, images = parts(sim.model)
         path = args.output if views else _lightmap.cache_path(draws, images, sim.data, args.samples)

@@ -46,8 +46,8 @@ def weave(part, images, key):
     y, x = np.indices((rows, cols), dtype="f")
     u, v = np.minimum(x, cols-1-x), np.minimum(y, rows-1-y)
     rng = np.random.default_rng(712)
-    fibre = rng.standard_normal((rows, cols), dtype="f")
-    yarn = (np.cos(np.pi*x/2)*np.cos(np.pi*y/2) + .19*fibre
+    fiber = rng.standard_normal((rows, cols), dtype="f")
+    yarn = (np.cos(np.pi*x/2)*np.cos(np.pi*y/2) + .19*fiber
             + .24*rng.standard_normal((1, cols), dtype="f")
             + .24*rng.standard_normal((rows, 1), dtype="f"))
     if towel:
@@ -63,7 +63,7 @@ def weave(part, images, key):
     normal = np.stack((-.28*dx, .28*dy, np.ones_like(x)), axis=-1)
     normal /= np.linalg.norm(normal, axis=-1, keepdims=True)
     images[key+"_normal"] = np.uint8(127.5+127.5*normal)
-    rough = np.uint8(np.clip(217+9*yarn+4*fibre, 0, 255))
+    rough = np.uint8(np.clip(217+9*yarn+4*fiber, 0, 255))
     images[key+"_rough"] = np.repeat(rough[..., None], 3, axis=-1)
     base = np.array((237, 223, 196), dtype="f")
     rgb = base + dye[..., None]*(np.array(ink, dtype="f")-base)

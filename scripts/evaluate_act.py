@@ -71,10 +71,10 @@ class Controller:
 def wilson(successes, attempts):
     z = NormalDist().inv_cdf(.975)
     p = successes / attempts
-    centre = p + z*z/(2*attempts)
+    center = p + z*z/(2*attempts)
     radius = z * sqrt((p*(1-p) + z*z/(4*attempts)) / attempts)
-    return [max(0., (centre-radius)/(1+z*z/attempts)),
-            min(1., (centre+radius)/(1+z*z/attempts))]
+    return [max(0., (center-radius)/(1+z*z/attempts)),
+            min(1., (center+radius)/(1+z*z/attempts))]
 
 
 def rollout(controller, seed, jitter_mm, fps, record=None, privileged=False,

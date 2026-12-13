@@ -4,8 +4,8 @@ from embodiedosworld.blocks import Block
 from embodiedosworld.blocks._detail import pipe, road_paint, specimen, texture, trim
 
 
-class Crossroads(Block):
-    """Four arms with level, non-contact road dressing. Origin at the intersection centre."""
+class Intersection(Block):
+    """Four arms with level, non-contact road dressing. Origin at the intersection center."""
     span = 94.
     east = 7.6
     external_east = False  # keep a separately named crossing in an existing scene
@@ -16,15 +16,15 @@ class Crossroads(Block):
         return self.span, self.span, .012
 
     def build(self, a):
-        texture(a, self.files, "tarmac", "asphalt_pit_lane", 2., (1.5, 1.85, 2.3))
+        texture(a, self.files, "asphalt", "asphalt_pit_lane", 2., (1.5, 1.85, 2.3))
         road_paint(a, self.files)
-        texture(a, self.files, "flags", "concrete_pavement", 2.55, (1.14, 1.12, 1.05))
+        texture(a, self.files, "flags", "concrete_sidewalk", 2.55, (1.14, 1.12, 1.05))
         texture(a, self.files, "edging", "granite_tile", 1.9, (1.48, 1.48, 1.43))
         texture(a, self.files, "channel", "concrete_wall_008", 1.6, (.50, .56, .64))
         texture(a, self.files, "warning", "concrete_wall_008", 1., (1.58, .77, .09))
         a.finish("stud", (.76, .40, .056))
-        # Layers are ordered in millimetres so even the tactile caps are below 12 mm.
-        trim(a, "tarmac", (0, 0, .001), (self.span, self.span, .002))
+        # Layers are ordered in millimeters so even the tactile caps are below 12 mm.
+        trim(a, "asphalt", (0, 0, .001), (self.span, self.span, .002))
         for i in range(4):
             arm = a.turned((0, 0, 0), 90*i)
             x = self.east if i == 0 else 7.6
@@ -34,14 +34,14 @@ class Crossroads(Block):
                 arm.block("crosswalk", (x, 0), name=f"zebra_{i}")
             for side in (-1, 1):
                 edge = arm.turned((0, side*3.2, 0), 0)
-                self._kerb(edge, x, side)
+                self._curb(edge, x, side)
                 self._drain(edge, x+3.15, side)
         for x, y in ((3.3, -.82), (self.east+1.98, 1.36), (-12., -1.6)):
             specimen(a, self.files, "water_manhole_cover", (0, 1), (0, 0, -.029),
                      (x, y, .0003), turn=27, depth=.15)
 
     def _corner(self, a):
-        # Round the quadrant by nesting gutter, kerb and pavement under the two straight runs.
+        # Round the quadrant by nesting gutter, curb and sidewalk under the two straight runs.
         end, c = self.span/2, 5.6
         for mat, radius, h in (("channel", 2.59, .003), ("edging", 2.4, .0088), ("flags", 2.18, .009)):
             pipe(a, mat, (c, c, 0), (c, c, h), radius)
@@ -60,7 +60,7 @@ class Crossroads(Block):
         for y in (-2.87, 2.87):
             trim(a, "paintwork", ((end+x+2.55)/2, y, .003), (end-x-2.55, .084, .002))
 
-    def _kerb(self, a, x, side):
+    def _curb(self, a, x, side):
         end = self.span/2
         for left, right in ((5.6, x-1.63), (x+1.63, end)):
             mid, run = (left+right)/2, right-left

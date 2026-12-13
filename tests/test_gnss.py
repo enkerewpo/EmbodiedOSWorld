@@ -20,7 +20,7 @@ def sim():
 
 
 def listen(sim, seconds):
-    """Errors in metres and fixes of every epoch while the robot stands still."""
+    """Errors in meters and fixes of every epoch while the robot stands still."""
     errors, fixes = [], []
     for _ in range(int(10*seconds)):
         sim.step(100)

@@ -9,7 +9,8 @@ EmbodiedOSWorld 是开源的具身智能仿真器和评测环境（benchmark）�
 <p align="center"><a href="https://embodiedos.world/zh/"><img src="docs/media/gallery/street.jpg" width="860" alt="十字路口旁的办公楼剖开露出各层，旁边是咖啡馆、红绿灯和树，机器人正在过斑马线"></a></p>
 
 - **用[积木](docs/zh/blocks.md)搭建。** 一个积木包含外形、材质、活动部件和让它运转的程序。电梯、自动门、红绿灯、传送带和整栋楼，写进一个简短的文本文件就行，不用 3D 编辑器，也不用下载庞大的素材包。
-- **室内外是同一个世界。** [TIAGo](docs/zh/scenes.md#street-and-office) 穿过街道，走上坡道，通过自动门，用手指按电梯，在三楼走出来，全程在一个物理场景里。
+- **场景和任务由你设计。** 搭什么地方、用哪种机器人、要达到什么结果，都由你决定。自带的街道、房间和任务只是[示例](docs/zh/tasks.md)，可以照着改。
+- **室内外是同一个世界。** [TIAGo](docs/zh/scenes.md#street-and-office) 穿过街道，走上坡道，通过自动门，用手指按电梯，在三楼走出来，全程在一个物理场景里。[宇树 Go2](docs/zh/robots.md#unitree-go2) 走楼梯。
 - **带 RTK 的[卫星定位](docs/zh/positioning.md)。** 靠近楼房时变差，进门后消失。
 - **按下按钮，就有反应。** 手机、咖啡机、洗衣机、快递柜，外形、按钮、逻辑、电机和屏幕一起描述，[只要两个小文件](docs/zh/blocks.md#functions)。
 - **测试由智能体搭建。** 让编程智能体做[一个房间、一项任务](docs/zh/author.md)或一个新积木，检查程序会按下按钮，用日常语言指出问题。

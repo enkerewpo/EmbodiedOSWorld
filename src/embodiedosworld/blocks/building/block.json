@@ -1,14 +1,14 @@
 {
   "schema": "block.v1",
-  "description": "Storeys with rooms, a lift, stairs, a ramp and an entrance",
+  "description": "Stories with rooms, an elevator, stairs, a ramp and an entrance",
   "author": "EmbodiedOSWorld",
   "license": "Apache-2.0",
   "actions": {
-    "lift:floor_2": {
-      "description": "sends the lift to floor 2",
+    "elevator:floor_2": {
+      "description": "sends the elevator to floor 2",
       "result": {
-        "lift.floor": 2,
-        "lift.door": "open"
+        "elevator.floor": 2,
+        "elevator.door": "open"
       },
       "within": 25
     }

@@ -4,7 +4,7 @@ from embodiedosworld.blocks import Block
 from embodiedosworld.blocks._detail import pipe, trim
 
 
-class Bin(Block):
+class TrashCan(Block):
     """Litter basket with a hood and a replaceable liner."""
     finish = "paint"
     size = (.55, .55, 1.04)

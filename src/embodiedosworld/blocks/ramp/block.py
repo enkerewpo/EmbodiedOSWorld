@@ -4,10 +4,10 @@ from embodiedosworld.blocks import Block
 
 
 class Ramp(Block):
-    """Ramp for wheels. It starts at the front and climbs towards the back."""
+    """Ramp for wheels. It starts at the front and climbs toward the back."""
     rise = .34
     width = 1.2
-    slope = 12  # metres forward for one metre up
+    slope = 12  # meters forward for one meter up
     rails = True
 
     @property

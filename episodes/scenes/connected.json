@@ -14,7 +14,7 @@
   "task_ack_limit_ticks": 150,
   "events": [
     {"seq": 1, "tick": 0, "op": "add", "task": "deliver", "rev": 1,
-     "text": "Carry the yellow cube through the doorway onto the patio. Drive at least 1.55 metres past the doorway, lower the cube upright onto the outdoor table, release within 3 cm of its surface, retract the gripper and return indoors."}
+     "text": "Carry the yellow cube through the doorway onto the patio. Drive at least 1.55 meters past the doorway, lower the cube upright onto the outdoor table, release within 3 cm of its surface, retract the gripper and return indoors."}
   ],
   "checks": [
     {"from_seq": 1, "require": ["grasped_in_region", "block0", "doorway"], "within_ticks": 24000},

@@ -12,7 +12,7 @@ def _board(images):
     grain = np.asarray(Image.open(ASSETS/"wood_table_001_diff_1k.jpg").convert("L"), "f")
     grain = (grain-grain.mean())/grain.std()
     v, u = np.indices(grain.shape, dtype="f")/len(grain)
-    x, y = (u-.5)*470, (v-.5)*720  # millimetres from the worktop centre
+    x, y = (u-.5)*470, (v-.5)*720  # millimeters from the countertop center
     dx, dy = abs(x-74)-90, abs(y+105)-138
     edge = np.hypot(dx.clip(0), dy.clip(0))+np.minimum(np.maximum(dx, dy), 0)-19
     fine = rng.standard_normal(grain.shape, dtype="f")
@@ -75,7 +75,7 @@ def dress(model, part, images, body):
     else:
         # Speckled stoneware, with an exposed clay foot and reactive rim.
         rng = np.random.default_rng(147)
-        # Glaze in the model's own colour: instructions name it and the robot's cameras see it.
+        # Glaze in the model's own color: instructions name it and the robot's cameras see it.
         mat = model.geom_matid[part.geom]
         linear = (model.geom_rgba[part.geom] if mat < 0 else model.mat_rgba[mat])[:3]
         clay = 255*np.where(linear <= .0031308, 12.92*linear, 1.055*linear**(1/2.4)-.055)

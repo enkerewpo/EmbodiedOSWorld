@@ -48,8 +48,8 @@ def catalog(sim):
     add("state", "Read joint angles, limits, speeds, base-frame TCP pose, aperture and odometry"
         + (", and the satellite position." if sim.gnss else "."))
     camera = dict(type="string", enum=["external", "wrist"] + (["head"] if sim.base else []))
-    add("camera", "Get RGB, axial depth PNG (uint16 mm, 0 missing), and a colour depth preview "
-        "with an inverse depth scale below (yellow near, blue far, metres). Use depth_point on this frame_tick. "
+    add("camera", "Get RGB, axial depth PNG (uint16 mm, 0 missing), and a color depth preview "
+        "with an inverse depth scale below (yellow near, blue far, meters). Use depth_point on this frame_tick. "
         "Optical axes right/down/forward.", name_of_camera=camera)
     add("depth_point", "Look up a pixel in the latest camera frame by frame_tick. Zero-based u right, "
         "v down from top left. Returns axial depth_m and xyz_m in the robot base at capture, "
@@ -297,11 +297,11 @@ class Worker:
             model = self.sim.model
             frame = Frame(cam, depth, self.tick, self.sim.robot.base, model.vis.map.zfar * model.stat.extent)
             self.frames[key] = frame
-            colour, scale = preview(frame.mm)
+            color, scale = preview(frame.mm)
             meta = dict(K=frame.K.tolist(), T_base_camera=frame.T.tolist(), frame_tick=frame.tick,
                         frame=frame.base, size=[cam.width, cam.height], distortion=cam.distortion.tolist(),
                         preview_range_m=scale, preview_scale="inverse_depth", missing_mm=0, order=["rgb8", "depth_mm_u16", "preview_rgb8"])
-            return [content(meta), image(rgb), image(frame.mm), image(colour)]
+            return [content(meta), image(rgb), image(frame.mm), image(color)]
         if name == "depth_point":
             frame = self.frames[args["name_of_camera"]]
             return [content(frame.point(args["frame_tick"], args["u"], args["v"]))]

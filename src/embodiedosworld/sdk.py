@@ -138,7 +138,7 @@ class Gripper:
         self.target = None
 
     def get_width(self):
-        """Measured opening between the inner pad faces, in metres."""
+        """Measured opening between the inner pad faces, in meters."""
         sim = self._sim
         if sim.robot.hand in _APERTURES:
             a, b = (sim.data.body(name) for name in sim.robot.gripper)

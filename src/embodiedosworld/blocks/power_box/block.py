@@ -3,7 +3,7 @@ from embodiedosworld.blocks._detail import pipe, trim
 
 
 class PowerBox(Block):
-    """Electrical cabinet on the pavement with a hinged door and a main switch inside."""
+    """Electrical cabinet on the sidewalk with a hinged door and a main switch inside."""
     size = (.90, .45, 1.25)
 
     def build(self, a):

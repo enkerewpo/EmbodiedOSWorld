@@ -4,9 +4,9 @@ import numpy as np
 
 
 def backproject(depth, K, mask=None, T_world_camera=None):
-    """Return Nx3 points from rectified Z depth in metres and pixel intrinsics.
+    """Return Nx3 points from rectified Z depth in meters and pixel intrinsics.
 
-    Convert a millimetre depth PNG to metres first. Pass T_base_camera as
+    Convert a millimeter depth PNG to meters first. Pass T_base_camera as
     T_world_camera to express points in the robot base. Omit it for OpenCV
     coordinates (right, down, forward). Missing and nonpositive depth is skipped.
     """
@@ -37,7 +37,7 @@ def backproject(depth, K, mask=None, T_world_camera=None):
 def propose_grasps(points, max_width=0.09, count=5):
     """Rank top-down closures on a segmented object in a Z-up metric frame.
 
-    Positions are jaw centres. Rotation columns are closing, lateral, approach
+    Positions are jaw centers. Rotation columns are closing, lateral, approach
     axes. Width is the observed span, without opening clearance. Scores rank
     narrow, well-supported spans. Partial views can underestimate thickness.
     Check gripper alignment, clearance and reach before executing any proposal.

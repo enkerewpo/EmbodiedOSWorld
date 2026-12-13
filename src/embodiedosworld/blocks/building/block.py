@@ -8,22 +8,22 @@ from embodiedosworld.blocks import Block
 from embodiedosworld.blocks._detail import scan, pipe, specimen, texture, trim
 
 class Building(Block):
-    """Storeys with rooms, a lift, stairs and an entrance. The entrance is at the front."""
-    floors = [["lobby"], ["office", "meeting"], ["studio", "lab"]]  # room names of every storey, left to right
+    """Stories with rooms, an elevator, stairs and an entrance. The entrance is at the front."""
+    floors = [["lobby"], ["office", "meeting"], ["studio", "lab"]]  # room names of every story, left to right
     width = 14.
     depth = 11.
-    storey = 3.4
+    story = 3.4
     entrance = "automatic_door"  # or "sliding_door", "open"
     rise = 0.   # height of the ground floor above the street, with steps and a ramp in front
-    lift = True
-    lift_start = 1  # storey where the lift waits
+    elevator = True
+    elevator_start = 1  # story where the elevator waits
     stairs = True
     facade = "brick"
     floor = "terrazzo"
     furnished = True  # False leaves large rooms empty
     front = True  # False leaves the front wall out, to look inside
 
-    CORE = 2.35  # depth of the strip at the back with the lift and the stairs
+    CORE = 2.35  # depth of the strip at the back with the elevator and the stairs
     HALL = 2.4   # depth of the hall in front of it
 
     @property
@@ -34,7 +34,7 @@ class Building(Block):
             wide = max(wide, self.width/2+4.7+12*self.rise)
         roof = 2.51 if self.stairs else 1.66
         # MuJoCo bounds scanned foliage with oriented boxes extending below the pots.
-        return wide, deep, self.rise+len(self.floors)*self.storey+roof+.43
+        return wide, deep, self.rise+len(self.floors)*self.story+roof+.43
 
     def _edges(self, names):
         inner = self.width-.4
@@ -44,7 +44,7 @@ class Building(Block):
         out = {}
         back = self.depth/2-.2-self.CORE
         for n, names in enumerate(self.floors):
-            z, edges = self.rise+n*self.storey, self._edges(names)
+            z, edges = self.rise+n*self.story, self._edges(names)
             out[f"hall_{n+1}"] = (0, back-self.HALL/2, z, self.width-.6, self.HALL)
             y0, y1 = -self.depth/2+.2, back-self.HALL
             for name, x0, x1 in zip(names, edges, edges[1:]):
@@ -66,7 +66,7 @@ class Building(Block):
         a.finish("fins", (.105, .115, .111), .37, .47)
         a.finish("blind", (.62, .56, .44), .89)
         a = a.turned((0, 0, self.rise), 0)
-        w, d, top = self.width/2, self.depth/2, len(self.floors)*self.storey
+        w, d, top = self.width/2, self.depth/2, len(self.floors)*self.story
         back = d-.2-self.CORE  # front of the core
         shaft = (-w+.25, -w+2.35)
         well = (w-4.15, w-.2)
@@ -76,21 +76,21 @@ class Building(Block):
         for n in range(1, len(self.floors)+1):
             holes = []
             if n < len(self.floors):
-                holes += [(shaft, (back, d-.2))]*self.lift+[(well, (back, d-.2))]*self.stairs
-            z = n*self.storey
+                holes += [(shaft, (back, d-.2))]*self.elevator+[(well, (back, d-.2))]*self.stairs
+            z = n*self.story
             a.wall("concrete", (-w+.2, w-.2), (-d+.2, d-.2), (z-.25, z-.03), holes)
             a.wall("ceiling", (-w+.2, w-.2), (-d+.2, d-.2), (z-.28, z-.25), holes)
             if n < len(self.floors):
                 a.wall("floorboards", (-w+.2, w-.2), (-d+.2, d-.2), (z-.03, z), holes)
         self._shell(a, w, d, top)
         for n, names in enumerate(self.floors):
-            self._rooms(a, names, n*self.storey, back)
-        if self.lift:
-            a.block("elevator", ((shaft[0]+shaft[1])/2, d-.2-1.10), name="lift",
-                    floors=len(self.floors), storey=self.storey, start=self.lift_start)
+            self._rooms(a, names, n*self.story, back)
+        if self.elevator:
+            a.block("elevator", ((shaft[0]+shaft[1])/2, d-.2-1.10), name="elevator",
+                    floors=len(self.floors), story=self.story, start=self.elevator_start)
         if self.stairs:
             for n in range(len(self.floors)-1):
-                self._flights(a, well, back, d-.2, n*self.storey)
+                self._flights(a, well, back, d-.2, n*self.story)
         if self.front:
             self._entrance(a.turned((0, -d, 0), 0), w)
         elif self.rise:
@@ -144,15 +144,15 @@ class Building(Block):
             if street and not door:
                 a.box("basalt", (x, .04, (base-self.rise)/2), (width, .32, base+self.rise))
             for n in range(len(self.floors)):
-                z = n*self.storey
+                z = n*self.story
                 low = z+(.55 if n else base)
-                high = z+self.storey-.40
+                high = z+self.story-.40
                 if door and n == 0:
                     if high > 2.58:
                         a.box("alloy", (x, .06, (high+2.58)/2), (width, .28, high-2.58))
                 else:
                     self._window(a, x, width, low, high, i+3*n+int(street), door)
-                end = z+self.storey+(.55 if n+1 < len(self.floors) else 0.)
+                end = z+self.story+(.55 if n+1 < len(self.floors) else 0.)
                 a.box("alloy", (x, .065, (end+high)/2), (width, .27, end-high))
                 trim(a, "iron", (x, -.083, high+.035), (width, .06, .07))
                 if end-high > .5:
@@ -164,7 +164,7 @@ class Building(Block):
         trim(a, "iron", (0, -.22, top+.015), (2*half, .055, .043))
         self._coping(a, 2*half, top)
 
-    def _window(self, a, x, width, low, high, index, centre):
+    def _window(self, a, x, width, low, high, index, center):
         mid, height = (high+low)/2, high-low
         a.box("pane", (x, .099, mid), (width, .014, height))
         for side in (-1, 1):
@@ -172,7 +172,7 @@ class Building(Block):
             trim(a, "iron", (x+side*(width/2-.04), .075, mid), (.08, .17, height))
         for z in (low+.045, high-.045, high-.56):
             trim(a, "iron", (x, .064, z), (width, .16, .075))
-        for shift in ((-.25, 0., .25) if centre else (0,)):
+        for shift in ((-.25, 0., .25) if center else (0,)):
             trim(a, "iron", (x+width*shift, .045, mid), (.066, .19, height))
             trim(a, "bronze", (x+width*shift, -.06, mid), (.042, .026, height))
         trim(a, "cast", (x, -.046, low), (width+.06, .48, .087))
@@ -185,7 +185,7 @@ class Building(Block):
     def _services(self, a, x, top):
         pipe(a, "alloy", (x, -.30, .08-self.rise), (x, -.30, top+.35), .058)
         for n in range(len(self.floors)):
-            z = n*self.storey
+            z = n*self.story
             for h in (.46, 2.8):
                 trim(a, "iron", (x, -.276, z+h), (.135, .17, .05))
             trim(a, "iron", (x-.59, -.231, z+2.47), (.68, .036, .48))
@@ -226,9 +226,9 @@ class Building(Block):
             trim(a, "cast", (x, 2.2, z+.056), (.17, .57, .114))
 
     def _rooms(self, a, names, z, back):
-        """Walls with doorways between the rooms and towards the hall, and lamps."""
+        """Walls with doorways between the rooms and toward the hall, and lamps."""
         front, y = -self.depth/2+.2, back-self.HALL
-        high, edges = z+self.storey-.28, self._edges(names)
+        high, edges = z+self.story-.28, self._edges(names)
         for name, x0, x1 in zip(names, edges, edges[1:]):
             if len(names) > 1:
                 mid = (x0+x1)/2
@@ -287,11 +287,11 @@ class Building(Block):
                 trim(art, "board", (side*(2.42-length/2), -.013, .05), (length-.10, .035, .1))
             for side in (-1, 1):
                 x = side*(half-1.18)
-                self._worktop(a, x, 1.33)
+                self._countertop(a, x, 1.33)
                 self._seat(a, "dining_chair_02", x, 2.1, .11*side)
                 model(a, "potted_plant_02", (x+side*.62, 1.26, .765), .36)
                 if side < 0:
-                    self._worktop(a, x, 3.55)
+                    self._countertop(a, x, 3.55)
                     self._seat(a, "dining_chair_02", x+.06, 4.34, -.22)
                 else:
                     self._seat(a, "modern_arm_chair_01", x, 3.76, -.75)
@@ -309,7 +309,7 @@ class Building(Block):
         elif partition:
             self._plant(a, -half+.48, 2.64, 2, 145)
 
-    def _worktop(self, a, x, y):
+    def _countertop(self, a, x, y):
         a.box("oak", (x, y, .739), (1.72, .79, .052))
         for side in (-1, 1):
             a.box("alloy", (x+side*.73, y, .36), (.056, .69, .72))
@@ -350,7 +350,7 @@ class Building(Block):
         for x in (-.89, .89):
             trim(a, "bronze", (x, rear-.07, 1.66), (.11, .11, .48))
             trim(a, "lit_white", (x, rear-.137, 1.66), (.064, .03, .38))
-        if self.lift:
+        if self.elevator:
             x = -self.width/2+1.30
             trim(a, "alloy", (x, self.HALL+.18, 2.58), (2.1, .065, .09))
             trim(a, "lit_white", (x, self.HALL+.145, 2.58), (1.82, .018, .043))
@@ -437,7 +437,7 @@ class Building(Block):
 
     def _flights(self, a, well, y0, y1, z):
         """Two flights with a landing in between."""
-        (x0, x1), half, wide = well, self.storey/2, (y1-y0)/2-.06
+        (x0, x1), half, wide = well, self.story/2, (y1-y0)/2-.06
         run = x1-x0-1.15
         for turn, y, start, low in ((-90, y0+wide/2, x0+run/2, 0.), (90, y1-wide/2, x0+run/2, half)):
             a.block("stairs", (start, y, z+low), turn=turn, name=f"stairs_{round(10*(z+low))}",
@@ -445,8 +445,8 @@ class Building(Block):
         a.box("concrete", (x1-.575, (y0+y1)/2, z+half-.08), (1.15, y1-y0, .16))
         for j in range(5):
             x = x0+(x1-x0)*j/4
-            pipe(a, "alloy", (x, y0-.04, z+self.storey), (x, y0-.04, z+self.storey+1.), .02)
-        pipe(a, "oak", (x0, y0-.04, z+self.storey+1.), (x1, y0-.04, z+self.storey+1.), .035)
+            pipe(a, "alloy", (x, y0-.04, z+self.story), (x, y0-.04, z+self.story+1.), .02)
+        pipe(a, "oak", (x0, y0-.04, z+self.story+1.), (x1, y0-.04, z+self.story+1.), .035)
 
     def _slider(self, a):
         # A wide manual leaf keeps a full chair-width passage in the 3.2 m bay.

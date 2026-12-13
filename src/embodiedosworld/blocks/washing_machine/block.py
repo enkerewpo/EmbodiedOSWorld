@@ -7,9 +7,9 @@ from embodiedosworld.blocks._detail import pipe, trim
 
 
 class WashingMachine(Block):
-    """Choose a programme, press start and the drum turns until the time is up. The door stays locked meanwhile."""
+    """Choose a program, press start and the drum turns until the time is up. The door stays locked meanwhile."""
     size = (.60, .68, .86)
-    programmes = {"quick": 15, "cotton": 40, "wool": 30}  # seconds in this model
+    programs = {"quick": 15, "cotton": 40, "wool": 30}  # seconds in this model
 
     def build(self, a):
         a.box("chalk", (0, 0, .44), (.60, .58, .80))
@@ -36,22 +36,22 @@ class WashingMachine(Block):
         door.solid("pane", mj.mjtGeom.mjGEOM_CYLINDER, [.178, .004, 0], pos=(.21, -.015, 0), quat=[.7071068, .7071068, 0, 0])
         trim(door, "iron", (.197, -.345, .39), (.016, .012, .07))
         self.start = a.button("start", (.23, -.30, .765), radius=.016, color="green")
-        self.choose = a.button("programme", (-.02, -.30, .765), radius=.013)
+        self.choose = a.button("program", (-.02, -.30, .765), radius=.013)
         self.open = a.button("open_door", (.15, -.30, .765), radius=.011, color="amber")
         self.lamps = {name: a.light(f"{name}_light", (-.25+.07*i, -.30, .765), .006, "green", round=True)
-                      for i, name in enumerate(self.programmes)}
-        self.shown = a.display("display", (.07, -.30, .765), ["--", *range(max(self.programmes.values())+1)], .028, "white")
-        self.programme, self.until, self.ajar = "quick", None, False
-        self.state = dict(washer="idle", programme="quick", door="closed")
+                      for i, name in enumerate(self.programs)}
+        self.shown = a.display("display", (.07, -.30, .765), ["--", *range(max(self.programs.values())+1)], .028, "white")
+        self.program, self.until, self.ajar = "quick", None, False
+        self.state = dict(washer="idle", program="quick", door="closed")
 
     def step(self):
-        names = list(self.programmes)
+        names = list(self.programs)
         if self.until is None and self.choose.pressed:
-            self.programme = names[(names.index(self.programme)+1) % len(names)]
+            self.program = names[(names.index(self.program)+1) % len(names)]
         if self.until is None and self.open.pressed:
             self.ajar = not self.ajar
         if self.until is None and self.start.pressed:
-            self.until, self.ajar = self.time+self.programmes[self.programme], False
+            self.until, self.ajar = self.time+self.programs[self.program], False
             self.drum.target = self.drum.position+4000
         if self.until is not None and self.time >= self.until:
             self.until = None
@@ -59,7 +59,7 @@ class WashingMachine(Block):
         self.door.target = 1.7 if self.ajar else 0.
         self.start.light.on = self.until is not None
         for name, lamp in self.lamps.items():
-            lamp.on = name == self.programme
+            lamp.on = name == self.program
         self.shown.show("--" if self.until is None else int(self.until-self.time)+1)
-        self.state = dict(washer="idle" if self.until is None else "washing", programme=self.programme,
+        self.state = dict(washer="idle" if self.until is None else "washing", program=self.program,
                           door="open" if self.door.position > .1 else "closed")

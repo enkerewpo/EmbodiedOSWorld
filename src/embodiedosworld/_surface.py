@@ -1,10 +1,10 @@
-"""Surface nets on a Gaussian-smoothed grid. Vertices are in world metres."""
+"""Surface nets on a Gaussian-smoothed grid. Vertices are in world meters."""
 import numpy as np
 from scipy.ndimage import gaussian_filter, map_coordinates
 
 
 def surface(positions, spacing):
-    """Indexed water mesh in metres, vertex normals and zero-based triangles."""
+    """Indexed water mesh in meters, vertex normals and zero-based triangles."""
     x = np.asarray(positions, np.float64)
     if x.ndim != 2 or x.shape[1] != 3 or not np.isfinite(x).all():
         raise ValueError("Expected finite N by 3 liquid positions")

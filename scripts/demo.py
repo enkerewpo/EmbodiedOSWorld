@@ -88,7 +88,7 @@ if __name__ == "__main__":
     mode.add_argument("--pour", action="store_true")
     mode.add_argument("--cloth", action="store_true")
     parser.add_argument("--particles", type=int)
-    parser.add_argument("--radius", type=float, help="Use legacy beads of this radius in metres")
+    parser.add_argument("--radius", type=float, help="Use legacy beads of this radius in meters")
     options = parser.parse_args()
     if options.particles is not None and options.particles < 1:
         parser.error("Expected a positive particle count")

@@ -1,4 +1,4 @@
-// Screen-space RGB pass for Studio. All distances are in metres. The private
+// Screen-space RGB pass for Studio. All distances are in meters. The private
 // visibility buffer is independent of the simulation's calibrated depth.
 #include <algorithm>
 #include <cmath>

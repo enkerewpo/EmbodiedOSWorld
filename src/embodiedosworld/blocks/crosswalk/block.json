@@ -1,6 +1,6 @@
 {
   "schema": "block.v1",
-  "description": "Zebra crossing",
+  "description": "Crosswalk",
   "author": "EmbodiedOSWorld",
   "license": "Apache-2.0",
   "files": [

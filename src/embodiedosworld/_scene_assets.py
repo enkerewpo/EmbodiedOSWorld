@@ -49,7 +49,7 @@ def planter(a, x, y, z, scale, variant=2, yaw=0.):
                     size=[.225*scale, h/2, 0], rgba=[0]*4)
 
 
-# Paint and fabric colours in sRGB. Preserve the variation in the survey
+# Paint and fabric colors in sRGB. Preserve the variation in the survey
 # instead of multiplying already dark leather and bare cement by a second dye.
 _DYE = {
     "white_plaster_02": ((222, 216, 204), .43),
@@ -71,9 +71,9 @@ def material(part, images, key, tint=(1., 1., 1.)):
             if role == "roughness" and key in VARNISH:
                 # Satin varnish, with the local grain of the surveyed wood.
                 # Both engines read this same linear map with a unit factor.
-                centre = VARNISH[key]
+                center = VARNISH[key]
                 grain = pixels.astype("f") - np.median(pixels)
-                pixels = np.uint8(np.rint(np.clip(255*centre + grain, 64, 128)))
+                pixels = np.uint8(np.rint(np.clip(255*center + grain, 64, 128)))
             if role == "color" and key in _DYE:
                 dye, strength = _DYE[key]
                 grain = pixels.astype("f") - pixels.mean(axis=(0, 1), dtype="f")

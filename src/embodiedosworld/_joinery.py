@@ -1,4 +1,4 @@
-"""Fabrication schedule shared by MuJoCo, Blender and Studio. Metres, finished floor Z=0.
+"""Fabrication schedule shared by MuJoCo, Blender and Studio. Meters, finished floor Z=0.
 
 The construction helpers accept *closed*, room-space coordinates, including on
 moving subassemblies. Only the hinge or slide origin changes coordinate frames.
@@ -64,11 +64,11 @@ FINISH = {
     "marking": ((.74, .74, .70), .62, 0),
     "asphalt": ((.052, .054, .058), .93, 0),
     "concrete": ((.33, .32, .30), .86, 0),
-    "kerb": ((.42, .41, .38), .84, 0),
+    "curb": ((.42, .41, .38), .84, 0),
     "rubber": ((.045, .047, .05), .78, 0),
     "enamel": ((.10, .21, .15), .46, .1),
 }
-MAPS = {}  # finishes with photographs: role to file, and the width of one tile in metres
+MAPS = {}  # finishes with photographs: role to file, and the width of one tile in meters
 G = mj.mjtGeom
 
 
@@ -190,7 +190,7 @@ def doors(a, x, width, z0, z1, face, names, finish):
         panel.handle(x+side*.057, face, z0+.152 if z0 > 1 else z1-.159, .168, True)
 
 
-def cupboards(a):
+def cabinets(a):
     b = a.box
     b("iron", (1.00, 1.213, .055), (2.79, .556, .11))
     for x, w, names in ((0, .80, ("cabinet_left", "cabinet_right")),
@@ -387,7 +387,7 @@ def microwave(a):
 
 
 def _island(a, table, floor):
-    """Skin the existing four supports within the worktop footprint."""
+    """Skin the existing four supports within the countertop footprint."""
     x, y, z = table.pos
     # Assembly coordinates are relative to the finished floor. The fixed
     # robot bases use world zero whereas TIAGo's floor is at world zero.
@@ -431,7 +431,7 @@ def fixtures(spec, floor):
     spec.stat.extent = 12.46525446
     a = Assembly(spec, spec.worldbody, (0, 0, -floor), count())
     shell(a)
-    cupboards(a)
+    cabinets(a)
     plumbing(a)
     cooking(a)
     refrigeration(a)

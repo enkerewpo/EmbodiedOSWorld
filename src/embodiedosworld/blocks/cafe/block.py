@@ -6,7 +6,7 @@ from embodiedosworld.blocks._detail import scan, pipe, texture, trim
 
 
 class Cafe(Block):
-    """Neighbourhood coffee bar with striped canvas awnings and pavement tables."""
+    """Neighborhood coffee bar with striped canvas awnings and sidewalk tables."""
     canvas = "clay"
     size = (10.6, 13.8, 4.9)
 

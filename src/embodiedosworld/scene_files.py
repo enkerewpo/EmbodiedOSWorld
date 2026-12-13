@@ -25,7 +25,7 @@ COLORS = {"red": (.62, .07, .05), "orange": (.85, .31, .05), "yellow": (.82, .56
 
 @dataclass(frozen=True)
 class Surface:
-    """A place to put objects, in the frame of the asset. Metres."""
+    """A place to put objects, in the frame of the asset. Meters."""
     x: float
     y: float
     z: float
@@ -80,7 +80,7 @@ def _desk(a):
 
 
 def _bench_top(a):
-    """A run of lower cupboards under a stone worktop. The fronts are fixed."""
+    """A run of lower cabinets under a stone countertop. The fronts are fixed."""
     a.box("iron", (0, .02, .05), (1.56, .52, .10))
     a.box("oak", (0, .01, .484), (1.60, .56, .768))
     for x in (-.60, -.20, .20, .60):
@@ -158,7 +158,7 @@ FURNITURE = {
                             Surface(0, 0, .551, .32, .32)),
     "desk": Furniture("Desk with an oak top", (1.40, .70, .76), _desk,
                       Surface(0, 0, .763, 1.32, .62)),
-    "counter": Furniture("Kitchen worktop on fixed cupboards", (1.64, .64, .90), _bench_top,
+    "counter": Furniture("Kitchen countertop on fixed cabinets", (1.64, .64, .90), _bench_top,
                          Surface(0, 0, .901, 1.56, .56)),
     "open_shelf": Furniture("Open shelf with three boards", (.93, .32, 1.40), _shelf,
                             parts={"shelf_low": ("board 0.30 m up", Surface(0, -.01, .301, .80, .22)),
@@ -176,8 +176,8 @@ FURNITURE = {
                                "freezer": ("drawer, opens by sliding", None)}),
     "oven": Furniture("Range with an oven below", (.66, .77, .91), oven,
                       Surface(0, -.02, .903, .50, .46), main="stove", origin=(-1.597, 1.16, 0),
-                      parts={"stove_door": ("door, opens downwards", None)}),
-    "microwave": Furniture("Microwave, can stand on a worktop", (.72, .51, .39), microwave,
+                      parts={"stove_door": ("door, opens downward", None)}),
+    "microwave": Furniture("Microwave, can stand on a countertop", (.72, .51, .39), microwave,
                            Surface(-.07, 0, .041, .36, .22), main="microwave",
                            origin=(.76, 1.28, 1.458),
                            parts={"microwave_door": ("door, opens on a hinge", None)}),
@@ -276,7 +276,7 @@ def validate(scene):
         for axis in "xy":
             span = room[axis]
             if not _numbers(span, 2) or not (-8 <= span[0] <= -1.2 and 1.2 <= span[1] <= 8):
-                out.append(f"room: '{axis}' is [low, high] in metres around the robot at 0, "
+                out.append(f"room: '{axis}' is [low, high] in meters around the robot at 0, "
                            "with low in -8..-1.2 and high in 1.2..8")
             elif span[1]-span[0] > 10:
                 out.append(f"room: '{axis}' spans more than 10 m")
@@ -297,7 +297,7 @@ def validate(scene):
         except Exception as exc:
             out.append(f"{where}: {exc}")
         if not _numbers(entry["at"], 2) and not _numbers(entry["at"], 3):
-            out.append(f"{where}: 'at' is [x, y] or [x, y, z] in metres")
+            out.append(f"{where}: 'at' is [x, y] or [x, y, z] in meters")
     labels = [block_name(scene, i) for i in range(len(scene.get("blocks", [])))]
     for label in sorted({x for x in labels if labels.count(x) > 1}):
         out.append(f"blocks: the name {label} is used twice")
@@ -319,7 +319,7 @@ def validate(scene):
             out.append(f"{where}: unknown asset '{entry['asset']}'. Use {', '.join(assets)}")
             return False
         if not (_numbers(at, 2) or _numbers(at, 3) and "on" not in entry) or type(turn) not in (int, float) or not np.isfinite(turn):
-            out.append(f"{where}: 'at' is [x, y] in metres and 'turn' is degrees")
+            out.append(f"{where}: 'at' is [x, y] in meters and 'turn' is degrees")
             return False
         if "on" not in entry:
             return flat
@@ -331,7 +331,7 @@ def validate(scene):
         *_, width, depth = surface
         if abs(at[0]) > width/2+1e-9 or abs(at[1]) > depth/2+1e-9:
             out.append(f"{where}: at {at} is off {entry['on']}, which is {width:.2f} by {depth:.2f} m "
-                       "around its centre")
+                       "around its center")
         return True
 
     allowed = ("asset", "name", "at", "turn", "on")
@@ -360,19 +360,19 @@ def validate(scene):
         claim(where, entry["name"])
         if place(where, entry, ITEMS, False) and "color" in entry:
             if not ITEMS[entry["asset"]].color:
-                out.append(f"{where}: {entry['asset']} has a fixed colour")
+                out.append(f"{where}: {entry['asset']} has a fixed color")
             elif entry["color"] not in COLORS:
-                out.append(f"{where}: unknown colour. Use {', '.join(COLORS)}")
+                out.append(f"{where}: unknown color. Use {', '.join(COLORS)}")
     for i, entry in enumerate(scene.get("locations", [])):
         where = f"locations[{i}]"
         if keys(where, entry, ("name", "at", "size"), ("name", "at", "size")):
             claim(where, entry["name"])
             if not (_numbers(entry["at"], 2) or _numbers(entry["at"], 3)) or not _numbers(entry["size"], 2) or min(entry["size"]) <= 0:
-                out.append(f"{where}: 'at' is [x, y] or [x, y, z] and 'size' is [x, y] in metres")
+                out.append(f"{where}: 'at' is [x, y] or [x, y, z] and 'size' is [x, y] in meters")
     camera = scene.get("camera")
     if camera is not None and keys("camera", camera, ("eye", "target", "fov"), ("eye", "target")):
         if not _numbers(camera["eye"], 3) or not _numbers(camera["target"], 3):
-            out.append("camera: 'eye' and 'target' are [x, y, z] in metres above the floor")
+            out.append("camera: 'eye' and 'target' are [x, y, z] in meters above the floor")
         if not 10 <= camera.get("fov", 55) <= 100:
             out.append("camera: 'fov' is 10 to 100 degrees")
     return out
@@ -466,11 +466,11 @@ def _room(a, room):
     """Bare room around the robot. The sun comes from the east."""
     (x0, x1), (y0, y1) = room["x"], room["y"]
     windows, door = room.get("windows", ["east"]), room.get("door")
-    centre = np.array([(x0+x1)/2, (y0+y1)/2])
+    center = np.array([(x0+x1)/2, (y0+y1)/2])
     w, d = x1-x0, y1-y0
-    a.box("grass", (*centre, -.10), (w+16, d+16, .03), contype=0, conaffinity=0)
-    a.box(FLOORS[room.get("floor", "wood")], (*centre, -.04), (w+.12, d+.12, .08), contype=0, conaffinity=0)
-    a.box("ceiling", (*centre, 2.76), (w+.24, d+.24, .12))
+    a.box("grass", (*center, -.10), (w+16, d+16, .03), contype=0, conaffinity=0)
+    a.box(FLOORS[room.get("floor", "wood")], (*center, -.04), (w+.12, d+.12, .08), contype=0, conaffinity=0)
+    a.box("ceiling", (*center, 2.76), (w+.24, d+.24, .12))
     for side, (u, v) in SIDES.items():
         axis, sign = (0, u) if u else (1, v)
         at = room["xy"[axis]][(sign+1)//2]
@@ -487,7 +487,7 @@ def _room(a, room):
         a.body.add_site(name=f"lamp:{i}", pos=(x, y, 2.63)-a.origin, size=[.001]*3, rgba=[0]*4)
     if windows:
         u, v = SIDES[windows[0]]
-        edge = np.where([u, v], [room["xy"[k]][(s+1)//2]-.1*s for k, s in enumerate((u, v))], centre)
+        edge = np.where([u, v], [room["xy"[k]][(s+1)//2]-.1*s for k, s in enumerate((u, v))], center)
         a.body.add_site(name="skylight", pos=(*edge, 1.65)-a.origin, size=[.001]*3, rgba=[0]*4,
                         zaxis=[-u, -v, -.42])
 
@@ -508,7 +508,7 @@ def _item(spec, entry, name, xyz, yaw):
                           mass=mass, **contact)
 
         if kind == "block":
-            # The origin is the centre, as for the cubes of the built-in rooms.
+            # The origin is the center, as for the cubes of the built-in rooms.
             body.pos = np.add(xyz, [0, 0, height/2])
             box([0, 0, 0], ITEMS[kind].size, color or COLORS["yellow"], .08)
         elif kind == "book":
@@ -586,7 +586,7 @@ def build(spec, scene, floor, origin):
     if base != "kitchen":
         for geom in set(spec.geoms) - before:
             if geom.name.startswith("fixture:"):
-                geom.rgba[:3] = geom.rgba[:3]**.60  # Classic GL shows display colours.
+                geom.rgba[:3] = geom.rgba[:3]**.60  # Classic GL shows display colors.
     return made
 
 
@@ -621,4 +621,6 @@ def instances(scene, sim):
         for name in [entry.get("name"), *entry.get("parts", {}).values()]:
             if name:
                 out[name] = engine_name(name)
+    for block in sim.blocks.parts.values():
+        out |= {name: name for name in (block.path, *(f"{block.path}:{place}" for place in block.places()))}
     return out

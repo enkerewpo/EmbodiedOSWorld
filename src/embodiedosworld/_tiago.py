@@ -37,7 +37,7 @@ def _maps():
         paint.ellipse((x-r, y-r, x+r, y+r), color)
 
     for side in (-1, 1):
-        # Two recessed windows and outer ports, at two pixels per millimetre.
+        # Two recessed windows and outer ports, at two pixels per millimeter.
         x = 768 + side*72.5
         for pen, glass, port in ((paint, "#131720", "#171b22"),
                                  (finish, (255, 56, 0), (255, 85, 0))):

@@ -11,7 +11,7 @@ STATIONS = {"panda": (.46, 0, .05), "tiago": (.57, -.2, .55)}
 
 
 async def plan(event):
-    # Stand in for a cancellable model request. Never block the stream reader.
+    # Stand in for a cancelable model request. Never block the stream reader.
     while True:
         await asyncio.sleep(.300)
         print("Still planning", event.task, event.revision)

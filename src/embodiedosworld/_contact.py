@@ -3,9 +3,9 @@ import numpy as np
 
 
 class Contacts:
-    """Analytic footprints on the worktop and under the mobile base.
+    """Analytic footprints on the countertop and under the mobile base.
 
-    Each footprint fades and spreads with clearance. Clip the worktop mask
+    Each footprint fades and spreads with clearance. Clip the countertop mask
     at the physical edges so a lifted or dropped object leaves no decal.
     """
     def __init__(self, model):

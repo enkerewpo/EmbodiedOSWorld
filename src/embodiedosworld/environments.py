@@ -1,4 +1,4 @@
-"""Room and patio schedules. Coordinates are metres above the finished floor."""
+"""Room and patio schedules. Coordinates are meters above the finished floor."""
 from itertools import count
 
 import mujoco as mj
@@ -8,7 +8,7 @@ from . import SCENES, _robot_finish
 from ._scene_assets import material, model, planter, proxy
 from ._joinery import Assembly, doors
 
-# Aim the afternoon sun through the picture window, across the worktop.
+# Aim the afternoon sun through the picture window, across the countertop.
 SUN = (-.91, .40, -.59)
 LUMENS = 1100
 SAMPLES = 128
@@ -120,7 +120,7 @@ def _interior(a, scene):
     a.box("ceiling", (0, (end-2.65)/2, 2.76), (6.8, end+2.65, .12))
     a.box("lime", (0, -2.71, 1.35), (6.8, .12, 2.7))
     a.box("lime", (-3.46, (end-2.65)/2, 1.35), (.12, end+2.65, 2.7))
-    # Recessed skirting, timber soffit and the outside edge of the flat roof.
+    # Recessed baseboard, wood soffit and the outside edge of the flat roof.
     for side in (-1, 1):
         a.box("trim", (side*3.386, -.43, .055), (.028, 4.44, .11))
         a.box("trim", (side*2.166, 1.776, .055), (2.412, .028, .11))
@@ -369,7 +369,7 @@ def _terrace(a, scene):
 
 
 def finish_stock(part, images, space):
-    """Tile surveyed materials in room metres, before the lightmap UV pass."""
+    """Tile surveyed materials in room meters, before the lightmap UV pass."""
     key = part.name.split(":")[1]
     dining = space == "connected"
     fields = {
@@ -422,7 +422,7 @@ def _facade(a):
             for z in (1.04, 1.932, 2.192):
                 a.box("iron", (x+off, 1.865, z), (.627, .09, .056))
         a.box("grout", (x, 1.93, .112), (2.44, .04, .224))
-    # Sloped overhang with clay covering, timber soffit, fascia and gutter.
+    # Sloped overhang with clay covering, wood soffit, fascia and gutter.
     a.box("board", (0, 2.16, 2.752), (7.45, .50, .104))
     a.box("trim", (0, 2.43, 2.788), (7.49, .04, .184))
     a.rod("iron", (-3.73, 2.49, 2.82), (3.73, 2.49, 2.82), .052)

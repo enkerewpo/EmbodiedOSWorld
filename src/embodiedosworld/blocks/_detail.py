@@ -75,7 +75,7 @@ def foliage(key):
 
 
 def brighten(key, factor):
-    """Multiply the colours of a scanned material."""
+    """Multiply the colors of a scanned material."""
     from io import BytesIO
     from PIL import Image
 

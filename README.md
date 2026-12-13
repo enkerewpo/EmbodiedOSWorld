@@ -2,14 +2,15 @@
 
 English · [简体中文](README.zh-CN.md)
 
-**Build streets and buildings from blocks that work. Let any agent drive a robot from the pavement into the lift. Change its orders and break its sensors on the way.**
+**Build streets and buildings from blocks that work. Let any agent drive a robot from the sidewalk into the elevator. Change its orders and break its sensors on the way.**
 
 EmbodiedOSWorld is an open-source simulator and benchmark environment for embodied AI. It tests LLM agents, coding agents, agentic operating systems, VLA and VLN policies that control robots, indoors and outdoors. It does for them what [OSWorld](https://osworld-v1.xlang.ai/) does for computer-use agents.
 
-<p align="center"><a href="https://embodiedos.world/"><img src="docs/media/gallery/street.jpg" width="860" alt="A crossroads with an office cut open to show its floors, a café, traffic lights, trees and a robot on the zebra crossing"></a></p>
+<p align="center"><a href="https://embodiedos.world/"><img src="docs/media/gallery/street.jpg" width="860" alt="An intersection with an office cut open to show its floors, a café, traffic lights, trees and a robot on the crosswalk"></a></p>
 
-- **Build with [blocks](docs/blocks.md).** A block joins the shape of a thing, its materials, its moving parts and the program that runs it. Lifts, automatic doors, traffic lights, conveyors and whole buildings go into a short text file. No 3D editor and no huge download.
-- **One world, indoors and outdoors.** [TIAGo](docs/scenes.md#street-and-office) crosses the street, takes the ramp, passes the automatic door, calls the lift with its finger and gets out on the third floor, in one physical scene.
+- **The scenes and tasks are yours.** Design any place, choose the robot and write down the result you want. The streets, rooms and tasks that come with it are [examples](docs/tasks.md) to copy from.
+- **Build with [blocks](docs/blocks.md).** A block joins the shape of a thing, its materials, its moving parts and the program that runs it. Elevators, automatic doors, traffic lights, conveyors and whole buildings go into a short text file. No 3D editor and no huge download.
+- **One world, indoors and outdoors.** [TIAGo](docs/scenes.md#street-and-office) crosses the street, takes the ramp, passes the automatic door, calls the elevator with its finger and gets out on the third floor, in one physical scene. A [Unitree Go2](docs/robots.md#unitree-go2) takes the stairs.
 - **[Satellite positioning](docs/positioning.md) with RTK**, which gets worse beside the buildings and ends at the door.
 - **Press a button, and something happens.** Phones, coffee makers, washing machines, parcel lockers: form, buttons, logic, motors and screens are described together, [in two small files](docs/blocks.md#functions).
 - **Agents build the tests.** Ask a coding agent for [a room, a task](docs/author.md) or a new block. A check presses the buttons and reports mistakes in plain words.
@@ -54,14 +55,14 @@ Most robot simulators ask whether a policy reached the goal at the end. Embodied
 
 | | EmbodiedOSWorld | BEHAVIOR-1K | RoboCasa | LIBERO-Pro2.0 | ManiSkill3 | Isaac Lab-Arena |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Instructions change or are cancelled mid-episode, and the score follows | **Yes** | – | – | Partly | – | – |
+| Instructions change or are canceled mid-episode, and the score follows | **Yes** | – | – | Partly | – | – |
 | Cameras go dark and commands arrive late on a schedule | **Yes** | – | Partly | Yes | – | – |
 | The world keeps moving while the model thinks | **Yes** | Partly | – | – | – | – |
 | A forbidden act fails the run, even if it is undone later | **Yes** | – | Partly | – | Partly | Partly |
 | Your system connects over the network, in any language | **Yes** | Yes | Partly | Yes | – | Yes |
 | Runs without a GPU | **Yes** | No | Yes | No | Partly | No |
 
-A dash means we found nothing about it in that project's code or documentation on 13 December 2026. [The full comparison](docs/comparison.md) covers nine projects with a source for each entry, and says when another simulator is the better choice.
+A dash means we found nothing about it in that project's code or documentation on December 13, 2026. [The full comparison](docs/comparison.md) covers nine projects with a source for each entry, and says when another simulator is the better choice.
 
 Runs on Linux (x86 and Arm) and macOS. [GitHub's standard machines](https://github.com/enkerewpo/EmbodiedOSWorld/actions/workflows/quickstart.yml) run the quick start on all three.
 

@@ -23,7 +23,7 @@ def test_domain_matches_behavior_signatures():
     local = parse_predicates(declarations[1:])
     assert len(local) == len(declarations) - 1
     assert local.keys() - behavior.keys() == {
-        "close", "in", "in_region", "upright", "lifted", "no_spill",
+        "close", "in", "in_region", "upright", "lifted", "no_spill", "state",
     }
     for name in local.keys() & behavior.keys():
         assert len(local[name]) == len(behavior[name]), name

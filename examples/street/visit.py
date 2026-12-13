@@ -1,6 +1,7 @@
-"""TIAGo crosses the street, enters the office, calls the lift with its finger and gets out on floor 3.
+"""TIAGo crosses the street, enters the office, calls the elevator with its finger and gets out on floor 3.
 
     python examples/street/visit.py
+    python -m embodiedosworld.author try examples/street/scene.json examples/street/third_floor.bddl examples/street/visit.py
 """
 from pathlib import Path
 
@@ -9,7 +10,7 @@ import numpy as np
 
 from embodiedosworld.sdk import Simulation
 
-# Arm pose with the closed gripper ahead at the height of a lift button.
+# Arm pose with the closed gripper ahead at the height of an elevator button.
 READY = [.17, .87, -1.60, 1.34, .64, -.20, .21]
 
 
@@ -84,19 +85,23 @@ class Visitor:
 
 def visit(sim):
     robot, office = Visitor(sim), sim.blocks["office"]
-    lift = next(b for b in office.inner if b.name == "lift")
-    car = sim.data.body("office:lift:up_1").xpos[:2]+[-.78, 1.06]
+    elevator = next(b for b in office.inner if b.name == "elevator")
+    car = sim.data.body("office:elevator:up_1").xpos[:2]+[-.78, 1.06]
     for x, y in ((0, 4.6), (9.4, 7.), (9.4, 9.75), (0, 9.6), (0.6, 12.2), (0.6, 17.8), (-3.5, 17.8)):
         robot.drive(x, y)
-    robot.press("office:lift:up_1")
+    robot.press("office:elevator:up_1")
     robot.drive(car[0], car[1]-2)
     robot.face(np.pi/2)
-    robot.wait(lambda: lift.state == dict(floor=1, moving=False, door="open"))
+    robot.wait(lambda: elevator.state == dict(floor=1, moving=False, door="open"))
     robot.drive(car[0], car[1]+.2)
-    robot.press("office:lift:floor_3")
+    robot.press("office:elevator:floor_3")
     robot.face(-np.pi/2)
-    robot.wait(lambda: lift.state == dict(floor=3, moving=False, door="open"))
+    robot.wait(lambda: elevator.state == dict(floor=3, moving=False, door="open"))
     robot.drive(car[0], car[1]-2.4)
+
+
+def solve(sim, where):
+    visit(sim)
 
 
 if __name__ == "__main__":

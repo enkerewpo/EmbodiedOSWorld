@@ -8,7 +8,7 @@ from mathutils import Vector
 
 
 def fabricate(obj, record):
-    """Machine the closed stock with a four-segment cutter, in world metres."""
+    """Machine the closed stock with a four-segment cutter, in world meters."""
     if "/fixture:" not in record["name"]:
         return
     key = record["name"].split(":")[1]

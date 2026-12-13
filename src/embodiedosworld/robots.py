@@ -1,4 +1,4 @@
-"""Model inputs, in MJCF joint order. All lengths are metres and angles radians."""
+"""Model inputs, in MJCF joint order. All lengths are meters and angles radians."""
 from dataclasses import dataclass
 from math import inf
 

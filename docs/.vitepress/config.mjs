@@ -4,7 +4,7 @@ import { defineConfig } from 'vitepress'
 
 const repo = 'https://github.com/enkerewpo/EmbodiedOSWorld'
 const site = 'https://embodiedos.world'
-const base = '/'
+const base = process.env.SITE_BASE ?? '/'
 const downloads = new Set()
 
 // Every page exists in English and in Chinese: [file, English title, Chinese title].

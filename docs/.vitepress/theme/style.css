@@ -1,5 +1,5 @@
 /* The theme sizes everything in rem, so this enlarges text, navigation and code together. */
-html { font-size: 112.5%; }
+html { font-size: 103%; }
 
 :root {
   --vp-layout-max-width: min(104rem, 100vw);
@@ -16,7 +16,7 @@ html { font-size: 112.5%; }
   --vp-c-divider: #dfe6e5;
   --vp-nav-logo-height: 1.7rem;
   --vp-sidebar-width: 17rem;
-  --vp-code-font-size: .9em;
+  --vp-code-font-size: .86em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -45,9 +45,11 @@ html { font-size: 112.5%; }
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.vp-doc :is(p, li, td) { overflow-wrap: anywhere; }
+.vp-doc :is(p, li, td) { overflow-wrap: break-word; }
+/* A column is at least as wide as its longest name. */
+.vp-doc :is(td, th) > code { overflow-wrap: normal; }
 .vp-doc p { line-height: 1.7; }
-.vp-doc table, .vp-doc .custom-block { font-size: 1rem; }
+.vp-doc table, .vp-doc .custom-block { font-size: .95rem; }
 .VPSidebarItem .text, .VPDocOutlineItem .outline-link, .VPNavBarMenuLink { font-size: .95rem; }
 
 /* Long commands wrap inside the block. Nothing needs sideways scrolling. */
@@ -61,8 +63,8 @@ html { font-size: 112.5%; }
 }
 .vp-doc table { display: table; width: 100%; }
 .vp-doc code { font-variant-ligatures: none; }
-.vp-doc :not(pre, h1, h2, h3) > code { font-size: .92em; }
-.vp-doc td > code, .vp-doc th > code { font-size: .95em; }
+.vp-doc :not(pre, h1, h2, h3) > code { font-size: .88em; }
+.vp-doc td > code, .vp-doc th > code { font-size: .9em; }
 .vp-doc div[class*='language-'] > span.lang { font-size: .85rem; }
 .vp-doc a { text-underline-offset: .16em; }
 .vp-doc th, .vp-doc td { min-width: 6rem; }

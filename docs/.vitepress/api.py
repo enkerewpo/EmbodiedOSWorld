@@ -56,3 +56,8 @@ for module in ("sdk", "camera", "predicates"):
 
 lines.append("[Edit this page on GitHub](https://github.com/enkerewpo/EmbodiedOSWorld/edit/main/docs/.vitepress/api.py)")
 (docs / "api.md").write_text("\n\n".join(lines) + "\n", encoding="utf-8")
+
+# The docstrings stay English. Only the introduction changes.
+lines[2] = ("[安装](setup.md#more-examples)之后，在自己的 Python 程序里用 `Simulation` 控制仿真。"
+            "外部系统请用 [gRPC 接口](interface.md)。下面的说明直接取自源代码，所以是英文。")
+(docs / "zh" / "api.md").write_text("\n\n".join(lines).replace("](../src/", "](../../src/") + "\n", encoding="utf-8")

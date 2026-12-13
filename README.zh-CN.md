@@ -1,0 +1,50 @@
+# EmbodiedOSWorld
+
+[English](README.md) · 简体中文
+
+**面向具身智能的智能体操作系统测试环境，用积木搭建室内外一体的世界。** [OSWorld](https://osworld-v1.xlang.ai/) 测试操作电脑的智能体，EmbodiedOSWorld 测试控制机器人的系统。
+
+<p align="center"><a href="https://embodiedos.world/zh/"><img src="docs/media/gallery/street.jpg" width="860" alt="十字路口旁的办公楼剖开露出各层，旁边是咖啡馆、红绿灯和树，机器人正在过斑马线"></a></p>
+
+- **用[积木](docs/zh/blocks.md)搭建。** 一个积木包含外形、材质、活动部件和让它运转的程序。电梯、自动门、红绿灯、传送带和整栋楼，写进一个简短的文本文件就行，不用 3D 编辑器，也不用下载庞大的素材包。
+- **室内外是同一个世界。** [TIAGo](docs/zh/scenes.md#street-and-office) 穿过街道，走上坡道，通过自动门，用手指按电梯，在三楼走出来，全程在一个物理场景里。
+- **带 RTK 的[卫星定位](docs/zh/positioning.md)。** 靠近楼房时变差，进门后消失。
+- **按下按钮，就有反应。** 手机、咖啡机、洗衣机、快递柜，外形、按钮、逻辑、电机和屏幕一起描述，[只要两个小文件](docs/zh/blocks.md#functions)。
+- **测试由智能体搭建。** 让编程智能体做[一个房间、一项任务](docs/zh/author.md)或一个新积木，检查程序会按下按钮，用日常语言指出问题。
+- **按时出意外。** [指令会变](docs/zh/events.md)，相机、机械臂、夹爪、轮子、里程计和卫星定位会出故障，世界不会停下来等。
+- **评分看真实结果。** 仿真的每一毫秒都检查 BDDL 目标。
+- **任何系统都能接入。** 编程智能体、智能体操作系统、大模型、导航和操作策略，可以写程序，也可以用 MCP、shell 或 gRPC。
+
+<p align="center"><img src="docs/media/gallery/blocks.jpg" width="860" alt="33 个积木各放在一个底座上，还有一个空底座留给你"></p>
+
+## 快速开始
+
+在 macOS 或 Ubuntu 上装好 [Git、uv 和 OpenGL](docs/zh/setup.md)，不需要 GPU 和模型密钥。
+
+```sh
+git clone https://github.com/enkerewpo/EmbodiedOSWorld.git
+cd EmbodiedOSWorld
+./quickstart
+```
+
+看到 **VALID — PASS** 就说明成功了。接下来看[怎么用](docs/zh/use.md)：测试一个系统、搭一个地方、做一个积木，或者接入导航和操作模型。
+
+## 一起建设
+
+我们想建一个开放的世界，让任何机器人系统在接触人之前都能完整地测试一遍。这件事靠一个团队做不完，所以基础部分保持精简，积木库属于所有人。让你的编程智能体做一个积木，运行一次检查，然后提交 pull request，或者放在自己的仓库里分享。体积大的文件不进 git，只登记公开地址和校验值。
+
+[怎样贡献](docs/zh/contribute.md) · [还缺什么](docs/zh/roadmap.md#help-wanted) · [积木规范](docs/zh/block-spec.md)
+
+## 引用
+
+```bibtex
+@software{han2026embodiedosworld,
+  author = {Han, Yulong},
+  title  = {{EmbodiedOSWorld}: A Composable Indoor--Outdoor Test
+            Environment for Agentic Operating Systems for Embodied {AI}},
+  year   = {2026},
+  url    = {https://github.com/enkerewpo/EmbodiedOSWorld}
+}
+```
+
+许可证和素材来源见[英文版](README.md#license)。

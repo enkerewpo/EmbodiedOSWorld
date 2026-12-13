@@ -66,7 +66,7 @@ Receipts tell you what happened to each command.
 | `accepted` | Waiting for its start tick |
 | `applied` | Handed to the motors. This does not mean the arm has arrived, so check the sensors. |
 | `expired` | Too late, or its time ran out |
-| `rejected` | Not allowed. `reason` says why. |
+| `rejected` | Not allowed, or the device has a [fault](events.md#faults). `reason` says why. |
 
 ## Read the sensors
 

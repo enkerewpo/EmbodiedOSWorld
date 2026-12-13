@@ -112,11 +112,12 @@ html { font-size: 103%; }
   /* Share the left edge of the page below, whose gutters VitePress sets. */
   --gutter: 4rem; width: min(100% - 2 * var(--gutter), 72rem); margin-inline: auto; padding-top: var(--vp-nav-height);
 }
+.vp-doc .film .kind { margin: 0 0 .5rem; font-size: 1rem; font-weight: 600; color: #fff; }
 .vp-doc .film h1 {
   font-size: clamp(2.25rem, 4vw, 4rem); line-height: 1.08; font-weight: 650; color: #fff;
 }
 .vp-doc .film h1 + p {
-  max-width: 34ch; margin: .9rem 0 1.5rem;
+  max-width: 42ch; margin: .9rem 0 1.5rem;
   font-size: clamp(1.125rem, 1.55vw, 1.5rem); line-height: 1.5; text-wrap: pretty; color: #fffffff0;
 }
 .vp-doc .film h1 + p + p { display: flex; flex-wrap: wrap; gap: 1rem; margin: 0; }
@@ -176,7 +177,7 @@ html { font-size: 103%; }
 /* Pictures in one row share a width, so their edges line up. */
 .vp-doc table:has(td > img, td > a > img) { display: table; width: 100%; table-layout: fixed; }
 .vp-doc video { display: block; width: 100%; height: auto; border-radius: .5rem; background: #000; }
-.vp-doc figure:not(.plate) { margin: 1.5rem 0; }
+.vp-doc figure:not(.plate, .functions *) { margin: 1.5rem 0; }
 .vp-doc figcaption { margin-top: .45rem; font-size: .95rem; line-height: 1.45; color: var(--vp-c-text-2); }
 .replay { display: grid; grid-template-columns: 1.7fr 1fr; gap: 2rem; align-items: center; margin-top: 1.5rem; }
 .vp-doc .replay figure { margin: 0; }
@@ -213,3 +214,24 @@ html { font-size: 103%; }
 /* The page's scrollbar takes the page's own colours. The menu scrolls without one. */
 html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--vp-c-text-3) 55%, transparent) transparent; }
 .VPSidebar { scrollbar-width: none; }
+
+/* Landing page: what to do after the first run, and the three steps of a contribution. */
+.vp-doc .paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; margin: 1.2rem 0 2rem; }
+.vp-doc .paths p { display: grid; margin: 0; }
+.vp-doc .paths a { display: block; padding: 1rem 1.2rem; border: 1px solid var(--vp-c-divider); border-radius: .7rem; font-weight: 400; line-height: 1.45; color: var(--vp-c-text-2); text-decoration: none; }
+.vp-doc .paths a:is(:hover, :focus-visible) { border-color: var(--vp-c-brand-1); }
+.vp-doc .paths strong { display: block; margin-bottom: .2rem; font-size: 1.12rem; color: var(--vp-c-brand-1); }
+.vp-doc .steps ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; margin: 1.2rem 0; padding: 0; list-style: none; counter-reset: step; }
+.vp-doc .steps li { margin: 0; padding: 1rem 1.2rem; border-radius: .7rem; line-height: 1.5; background: var(--vp-c-brand-soft); counter-increment: step; }
+.vp-doc .steps li::before { content: counter(step); display: block; font-size: 1.9rem; line-height: 1.2; font-weight: 700; color: var(--vp-c-brand-1); }
+
+/* Chinese: the system's own typeface, which downloads nothing, and lines that end between words. */
+:lang(zh) { --vp-font-family-base: 'DM Sans Variable', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; }
+:lang(zh) .vp-doc :is(p, li, td, figcaption) { line-height: 1.8; word-break: auto-phrase; }
+
+/* On a phone, long names in a table break rather than push a column off the screen. */
+@media (max-width: 40rem) {
+  .vp-doc :is(th, td) { min-width: 0; padding: .45rem .5rem; overflow-wrap: anywhere; }
+  .vp-doc :is(td, th) > code { overflow-wrap: anywhere; white-space: normal; }
+  .vp-doc table { font-size: .86rem; }
+}

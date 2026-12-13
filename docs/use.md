@@ -1,0 +1,103 @@
+# How to use it
+
+Pick what you want to do. Every path starts with the same two steps, and none of them needs a GPU or a model account.
+
+```sh
+git clone https://github.com/enkerewpo/EmbodiedOSWorld.git
+cd EmbodiedOSWorld
+./quickstart
+```
+
+`VALID — PASS` means that it works. [Installation](setup.md) helps if it does not.
+
+Robots other than the Panda arm need one more download, `uv run scripts/fetch_assets.py`.
+
+| I want to | Start here | Time |
+| --- | --- | --- |
+| [Test my agent or operating system](#test-a-system) | Connect it over MCP, a shell, Python or gRPC | An hour |
+| [Build a place](#build-a-place) | Describe it to a coding agent, or write 10 lines of JSON | Minutes |
+| [Make a new device or building](#make-a-block) | Copy a block and change it | An evening |
+| [Test a navigation or manipulation model](#test-a-policy) | Send speeds or gripper poses from your model | An hour |
+| [Collect training data](#collect-data) | Run scripted demonstrations | Minutes |
+
+## Test a system {#test-a-system}
+
+**A coding agent** such as Claude Code or Codex gets the robot as tools. It can look, measure, move and read new orders, or write a program that does so.
+
+```sh
+robot camera '{"name_of_camera":"wrist"}'
+robot gripper '{"width_m":0.04,"force_n":10}'
+```
+
+[Connect a coding agent](agents.md) sets this up in a container. A trial costs what your model provider charges.
+
+**An operating system or your own program** connects through one gRPC interface, in any language. Start from the [smallest client](../examples/minimal_os/client.py), then read [Connect your system](connect.md).
+
+Either way you get a verdict, a video and a recording. The test can [change orders and break devices](events.md) while your system works.
+
+## Build a place {#build-a-place}
+
+Open the repository in your coding agent and ask.
+
+```text
+Read AGENTS.md. Build a street corner with a crossing, a café and an
+office with three storeys. Check it and show me the pictures.
+```
+
+Or write the scene yourself.
+
+```json
+{
+  "schema": "scene.v1",
+  "ground": "paving",
+  "blocks": [
+    {"block": "road", "at": [0, 0]},
+    {"block": "crosswalk", "at": [0, 0]},
+    {"block": "building", "name": "office", "at": [0, 16]}
+  ]
+}
+```
+
+```sh
+uv run python -m embodiedosworld.author \
+  check my-scene.json --output out/my-scene
+```
+
+The check names everything that overlaps or cannot open, and saves pictures. [Blocks](blocks.md) covers streets and buildings, and [Let a model build the test](author.md) covers rooms and tasks.
+
+## Make a block {#make-a-block}
+
+A phone, a till, a machine tool: anything with a shape and buttons. Copy the [wall lamp](../examples/blocks/wall_lamp), change its two files and check it.
+
+```sh
+uv run python -m embodiedosworld.author \
+  block examples/blocks/wall_lamp --output out/wall_lamp
+```
+
+The check presses each button and looks whether the promised thing happens. Then [share it](contribute.md).
+
+## Test a policy {#test-a-policy}
+
+| Model | It receives | It sends |
+| --- | --- | --- |
+| Navigation (VLN) | Camera pictures, odometry, [satellite position](positioning.md) | Base speed, or a goal pose |
+| Manipulation (VLA) | Camera pictures, joint angles | Joint or gripper targets |
+
+The Python side is short. A policy runs inside this loop.
+
+```python
+from embodiedosworld.sdk import Simulation
+
+with Simulation("tiago", scene="examples/street/scene.json") as sim:
+    for _ in range(100):
+        picture = sim.camera.render()
+        position = sim.gnss.read()
+        # your model decides here
+        sim.step(50)
+```
+
+No public VLN or VLA model has been tried yet. If you connect one, [tell us](contribute.md). Policies that you [train here](training.md) work already.
+
+## Collect data {#collect-data}
+
+Scripted robots solve the built-in tasks and record every picture, joint and command. [Collect data](data.md) exports them to LeRobot, RLDS or robomimic.

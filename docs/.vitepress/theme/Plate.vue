@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { withBase } from 'vitepress'
+import { useData, withBase } from 'vitepress'
 
 const props = defineProps({
   photo: { type: String, required: true },
@@ -9,6 +9,7 @@ const props = defineProps({
   title: String,
   link: String
 })
+const zh = useData().lang.value.startsWith('zh')
 const files = import.meta.glob('../../media/gallery/*.{jpg,webp}', {
   eager: true, query: '?url', import: 'default'
 })
@@ -43,7 +44,7 @@ function zoom(event) {
     </a>
     <figcaption>{{ caption }}</figcaption>
     <dialog v-if="!link" ref="dialog" :aria-label="alt" @click="dialog.close()" @close="expanded = false">
-      <button type="button" aria-label="Close image" autofocus>×</button>
+      <button type="button" :aria-label="zh ? '关闭图片' : 'Close image'" autofocus>×</button>
       <picture v-if="expanded">
         <source type="image/webp" :srcset="file('.webp')">
         <img :src="file('.jpg')" :alt="alt" loading="lazy">

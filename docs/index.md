@@ -9,15 +9,85 @@ import { withBase } from 'vitepress'
 
 <Film :shots="[[0, 'TIAGo carries a block out to the patio'], [2.4, 'UR5e stacks two cups'], [4.67, 'TIAGo sets the block on the garden table'], [7.27, 'Robonix puts a bottle in the fridge'], [9.87, 'Kinova Gen3 moves a mug'], [12.13, 'Panda tidies a block in the living room'], [14.4, 'Robonix pours water'], [16.8, 'Panda moves a cup on the patio'], [19.07, 'xArm7 puts a cup in a bowl'], [21.33, 'Panda picks up a mug']]">
 
+<p class="kind">A test environment for agentic operating systems for embodied AI</p>
+
 # EmbodiedOSWorld
 
-A test environment for agentic operating systems for embodied AI.
+Build streets and buildings from blocks that work. Let any agent drive a robot from the pavement into the lift. Change its orders and break its sensors on the way.
 
-[Get started](setup.md) [See a robot work](#robonix-puts-a-bottle-in-the-fridge)
+[How to use it](use.md) [Build with blocks](blocks.md)
 
 </Film>
 
-## What you can do with it
+## One world, from the street to the third floor
+
+<Plate photo="street" alt="A crossroads with an office cut open to show its floors, a café, traffic lights, trees and a robot on the zebra crossing" caption="Street, café and office are made of blocks and form one physical scene. The front of the office is left out for the picture" />
+
+TIAGo crosses the street, takes the ramp, passes the automatic door, calls the lift with its finger and gets out on the third floor. Nothing is loaded on the way, and the robot never jumps.
+
+<div class="catalog">
+
+<Plate title="On the street" photo="street-crossing" alt="TIAGo on the pavement beside the ramp of the office" caption="Satellite positioning with RTK, until a building gets in the way" link="/positioning.html" />
+
+<Plate title="Through the door" photo="street-door" alt="TIAGo entering through the automatic glass door" caption="The door notices the robot and opens by itself" link="/blocks.html" />
+
+<Plate title="Up in the lift" photo="street-lift" alt="TIAGo pressing the lift button, which lights up" caption="A real press on a real button. It lights up and the car comes" link="/scenes.html#street-and-office" />
+
+</div>
+
+## Blocks that work
+
+A block joins the shape of a thing, its materials, its moving parts and the program that runs it. Put blocks together in a short text file. No 3D editor and no huge download.
+
+<div class="ways">
+<div>
+
+### Place them
+
+```json
+{"blocks": [
+  {"block": "crosswalk", "at": [0, 0]},
+  {"block": "building", "name": "office", "at": [0, 16],
+   "options": {"floors": [["lobby"], ["office", "meeting"]]}}
+]}
+```
+
+[All the blocks and their options](blocks.md#the-blocks-that-come-with-it)
+
+</div>
+<div>
+
+### Or write your own
+
+```python
+class WallLamp(Block):
+    def build(self, a):
+        self.lamp = a.light("lamp", (0, 0, 1.6), (.2, .2))
+        self.button = a.button("push", (0, 0, 1.1))
+
+    def step(self):
+        if self.button.pressed:
+            self.lamp.on = not self.lamp.on
+```
+
+[Write a block](blocks.md#write-a-block)
+
+</div>
+</div>
+
+<Plate photo="blocks" alt="Thirty-three blocks, each on its own plinth: buildings, streets, doors, lifts, devices and street furniture, and one empty plinth for yours" caption="33 blocks so far, each scaled to its plinth. The empty one is yours" />
+
+Every block is checked by pressing its buttons. Missing one? Ask your coding agent for it and [share it with everybody](contribute.md).
+
+## Press a button, and something happens
+
+A block is more than a shape. Its buttons, logic, motors, lamps and screens belong together, so a robot can use it like the real thing. Each pair below is one simulation, before and after the press.
+
+<Functions />
+
+Phones, home appliances, lifts, doors, machines: whatever has buttons can be described this way, in [about 40 lines](blocks.md#functions).
+
+## What you can test in it
 
 <Features />
 
@@ -27,7 +97,7 @@ Your system sees only what a real robot would show it. EmbodiedOSWorld keeps the
 
 <Framework />
 
-## Orders change and cameras fail
+## Orders change and devices fail
 
 Orders, faults and rules sit on one timeline, so every system meets the same surprises at the same moment. This is the first episode that you run after installing.
 
@@ -240,7 +310,7 @@ A task describes the result, not the motion. Any way of getting there counts.
 
 </div>
 
-## Try it
+## Start
 
 This runs on macOS or Ubuntu. You need [Git, uv and OpenGL](setup.md), but no GPU and no model account.
 
@@ -250,7 +320,35 @@ cd EmbodiedOSWorld
 ./quickstart
 ```
 
-A Panda arm lifts a cup while its instructions change. The run ends with `VALID — PASS`. [Walk through what happened](first-episode.md), then [connect your own system](connect.md).
+A Panda arm lifts a cup while its instructions change. The run ends with `VALID — PASS`. What next?
+
+<div class="paths">
+
+[**Test a system** An agent, an operating system or your own program](use.md#test-a-system)
+
+[**Build a place** A street, an office, a room, from a sentence or a short file](use.md#build-a-place)
+
+[**Make a block** A device or a building with its own logic](use.md#make-a-block)
+
+[**Test a policy** Navigation and manipulation models](use.md#test-a-policy)
+
+</div>
+
+## Build it with us
+
+One open world in which any robot system can be tested as a whole, before it meets people. That is too much for one team, so the foundation is small and the library belongs to everyone.
+
+<div class="steps">
+
+1. **Make** a block, a place or a material. Your coding agent can do most of it.
+2. **Check** it. One command presses the buttons and takes the pictures.
+3. **Share** it with a pull request, or from your own repository. Others add it with one line.
+
+</div>
+
+Text goes into git, and large models stay at a public address with a checksum, so a clone stays small. You remain the author of what you make.
+
+[How to contribute](contribute.md) · [What is missing](roadmap.md#help-wanted) · [The specification](block-spec.md)
 
 ## Cite EmbodiedOSWorld
 
@@ -259,8 +357,8 @@ If you use EmbodiedOSWorld in your work, please cite the [GitHub project](https:
 ```bibtex
 @software{han2026embodiedosworld,
   author = {Han, Yulong},
-  title  = {{EmbodiedOSWorld}: A Test Environment for Agentic
-            Operating Systems for Embodied {AI}},
+  title  = {{EmbodiedOSWorld}: A Composable Indoor--Outdoor Test
+            Environment for Agentic Operating Systems for Embodied {AI}},
   year   = {2026},
   url    = {https://github.com/enkerewpo/EmbodiedOSWorld}
 }

@@ -8,6 +8,8 @@ import Exchange from './Exchange.vue'
 import Features from './Features.vue'
 import Film from './Film.vue'
 import Framework from './Framework.vue'
+import Functions from './Functions.vue'
+import Route from './Route.vue'
 import Speed from './Speed.vue'
 import Timeline from './Timeline.vue'
 import Versus from './Versus.vue'
@@ -20,6 +22,8 @@ export default {
     app.component('Features', Features)
     app.component('Film', Film)
     app.component('Framework', Framework)
+    app.component('Functions', Functions)
+    app.component('Route', Route)
     app.component('Speed', Speed)
     app.component('Timeline', Timeline)
     app.component('Versus', Versus)

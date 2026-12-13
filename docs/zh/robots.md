@@ -1,0 +1,94 @@
+# 机器人
+
+EmbodiedOSWorld 有六种机器人。你的系统用同一种[连接方式](connect.md)控制它们，收到的也是真实机器人会报告的数据：关节位置、工具位置、夹爪宽度和带深度的相机图像。
+
+| 机器人 | 测试文件中的名称 | 关节数 | 夹爪开口 | 能否移动 |
+| --- | --- | ---: | ---: | --- |
+| Franka Panda | `panda` | 7 | 80 mm | 不能 |
+| PAL TIAGo | `tiago` | 7 | 90 mm | 能 |
+| Universal Robots UR5e | `ur5e` | 6 | 85.4 mm | 不能 |
+| Kinova Gen3 | `gen3` | 7 | 85.4 mm | 不能 |
+| UFACTORY xArm7 | `xarm7` | 7 | 88.9 mm | 不能 |
+| AgileX PiPER | `piper` | 6 | 70 mm | 不能 |
+
+## Franka Panda {#franka-panda}
+
+<Plate photo="panda" alt="Panda 在建模厨房的木质台面上方伸出手臂" caption="建模厨房里的 Panda" />
+
+默认的机器人，[第一次测试](first-episode.md)用的就是它。两根手指沿直线开合，抓取宽度容易估算。它有一个外部相机和一个腕部相机。
+
+## PAL TIAGo {#pal-tiago}
+
+<Plate photo="tiago" alt="TIAGo 站在厨房中岛旁，机械臂伸到台面上方" caption="中岛旁的 TIAGo" />
+
+唯一能行驶的机器人，适合需要跨房间的任务，例如[把方块送到室外](scenes.md#indoors-to-outdoors)。底盘的前进速度最高 0.45 m/s，转向速度最高 1.5 rad/s。里程计以机器人的初始位置为零点。
+
+车轮做了简化：底盘按你给的速度运动，不会打滑。
+
+## Universal Robots UR5e {#universal-robots-ur5e}
+
+<Plate photo="ur5e" alt="台面上方装着 Robotiq 夹爪的 UR5e" caption="装有 Robotiq 2F-85 的 UR5e" />
+
+六关节工业机械臂。Robotiq 2F-85 的手指由连杆带动向内摆，所以闭合时指尖会略微前移。
+
+## Kinova Gen3 {#kinova-gen3}
+
+<Plate photo="gen3" alt="Kinova Gen3 伸到杯子上方" caption="装有 Robotiq 2F-85 的 Gen3" />
+
+七个关节中有四个可以无限旋转。这些关节的目标角度限制在 ±4π 以内。
+
+## UFACTORY xArm7 {#ufactory-xarm7}
+
+<Plate photo="xarm7" alt="xArm7 弯向台面" caption="使用自带夹爪的 xArm7" />
+
+有七个关节，夹爪开口在固定机械臂中最大。
+
+## AgileX PiPER {#agilex-piper}
+
+<Plate photo="piper" alt="PiPER 立在垫座上，旁边是杯子" caption="垫座上的 PiPER" />
+
+小型六关节机械臂。它装在垫座上，工作范围比其他机器人更靠近底座。
+
+## 相机返回什么 {#what-the-cameras-return}
+
+每张图像都附带以米为单位的深度、相机内参和拍摄时的相机位姿。当前机器人有哪些相机，见 `Hello.profile`。
+
+| 外部相机，第三人称视角 | TIAGo 腕部相机 |
+| --- | --- |
+| ![公寓里，TIAGo 站在矮桌旁](../media/apartment-observer.jpg) | ![从夹爪处看到的杯子、碗和两个方块](../media/apartment-wrist.jpg) |
+
+这两张图用实时渲染器 Filament 生成，需要 GPU。在其他机器上，画面会简单一些。怎样选择见[渲染](rendering.md)。
+
+::: details 图像格式
+- RGB 每通道 8 位，按高 × 宽 × 3 紧密排列。
+- 深度是小端 float32，沿光轴测量。像素中心从 (0, 0) 开始。
+- 光学坐标轴依次指向右、下、前。内参和 4 × 4 变换矩阵按行存储。没有镜头畸变。
+- 外部相机的变换矩阵转到世界坐标系，腕部相机的转到机器人底座坐标系。机械臂动过之后，要使用每张图像自带的变换矩阵，因为机器人信息里的那个对应初始位姿。
+:::
+
+## 命令限制 {#command-limits}
+
+| 命令 | 单位和范围 |
+| --- | --- |
+| 关节 | 弧度，顺序与机器人信息一致，0.01 到 4 rad/s |
+| 工具位置 | 底座坐标系中的位置（米）和单位四元数 (w, x, y, z)。距离不超过 2.5 m，0.01 到 1 m/s |
+| 夹爪 | 开口宽度（米），每根手指最大 40 N |
+| 底盘（TIAGo） | 前后 ±0.45 m/s，转向 ±1.5 rad/s，左转为正 |
+
+worker 把工具位置换算成关节运动，并让机械臂保持在桌面和地面以上。用这种方式移动工具之前，先让 TIAGo 的底盘停下。
+
+::: details 工具点在哪里
+工具点在手掌的 z 轴上，靠近手指接触物体的位置。使用连杆夹爪时，指尖会在它附近略微移动。
+
+| 机器人 | 测量起点 | 距离 |
+| --- | --- | ---: |
+| `panda` | `hand` | 103 mm |
+| `ur5e`、`gen3` | `rq_base` | 154 mm |
+| `xarm7` | `xarm_gripper_base_link` | 159 mm |
+| `piper` | `link6` | 110 mm |
+| `tiago` | `arm_7_link` | 258 mm |
+:::
+
+## 模型许可证 {#model-licenses}
+
+模型来自 Google DeepMind 维护的 [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie)。[`fetch_assets.py`](../../scripts/fetch_assets.py) 下载每种机器人的模型和许可证文件。我们添加了控制器、相机和表面细节，并修改了 TIAGo 的底盘和手指接触。全部关节限位和初始姿态见 [`robots.py`](../../src/embodiedosworld/robots.py)。

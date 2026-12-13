@@ -114,7 +114,7 @@ To pass, the mug stays upright the whole time. Within 1.5 seconds of the last me
 From the repository root, use the [project environment](setup.md) with
 pytest, robot assets and the [textured kitchen](kitchen-assets.md).
 The tests need no Docker, SSH or model key. The translation test skips
-unless you build the Go helper locally with the first two build commands below.
+unless you build the Go helper locally with the build commands of [the trial guide](agent-trials.md#run-with-scripted-replies).
 
 ```bash
 . .venv/bin/activate

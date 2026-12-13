@@ -1,12 +1,33 @@
 # EmbodiedOSWorld
 
-**EmbodiedOSWorld is a test environment for agentic operating systems for embodied AI.** It serves the same role for these systems that [OSWorld](https://osworld-v1.xlang.ai/) serves for computer-use agents on desktop operating systems.
+English · [简体中文](README.zh-CN.md)
 
-<p align="center"><a href="docs/modeled-kitchen.md"><img src="docs/media/gallery/modeled.jpg" width="720" alt="TIAGo reaching over the island in the modeled kitchen"></a></p>
+**A composable indoor–outdoor test environment for agentic operating systems for embodied AI.** It does for them what [OSWorld](https://osworld-v1.xlang.ai/) does for computer-use agents.
 
-Claude Code, Codex, OpenCode and Robonix drive robots in a MuJoCo world through vendor-level robot interfaces, by writing programs, calling MCP tools, using a shell or speaking gRPC. PhyAgentOS, OM1 and InsightOS connect through [their own MCP clients](docs/connect.md#operating-systems). The simulator owns the clock, changes instructions, injects faults and checks BDDL goals against privileged ground truth.
+<p align="center"><a href="https://embodiedos.world/"><img src="docs/media/gallery/street.jpg" width="860" alt="A crossroads with an office cut open to show its floors, a café, traffic lights, trees and a robot on the zebra crossing"></a></p>
 
-[Documentation](https://enkerewpo.github.io/EmbodiedOSWorld/) · [Connect a system](docs/connect.md) · [Watch Robonix stow a bottle](docs/media/robonix.mp4) · [Explore the scenes](docs/scenes.md)
+- **Build with [blocks](docs/blocks.md).** A block joins the shape of a thing, its materials, its moving parts and the program that runs it. Lifts, automatic doors, traffic lights, conveyors and whole buildings go into a short text file. No 3D editor and no huge download.
+- **One world, indoors and outdoors.** [TIAGo](docs/scenes.md#street-and-office) crosses the street, takes the ramp, passes the automatic door, calls the lift with its finger and gets out on the third floor, in one physical scene.
+- **[Satellite positioning](docs/positioning.md) with RTK**, which gets worse beside the buildings and ends at the door.
+- **Press a button, and something happens.** Phones, coffee makers, washing machines, parcel lockers: form, buttons, logic, motors and screens are described together, [in two small files](docs/blocks.md#functions).
+- **Agents build the tests.** Ask a coding agent for [a room, a task](docs/author.md) or a new block. A check presses the buttons and reports mistakes in plain words.
+- **Things go wrong on cue.** [Orders change](docs/events.md), and cameras, arm, gripper, wheels, odometry and satellites fail, while the world keeps moving.
+- **The score comes from what happened.** BDDL goals are checked at every simulated millisecond.
+- **Any system can connect.** Coding agents, agentic operating systems, large models, and navigation and manipulation policies, through programs, MCP, a shell or gRPC.
+
+<p align="center"><img src="docs/media/gallery/blocks.jpg" width="860" alt="Thirty-three blocks, each on its own plinth, and one empty plinth for yours"></p>
+
+## Build it with us
+
+One open world in which any robot system can be tested as a whole, before it meets people. That is too much for one team, so the foundation is small and the library belongs to everyone. Ask your coding agent for a block, run one check, and send a pull request or share it from your own repository. Large models stay out of git, at a public address with a checksum.
+
+[How to contribute](docs/contribute.md) · [What is missing](docs/roadmap.md#help-wanted) · [The block specification](docs/block-spec.md)
+
+## Connect a system
+
+Claude Code, Codex, OpenCode and Robonix have driven robots in it. PhyAgentOS, OM1 and InsightOS connect through [their own MCP clients](docs/connect.md#operating-systems).
+
+[Documentation](https://embodiedos.world/) · [How to use it](docs/use.md) · [Connect a system](docs/connect.md) · [Watch Robonix stow a bottle](docs/media/robonix.mp4) · [Explore the scenes](docs/scenes.md)
 
 ## Quick start
 
@@ -49,8 +70,8 @@ If you use EmbodiedOSWorld in your work, please cite the GitHub project.
 ```bibtex
 @software{han2026embodiedosworld,
   author = {Han, Yulong},
-  title  = {{EmbodiedOSWorld}: A Test Environment for Agentic
-            Operating Systems for Embodied {AI}},
+  title  = {{EmbodiedOSWorld}: A Composable Indoor--Outdoor Test
+            Environment for Agentic Operating Systems for Embodied {AI}},
   year   = {2026},
   url    = {https://github.com/enkerewpo/EmbodiedOSWorld}
 }

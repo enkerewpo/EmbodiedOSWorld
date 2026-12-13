@@ -1,6 +1,6 @@
 # Instructions and faults
 
-People change their minds, and cameras fail. An episode file schedules both, so every system faces the same surprises at the same moment.
+People change their minds, and hardware fails. An episode file schedules both, so every system faces the same surprises at the same moment.
 
 ## Instructions
 
@@ -18,10 +18,17 @@ Cancelling a task does not stop the robot. The arm keeps following its last comm
 
 ## Faults
 
-| Fault | What your system notices |
-| --- | --- |
-| `drop_frames` on a camera | Images from that camera arrive empty, with `valid` set to false. |
-| `delay` on TIAGo's base | Base commands take effect later than requested, and some expire first. |
+| Device | Fault | What your system notices |
+| --- | --- | --- |
+| `external`, `wrist` | `drop_frames` | Images from that camera arrive empty, with `valid` set to false. |
+| `external`, `wrist` | `freeze` | The last picture before the fault keeps arriving, with `valid` still true. The calibration stays current, because it comes from the joints. |
+| `base` | `delay` | Base commands take effect `delay_ticks` later than requested, and some expire first. |
+| `arm`, `gripper`, `base` | `stall` | The device stops where it is. Commands are accepted, then `rejected` with the reason `device fault` at their start tick. A gripper that holds an object keeps its grip. |
+| `odometry` | `drift` | The position slides along the robot's heading by `drift_m_s` metres per second, even at rest. The error stays after the fault ends, as it does after wheel slip. |
+| `gnss` | `jam` | The receiver sees no satellites and reports `none`. Afterwards it has to settle again before it fixes. |
+| `gnss` | `no_corrections` | The RTK corrections stop. After ten seconds the position falls back from centimetres to about a metre. |
+
+Only TIAGo has `base` and `odometry`, and `gnss` needs a scene with a [place on earth](scenes.md#satellite-positioning). A stalled device does not resume its old motion when the fault ends, so send a new command. A camera can freeze from tick 1, because it needs a picture to repeat.
 
 A fault lasts for a set time and then goes away. Some faults are announced like an instruction. Others are silent, and your system has to notice them in the sensor data. The wrist camera fault in the first episode is silent.
 
@@ -39,4 +46,16 @@ This is an excerpt from [`episodes/changes.json`](../episodes/changes.json). Tim
  "expected_rev": 1, "text": "Cancel the drawer request."}
 ```
 
+This one jams the gripper for half a second without telling your system. `delay` also needs `delay_ticks`, a whole number above zero. `drift` needs `drift_m_s`, which can be negative.
+
+```json
+{"seq": 6, "tick": 1200, "op": "fault", "device": "gripper",
+ "mode": "stall", "until_tick": 1700,
+ "visibility": "sensor_only"}
+```
+
 Copy the file, change the events and start a [worker](connect.md#run-a-pair) with your copy. Events at the same tick run in `seq` order, and a camera that recovers does so before a new fault starts. [How an episode is scored](tasks.md#score-an-episode) explains how to attach goals and rules.
+
+## Add a fault
+
+Every fault is one entry in `FAULTS` in [`faults.py`](../src/embodiedosworld/faults.py). The entry names the devices, checks the event's own fields and says what happens through one hook: `picture` for a camera, `delay` for the start of a command, or `tick` for anything that runs every millisecond. To give an existing fault to another device, add the device to its entry. Then copy `test_odometry_drift` in [`test_episode.py`](../tests/test_episode.py), which checks the effect during the fault and after it, and add a row to the table above.

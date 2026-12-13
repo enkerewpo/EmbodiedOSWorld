@@ -1,0 +1,22 @@
+{
+  "schema": "episode.v1",
+  "instance": "apartment-01/contain_block",
+  "scene": "apartment",
+  "robot": "panda",
+  "seed": 17,
+  "physics_hz": 1000,
+  "settle_ticks": 400,
+  "end_tick": 8200,
+  "decision_ticks": 50,
+  "camera_ticks": 100,
+  "video_ticks": 40,
+  "trace_ticks": 20,
+  "task_ack_limit_ticks": 150,
+  "events": [
+    {"seq": 1, "tick": 0, "op": "add", "task": "store", "rev": 1,
+     "text": "Put the yellow cube fully inside the blue bowl, resting on the bottom, and let go. Leave the bowl upright on the table."}
+  ],
+  "checks": [
+    {"for": "store@1", "final": "../../tasks/contain_block.bddl", "hold_ticks": 200}
+  ]
+}

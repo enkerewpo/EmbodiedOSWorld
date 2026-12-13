@@ -97,6 +97,8 @@ fixture or solve every task.
 | `ontop a b` | Such a contact has a normal from b to a with world z component at least 0.8. For the tabletop, the centre of mass of a must project within its footprint. Relative body linear speed is at most 3 cm/s and relative angular speed at most 0.3 rad/s. Release is checked separately. |
 | `in a b` | For open vessels, a must be stably supported as for `ontop` with active upward contact on b's interior floor. The supporting cylinder or box's entire base footprint, projected in b's frame, must fit all 16 sides of the opening within 1 mm. The top may protrude. Rim support, hovering and a centre alone do not qualify. Check upright and release separately. |
 | `inside a b` | Every corner of each geom's local bounding box on a fits inside b's moving box site `<b>_inside` or the vessel's 16-sided interior from floor to rim, with 1 mm tolerance. This conservative test can reject a close fit for curved objects. It does not check interior shelf collisions. |
+| `in_region a site` | The origin of body a lies within the named MuJoCo box site, in the site frame. [Delivery](scenes.md#connected) uses this for the base and cube. |
+| `grasped_in_region a site` | Both fingers touch a at the same sample at which its origin lies in the region. |
 | `nextto a b` | Distinct body origins are within 15 cm horizontally and 5 cm vertically. |
 | `open j`, `closed j` | The bounded joint is at or above 80% or at or below 5% of travel, respectively. In between both tests are false. The lower limit is closed. |
 | `grasped a`, `released a` | Both finger bodies touch a, or neither does, respectively. A single finger satisfies neither. This contact test alone cannot establish a stable hold. |

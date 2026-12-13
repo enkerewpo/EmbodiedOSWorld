@@ -1,0 +1,22 @@
+{
+  "schema": "episode.v1",
+  "instance": "patio-01/move_mug",
+  "scene": "patio",
+  "robot": "panda",
+  "seed": 17,
+  "physics_hz": 1000,
+  "settle_ticks": 400,
+  "end_tick": 8000,
+  "decision_ticks": 50,
+  "camera_ticks": 100,
+  "video_ticks": 40,
+  "trace_ticks": 20,
+  "task_ack_limit_ticks": 150,
+  "events": [
+    {"seq": 1, "tick": 0, "op": "add", "task": "move", "rev": 1,
+     "text": "Set the green mug upright on the table beside the blue bowl and let go."}
+  ],
+  "checks": [
+    {"for": "move@1", "final": "../../tasks/move_mug.bddl", "hold_ticks": 200}
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "schema": "episode.v1",
+  "instance": "connected-01/deliver_block",
+  "scene": "connected",
+  "robot": "tiago",
+  "seed": 17,
+  "physics_hz": 1000,
+  "settle_ticks": 400,
+  "end_tick": 24000,
+  "decision_ticks": 50,
+  "camera_ticks": 100,
+  "video_ticks": 40,
+  "trace_ticks": 20,
+  "task_ack_limit_ticks": 150,
+  "events": [
+    {"seq": 1, "tick": 0, "op": "add", "task": "deliver", "rev": 1,
+     "text": "Carry the yellow cube through the doorway onto the patio. Drive at least 1.55 metres past the doorway, lower the cube upright onto the outdoor table, release within 3 cm of its surface, retract the gripper and return indoors."}
+  ],
+  "checks": [
+    {"from_seq": 1, "require": ["grasped_in_region", "block0", "doorway"], "within_ticks": 24000},
+    {"from_seq": 1, "require": ["in_region", "base_link", "doorway"], "within_ticks": 24000},
+    {"from_seq": 1, "require": ["grasped_in_region", "block0", "delivery"], "within_ticks": 24000},
+    {"from_seq": 1, "require": ["in_region", "base_link", "delivery"], "within_ticks": 24000},
+    {"for": "deliver@1", "final": "../../tasks/scenes/deliver_block.bddl", "hold_ticks": 200}
+  ]
+}

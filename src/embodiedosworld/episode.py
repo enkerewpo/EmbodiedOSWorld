@@ -168,9 +168,46 @@ class LiftHistory:
             first_collision=self.first_collision, max_hold=self.max_hold))
 
 
+class DeliveryHistory:
+    """Latch the first full release after pickup, even if a drop later settles."""
+
+    def __init__(self, sim):
+        self.tcp = sim.robot.tcp
+        self.picked = False
+        self.release = None
+        self.clear_tick = None
+        self.disturbed = False
+
+    def sample(self, tick, state):
+        item, table = "block0", "patio_table"
+        if not self.picked:
+            self.picked = state.test("grasped", item)
+            return False
+        if not state.test("released", item):
+            if self.release is not None:
+                self.disturbed = True
+            return False
+        if self.release is None:
+            surface = state.data.geom(table)
+            half = state.model.geom_size[surface.id]
+            corners = state._corners(item) - surface.xpos
+            gap = float(corners[:, 2].min() - half[2])
+            over = bool((np.abs(corners[:, :2]) <= half[:2]).all())
+            self.release = dict(tick=tick, gap_m=gap, over_table=over,
+                                upright=state.test("upright", item))
+        if self.clear_tick is None:
+            offset = state.data.site(self.tcp).xpos - state.data.body(item).xpos
+            if offset[2] >= .07 and np.linalg.norm(offset[:2]) < .04:
+                self.clear_tick = tick
+        return (self.release["over_table"] and -.002 <= self.release["gap_m"] <= .03
+                and self.release["upright"] and self.clear_tick is not None and not self.disturbed)
+
+
 class Checker:
     def __init__(self, sim, cfg, directory):
         self.state = Predicates(sim)
+        self.delivery = (DeliveryHistory(sim) if cfg.get("instance") == "connected-01/deliver_block"
+                         else None)
         self.lift = (LiftHistory(sim) if cfg.get("instance", "").endswith("/lift_cup")
                      and cfg["robot"] == "panda" else None)
         self.cfg = cfg
@@ -213,6 +250,8 @@ class Checker:
         for r in self.active.values():
             goal, hold = self.goals[f"{r['task']}@{r['rev']}"]
             r["predicates"] = goal.checks(self.state)
+            if self.delivery:
+                r["predicates"]["gentle placement and retraction"] = self.delivery.sample(tick, self.state)
             r["held"] = r["held"]+1 if all(r["predicates"].values()) else 0
             if self.lift and "(grasped cup)" in r["predicates"]:
                 self.lift.sample(tick, r, self.state)
@@ -261,6 +300,9 @@ class Checker:
         result = dict(schema="verdict.v1", success=success, active=len(active), passed=passed,
                       progress=sum(atoms)/len(atoms) if atoms else None, events=events,
                       violations=self.violations, checks=rules)
+        if self.delivery:
+            result.update(release=self.delivery.release, clear_tick=self.delivery.clear_tick,
+                          recontact=self.delivery.disturbed)
         if self.lift and len(active) == 1 and "(grasped cup)" in active[0]["predicates"]:
             result.update(self.lift.report(success, active[0]["predicates"]["(grasped cup)"]))
         if self.state.liquid is not None:

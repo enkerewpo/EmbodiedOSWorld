@@ -1,0 +1,8 @@
+(define (problem deliver_block)
+    (:domain kitchen)
+    (:objects block0 - block.n.01 table patio_table - table.n.02
+              base_link - robot.n.01 indoors delivery - region.n.01)
+    (:init (in_region base_link indoors) (ontop block0 table) (released block0)
+           (not (in_region block0 delivery)))
+    (:goal (and (in_region block0 delivery) (ontop block0 patio_table)
+                (upright block0) (released block0) (in_region base_link indoors))))

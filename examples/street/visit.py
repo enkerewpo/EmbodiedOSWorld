@@ -62,7 +62,7 @@ class Visitor:
         up, grip = np.array([0, 0, 1.]), np.zeros(4)
         mj.mju_mat2Quat(grip, np.column_stack((up, np.cross(way, up), way)).ravel())
         arm.move_joints(READY, speed=1.2)
-        cap = button.xpos-.018*way
+        cap = button.xpos-.015*way
         arm.move_tcp(cap-.04*way, grip, speed=.2)
         arm.move_tcp(cap+.012*way, grip, speed=.05, blocking=False)
         for _ in range(300):
@@ -86,7 +86,7 @@ class Visitor:
 def visit(sim):
     robot, office = Visitor(sim), sim.blocks["office"]
     elevator = next(b for b in office.inner if b.name == "elevator")
-    car = sim.data.body("office:elevator:up_1").xpos[:2]+[-.78, 1.06]
+    car = sim.data.body("office:elevator:up_1").xpos[:2]+[-.76, 1.06]
     for x, y in ((0, 4.6), (9.4, 7.), (9.4, 9.75), (0, 9.6), (0.6, 12.2), (0.6, 17.8), (-3.5, 17.8)):
         robot.drive(x, y)
     robot.press("office:elevator:up_1")

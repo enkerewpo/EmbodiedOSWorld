@@ -76,7 +76,7 @@ class Building(Block):
         for n in range(1, len(self.floors)+1):
             holes = []
             if n < len(self.floors):
-                holes += [(shaft, (back, d-.2))]*self.elevator+[(well, (back, d-.2))]*self.stairs
+                holes += [(shaft, (back+.2, d-.2))]*self.elevator+[(well, (back, d-.2))]*self.stairs
             z = n*self.story
             a.wall("concrete", (-w+.2, w-.2), (-d+.2, d-.2), (z-.25, z-.03), holes)
             a.wall("ceiling", (-w+.2, w-.2), (-d+.2, d-.2), (z-.28, z-.25), holes)

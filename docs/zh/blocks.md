@@ -126,7 +126,7 @@ uv run python -m embodiedosworld.author \
   block examples/blocks/wall_lamp --output out/wall_lamp
 ```
 
-检查程序会搭出这个积木，把它的大小和状态与说明表对照，用 4 N 的力按下每个按钮，等待说明的结果出现，并从三个方向保存图片。
+检查程序会搭出这个积木，把它的大小和状态与说明表对照，确认没有按钮被挡住，用 4 N 的力按下每个按钮，等待说明的结果出现，并从三个方向保存图片。
 
 ```text
 floor_3: sends the car to floor 3 (16.4 s)

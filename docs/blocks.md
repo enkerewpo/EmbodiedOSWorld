@@ -126,7 +126,7 @@ uv run python -m embodiedosworld.author \
   block examples/blocks/wall_lamp --output out/wall_lamp
 ```
 
-The check builds the block, compares its size and state with the sheet, presses every button with 4 N and waits for the promised result. It saves pictures from three sides.
+The check builds the block, compares its size and state with the sheet, makes sure that no button is hidden, presses every button with 4 N and waits for the promised result. It saves pictures from three sides.
 
 ```text
 floor_3: sends the car to floor 3 (16.4 s)

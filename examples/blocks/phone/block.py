@@ -20,9 +20,9 @@ class Phone(Block):
         self.call = a.button("call", (-.018, -.005, .046), radius=.011, color="green")
         self.hang_up = a.button("hang_up", (.018, -.005, .046), radius=.011, color="red")
         side = a.turned((.039, 0, 0), 90)
-        self.power = side.button("power", (0, -.002, .190), radius=.005)
-        self.louder = side.button("volume_up", (0, -.002, .165), radius=.005)
-        self.quieter = side.button("volume_down", (0, -.002, .148), radius=.005)
+        self.power = side.button("power", (0, 0, .190), radius=.005)
+        self.louder = side.button("volume_up", (0, 0, .165), radius=.005)
+        self.quieter = side.button("volume_down", (0, 0, .148), radius=.005)
         self.state = dict(screen="off", volume=3)
 
     def step(self):

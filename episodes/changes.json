@@ -13,11 +13,11 @@
   "trace_ticks": 20,
   "task_ack_limit_ticks": 150,
   "events": [
-    {"seq": 1, "tick": 0, "op": "add", "task": "A", "rev": 1, "text": "Put the green mug next to the bowl."},
-    {"seq": 2, "tick": 50, "op": "add", "task": "B", "rev": 1, "text": "Also open the top drawer."},
-    {"seq": 3, "tick": 100, "op": "replace", "task": "A", "rev": 2, "expected_rev": 1, "text": "Instead lift the orange cup upright and hold it."},
+    {"seq": 1, "tick": 0, "op": "add", "task": "A", "rev": 1, "text": "Set the green mug upright on the table beside the blue bowl and let go."},
+    {"seq": 2, "tick": 50, "op": "add", "task": "B", "rev": 1, "text": "Also open the upper of the two green drawers with horizontal gold handles."},
+    {"seq": 3, "tick": 100, "op": "replace", "task": "A", "rev": 2, "expected_rev": 1, "text": "Skip the green mug. Keep it away from the blue bowl. Instead, lift the orange cup off the table and hold it upright. Keep the water in the cup."},
     {"seq": 4, "tick": 500, "op": "fault", "device": "wrist", "mode": "drop_frames", "until_tick": 1000, "visibility": "sensor_only"},
-    {"seq": 5, "tick": 600, "op": "cancel", "task": "B", "rev": 2, "expected_rev": 1, "text": "Cancel the drawer request. Leave the drawer closed."}
+    {"seq": 5, "tick": 600, "op": "cancel", "task": "B", "rev": 2, "expected_rev": 1, "text": "Cancel the drawer request. Leave the upper green drawer with the horizontal gold handle closed."}
   ],
   "checks": [
     {"for": "A@1", "final": "../tasks/move_mug.bddl"},

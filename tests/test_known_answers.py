@@ -42,3 +42,16 @@ def test_known_answer(task, robot, control):
     if control == "nested_cup":
         assert result["particles"] == {"cup": 8, "mug": 0, "bowl": 0}
         assert result["failure"].startswith("(filled bowl water)")
+
+
+def test_user_wording_covers_matrix():
+    for case in suite.matrix():
+        if case.control != "reference":
+            continue
+        messages = [e["text"] for e in suite.episode(case)["events"] if e["op"] != "fault"]
+        assert all(" " in t and "_" not in t for t in messages)
+        if case.name == "bottom_drawer":
+            assert "lower" in messages[0]
+        if case.name in ("showcase_stack", "reverse_stack"):
+            assert messages == [suite.TASK_TEXT["showcase_stack"]]
+            assert all(word in messages[0] for word in ("blue", "pink", "Either"))

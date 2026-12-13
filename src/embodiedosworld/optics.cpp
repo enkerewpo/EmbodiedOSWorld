@@ -33,7 +33,7 @@ struct Sphere {
   Vec center;
   float radius;
 };
-enum { Opaque, Glass, Water, Steel, Glazing };
+enum { Opaque, Glass, Water, Steel, Glazing, Parquet };
 struct Hit {
   float inv;
   int kind;
@@ -67,10 +67,33 @@ struct Pass {
             height * .5f + dot(down, a) * focal / z - .5f, 1 / z};
   }
 
-  void raster(const Triangle& t, int kind, const Pose& pose) {
+  void raster(const Triangle& t, int kind, const Pose& pose, bool clip = false) {
     Vec a = project(pose.apply(t.p[0])), b = project(pose.apply(t.p[1])),
         c = project(pose.apply(t.p[2]));
-    if (!a.z || !b.z || !c.z) return;
+    if (!a.z || !b.z || !c.z) {
+      // A room-sized floor often straddles the eye plane. Clip its two
+      // triangles and any crossing occluders before perspective division.
+      if (!clip || (!a.z && !b.z && !c.z)) return;
+      Vec p[4], n[4];
+      int count = 0;
+      for (int i = 0; i < 3; ++i) {
+        int j = (i + 1) % 3;
+        float u = dot(forward, pose.apply(t.p[i]) - eye) - near - 1e-5f;
+        float v = dot(forward, pose.apply(t.p[j]) - eye) - near - 1e-5f;
+        if (u >= 0) {
+          p[count] = t.p[i];
+          n[count++] = t.n[i];
+        }
+        if ((u >= 0) != (v >= 0)) {
+          float s = u / (u - v);
+          p[count] = t.p[i] + (t.p[j] - t.p[i]) * s;
+          n[count++] = t.n[i] + (t.n[j] - t.n[i]) * s;
+        }
+      }
+      for (int i = 2; i < count; ++i)
+        raster({{p[0], p[i-1], p[i]}, {n[0], n[i-1], n[i]}}, kind, pose);
+      return;
+    }
     int x0 = std::max(0, int(std::ceil(std::min({a.x, b.x, c.x}))));
     int y0 = std::max(0, int(std::ceil(std::min({a.y, b.y, c.y}))));
     int x1 = std::min(width - 1, int(std::max({a.x, b.x, c.x})));
@@ -153,15 +176,44 @@ struct Pass {
           // Intersect the reflected ray from the surface with the room
           // box. Look up that hit from the actual Cycles capture point.
           Vec p = eye + ray * (1 / hit.inv), d = incident - n * (2 * cosine);
-          float t = std::min({exit_distance(p.x, d.x, -3.055f, 3.055f),
-                              exit_distance(p.y, d.y, -4.54f, 1.525f),
-                              exit_distance(p.z, d.z, room[0], room[0] + 3)});
+          bool wood = hit.kind == Parquet;
+          // The daylight probe only covers the room up to the doorway.
+          // Beyond it the hall and study keep their native material.
+          if (wood && p.y >= 1.85f) continue;
+          float extent = wood ? 3.4f : 3.055f;
+          float t = std::min({exit_distance(p.x, d.x, -extent, extent),
+                              exit_distance(p.y, d.y, wood ? -2.65f : -4.54f,
+                                            wood ? 1.85f : 1.525f),
+                              exit_distance(p.z, d.z, room[0], room[0] + (wood ? 2.7f : 3.f))});
           Vec v = p + d * t - origin;
-          int u = int(128 + 40.743665f * std::atan2(-v.y, v.x)) & 255;
-          int row =
-              std::clamp(int(64 - 40.743665f * std::atan2(v.z, std::hypot(v.x, v.y))), 0, 127);
+          float az = 128 + 40.743665f * std::atan2(-v.y, v.x);
+          float el = 64 - 40.743665f * std::atan2(v.z, std::hypot(v.x, v.y));
+          int u = int(az) & 255, row = std::clamp(int(el), 0, 127);
           sample = probe[(hit.kind == Glazing ? 32768 : 0) + row * 256 + u];
           weight = hit.kind == Steel ? .19f : .36f;
+          if (wood) {
+            // Bilinear filtering prevents moving steps in the varnish.
+            int next = std::min(row + 1, 127);
+            float a = az - std::floor(az), b = el - std::floor(el);
+            for (int k = 0; k < 3; ++k) {
+              auto line = [&](int y) {
+                return (1-a) * probe[y * 256 + u].c[k] +
+                       a * probe[y * 256 + ((u + 1) & 255)].c[k];
+              };
+              sample.c[k] = Byte((1-b) * line(row) + b * line(next) + .5f);
+            }
+            // Screen-space reflection with the room envelope as a depth
+            // proxy. Project the reflected hit into this camera, falling
+            // back to the prefiltered probe beyond the sensor boundary.
+            Vec q = project(p + d * t);
+            weight = .04f + .65f * std::pow(1.f - std::abs(cosine), 5.f);
+            weight *= std::clamp((1.85f - p.y) * 1.6f, 0.f, 1.f);
+            // Negative indices below -1 select the glossy screen buffer.
+            // Clamp to its border, fading to the probe at the frame edge.
+            int sx = std::clamp(int(q.x), 0, width - 1);
+            int sy = std::clamp(int(q.y), 0, height - 1);
+            source = -2 - (sy * width + sx);
+          }
           // Smoked appliance glazing attenuates the reflected room.
           if (hit.kind == Glazing)
             for (auto& channel : sample.c) channel /= 4;
@@ -222,14 +274,15 @@ extern "C" int project_scene(int w, int h, float focal, float near, int count, i
     if (!m.kind &&
         (pass.tiles.empty() || !pass.visible(pose.apply(bounds[i].center), bounds[i].radius)))
       continue;
-    for (int j = m.start; j < m.start + m.count; ++j) pass.raster(tri[j], m.kind, pose);
+    for (int j = m.start; j < m.start + m.count; ++j)
+      pass.raster(tri[j], m.kind, pose, meshes[0].kind == Parquet);
   }
   return pass.shade(blend, probe, room);
 }
 
 // Read refracted samples from the original buffer, never a previously blended pixel.
 extern "C" void resolve(int w, int h, const Pixel* __restrict src, Pixel* __restrict out,
-                        const Blend* blend, int count, int scale) {
+                        const Blend* blend, int count, int scale, const Pixel* glossy) {
   if (scale == 1) {
     std::copy_n(src, w * h, out);
   } else for (int y = 0; y < h; ++y) {
@@ -244,7 +297,24 @@ extern "C" void resolve(int w, int h, const Pixel* __restrict src, Pixel* __rest
     const Blend& b = blend[i];
     auto& pixel = out[b.dst];
     Pixel sample = b.color;
-    if (b.src >= 0 && scale == 1) {
+    if (b.src < -1 && glossy) {
+      // Bright window reflections add energy in linear light. Approximate
+      // the sRGB transfer with gamma two and fade into the probe at edges.
+      int s = -2 - b.src, x = s % w, y = s / w;
+      float edge = std::min({x, y, w - 1 - x, h - 1 - y});
+      // The display buffer clips the daylight visible through the windows.
+      // Retain the local sky radiance from the box-projected probe.
+      float screen = .38f * std::min(1.f, edge * 14 / h);
+      // Preserve dark contacts where the reflected sky is occluded.
+      float f = b.alpha / 255.f * std::clamp(pixel.c[0] / 68.f, .12f, 1.f);
+      for (int k = 0; k < 3; ++k) {
+        float reflected = screen * glossy[s].c[k] + (1 - screen) * 1.73f * sample.c[k];
+        float base = pixel.c[k];
+        float linear = (1-f) * base * base + f * reflected * reflected;
+        pixel.c[k] = Byte(std::min(255.f, std::sqrt(linear) + .5f));
+      }
+      continue;
+    } else if (b.src >= 0 && scale == 1) {
       sample = src[b.src];
     } else if (b.src >= 0) {
       const Pixel* p = src + 4 * w * (b.src / w) + 2 * (b.src % w);

@@ -20,10 +20,18 @@ PROBE = (.2, -.35, 1.35)
 log = logging.getLogger(__name__)
 
 
-def cache_path(draws, images, data, samples=SAMPLES):
+def cache_path(draws, images, data, samples=None):
     # Dynamic poses and lighting-independent details such as camera settings
     # must never invalidate a layout. Hash actual decoded asset contents.
+    from . import environments
+    scene = environments.layout(data.model) if data is not None else None
+    if samples is None:
+        samples = environments.SAMPLES if scene else SAMPLES
     digest = sha256(repr((6, SUN, LAMPS, SIZE, PROBE, samples)).encode())
+    if scene:
+        digest.update(Path(__file__).with_name("_cycles_room.py").read_bytes())
+        digest.update(repr((scene, environments.SUN, environments.lamps(scene),
+                            environments.LUMENS)).encode())
     digest.update(PARK.read_bytes() if PARK.is_file() else b"missing HDR")
     seen = set()
     for part in draws:
@@ -69,9 +77,9 @@ def receivers(draws):
             positive = part.name.startswith("world/")
         if "/fixture:" in part.name:
             key = part.name.split(":")[1]
-            if key not in ("floor", "lime", "ceiling", "grout", "stone"):
+            if key not in ("floor", "parquet", "lime", "ceiling", "grout", "stone", "rug"):
                 continue
-            positive = key == "floor" or (key == "stone" and axis == 2)
+            positive = key in ("floor", "parquet", "rug") or (key == "stone" and axis == 2)
             if key == "lime":
                 positive = part.inward_positive
         face = 2*axis + int(positive)
@@ -158,7 +166,7 @@ def splash(draws, images, model):
         part.maps = {"color": "splash"}
 
 
-def apply(draws, images, path):
+def apply(draws, images, path, *, space=None):
     """Resample albedo and baked diffuse radiance onto the same UV set."""
     _daylight_materials(draws, images, path is not None)
     if path is None:
@@ -182,6 +190,7 @@ def apply(draws, images, path):
     with np.load(path/"light.npz") as bake:
         indirect = bake["indirect"].astype("f")
         ao = bake["ao"].astype("f")
+        fill = bake["fill"].astype("f") if space in ("apartment", "connected") else None
     for i, face, (x, y, w, h) in surfaces:
         part = draws[i]
         p, n, uv, f = part.mesh
@@ -189,6 +198,13 @@ def apply(draws, images, path):
         # Bake coordinates and mesh UVs both increase along the second edge.
         bounce = gaussian_filter(indirect[y:y+h, x:x+w], (4., 4., 0))
         plaster = "/fixture:lime:" in part.name
+        local = fill is not None and any(f"/fixture:{key}:" in part.name
+                                         for key in ("lime", "ceiling", "parquet", "rug"))
+        if local:
+            # A broad filter for indirect bounces, a narrower one for the
+            # sky and lamp penumbrae. Reserve some fill for the live spots.
+            sky = gaussian_filter(fill[y:y+h, x:x+w], (1.5, 1.5, 0))
+            bounce += .68*sky
         visibility = gaussian_filter(ao[y:y+h, x:x+w], 1.65 if plaster else .8)
         width, height = w*5, h*5
         # Cycles stores indirect irradiance without albedo. Multiply in
@@ -206,25 +222,70 @@ def apply(draws, images, path):
         # joints and corners without darkening the direct sun texture.
         if "/fixture:" in part.name:
             visibility = np.clip(visibility, 0, 1)**1.5
-        if plaster:
+        if local:
+            # Attenuate the spatially constant probe near furniture and
+            # in rooms screened from the window, preserving direct sunlight.
+            visibility *= np.clip(6*bounce.mean(axis=2), .12, .86)
+            if plaster:
+                # Recesses outside the opening see little of the broad
+                # window spot. Attenuate this unshadowed term locally.
+                mask = .42+.52*np.clip(8*bounce.mean(axis=2), 0, 1)
+                matte = Image.fromarray(mask).resize((width, height), Image.Resampling.BILINEAR)
+                base = np.uint8(base*np.asarray(matte)[..., None])
+        elif plaster:
             # Studio's AO slot only affects indirect lighting. Modulate
             # the broad, unshadowed sky fill near shelves and the reveal too.
             falloff = .81+.14*visibility+.09*np.minimum(1., 3*bounce.mean(axis=2))
             matte = Image.fromarray(falloff.astype("f")).resize((width, height), Image.Resampling.BILINEAR)
-            base = np.repeat(np.uint8(255*np.minimum(matte, 1))[..., None], 3, axis=2)
-        occlusion = Image.fromarray(np.rint(255*(1.-(.35 if plaster else .65)*(1.-visibility))).astype("uint8"))
+            gain_map = np.minimum(matte, 1)[..., None]
+            if base is None:
+                base = np.repeat(np.uint8(255*gain_map), 3, axis=2)
+            else:
+                base = np.uint8(base*gain_map)
+        strength = 1. if local else .35 if plaster else .65
+        occlusion = Image.fromarray(np.rint(255*(1.-strength*(1.-visibility))).astype("uint8"))
         occlusion = occlusion.resize((width, height), Image.Resampling.BILINEAR)
         maps = {"emissive": key, "occlusion": f"visibility-{i}"}
         images[maps["occlusion"]] = np.pad(np.asarray(occlusion), 1, mode="edge")
         if base is not None:
             maps["color"] = f"albedo-{i}"
             images[maps["color"]] = np.pad(base, ((1, 1), (1, 1), (0, 0)), mode="edge")
+        # Preserve the metric PBR textures after replacing repeating mesh
+        # coordinates by a unique UV chart for indirect illumination.
+        for role in ("normal", "roughness"):
+            source = part.maps.get(role, "")
+            if not isinstance(source, str) or not source.endswith("_"+role):
+                continue
+            pixels = images[source]
+            u, v = uv[vertices][2]
+            tiled = np.tile(pixels, (int(np.ceil(v)), int(np.ceil(u)), 1))
+            extent = (0, 0, u*pixels.shape[1], v*pixels.shape[0])
+            tile = Image.fromarray(tiled).resize((width, height), Image.Resampling.BILINEAR, box=extent)
+            maps[role] = f"{role}-{i}"
+            images[maps[role]] = np.pad(np.asarray(tile), ((1, 1), (1, 1), (0, 0)), mode="edge")
         if part.name == "world/planks":
             # Mix in neutral skylight to limit the warm cast of the interior
             # probe plus baked wood bounce. Keep occlusion on both terms.
             bounce = .55*bounce + .45*.38
         gain = _BOUNCE_GAIN.get(part.name, .06)
-        if "/fixture:floor:" in part.name:
+        if local:
+            # Preserve the warm lamp bounce on plaster and ceiling.
+            if "/fixture:ceiling:" in part.name:
+                bounce *= np.array([1., .94, .89], dtype="f")
+            elif plaster:
+                bounce *= np.array([1.15, .96, .78], dtype="f")
+            gain = 3.15 if "/fixture:ceiling:" in part.name else 2.7
+            # Dark irradiance otherwise uses just a few codes in RGB8.
+            # Encode a per-chart scale, undone by the material multiplier.
+            scale = 16. if "/fixture:parquet:" in part.name else 8.
+            bounce *= scale
+            gain /= scale
+        elif space and "/fixture:floor:" in part.name:
+            # The outdoor paving receives blue skylight even under the
+            # umbrella. Keep it substantially dimmer than direct sunlight.
+            bounce = .50*bounce + np.array([.025, .052, .115], dtype="f")
+            gain = .78
+        elif "/fixture:floor:" in part.name or "/fixture:parquet:" in part.name:
             # The warm ceiling LEDs are already represented in the probe.
             # Restore more neutral diffuse skylight on the floor and worktops.
             bounce = (.58*bounce + np.array([.17, .21, .26], dtype="f"))
@@ -267,6 +328,11 @@ def _prepare(draws, images, data, floor, work, views, out, samples, device):
         fields.update(modeled=True, sun=afternoon, lamps=DOWNLIGHTS)
         if views:
             fields["near"] = data.model.vis.map.znear * data.model.stat.extent
+    from . import environments
+    scene = environments.layout(data.model)
+    if scene:
+        fields.update(scene=scene, sun=environments.SUN, lamps=environments.lamps(scene),
+                      lumens=environments.LUMENS)
     atlas = {i: (face, rect) for i, face, rect in receivers(draws)}
     for i, part in enumerate(draws):
         if not views and not part.static:
@@ -284,8 +350,11 @@ def _prepare(draws, images, data, floor, work, views, out, samples, device):
 
 
 def generate(draws, images, data, floor, path, *, blender="blender", device="CPU",
-             samples=SAMPLES, views=None):
+             samples=None, views=None):
     """Publish complete bakes only. Concurrent first draws may race harmlessly."""
+    if samples is None:
+        from . import environments
+        samples = environments.SAMPLES if environments.layout(data.model) else SAMPLES
     if not PARK.is_file():
         raise FileNotFoundError("Run python scripts/fetch_render.py before baking")
     path.parent.mkdir(parents=True, exist_ok=True)

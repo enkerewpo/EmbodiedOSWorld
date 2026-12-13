@@ -80,3 +80,57 @@ def test_detail_is_visual_only(scene):
             assert top.type[0] == mj.mjtGeom.mjGEOM_BOX
             assert top.contype[0] and top.conaffinity[0]
             assert top.pos[2] + top.size[2] == pytest.approx(.64)
+
+
+def test_daylight_retries_the_same_view_and_fails_closed():
+    from embodiedosworld._filament import _read_daylight
+
+    pixels = np.zeros((16, 24, 3), dtype=np.uint8)
+    seen, retries = [], []
+
+    class Incomplete:
+        def render(self, views):
+            seen.extend(views)
+            pixels.fill(123)
+            if len(seen) != 2:
+                pixels[:3] = 0
+
+    view = object()
+    _read_daylight(Incomplete(), view, pixels, lambda: retries.append(True))
+    assert seen == [view, view] and retries == [True]
+    assert (pixels == 123).all()
+    with pytest.raises(RuntimeError, match="incomplete"):
+        _read_daylight(Incomplete(), view, pixels)
+    assert seen == [view]*6
+
+
+@pytest.mark.parametrize("scene", SCENES)
+def test_daylight_receivers_and_varnish(scene):
+    from embodiedosworld._lightmap import SIZE, receivers
+    from embodiedosworld._studio_scene import parts
+
+    with Simulation("tiago", scene=scene) as sim:
+        draws, images = parts(sim.model)
+        occupied = np.zeros((SIZE, SIZE), bool)
+        keys = set()
+        for i, face, (x, y, w, h) in receivers(draws):
+            chart = occupied[y:y+h, x:x+w]
+            assert chart.shape == (h, w) and not chart.any()
+            chart[:] = True
+            part = draws[i]
+            key = part.name.split(":")[1]
+            keys.add(key)
+            if key in ("parquet", "rug", "floor", "ceiling"):
+                assert face == (4 if key == "ceiling" else 5)
+            if key == "parquet":
+                roughness = images[part.maps["roughness"]] / 255
+                assert part.rough == 1.
+                assert np.median(roughness) == pytest.approx(
+                    .32 if scene == "connected" else .38, abs=.003)
+                assert .24 < roughness.min() < roughness.max() < .51
+        if scene != "patio":
+            assert {"parquet", "lime", "ceiling"} <= keys
+        if scene == "apartment":
+            assert "rug" in keys
+        else:
+            assert "floor" in keys

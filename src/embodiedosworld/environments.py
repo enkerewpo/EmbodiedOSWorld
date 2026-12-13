@@ -5,11 +5,13 @@ import mujoco as mj
 import numpy as np
 
 from . import SCENES, _robot_finish
-from ._scene_assets import model, planter, proxy
+from ._scene_assets import material, model, planter, proxy
 from ._joinery import Assembly, doors
 
 # Aim the afternoon sun through the picture window, across the worktop.
 SUN = (-.91, .40, -.59)
+LUMENS = 1100
+SAMPLES = 128
 LAMPS = ((-1.7, -.9, 2.63), (1.7, -.9, 2.63), (-1.7, 1., 2.63), (1.7, 1., 2.63))
 
 
@@ -347,6 +349,45 @@ def _terrace(a, scene):
              [2, 5, 3], [2, 3, 0]]
         a.mesh("linen" if i % 2 else "rust", np.vstack((p, p-[0, 0, .012])),
                np.asarray(f), np.tile([[0, 0], [1, 0], [0, 1]], (2, 1)))
+
+
+def finish_stock(part, images, space):
+    """Tile surveyed materials in room metres, before the lightmap UV pass."""
+    key = part.name.split(":")[1]
+    dining = space == "connected"
+    fields = {
+        "parquet": ("herringbone_parquet" if dining else "wood_floor", 2.6),
+        "floor": ("precast_stone_paving", 2.4),
+        "stone": ("floor_tiles_06", 1.6),
+        "soil": ("farm_soil", 1.5),
+        "roof": ("clay_roof_tiles_02", 2.),
+        "grass": ("grass_ground", 2.),
+        "lime": ("grey_plaster_02" if dining else "white_plaster_02", 2.5),
+        "render": ("white_plaster_02", 2.5),
+    }
+    if key in fields:
+        name, repeat = fields[key]
+        tint = {"grass": (.54, 1., .52), "lime": (.80, .96, .91) if dining else (1., 1., 1.)}
+        material(part, images, name, tint.get(key, (1., 1., 1.)))
+        if key != "roof":
+            part.mesh[2][:] *= (1.2 if key == "floor" else .85)/repeat
+    elif key == "rug":
+        y, x = np.indices((384, 512))
+        rim = np.minimum.reduce((x, 511-x, y, 383-y))
+        lines = (np.minimum((x+y) % 32, (x-y) % 32) < 3) & (rim > 16)
+        tone = np.random.default_rng(971).normal(217, 12, x.shape)
+        tone -= 86*(lines | (abs(rim-9) <= 2))
+        images["rug"] = np.repeat(np.uint8(tone.clip(0, 255))[:, :, None], 3, axis=2)
+        part.maps["color"] = "rug"
+        part.mesh[2][:] /= np.maximum(part.mesh[2].max(axis=0), 1e-6)
+    elif key in ("teal", "rust", "linen"):
+        if "weave" not in images:
+            y, x = np.indices((512, 512))
+            tone = np.random.default_rng(49).normal(224, 9, x.shape)
+            tone += 9*np.sin(x*np.pi/2)+11*np.cos(y*np.pi/2)
+            images["weave"] = np.repeat(np.uint8(tone.clip(0, 255))[:, :, None], 3, axis=2)
+        part.maps["color"] = "weave"
+        part.mesh[2][:] *= 3
 
 
 def _facade(a):

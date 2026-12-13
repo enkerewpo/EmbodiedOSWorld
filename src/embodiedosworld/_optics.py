@@ -13,6 +13,7 @@ from scipy.ndimage import gaussian_filter
 
 from ._ibl import _radiance
 from ._lightmap import PROBE
+from ._scene_assets import VARNISH
 
 
 @lru_cache
@@ -31,7 +32,8 @@ def _library():
     lib.project_scene.argtypes = ([ct.c_int]*2 + [ct.c_float]*2 + [ct.c_int]*2
                                   + [ct.c_void_p]*10)
     lib.project_scene.restype = ct.c_int
-    lib.resolve.argtypes = [ct.c_int, ct.c_int, ct.c_void_p, ct.c_void_p, ct.c_void_p, ct.c_int, ct.c_int]
+    lib.resolve.argtypes = [ct.c_int, ct.c_int, ct.c_void_p, ct.c_void_p, ct.c_void_p,
+                            ct.c_int, ct.c_int, ct.c_void_p]
     lib.resolve.restype = None
     return lib
 
@@ -50,6 +52,8 @@ def _probe(path):
 
 
 def _kind(part):
+    if "/fixture:parquet:" in part.name and "emissive" in part.maps:
+        return 5  # Only the upward-facing lightmap receiver.
     if part.name.startswith("glass/"):
         return 1
     if part.name.endswith(" panel"):
@@ -60,13 +64,15 @@ def _kind(part):
 
 
 class Optics:
-    def __init__(self, parts, floor, probe, scale=2):
+    def __init__(self, parts, floor, probe, scale=2, *, space=None):
         self.scale = scale
         self.lib = _library()
         self.worker = ThreadPoolExecutor(max_workers=1)
         self.blends = None
         self.probe = _probe(probe)
+        self.parquet = space in ("apartment", "connected")
         self.room = np.array([floor, *PROBE], dtype="f")
+        self.roughness = VARNISH["wood_floor" if space == "apartment" else "herringbone_parquet"]
         vertices, records, bounds = [], [], []
         start = 0
         # Draw refractors and reflectors first to bound the visibility tests.
@@ -113,6 +119,15 @@ class Optics:
     def resolve(self, rgb, future):
         h, w = np.array(rgb.shape[:2])//self.scale
         result = np.empty((h, w, 3), dtype="uint8")
+        glossy = None
+        if self.parquet:
+            from PIL import Image, ImageFilter
+            # Approximate a broad specular lobe on a reduced copy of this
+            # frame. Its angular width varies with the varnish roughness.
+            small = Image.fromarray(rgb).reduce(8)
+            blur = small.height * .26 * self.roughness**2
+            glossy = np.asarray(small.filter(ImageFilter.GaussianBlur(blur)).resize(
+                (w, h), Image.Resampling.BILINEAR))
         self.lib.resolve(w, h, rgb.ctypes.data, result.ctypes.data, self.blends.ctypes.data,
-                         future.result(), self.scale)
+                         future.result(), self.scale, None if glossy is None else glossy.ctypes.data)
         return result

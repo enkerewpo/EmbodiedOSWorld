@@ -50,6 +50,7 @@ html { font-size: 103%; }
 .vp-doc :is(td, th) > code { overflow-wrap: normal; }
 .vp-doc p { line-height: 1.7; }
 .vp-doc table, .vp-doc .custom-block { font-size: .95rem; }
+.vp-doc th, .vp-doc td { padding: .5rem .75rem; }
 .VPSidebarItem .text, .VPDocOutlineItem .outline-link, .VPNavBarMenuLink { font-size: .95rem; }
 
 /* Long commands wrap inside the block. Nothing needs sideways scrolling. */
@@ -67,7 +68,7 @@ html { font-size: 103%; }
 .vp-doc td > code, .vp-doc th > code { font-size: .9em; }
 .vp-doc div[class*='language-'] > span.lang { font-size: .85rem; }
 .vp-doc a { text-underline-offset: .16em; }
-.vp-doc th, .vp-doc td { min-width: 6rem; }
+.vp-doc th, .vp-doc td { min-width: 4.4rem; }
 .vp-doc th { text-align: left; }
 .vp-doc img { border-radius: .5rem; }
 .vp-doc .footnotes { font-size: .9rem; }

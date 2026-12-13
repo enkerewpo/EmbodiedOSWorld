@@ -47,7 +47,7 @@ html { font-size: 103%; }
 }
 .vp-doc :is(p, li, td) { overflow-wrap: break-word; }
 /* A column is at least as wide as its longest name. */
-.vp-doc :is(td, th) > code { overflow-wrap: normal; }
+.vp-doc :is(td, th) code { overflow-wrap: normal; }
 .vp-doc p { line-height: 1.7; }
 .vp-doc table, .vp-doc .custom-block { font-size: .95rem; }
 .vp-doc th, .vp-doc td { padding: .5rem .75rem; }
@@ -65,7 +65,7 @@ html { font-size: 103%; }
 .vp-doc table { display: table; width: 100%; }
 .vp-doc code { font-variant-ligatures: none; }
 .vp-doc :not(pre, h1, h2, h3) > code { font-size: .88em; }
-.vp-doc td > code, .vp-doc th > code { font-size: .9em; }
+.vp-doc :is(td, th) code { font-size: .9em; }
 .vp-doc div[class*='language-'] > span.lang { font-size: .85rem; }
 .vp-doc a { text-underline-offset: .16em; }
 .vp-doc th, .vp-doc td { min-width: 4.4rem; }
@@ -175,7 +175,7 @@ html { font-size: 103%; }
 .vp-doc .plate { margin: 1rem 0; }
 .vp-doc .catalog > * { min-width: 0; margin: 0; }
 /* Pictures in one row share a width, so their edges line up. */
-.vp-doc table:has(td > img, td > a > img) { display: table; width: 100%; table-layout: fixed; }
+.vp-doc table:has(td img) { display: table; width: 100%; table-layout: fixed; }
 .vp-doc video { display: block; width: 100%; height: auto; border-radius: .5rem; background: #000; }
 .vp-doc figure:not(.plate, .functions *) { margin: 1.5rem 0; }
 .vp-doc figcaption { margin-top: .45rem; font-size: .95rem; line-height: 1.45; color: var(--vp-c-text-2); }
@@ -229,9 +229,21 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--vp-c-tex
 :lang(zh) { --vp-font-family-base: 'DM Sans Variable', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; }
 :lang(zh) .vp-doc :is(p, li, td, figcaption) { line-height: 1.8; word-break: auto-phrase; }
 
-/* On a phone, long names in a table break rather than push a column off the screen. */
+/* On a phone, words in a table stay whole. Long names break after a dot, slash or underscore. */
 @media (max-width: 40rem) {
-  .vp-doc :is(th, td) { min-width: 0; padding: .45rem .5rem; overflow-wrap: anywhere; }
-  .vp-doc :is(td, th) > code { overflow-wrap: anywhere; white-space: normal; }
+  .vp-doc :is(th, td) { min-width: 0; padding: .45rem .5rem; overflow-wrap: normal; }
+  .vp-doc :is(td, th) code { white-space: normal; }
   .vp-doc table { font-size: .86rem; }
+  .vp-doc table.rows {
+    font-size: .95rem; border: 0;
+    :is(tbody, tr, td) { display: block; }
+    thead { position: absolute; clip-path: inset(50%); }
+    tr { margin-bottom: .8rem; padding: .55rem .9rem; border: 1px solid var(--vp-c-divider); border-radius: .5rem; background: none; }
+    td { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: .8rem; padding: .25rem 0; border: 0; text-align: left !important; }
+    td::before { content: attr(data-column); color: var(--vp-c-text-2); }
+    td:first-child { display: block; font-weight: 600; }
+    td:first-child:not(:has(img))::before { display: none; }
+    td:has(img) { display: block; }
+    td:has(img)::before { display: block; margin-bottom: .3rem; }
+  }
 }

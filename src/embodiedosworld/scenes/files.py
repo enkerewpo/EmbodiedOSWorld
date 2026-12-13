@@ -4,7 +4,6 @@ from dataclasses import dataclass, field
 from itertools import count
 import json
 from pathlib import Path
-import re
 
 import mujoco as mj
 import numpy as np
@@ -231,151 +230,17 @@ def read(source):
             # A name stays a name. A path counts from the folder of the scene file.
             if isinstance(entry, dict) and "/" in str(entry.get("block")):
                 entry["block"] = str((Path(source).parent/entry["block"]).resolve())
+    from .checks import validate
     problems = validate(scene)
     if problems:
         raise ValueError("Scene file: " + "; ".join(problems))
     return scene
 
 
-def _numbers(value, n):
+def numbers(value, n):
+    """Whether this is a list of n finite numbers."""
     return (isinstance(value, list) and len(value) == n
             and all(type(v) in (int, float) and np.isfinite(v) for v in value))
-
-
-def validate(scene):
-    """Every problem that can be found without building the scene, in plain words."""
-    out = []
-    if not isinstance(scene, dict):
-        return ["the file must contain one JSON object"]
-
-    def keys(where, entry, allowed, needed=()):
-        for key in sorted(entry.keys() - set(allowed)):
-            out.append(f"{where}: unknown key '{key}'. Use {', '.join(allowed)}")
-        missing = [key for key in needed if key not in entry]
-        if missing:
-            out.append(f"{where}: missing {', '.join(missing)}")
-        return not missing
-
-    keys("scene", scene, ("schema", "base", "room", "ground", "blocks", "furniture", "objects", "locations", "camera",
-                         "gnss"))
-    if scene.get("schema") != "scene.v1":
-        out.append("scene: set \"schema\" to \"scene.v1\"")
-    if sum(key in scene for key in ("base", "room", "ground")) != 1:
-        out.append("scene: give one of 'base' (a built-in room), 'room' (a new one) or 'ground' (outdoors)")
-    if "ground" in scene and scene["ground"] not in GROUNDS:
-        out.append(f"scene: unknown ground '{scene['ground']}'. Use {', '.join(GROUNDS)}")
-    if "base" in scene and scene["base"] not in BASES:
-        out.append(f"scene: unknown base '{scene['base']}'. Use {', '.join(BASES)}")
-    site = scene.get("gnss")
-    if site is not None and keys("gnss", site, ("latitude", "longitude", "altitude", "north", "time"),
-                                 ("latitude", "longitude")):
-        if not _numbers(list(site.values()), len(site)) or abs(site["latitude"]) > 85 or abs(site["longitude"]) > 180:
-            out.append("gnss: give numbers, with latitude in -85..85 and longitude in -180..180 degrees")
-    room = scene.get("room")
-    if room is not None and keys("room", room, ("x", "y", "floor", "windows", "door"), ("x", "y")):
-        for axis in "xy":
-            span = room[axis]
-            if not _numbers(span, 2) or not (-8 <= span[0] <= -1.2 and 1.2 <= span[1] <= 8):
-                out.append(f"room: '{axis}' is [low, high] in meters around the robot at 0, "
-                           "with low in -8..-1.2 and high in 1.2..8")
-            elif span[1]-span[0] > 10:
-                out.append(f"room: '{axis}' spans more than 10 m")
-        if room.get("floor", "wood") not in FLOORS:
-            out.append(f"room: unknown floor '{room['floor']}'. Use {', '.join(FLOORS)}")
-        for side in [*room.get("windows", []), *([room["door"]] if "door" in room else [])]:
-            if side not in SIDES:
-                out.append(f"room: unknown wall '{side}'. Use {', '.join(SIDES)}")
-        if room.get("door") in room.get("windows", []):
-            out.append("room: the door and a window are in the same wall")
-    made = []
-    for i, entry in enumerate(scene.get("blocks", [])):
-        where = f"blocks[{i}]"
-        if not keys(where, entry, ("block", "at", "turn", "on", "name", "options", "parts"), ("block", "at")):
-            continue
-        try:
-            made.append(blocks.load(entry["block"])(**entry.get("options", {})))
-        except Exception as exc:
-            out.append(f"{where}: {exc}")
-        if not _numbers(entry["at"], 2) and not _numbers(entry["at"], 3):
-            out.append(f"{where}: 'at' is [x, y] or [x, y, z] in meters")
-    labels = [block_name(scene, i) for i in range(len(scene.get("blocks", [])))]
-    for label in sorted({x for x in labels if labels.count(x) > 1}):
-        out.append(f"blocks: the name {label} is used twice")
-    if out:
-        return out
-    surfaces = surfaces_of(scene)
-    names = set(surfaces_of({"base": scene.get("base")})) | TAKEN.get(scene.get("base"), set()) | {"agent.n.01_1"}
-
-    def claim(where, name):
-        if not isinstance(name, str) or not re.fullmatch(r"[a-z][a-z_]*\.n\.\d\d_\d+", name):
-            out.append(f"{where}: name '{name}' must look like cup.n.01_1")
-        elif name in names:
-            out.append(f"{where}: the name {name} is already taken")
-        names.add(name)
-
-    def place(where, entry, assets, flat):
-        at, turn = entry["at"], entry.get("turn", 0)
-        if entry["asset"] not in assets:
-            out.append(f"{where}: unknown asset '{entry['asset']}'. Use {', '.join(assets)}")
-            return False
-        if not (_numbers(at, 2) or _numbers(at, 3) and "on" not in entry) or type(turn) not in (int, float) or not np.isfinite(turn):
-            out.append(f"{where}: 'at' is [x, y] in meters and 'turn' is degrees")
-            return False
-        if "on" not in entry:
-            return flat
-        surface = surfaces.get(entry["on"])
-        if surface is None:
-            known = ", ".join(sorted(surfaces)) or "none"
-            out.append(f"{where}: nothing can stand on '{entry['on']}'. Surfaces are {known}")
-            return False
-        *_, width, depth = surface
-        if abs(at[0]) > width/2+1e-9 or abs(at[1]) > depth/2+1e-9:
-            out.append(f"{where}: at {at} is off {entry['on']}, which is {width:.2f} by {depth:.2f} m "
-                       "around its center")
-        return True
-
-    allowed = ("asset", "name", "at", "turn", "on")
-    for i, entry in enumerate(scene.get("blocks", [])):
-        for name in entry.get("parts", {}).values():
-            claim(f"blocks[{i}]", name)
-        if "on" in entry and entry["on"] not in surfaces:
-            out.append(f"blocks[{i}]: nothing can stand on '{entry['on']}'")
-    for i, entry in enumerate(scene.get("furniture", [])):
-        where = f"furniture[{i}]"
-        if not keys(where, entry, (*allowed, "parts"), ("asset", "at")):
-            continue
-        if "name" in entry:
-            claim(where, entry["name"])
-        if place(where, entry, FURNITURE, True):
-            asset = FURNITURE[entry["asset"]]
-            for part, name in entry.get("parts", {}).items():
-                if part not in asset.parts:
-                    out.append(f"{where}: {entry['asset']} has no part '{part}'. "
-                               f"Parts are {', '.join(asset.parts) or 'none'}")
-                claim(f"{where} {part}", name)
-    for i, entry in enumerate(scene.get("objects", [])):
-        where = f"objects[{i}]"
-        if not keys(where, entry, (*allowed, "color"), ("asset", "name", "on", "at")):
-            continue
-        claim(where, entry["name"])
-        if place(where, entry, ITEMS, False) and "color" in entry:
-            if not ITEMS[entry["asset"]].color:
-                out.append(f"{where}: {entry['asset']} has a fixed color")
-            elif entry["color"] not in COLORS:
-                out.append(f"{where}: unknown color. Use {', '.join(COLORS)}")
-    for i, entry in enumerate(scene.get("locations", [])):
-        where = f"locations[{i}]"
-        if keys(where, entry, ("name", "at", "size"), ("name", "at", "size")):
-            claim(where, entry["name"])
-            if not (_numbers(entry["at"], 2) or _numbers(entry["at"], 3)) or not _numbers(entry["size"], 2) or min(entry["size"]) <= 0:
-                out.append(f"{where}: 'at' is [x, y] or [x, y, z] and 'size' is [x, y] in meters")
-    camera = scene.get("camera")
-    if camera is not None and keys("camera", camera, ("eye", "target", "fov"), ("eye", "target")):
-        if not _numbers(camera["eye"], 3) or not _numbers(camera["target"], 3):
-            out.append("camera: 'eye' and 'target' are [x, y, z] in meters above the floor")
-        if not 10 <= camera.get("fov", 55) <= 100:
-            out.append("camera: 'fov' is 10 to 100 degrees")
-    return out
 
 
 def surfaces_of(scene, station=(.505, 0, .83)):
@@ -399,7 +264,9 @@ def surfaces_of(scene, station=(.505, 0, .83)):
                 out[parts[name]] = spot
     for entry in scene.get("furniture", []):
         asset = FURNITURE.get(entry.get("asset"))
-        if asset is None or not (_numbers(entry.get("at"), 2) or _numbers(entry.get("at"), 3)) or type(entry.get("turn", 0)) not in (int, float):
+        at = entry.get("at")
+        if (asset is None or not (numbers(at, 2) or numbers(at, 3))
+                or type(entry.get("turn", 0)) not in (int, float)):
             continue
         x, y, z, yaw = pose(entry, out)
         named = [(entry.get("name"), asset.surface)]

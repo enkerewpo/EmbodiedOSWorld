@@ -11,7 +11,8 @@ import sys
 import mujoco as mj
 import numpy as np
 
-from .scenes import files as files
+from .scenes import files
+from .scenes.checks import validate
 from .blocks import Belt
 
 SETTLE = 1000
@@ -275,7 +276,7 @@ def check(source, robot=None, task=None, output=None):
         scene = json.loads(Path(source).read_text())
     except (OSError, json.JSONDecodeError) as exc:
         return dict(ok=False, problems=[f"{source}: {exc}"], notes=[], names=[], pictures=[])
-    problems = files.validate(scene)
+    problems = validate(scene)
     if problems:
         return dict(ok=False, problems=problems, notes=[], names=[], pictures=[])
     notes, pictures, robot = [], [], _robot(scene, robot)

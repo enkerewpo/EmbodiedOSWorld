@@ -27,7 +27,7 @@ def raster_stock(draws, data, camera, near):
     depth = np.full((height, width), np.inf)
     crossing = 0
     for part in draws:
-        if "/r5:" not in part.name:
+        if "/fixture:" not in part.name:
             continue
         p, _, _, f = part.mesh
         rp = data.geom_xmat[part.geom].reshape(3, 3)
@@ -94,7 +94,7 @@ def sample(sim, camera, out, key, draws):
                 misses.append(float(depth[row, col]))
                 continue
             geom = m.geom(hit[0])
-            if not geom.name.startswith("r5:"):
+            if not geom.name.startswith("fixture:"):
                 continue
             name = m.body(geom.bodyid[0]).name
             key_finish = geom.name.split(":")[1]

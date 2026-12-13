@@ -76,7 +76,7 @@ def _finish(body, name, color, rough, metal):
 
 
 def modeled(m):
-    return any(m.geom(i).name.startswith("r5:") for i in range(m.ngeom))
+    return any(m.geom(i).name.startswith("fixture:") for i in range(m.ngeom))
 
 
 def real_room(m):
@@ -124,7 +124,7 @@ def parts(m):
                 image = Image.open(ASSETS/f"wood_table_001_{channel}_1k.jpg")
                 images[channel] = np.asarray(image.convert("RGB"))
                 part.maps[role] = channel
-        if label.startswith("r5:"):
+        if label.startswith("fixture:"):
             from ._patina import coat
             coat(part, images)
             axis = m.geom_size[i].argmin()
@@ -268,7 +268,7 @@ def detail(draws, images, model=None):
     """Small-scale finish details excluded from the low-resolution bake."""
     for part in draws:
         body = part.name.split("/")[0]
-        if "/r5:" in part.name:
+        if "/fixture:" in part.name:
             if part.mesh[0].shape == (24, 3) and part.mesh[3].shape == (12, 3):
                 key = part.name.split(":")[1]
                 if key not in ("floor", "lime", "ceiling", "grout", "linen"):
@@ -281,14 +281,14 @@ def detail(draws, images, model=None):
                 body.startswith(("drawer_", "block", "cabinet_")) or part.name == "world/table"):
             part.mesh = _bevel(part.mesh, .0016 if body.startswith("block") else .002)
     if model is not None and modeled(model):
-        return  # R5 supplies its own finish maps.
+        return  # The modeled room supplies its own finish maps.
     if all((PARK.parent / f"Metal{index}_1K-JPG.zip").is_file() for index in ("009", "027")):
         from ._finishes import appliances
         appliances(draws, images, PARK.parent, model)
         return
     for part in draws:
         body = part.name.split("/")[0]
-        if "/r5:" in part.name:
+        if "/fixture:" in part.name:
             continue
         if body == "freezer":
             part.rough, part.metal = .29, .64
@@ -325,7 +325,7 @@ def batch_stock(parts, data, *, articulated=False):
 
     groups = {}
     for part in parts:
-        if (not part.static and not articulated) or "/r5:" not in part.name:
+        if (not part.static and not articulated) or "/fixture:" not in part.name:
             yield part
             continue
         link = None if part.static else int(data.model.geom_bodyid[part.geom])

@@ -31,7 +31,7 @@ def setup(sim, bottom=False):
     front = _FRONT
     for i in range(drawer.geomadr[0], drawer.geomadr[0]+drawer.geomnum[0]):
         bar = sim.model.geom(i)
-        if bar.name.startswith("r5:brass:"):
+        if bar.name.startswith("fixture:brass:"):
             front = -bar.pos[1]
             break
     for lower, name in enumerate(("drawer_top_case", "drawer_bottom_case")):

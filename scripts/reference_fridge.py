@@ -57,7 +57,7 @@ def setup(sim):
         geom = model.geom(i)
         if geom.bodyid[0] != 0:
             continue
-        if modeled and geom.name.startswith("r5:"):
+        if modeled and geom.name.startswith("fixture:"):
             geom.pos[1] += .5
             continue
         if geom.pos[1] > 1:  # Back wall and backsplash.

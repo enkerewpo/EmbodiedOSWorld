@@ -29,7 +29,7 @@ def cache_path(draws, images, data, samples=SAMPLES):
     for part in draws:
         if not part.static:
             continue
-        if "/r5:" in part.name:
+        if "/fixture:" in part.name:
             digest.update(part.name.encode())
         digest.update(repr((part.color, part.rough, part.metal, part.glow)).encode())
         for array in part.mesh:
@@ -42,7 +42,7 @@ def cache_path(draws, images, data, samples=SAMPLES):
             if key not in seen:
                 digest.update(np.ascontiguousarray(images[key]))
                 seen.add(key)
-    if any("/r5:" in p.name for p in draws):
+    if any("/fixture:" in p.name for p in draws):
         for filename in ("_patina.py", "_blender_joinery.py"):
             digest.update(Path(__file__).with_name(filename).read_bytes())
     root = Path(os.getenv("EOW_LIGHT_CACHE", PARK.parent/"lighting"))
@@ -67,7 +67,7 @@ def receivers(draws):
             positive = False
         elif axis == 0:
             positive = part.name.startswith("world/")
-        if "/r5:" in part.name:
+        if "/fixture:" in part.name:
             key = part.name.split(":")[1]
             if key not in ("floor", "lime", "ceiling", "grout", "stone"):
                 continue
@@ -146,7 +146,7 @@ def splash(draws, images, model):
     field = .86+.08*x/2.8-recess+.17*spill*np.exp(-((z-.74)/.3)**2)
     images["splash"] = np.repeat(np.uint8(255*field.clip(0, 1))[..., None], 3, axis=2)
     for part in draws:
-        if not part.name.startswith("world/r5:chalk:"):
+        if not part.name.startswith("world/fixture:chalk:"):
             continue
         geom = model.geom(part.geom)
         if not np.isclose(geom.pos[1], 1.514):
@@ -165,7 +165,7 @@ def apply(draws, images, path):
         return
     from scipy.ndimage import gaussian_filter
 
-    if any("/r5:" in part.name for part in draws):
+    if any("/fixture:" in part.name for part in draws):
         # The table is too small for this atlas. Keep its existing finish UVs
         # and use an albedo-scaled fill estimate under the interior probe.
         for part in draws:
@@ -174,9 +174,9 @@ def apply(draws, images, path):
                 images["table-fill"] = np.uint8(255*wood*np.array([.42, .49, .57]))
                 part.maps["emissive"] = "table-fill"
                 part.glow = .36
-            elif "/r5:steel:" in part.name:
+            elif "/fixture:steel:" in part.name:
                 part.color = (.48, .58, .73, 1.)
-            elif "/r5:paint:" in part.name or "/r5:lip:" in part.name:
+            elif "/fixture:paint:" in part.name or "/fixture:lip:" in part.name:
                 part.glow = .026
     surfaces = list(receivers(draws))
     with np.load(path/"light.npz") as bake:
@@ -188,7 +188,7 @@ def apply(draws, images, path):
         vertices = slice(face*4, face*4+4)
         # Bake coordinates and mesh UVs both increase along the second edge.
         bounce = gaussian_filter(indirect[y:y+h, x:x+w], (4., 4., 0))
-        plaster = "/r5:lime:" in part.name
+        plaster = "/fixture:lime:" in part.name
         visibility = gaussian_filter(ao[y:y+h, x:x+w], 1.65 if plaster else .8)
         width, height = w*5, h*5
         # Cycles stores indirect irradiance without albedo. Multiply in
@@ -204,7 +204,7 @@ def apply(draws, images, path):
         key = f"radiance-{i}"
         # The probe has no local visibility. Attenuate its diffuse fill at
         # joints and corners without darkening the direct sun texture.
-        if "/r5:" in part.name:
+        if "/fixture:" in part.name:
             visibility = np.clip(visibility, 0, 1)**1.5
         if plaster:
             # Studio's AO slot only affects indirect lighting. Modulate
@@ -224,16 +224,16 @@ def apply(draws, images, path):
             # probe plus baked wood bounce. Keep occlusion on both terms.
             bounce = .55*bounce + .45*.38
         gain = _BOUNCE_GAIN.get(part.name, .06)
-        if "/r5:floor:" in part.name:
+        if "/fixture:floor:" in part.name:
             # The warm ceiling LEDs are already represented in the probe.
             # Restore more neutral diffuse skylight on the floor and worktops.
             bounce = (.58*bounce + np.array([.17, .21, .26], dtype="f"))
             bounce *= (.38+.62*visibility[..., None])
             gain = 1.13
-        elif "/r5:lime:" in part.name:
+        elif "/fixture:lime:" in part.name:
             bounce *= (.4+.6*visibility[..., None])
             gain = .55
-        elif "/r5:stone:" in part.name:
+        elif "/fixture:stone:" in part.name:
             gain = .26
         indirect_rgb = _bounce_map(bounce, visibility, base, part.color[:3], (width, height))
         images[key] = np.pad(indirect_rgb, ((1, 1), (1, 1), (0, 0)), mode="edge")
@@ -248,12 +248,12 @@ def ready(path):
 
 
 def _prepare(draws, images, data, floor, work, views, out, samples, device):
-    modeled = any("/r5:" in p.name for p in draws)
+    modeled = any("/fixture:" in p.name for p in draws)
     if views:
         # Blender machines the modeled stock directly from sharp blanks.
         # The legacy path can append separate metal panels to the draw list.
         if modeled:
-            detail([p for p in draws if "/r5:" not in p.name], images, data.model)
+            detail([p for p in draws if "/fixture:" not in p.name], images, data.model)
         else:
             detail(draws, images, data.model)
     for key, pixels in images.items():

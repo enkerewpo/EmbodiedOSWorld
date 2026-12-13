@@ -13,6 +13,13 @@ from ._kitchen_assets import root, texture
 
 # Linear reflectance, perceptual roughness, metallic fraction.
 FINISH = {
+    "soil": ((.16, .08, .04), .91, 0),
+    "roof": ((.39, .133, .066), .74, 0),
+    "render": ((.59, .50, .40), .85, 0),
+    "parquet": ((.54, .311, .152), .52, 0),
+    "rug": ((.55, .48, .364), .92, 0),
+    "teal": ((.055, .176, .176), .86, 0),
+    "rust": ((.67, .21, .065), .81, 0),
     "shoot": ((.096, .16, .039), .67, 0),
     "horizon": ((.001, .001, .001), 1., 0),
     "grass": ((.092, .152, .032), .89, 0),

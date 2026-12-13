@@ -119,7 +119,7 @@ library. This separate CPU step uses the sRGB RT filter, retains 6% of
 the original signal and applies one linear print balance across all views.
 Raw AgX images remain available. The modeled camera file can include
 room, robot, portrait, table, external, wrist and head_camera.
-The R3 published quartet consisted of room, robot, table and head camera.
+The four published views were room, robot, table and head camera.
 
 The fixed-seed [surface generator](../src/embodiedosworld/_patina.py)
 uses metric UVs for limestone and joints, vertically cut veneer with
@@ -179,6 +179,33 @@ Upload, setup, baking, physics, depth and encoding are outside the interval. A s
 during a burst. These timings measure individual draws. For a full camera schedule, run
 `python -m scripts.render_rates episodes/changes.json out/rates.json --kitchen modeled`
 on an available rendering host.
+
+## Frame time and image quality
+
+In the [TIAGo room view](media/modeled-kitchen.jpg), fast Filament RGB
+at native 1280 × 720 averaged **5.54 ms** including readback (p95 **7.08 ms**)
+on NVIDIA DGX Spark (GB10, aarch64). The [pooled sample](../scripts/compare/results/paired.csv)
+pools three baked runs for the `optimized` renderer, with five warmups and 40 draws per run.
+A [separate 40-draw interval](../scripts/compare/results/busy.json) averaged
+**11.28 ms**. Load varied. These times exclude setup, baking, physics, depth
+and encoding.
+
+We also measured CLIP-IQA naturalness for single matched TIAGo views at
+tick 250. The Filament images were rendered separately on software Vulkan
+with the quality and fast settings above. Cycles used 96 samples, seed 23
+and Open Image Denoise. Only the room was timed in the comparison below.
+
+| Camera | Filament quality | Filament fast | Offline Cycles |
+| --- | ---: | ---: | ---: |
+| Room · 1280 × 720 | 0.0414 | 0.0437 | 0.0399 |
+| Head · 640 × 480 | 0.2307 | 0.2263 | 0.3274 |
+
+OpenAI CLIP ViT-B/32 takes a 224-pixel center crop. Normalize the image
+and text embeddings, multiply the two cosine similarities by 100 and take
+the softmax probability of “Natural photo.” against “Synthetic photo.”
+Higher values indicate a stronger preference for the first prompt.
+The room crop misses much of the window. These scores depend on the view
+and words, and say little about depth accuracy or grasp success.
 
 ## Validation
 

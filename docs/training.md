@@ -55,3 +55,16 @@ These checks cannot reserve a device. Inspect `out/runs/lift-01/train.log`
 and the `done` or `failed` marker on each host. Rank zero saves checkpoints
 under `out/runs/lift-01/model/checkpoints/`. If a host fails during launch,
 check the sessions already started before retrying.
+
+## Measured scaling
+
+On NVIDIA DGX Spark (GB10, aarch64), one BF16 SmolVLA worker per host
+trained on 200 demonstrations with cached vision features. At global batch
+64, [updates 21–100](../scripts/compare/results/timing.json) averaged
+1.09025 s on one host, 0.54375 s on two and 0.2815 s on four, or **3.87×**
+the single-host update rate. Each mean covers four 20-update windows.
+One and two hosts stopped at update 100. The four-host run completed
+20,000 updates in [5,917 seconds](../scripts/compare/results/seconds)
+including startup and checkpoint writes. Cache preparation and evaluation
+were separate. The short-window ratio measures training throughput and
+does not predict rollout success or the duration of an uncached run.

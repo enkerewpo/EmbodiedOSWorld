@@ -109,6 +109,17 @@ mapped appliance finishes, box projection, refraction, bevels, MSAA and
 supersampling. Without a bake, the floor uses a constant irradiance
 estimate modulated by the wood albedo. Depth is identical.
 
+### Earlier six-robot measurements
+
+With the window lighting and supersampling above, 1280 × 720 room RGB
+averaged **15.96–21.20 ms** across six robots in quality mode and
+**7.79–8.64 ms** in fast mode on a shared NVIDIA DGX Spark (GB10, aarch64).
+At 640 × 480, quality external and wrist draws averaged 12.05 and 9.67 ms
+on Panda and 12.63 and 9.90 ms on TIAGo. Each mean covers 40 synchronous
+draws after five warmups, excluding setup, baking and encoding. The newer
+[modeled room measurements](modeled-kitchen.md#frame-time-and-image-quality)
+use a different scene and preset settings.
+
 ## Bake and verify
 
 Fetch the optional inputs after the [real kitchen](kitchen-assets.md).

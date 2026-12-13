@@ -5,6 +5,7 @@ from pathlib import Path
 import mujoco as mj
 import numpy as np
 
+from . import SCENES
 from .robots import ROBOTS
 from .tools import initialize, install
 
@@ -92,8 +93,10 @@ def particle_counts(data):
 
 
 def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False,
-          legacy_objects=False, domain=None):
+          legacy_objects=False, domain=None, scene=None):
     """Return a compiled model and initialized data, ready for mj_step."""
+    if scene is not None and (scene not in SCENES or kitchen):
+        raise ValueError(f"Choose a scene from {SCENES} or a kitchen, separately")
     if kitchen not in (False, True, "real", "modeled"):
         raise ValueError("kitchen must be a boolean, 'real' or 'modeled'")
     if type(legacy_objects) is not bool or (legacy_objects and kitchen != "modeled"):
@@ -137,7 +140,7 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False,
     world.add_geom(name="table", type=_G.mjGEOM_BOX, pos=[x+.045, y, z-.022],
                    size=[.235, .36, .022], rgba=[.69, .59, .47, 1], **_contact)
     floor = 0 if name == "tiago" else -.025
-    if kitchen in ("real", "modeled") and name != "tiago":
+    if (scene or kitchen in ("real", "modeled")) and name != "tiago":
         # Fixed arms have a base at z=0, TIAGo has wheels on the floor.
         # Keep the calibrated robot and work coordinates while lowering the room.
         floor = z - .83
@@ -162,13 +165,16 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False,
                            size=[.018, .018, h], rgba=_ink)
     if not textured_objects:
         _container(world, "cup", origin, [.9, .26, .09, 1])
-        _container(world, "bowl", origin+[.02, .235, 0], _blue, fixed=not kitchen)
+        _container(world, "bowl", origin+[.02, .235, 0], _blue, fixed=not (kitchen or scene))
         _container(world, "mug", origin+[-.11, .11, 0], [.28, .65, .49, 1])
     for i, color in enumerate(([.92, .67, .08, 1], [.77, .1, .19, 1])):
         b = world.add_body(name=f"block{i}", pos=origin+[.12, -.13+.08*i, .024])
         b.add_freejoint()
         b.add_geom(type=_G.mjGEOM_BOX, size=[.024]*3, rgba=color, mass=.08, **_contact)
-    if kitchen in ("real", "modeled"):
+    if scene:
+        from .environments import build as populate
+        populate(spec, scene, floor)
+    elif kitchen in ("real", "modeled"):
         from .kitchen import add_real
         add_real(spec, origin, modeled=kitchen == "modeled", legacy_objects=legacy_objects)
     elif kitchen:
@@ -182,7 +188,7 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False,
     _fill(world, origin, particles, radius)
     # Sleeping removes contacts from data.contact. Keep all bodies awake
     # when grading support predicates and when simulating flex constraints.
-    if particles and not (cloth or kitchen):
+    if particles and not (cloth or kitchen or scene):
         opt.enableflags |= mj.mjtEnableBit.mjENBL_SLEEP
     if cloth:
         world.make_flex(name="cloth", type="grid", dim=2, count=[7, 7, 1],

@@ -1,11 +1,10 @@
 """Unitree Go2 walking on its own legs in any scene file, over curbs and stairs.
 
-The gait is a published policy, not ours: robot_lab's blind rough-terrain controller for the Go2, as released in
-https://github.com/fan-ziqi/rl_sar (Apache-2.0). It is downloaded once and checked.
+The gait in go2_gait.npz was trained for this project with reinforcement learning on stairs of many sizes. It knows the
+height of the ground around the robot, so it places its feet on the steps instead of feeling for them.
 """
 import os
 from pathlib import Path
-import zipfile
 
 import mujoco as mj
 import numpy as np
@@ -13,28 +12,21 @@ import numpy as np
 from . import blocks, scene_files
 
 ASSETS = Path(os.getenv("EMBODIEDOSWORLD_ASSETS", Path(__file__).parents[2]/"third_party/menagerie"))
-POLICY = dict(
-    path="policy.pt", license="Apache-2.0", author="fan-ziqi/rl_sar",
-    sha256="9f14cb95e74ac9e5e30954da0fc0c33eaa41e337852ebed19fcee869279ade0b",
-    url="https://raw.githubusercontent.com/fan-ziqi/rl_sar/376d42c9b128f963ab08579762d5a216a976ce39/policy/go2/robot_lab/policy.pt")
+GAIT = Path(__file__).with_name("go2_gait.npz")
 
-# The values the policy was trained with. Every leg has a hip, a thigh and a calf joint.
-JOINTS = [f"{leg}_{part}" for leg in ("FR", "FL", "RR", "RL") for part in ("hip", "thigh", "calf")]
-STAND = np.array([0, .8, -1.5]*4)
-SCALE = np.array([.125, .25, .25]*4)
-STIFFNESS, DAMPING, PERIOD = 20., .5, 20
-LAYERS = ((512, 45), (256, 512), (128, 256), (12, 128))
+# The values the gait was trained with. Every leg has a hip, a thigh and a calf joint.
+JOINTS = [f"{leg}_{part}" for leg in ("FL", "FR", "RL", "RR") for part in ("hip", "thigh", "calf")]
+STAND = np.array([.1, .8, -1.5, -.1, .8, -1.5, .1, 1., -1.5, -.1, 1., -1.5])
+SCALE, STIFFNESS, DAMPING, PERIOD = .25, 35., 1., 20
+STRIDES = 2  # per second
+# Where it looks at the ground, in meters ahead of and beside the middle of the robot.
+GROUND = np.array([(x, y) for x in np.linspace(-.45, .75, 16) for y in np.linspace(-.25, .25, 5)])
+# The scene is in the first geom groups. The robot is in groups 2 and 3 and does not see itself.
+SCENE = np.array([1, 1, 0, 0, 0, 0], np.uint8)
 
 
 def wrap(angle):
     return (angle+np.pi) % (2*np.pi)-np.pi
-
-
-def _layers():
-    """Weights and biases of the four layers. TorchScript stores them as plain float32 arrays in a zip file."""
-    with zipfile.ZipFile(blocks.fetch(POLICY)) as archive:
-        raw = [np.frombuffer(archive.read(f"policy/data/{i}"), "<f4").astype(float) for i in range(8)]
-    return [(raw[2*i].reshape(shape), raw[2*i+1]) for i, shape in enumerate(LAYERS)]
 
 
 class Go2:
@@ -64,7 +56,10 @@ class Go2:
         d.qpos[:7] = x, y, .34, np.cos(yaw/2), 0, 0, np.sin(yaw/2)
         d.qpos[self.q] = STAND
         mj.mj_forward(m, d)
-        self.layers, self.action = _layers(), np.zeros(12)
+        with np.load(GAIT) as gait:
+            self.mean, self.spread = gait["mean"], gait["scale"]
+            self.layers = [(gait[f"w{i}"], gait[f"b{i}"]) for i in range(4)]
+        self.action, self.stride = np.zeros(12), 0.
         self.on_step = self._renderer = None
 
     @property
@@ -79,19 +74,32 @@ class Go2:
         self._renderer.update_scene(self.data, "front")
         return self._renderer.render()
 
+    def ground(self):
+        """How far the ground lies below the robot at the points in GROUND, read from the simulator, not a sensor."""
+        c, s = np.cos(self.yaw), np.sin(self.yaw)
+        points = GROUND @ np.array([[c, s], [-s, c]])+self.data.qpos[:2]
+        above, hit = .45, np.zeros(1, np.int32)
+        ray = [mj.mj_ray(self.model, self.data, np.array([x, y, self.data.qpos[2]+above]), np.array([0., 0., -1.]),
+                         SCENE, 1, -1, hit) for x, y in points]
+        return np.array([z-above if z >= 0 else 9. for z in ray])
+
     def step(self, forward=0., left=0., turn=0.):
-        """Walk for 20 ms at a speed in m/s and rad/s. The robot feels its way, it does not see the steps."""
+        """Walk for 20 ms at a speed in m/s and rad/s. The gait was trained up to 0.8 m/s forward."""
         m, d = self.model, self.data
         down = np.zeros(3)
         mj.mju_rotVecQuat(down, np.array([0., 0., -1.]), d.qpos[3:7]*[1, -1, -1, -1])
+        moving = abs(forward)+abs(left)+abs(turn) > .05
+        clock = 2*np.pi*self.stride
         x = np.concatenate((.25*d.qvel[3:6], down, [forward, left, turn],
-                            d.qpos[self.q]-STAND, .05*d.qvel[self.v], self.action))
+                            d.qpos[self.q]-STAND, .05*d.qvel[self.v], self.action,
+                            [moving*np.sin(clock), moving*np.cos(clock)], 3*np.clip(self.ground()-.3, -1, 1)))
+        x = np.clip((x-self.mean)/self.spread, -8, 8)
         for i, (weight, bias) in enumerate(self.layers):
             if i:
                 x = np.where(x > 0, x, np.expm1(np.minimum(x, 0)))
             x = weight @ x+bias
-        self.action = x
-        target = STAND+SCALE*x
+        self.action, self.stride = np.clip(x, -8, 8), (self.stride+STRIDES*PERIOD/1000) % 1
+        target = STAND+SCALE*self.action
         low, high = m.actuator_ctrlrange[self.u].T
         for _ in range(PERIOD):
             d.ctrl[self.u] = np.clip(STIFFNESS*(target-d.qpos[self.q])-DAMPING*d.qvel[self.v], low, high)
@@ -109,12 +117,12 @@ class Go2:
             self.step(turn=np.clip(2*error, -1, 1))
         raise RuntimeError("The robot cannot turn here")
 
-    def walk(self, x, y, speed=1.):
-        """Turn toward a point, then walk there in a straight line. Below 1 m/s the gait may stall on stairs."""
+    def walk(self, x, y, speed=.6):
+        """Turn toward a point, then walk there in a straight line."""
         way = np.array([x, y])-self.data.qpos[:2]
         self.face(np.arctan2(way[1], way[0]))
         along, nearest, waited = way/np.linalg.norm(way), np.inf, 0
-        while waited < 750:  # 15 s. The gait feels for a high step several times before it takes it.
+        while waited < 750:  # 15 s without getting closer
             ahead = np.array([x, y])-self.data.qpos[:2]
             left = ahead @ along
             if left < .05:

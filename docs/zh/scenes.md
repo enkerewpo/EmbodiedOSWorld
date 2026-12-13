@@ -52,7 +52,7 @@ On the third floor, 7.14 m above the street, after 175 simulated seconds
 
 ### 机器狗走楼梯 {#the-robot-dog-takes-the-stairs}
 
-<Plate clip="climb" alt="Go2 在办公楼里爬楼梯" caption="宇树 Go2 在同一栋办公楼的楼梯间" />
+<Plate clip="stairs" alt="Go2 在办公楼里爬楼梯" caption="宇树 Go2 在同一栋办公楼的楼梯间" />
 
 [宇树 Go2](robots.md#unitree-go2) 从同一条街出发，走上门口的台阶，穿过自动门，沿楼梯爬到二楼，再走下来。
 

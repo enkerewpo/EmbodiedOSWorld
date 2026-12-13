@@ -52,9 +52,9 @@ A small six-joint arm. It stands on a riser and works closer to its base than th
 
 ## Unitree Go2
 
-<Plate clip="stairs" alt="A Go2 climbs the stairs of the office" caption="Go2 on the stairs to the second floor" />
+<Plate clip="stairs" alt="A Go2 climbs the stairs of the office, seen from the side" caption="Go2 on the stairs to the second floor" />
 
-A robot dog that walks outdoors, over curbs and up stairs. You give it a speed forward, sideways and in turning, and it finds its own footing. It also has a camera in its head.
+A robot dog that walks outdoors, over curbs and up stairs. You give it a speed forward, sideways and in turning, and it places its feet on the steps by itself. It also has a camera in its head.
 
 ```python
 from embodiedosworld.go2 import Go2
@@ -62,16 +62,16 @@ from embodiedosworld.go2 import Go2
 dog = Go2("examples/street/scene.json", x=0, y=6.5, yaw=1.57)
 dog.walk(0, 12.2)      # up the entrance steps and through the automatic door
 image = dog.picture()  # RGB from the camera in its head
-dog.step(forward=1)    # or 20 ms at a time, for your own controller
+dog.step(forward=.6)   # or 20 ms at a time, for your own controller
 ```
 
-This climbs to the second floor and comes back down. From 30 random starts in front of the door, the dog finished the route 29 times.
+This climbs to the second floor and comes back down. From 30 random starts in front of the door, facing any direction, the dog finished the route every time, in about 110 simulated seconds.
 
 ```sh
 uv run python examples/street/go2_stairs.py
 ```
 
-The gait is not ours. It is the published robot_lab policy from [rl_sar](https://github.com/fan-ziqi/rl_sar) (Apache-2.0), used as it is. It cannot see the steps, it feels for them. The building's stairs have steps of 17 cm, so walk at 1 m/s. The Go2 runs from Python for now. [Connecting it to episodes and gRPC](roadmap.md#help-wanted) is open.
+We trained this gait ourselves, on stairs of many sizes with steps of up to about 20 cm. It comes with the code. It reads the height of the ground around the dog from the simulator. A real robot would need a depth camera or a lidar for that. Walk at 0.3 to 0.8 m/s. The Go2 runs from Python for now. [Connecting it to episodes and gRPC](roadmap.md#help-wanted) is open.
 
 ## What the cameras return
 

@@ -54,7 +54,7 @@ EmbodiedOSWorld 有七种机器人：五种固定机械臂、一种[移动操作
 
 <Plate clip="stairs" alt="Go2 爬上写字楼的楼梯" caption="Go2 正在上二楼" />
 
-机器狗，能在户外行走，能过路沿，能上下楼梯。你给出前进、侧移和转向的速度，它自己找落脚点。它的头部还有一个相机。
+机器狗，能在户外行走，能过路沿，能上下楼梯。你给出前进、侧移和转向的速度，它自己把脚踩在台阶上。它的头部还有一个相机。
 
 ```python
 from embodiedosworld.go2 import Go2
@@ -62,16 +62,16 @@ from embodiedosworld.go2 import Go2
 dog = Go2("examples/street/scene.json", x=0, y=6.5, yaw=1.57)
 dog.walk(0, 12.2)      # 上门口的台阶，穿过自动门
 image = dog.picture()  # 头部相机的 RGB 图像
-dog.step(forward=1)    # 也可以每次走 20 ms，接你自己的控制器
+dog.step(forward=.6)    # 也可以每次走 20 ms，接你自己的控制器
 ```
 
-下面的命令让它上到二楼再下来。在门前随机选 30 个起点，它走完全程 29 次。
+下面的命令让它上到二楼再下来。在门前随机选 30 个起点，朝向也随机，它每次都走完全程，用时约 110 仿真秒。
 
 ```sh
 uv run python examples/street/go2_stairs.py
 ```
 
-步态不是我们训练的，直接采用 [rl_sar](https://github.com/fan-ziqi/rl_sar) 发布的 robot_lab 策略（Apache-2.0）。它看不见台阶，靠脚去试探。楼里的台阶每级高 17 cm，请用 1 m/s 的速度走。Go2 目前从 Python 使用，[接入测试文件和 gRPC](roadmap.md#help-wanted) 还有待完成。
+这套步态是我们自己训练的，练习用的楼梯尺寸各不相同，每级最高约 20 cm。权重随代码一起提供。它从仿真器读取狗周围地面的高度，真实机器人要用深度相机或激光雷达才能得到这个信息。请用 0.3 到 0.8 m/s 的速度走。Go2 目前从 Python 使用，[接入测试文件和 gRPC](roadmap.md#help-wanted) 还有待完成。
 
 ## 相机返回什么 {#what-the-cameras-return}
 

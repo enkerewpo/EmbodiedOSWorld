@@ -8,6 +8,8 @@ EmbodiedOSWorld 是开源的具身智能仿真器和评测环境（benchmark）�
 
 <p align="center"><a href="https://embodiedos.world/zh/"><img src="docs/media/gallery/street.jpg" width="860" alt="十字路口旁的办公楼剖开露出各层，旁边是咖啡馆、红绿灯和树，机器人正在过斑马线"></a></p>
 
+<p align="center"><img src="docs/media/moves.webp" width="860" alt="宇树 Go2 走上门口的台阶和楼梯，TIAGo 按下电梯按钮、开进自动门"></p>
+
 - **用[积木](docs/zh/blocks.md)搭建。** 一个积木包含外形、材质、活动部件和让它运转的程序。电梯、自动门、红绿灯、传送带和整栋楼，写进一个简短的文本文件就行，不用 3D 编辑器，也不用下载庞大的素材包。
 - **场景和任务由你设计。** 搭什么地方、用哪种机器人、要达到什么结果，都由你决定。自带的街道、房间和任务只是[示例](docs/zh/tasks.md)，可以照着改。
 - **室内外是同一个世界。** [TIAGo](docs/zh/scenes.md#street-and-office) 穿过街道，走上坡道，通过自动门，用手指按电梯，在三楼走出来，全程在一个物理场景里。[宇树 Go2](docs/zh/robots.md#unitree-go2) 走楼梯。

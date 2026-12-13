@@ -8,7 +8,7 @@ titleTemplate: false
 import { withBase } from 'vitepress'
 </script>
 
-<Film :shots="[[0, 'Street, café and office are one scene'], [2.9, 'TIAGo follows the sidewalk'], [6, 'The automatic door lets it in'], [9.1, 'It calls the elevator with its finger'], [11.7, 'Unitree Go2 takes the entrance steps'], [15.3, 'It climbs to the second floor'], [18.9, 'All of it is built from blocks'], [23.5, 'A locker door springs open'], [26, 'Robonix puts a bottle in the fridge'], [28.6, 'UR5e stacks two cups'], [30.87, 'Robonix pours water'], [33.27, 'TIAGo carries a block out to the patio']]">
+<Film :shots="[[0, 'Street, café and office are one scene'], [2.9, 'Unitree Go2 takes the entrance steps'], [7.1, 'It climbs to the second floor'], [11.3, 'TIAGo follows the sidewalk'], [14.4, 'The automatic door lets it in'], [17.5, 'It calls the elevator with its finger'], [21.3, 'All of it is built from blocks'], [25.9, 'A locker door springs open'], [28.5, 'Robonix puts a bottle in the fridge'], [31.1, 'UR5e stacks two cups'], [33.37, 'Robonix pours water'], [35.77, 'TIAGo carries a block out to the patio']]">
 
 <p class="kind">A test environment for agentic operating systems for embodied AI</p>
 

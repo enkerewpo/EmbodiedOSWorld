@@ -1,22 +1,31 @@
-# Liquid
+# Pour liquid
 
-Liquid couples equal-mass water samples to MuJoCo at each physics step.
-Install a C++17 compiler (`CXX`, default `c++`) for CPU runs.
+Water is simulated as particles that push on cups and can spill. On a CPU this needs a C++17 compiler. On Linux, an NVIDIA GPU with `nvcc` is faster.
+
+This fills the cup with 80 mL and shows where the water is.
 
 ```python
 from embodiedosworld.sdk import Simulation
 
-with Simulation(liquid={"particles": 512, "volume_ml": 80, "backend": "cpu"}) as sim:
+water = {"particles": 512, "volume_ml": 80, "backend": "cpu"}
+with Simulation(liquid=water) as sim:
     sim.step(100)
     print(sim.liquid.volumes())
     print(sim.liquid.wrenches["cup"])
     vertices, normals, faces = sim.liquid.mesh()
 ```
 
-Set the same options in an episode.
+An episode file takes the same options.
 
 ```json
-{"liquid": {"source": "cup", "volume_ml": 80, "particles": 512, "backend": "cpu"}}
+{
+  "liquid": {
+    "source": "cup",
+    "volume_ml": 80,
+    "particles": 512,
+    "backend": "cpu"
+  }
+}
 ```
 
 `liquid=True` defaults to `cup`, 1,024 samples, 110 mL and `auto`.

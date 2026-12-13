@@ -1,53 +1,44 @@
-# How Robonix stows a bottle
+# Robonix stows a bottle
 
 > Put the capped bottle upright inside the refrigerator. Release it and close the door.
 
-[Robonix](https://github.com/syswonder/robonix) Pilot starts with a closed
-door, a bottle outside the refrigerator and a simulated Panda. Follow how it uses
-depth to plan a grasp and check the result.
+[Robonix](https://github.com/syswonder/robonix) received this request, a Panda arm and a closed refrigerator. Nobody told it where the handle or the bottle was, and it had no ready-made grasping skill. This page shows how it worked that out from camera images.
 
-[![Panda replay with the latest camera view and Python commands](media/robonix.jpg)](media/robonix.mp4)
+<figure>
+<video controls playsinline preload="none" width="1280" height="720" poster="./media/robonix.jpg" :src="withBase('/media/robonix.mp4')" aria-label="Robonix opens the refrigerator, stows the bottle and closes the door"></video>
+<figcaption>2 min 47 s. Movement plays at simulated speed. Pauses while the model thinks are cut to 1.5 s each.</figcaption>
+</figure>
 
-[Watch the replay (2:47, 720p H.264)](media/robonix.mp4).
-The main view replays motion at simulated speed in Filament. The inset
-shows the last camera image Pilot received. Physics paused during model
-calls. The video shows each of 44 waits for 1.5 s while the clock tracks
-original wall time.
+<script setup>
+import { withBase } from 'vitepress'
+</script>
 
-## What Pilot sees
+## What Robonix had to work with
 
-Pilot discovers the [code_tools](https://github.com/syswonder/skill-code_tools-rbnx)
-manual through Atlas. The Panda adapter exposes calibrated RGB-D, robot
-state, geometry, inverse kinematics, arm targets, gripper commands and
-a clock. Pilot writes Python across calls. The Executor retains variables
-and returns images, output and errors. Pilot gets no grasp execution tool,
-task skill, reference motion, object poses or score. The [Python kernel](../src/embodiedosworld/policy_tools/README.md)
-illustrates this interaction separately.
+Robonix's planner is a language model that writes Python. It could call functions to take a picture, read depth, read the arm's state, compute joint angles and move the arm or gripper. Variables stay in memory between calls, so it can measure in one step and use the result in the next.
 
-## From pixels to targets
+It did not get object positions, a grasp planner, a recorded motion or its score.
 
-![Selected pixels and depth samples along the door edge](media/robonix-pixels.png)
+## Step 1. Find things in the picture
 
-Pilot selects 20 external and four wrist pixels, masks rectangular regions
-and samples three rows of depth to find the door edge. It uses no detector,
-segmentation or grasp proposal tool. For intrinsics K and axial depth d,
-the calibrated rotation R and translation t give the point in the robot base.
+![The external camera view with the pixels that were sampled along the door, the handle and the bottle](media/robonix-pixels.png)
 
-```text
-p_camera = d K⁻¹ [u, v, 1]ᵀ
-p_base   = R p_camera + t
-```
+The model picked 24 pixels by looking at the images and read the depth along three rows to find the edge of the door. The camera's calibration turns each pixel with depth into a position near the robot.
 
-Pixel (382, 341) at 1.346 m maps to (447.1, −88.5, 162.5) mm.
-This is a surface point. Pilot fits the bottle centre from multiple points
-and uses the estimated hinge and handle to plan a pulling arc.
+For example, pixel (382, 341) is 1.346 m from the camera. That puts it 447 mm in front of the robot base, 89 mm to the right and 163 mm up.
 
-![Top view of estimated hinge, handle and bottle geometry](media/robonix-geometry.png)
+## Step 2. Work out the shapes
 
-| Replay | What to watch for |
+![Top view with the estimated hinge, the handle and the bottle](media/robonix-geometry.png)
+
+One pixel only gives a point on a surface. The model combined several points to estimate where the hinge is, where the handle is and how wide the bottle is. From the hinge and the handle it planned an arc for pulling the door.
+
+## Step 3. Move and check
+
+| Time in the video | What happens |
 | --- | --- |
-| 0:00–1:22 | Hook closed fingertips behind the handle (radius ≈7 mm). At 11.3 mm tracking error, remeasure and adjust tilt. |
-| 1:22–2:01 | Fit the bottle radius (31.9 mm), grasp diagonally and check that jaw width stays at 59–66 mm. Release on the lower shelf and inspect the wrist view. |
-| 2:01–2:40 | After an empty point cloud, change the sampled region. Estimate 34.9° of opening, push in six segments, withdraw and compare depth with the initial view. |
+| 0:00 to 1:22 | It hooks the closed fingertips behind the handle and pulls. When the arm ends up 11 mm from where it should be, it measures again and corrects its tilt. |
+| 1:22 to 2:01 | It estimates the bottle's radius as 31.9 mm and grasps it. The gripper stays 59 to 66 mm open, which confirms that the bottle is still there. It lets go on the lower shelf and looks at the result. |
+| 2:01 to 2:40 | Its first look at the door finds no points, so it looks elsewhere. It estimates that the door is open by 35° and pushes it shut in six moves. |
 
-[See both submissions, the startup failure and the final hold check](agent-measurements.md#robonix-refrigerator).
+The [results page](agent-measurements.md#robonix-refrigerator) covers the full run, including the attempt that failed to start.

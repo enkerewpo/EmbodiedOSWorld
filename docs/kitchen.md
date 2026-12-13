@@ -1,13 +1,12 @@
 # Compact kitchen
 
-`kitchen=True` adds passive storage, a sink, a sealed bottle and a flexible towel.
-After [setup](setup.md#more-examples), activate the environment and check the fixtures.
+<Plate photo="compact" alt="Panda in the compact kitchen" caption="Panda in the compact kitchen" />
+
+A small kitchen with a refrigerator, a cabinet, two drawers, a sink, a sealed bottle and a cloth towel. [Your first episode](first-episode.md) uses it.
 
 ```sh
-. .venv/bin/activate
-python scripts/fetch_assets.py
-python scripts/fetch_kitchen.py
-python -m pytest tests/test_kitchen.py
+uv run scripts/fetch_assets.py
+uv run scripts/fetch_kitchen.py
 ```
 
 ```python
@@ -16,11 +15,10 @@ from embodiedosworld.sdk import Simulation
 
 with Simulation("panda", kitchen=True) as sim:
     sim.step(500)
-    rgb = Camera(sim, "kitchen").render()
-    closeup = sim.camera.render()
+    overview = Camera(sim, "kitchen").render()
 ```
 
-For appliances, see the [textured](kitchen-assets.md) and [modeled](modeled-kitchen.md) kitchens.
+For appliances that open, see the [modeled](modeled-kitchen.md) and [textured](kitchen-assets.md) kitchens.
 
 ## Geometry and controls
 

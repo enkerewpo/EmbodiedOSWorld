@@ -7,7 +7,7 @@ through completion. Each has its own scoring rules.
 ## Live Panda trials
 
 On 2026-12-13 each CLI ran once in the reported set with
-`claude-haiku-5-5` and 12 simulated seconds. The [worker](agents.md#respond-to-a-change)
+`claude-haiku-5-5` and 12 simulated seconds. The [worker](agents.md#trial)
 replaced cup stacking with mug pickup when the arm moved. Closing the jaws
 then triggered cancellation. The acknowledgement deadline was 500 simulated
 ms, compared with 150 ms in the separate quick start.
@@ -44,7 +44,7 @@ differ. No embodied OS ran in this comparison.
 
 ## Scripted replies
 
-On 2026-12-13 the [fixture](agents.md#run-the-fixture) ran in the textured
+On 2026-12-13 the [fixture](agent-trials.md#run-with-scripted-replies) ran in the textured
 kitchen on an ARM64 worker with CPU Mesa and lockstep physics. Docker
 inspection confirmed isolation for eight containers. The scripted client
 tested 22 blocked probes per robot. All model replies were local, with no

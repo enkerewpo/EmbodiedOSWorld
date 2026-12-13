@@ -1,31 +1,35 @@
-# Recording
+# Recordings
 
-Each scored episode writes a trial directory. Start with the verdict, then follow command IDs and ticks through the logs. After the [two-terminal example](connect.md#run-a-pair), run
+Every episode leaves a directory behind. It contains the score, a video and enough data to replay the run.
+
+## Start with the result
 
 ```sh
-uv run python - <<'PY'
-import json
-from pathlib import Path
-trial = Path("out/my-first-run")
-result = json.loads((trial / "result.json").read_text())
-print(result["success"], result["passed"], result["active"])
-PY
+uv run python -m json.tool out/my-first-run/result.json | less
 ```
 
-Expect `True 1 1`. The [reference verdict](../episodes/changes.result.json) shows the same active goal.
+| Field | Meaning |
+| --- | --- |
+| `success` | The robot passed. |
+| `passed`, `active` | How many tasks met their goals, out of those still active at the end. |
+| `violations` | Rules that were broken and the tick when it happened, in order. |
 
-## Trial files
+[This example](../episodes/changes.result.json) is the result of a passing first episode.
+
+If a run failed, note the tick of the violation. Then look for the same tick in `commands.jsonl` to see what your system had asked for, and in `events.jsonl` to see what it had been told.
+
+## All the files
 
 | File | Contents |
 | --- | --- |
-| `manifest.json`, `start.npy` | Effective episode, epoch, handshake, MuJoCo version, input and model hashes, settled integration state |
-| `events.jsonl` | Events, deliveries, acknowledgments, claims, restorations |
-| `commands.jsonl` | Commands and receipts in Protobuf JSON |
-| `sensors.jsonl` | Frame hashes, validity, capture and delivery ticks |
-| `truth.npz` | `tick` and `integration` at trace intervals and the final tick |
-| `observer.mp4` | H.264 preview sampled every `video_ticks` |
-| `scene.gltf`, `scene.bin`, `poses.jsonl.gz` | [Replay](replay.md) geometry and per-tick transforms |
-| `volumes.json`, `liquid/<tick>.npz` | Optional volume traces and surface meshes for [liquid](liquid.md) playback |
-| `result.json` | `verdict.v1` with goals, event outcomes, violations, timings and hashes |
+| `result.json` | Goals, rules, timings and the verdict |
+| `observer.mp4` | A preview video. It shows only some of the steps, so it can miss a short contact. |
+| `events.jsonl` | Instructions, acknowledgments and status claims |
+| `commands.jsonl` | Your commands and what became of each |
+| `sensors.jsonl` | When each image was taken and delivered, and whether it was valid |
+| `manifest.json`, `start.npy` | Episode settings, versions, file hashes and the starting state |
+| `truth.npz` | Full simulator state at regular intervals |
+| `scene.gltf`, `scene.bin`, `poses.jsonl.gz` | Shapes and movement for [replay](replay.md) |
+| `volumes.json`, `liquid/` | Water amounts and surfaces, when there is [liquid](liquid.md) |
 
-JSON Lines logs pair ticks with monotonic nanoseconds. Sampled traces and video can miss brief contacts. To save images alongside transitions, add `--record-fps 10` to the worker. `--privileged` includes private poses and segmentation in [training data](data.md). Neither flag changes the client stream.
+To save camera images for training, add `--record-fps 10` to the worker. `--privileged` also saves true object positions and segmentation masks. Your system sees neither. [Collect data](data.md) covers both.

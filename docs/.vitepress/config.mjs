@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, statSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { defineConfig } from 'vitepress'
 
@@ -19,11 +19,11 @@ export default defineConfig({
   themeConfig: {
     logo: '/mark.svg',
     nav: [
-      { text: 'Getting started', link: '/setup' },
-      { text: 'Concepts', link: '/world' },
-      { text: 'Guides', link: '/motion' },
-      { text: 'Reference', link: '/api' },
-      { text: 'Benchmarks', link: '/comparison' }
+      { text: 'Get started', link: '/setup' },
+      { text: 'Robots', link: '/robots' },
+      { text: 'Scenes', link: '/scenes' },
+      { text: 'Tasks', link: '/tasks' },
+      { text: 'Reference', link: '/api' }
     ],
     socialLinks: [{ icon: 'github', link: repo, ariaLabel: 'GitHub repository' }],
     editLink: { pattern: repo + '/edit/main/docs/:path', text: 'Edit this page on GitHub' },
@@ -33,32 +33,36 @@ export default defineConfig({
     },
     search: { provider: 'local' },
     sidebar: [
-      group('Getting started', {
-        setup: 'Installation', 'first-episode': 'First episode', connect: 'Connect a system'
+      group('Get started', {
+        setup: 'Installation', 'first-episode': 'Your first episode', connect: 'Connect your system'
       }),
-      group('Concepts', {
-        world: 'World and clock', robots: 'Robots and interfaces', tasks: 'Tasks and BDDL scoring',
-        events: 'Events and faults', recording: 'Recording'
+      group('What is in the box', {
+        robots: 'Robots', scenes: 'Scenes', tasks: 'Tasks and scoring',
+        events: 'Instructions and faults', world: 'Simulated time', recording: 'Recordings'
       }),
       group('Guides', {
-        motion: 'Control a robot', kitchen: 'Kitchen', 'modeled-kitchen': 'Modeled kitchen',
-        'kitchen-assets': 'Kitchen assets', scenes: 'Apartment, patio and delivery',
-        liquid: 'Liquid', showcase: 'Demonstrations', agents: 'Agent integration',
-        robonix: 'Robonix example', rendering: 'Rendering', replay: 'Offline replay',
-        data: 'Collect data', training: 'Train a policy'
+        robonix: 'Robonix stows a bottle', agents: 'Connect a coding agent', motion: 'Script a robot',
+        showcase: 'Scripted demonstrations', liquid: 'Pour liquid', rendering: 'Rendering',
+        replay: 'Replay a recording', data: 'Collect data', training: 'Train a policy'
+      }),
+      group('Kitchens', {
+        'modeled-kitchen': 'Modeled kitchen', 'kitchen-assets': 'Textured kitchen', kitchen: 'Compact kitchen'
       }),
       group('Reference', {
-        api: 'Python API', names: 'Command line', predicates: 'Task predicates', interface: 'gRPC protocol'
+        interface: 'gRPC protocol', api: 'Python API', names: 'Command line', predicates: 'Task predicates',
+        'data-format': 'Data format'
       }),
-      group('Benchmarks and measurements', {
-        comparison: 'Environment comparison', 'known-answers': 'Checker validation',
-        'agent-measurements': 'Agent trials', 'scene-measurements': 'Scenes and rendering',
-        'data-measurements': 'Data and training', 'early-measurements': 'Episode and physics timings'
+      group('Measurements', {
+        comparison: 'Compared with other simulators', 'known-answers': 'Is the scoring right?',
+        'agent-trials': 'Run agent trials', 'agent-measurements': 'Agent results',
+        'scene-measurements': 'Rendering speed', 'data-measurements': 'Data and training speed',
+        'early-measurements': 'Physics speed'
       })
     ]
   },
   markdown: {
     footnote: true,
+    anchor: { permalink: false },
     config(md) {
       const render = md.renderer.rules.link_open
       md.renderer.rules.link_open = (tokens, index, ...args) => {
@@ -77,8 +81,9 @@ export default defineConfig({
     }
   },
   buildEnd({ outDir }) {
-    // Vite bundles inline images, but plain download links need their original paths.
+    // Vite bundles inline images, but videos and plain download links need their original paths.
     mkdirSync(join(outDir, 'media'), { recursive: true })
+    for (const file of readdirSync('media')) if (file.endsWith('.mp4')) downloads.add('media/' + file)
     for (const file of downloads) copyFileSync(file, join(outDir, file))
     for (const font of ['dm-sans', 'jetbrains-mono']) {
       copyFileSync(resolve('node_modules/@fontsource-variable', font, 'LICENSE'),

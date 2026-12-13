@@ -101,12 +101,16 @@ For lockstep, use [Linux OSMesa](setup.md#more-examples) and fetch the
 
 ```sh
 scene=connected
-uv run python -m scripts.compare.measure lockstep "out/$scene.json" --scene "$scene" --robot tiago
-uv run python -m scripts.compare.measure lockstep "out/$scene-overlap.json" --scene "$scene" --robot tiago --pipeline-video
-uv run python -m scripts.compare.measure lockstep out/modeled.json --kitchen modeled --robot tiago
+uv run python -m scripts.compare.measure lockstep "out/$scene.json" \
+  --scene "$scene" --robot tiago
+uv run python -m scripts.compare.measure lockstep \
+  "out/$scene-overlap.json" --scene "$scene" --robot tiago \
+  --pipeline-video
+uv run python -m scripts.compare.measure lockstep out/modeled.json \
+  --kitchen modeled --robot tiago
 ```
 
-For Filament, [bake each scene](scenes.md#live-cameras) and the
+For Filament, [bake each scene](scenes.md) and the
 [modeled kitchen](modeled-kitchen.md#render) first. Use a fresh directory
 per run. Set `GPU_UUID` from `nvidia-smi -L` on a single-GPU machine.
 
@@ -115,11 +119,14 @@ per run. Set `GPU_UUID` from `nvidia-smi -L` on a single-GPU machine.
 scene=connected
 for run in 1 2 3
 do
-    uv run python -m scripts.bench_modeled "out/$scene-$run" --scene "$scene" \
+    uv run python -m scripts.bench_modeled "out/$scene-$run" \
+      --scene "$scene" \
         --room-only --presets fast --uuid "$GPU_UUID"
 done
-python -m scripts.bench_modeled out/modeled/bench --uuid "$GPU_UUID" --wait 1800
-python -m scripts.render_rates episodes/changes.json out/rates.json --kitchen modeled
+python -m scripts.bench_modeled out/modeled/bench --uuid "$GPU_UUID" \
+  --wait 1800
+python -m scripts.render_rates episodes/changes.json out/rates.json \
+  --kitchen modeled
 ```
 
 The benchmark waits for two readings below 30% before setup and each

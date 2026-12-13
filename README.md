@@ -2,9 +2,9 @@
 
 **EmbodiedOSWorld is a test environment for embodied AI operating systems.** It serves the same role for these systems that [OSWorld](https://osworld-v1.xlang.ai/) serves for computer-use agents on desktop operating systems.
 
-<p align="center"><a href="docs/modeled-kitchen.md"><img src="docs/media/modeled-kitchen.jpg" width="520" alt="TIAGo reaching over the island in the modeled kitchen"></a></p>
+<p align="center"><a href="docs/modeled-kitchen.md"><img src="docs/media/gallery/modeled.jpg" width="720" alt="TIAGo reaching over the island in the modeled kitchen"></a></p>
 
-Deploy a system such as Robonix, OM1 or PhyAgentOS in a MuJoCo world. A general-purpose agent can drive the robot through the same vendor-level interfaces. The simulator owns the clock, changes instructions, injects faults and checks BDDL goals against privileged ground truth.
+Robonix and the coding-agent harnesses connect to a MuJoCo world through vendor-level robot interfaces. The interfaces are also designed for systems such as OM1 and PhyAgentOS, which need their own adapters. The simulator owns the clock, changes instructions, injects faults and checks BDDL goals against privileged ground truth.
 
 [Documentation](https://enkerewpo.github.io/EmbodiedOSWorld/) · [Connect a system](docs/connect.md) · [Watch Robonix stow a bottle](docs/media/robonix.mp4) · [Explore the scenes](docs/scenes.md)
 

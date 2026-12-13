@@ -1,68 +1,74 @@
-# Tasks and BDDL scoring
+# Tasks and scoring
 
-A task states what must be true in the world. The evaluator uses [BDDL](https://pypi.org/project/bddl/3.6.0/) to compile the goal and reads [predicates](predicates.md) from MuJoCo ground truth. The client sees the instruction and sensor data.
+A task says what should be true at the end. For example, the bottle stands upright in the refrigerator and the door is closed. Your system receives the instruction as plain text. The worker checks the result against the true positions in the simulator, which your system never sees.
 
-## Evaluate a drawer
+## The tasks
 
-After [setup](setup.md#more-examples), bind the logical top drawer to the bottom drawer. The initial check passes and the goal prints `False`.
+<div class="catalog">
 
-```python
-from embodiedosworld.predicates import (
-    Predicates, load_task,
-)
-from embodiedosworld.sdk import Simulation
+<Plate title="Stack two cups" photo="stack" alt="Panda setting one cup on top of another" caption="Both upright and released, one on the other" />
 
-with Simulation(
-    "panda", kitchen=True, particles=8
-) as sim:
-    sim.step(400)
-    state = Predicates(sim)
-    goal = load_task(
-        "tasks/open_drawer.bddl",
-        {"drawer_top": "drawer_bottom"},
-    )
-    start = goal.checks(state, initial=True)
-    assert all(start.values())
-    print(goal.checks(state))
-    print(goal(state))
+<Plate title="Pour water" photo="pour" alt="Panda tilting an orange mug so that water runs into a blue bowl" caption="At least 80% of the water in the bowl" />
+
+<Plate title="Stow a bottle" photo="fridge" alt="Panda carrying a bottle towards the open refrigerator" caption="Upright in the refrigerator, door closed" />
+
+</div>
+
+| Task file | The robot has to |
+| --- | --- |
+| [lift_cup](../tasks/lift_cup.bddl) | Hold the cup upright, at least 6 cm above the table. |
+| [move_mug](../tasks/move_mug.bddl) | Leave the mug upright on the table beside the bowl. |
+| [open_drawer](../tasks/open_drawer.bddl) | Pull the top drawer out to at least 80% of its travel. |
+| [open_fridge](../tasks/open_fridge.bddl) | Open the refrigerator door to at least 80% of its travel. |
+| [in_bowl](../tasks/in_bowl.bddl) | Put the cup in the bowl, upright and released. |
+| [contain_block](../tasks/contain_block.bddl) | Put a block in the bowl so that no part sticks out. |
+| [stow_bottle](../tasks/stow_bottle.bddl) | Put the bottle upright in the refrigerator and close the door. |
+| [pour_water](../tasks/pour_water.bddl) | Pour at least 80% of the water into the bowl and leave the bowl on the table. |
+| [showcase_stack](../tasks/showcase_stack.bddl) | Stack two cups in either order. |
+| [deliver_block](../tasks/scenes/deliver_block.bddl) | Carry a cube to the outdoor table and come back inside. |
+
+## How a task is written
+
+Goals use [BDDL](https://pypi.org/project/bddl/3.6.0/), the language of the BEHAVIOR benchmark. This is the goal of `open_drawer`.
+
+```lisp
+(:goal (open drawer_top))
 ```
 
-The [problem](../tasks/open_drawer.bddl) uses the local `kitchen` domain. Declare each instance once in `:objects`. Types scope quantified variables. Names default to matching scene entities. Bindings change the entity while preserving the goal label.
+Conditions combine with `and`, `or`, `not` and quantifiers. The [predicate list](predicates.md) explains what `open`, `ontop` or `upright` measure in millimetres and degrees.
 
-`:init` checks the settled state without modifying it. Only `:goal` determines `goal(state)`. Reuse a compiled task serially after stepping or refreshing forward kinematics. Use a kitchen for support checks because tabletop objects can sleep.
+You can check a goal from Python. The drawer starts closed, so this prints `False`. It needs the [compact kitchen](setup.md#more-examples).
 
-## Score an episode
+```python
+from embodiedosworld.predicates import Predicates, load_task
+from embodiedosworld.sdk import Simulation
 
-In [changes.json](../episodes/changes.json), `final` paths are relative to the episode. Each active revision must satisfy its entire goal for the last `hold_ticks` consecutive samples. A top-level conjunction reports individual results. An `or` such as [either stacking order](../tasks/showcase_stack.bddl) counts as one condition.
+with Simulation("panda", kitchen=True, particles=8) as sim:
+    sim.step(400)
+    goal = load_task("tasks/open_drawer.bddl")
+    print(goal(Predicates(sim)))
+```
 
-Strict success also requires timely [acknowledgments](events.md) and every temporal check.
+## How an episode is scored {#score-an-episode}
 
-| Rule | When it applies |
-| --- | --- |
-| `always` | Every sample, including the last |
-| `forbid` | Reject a false-to-true transition after the source event, including the first step. A preexisting effect needs a separate cleanup rule. |
-| `require` | Observe the condition at least once from the source boundary through the inclusive deadline, capped at episode end. |
+The episode file links each instruction to a goal and can add rules that must hold along the way. An episode passes when all of these are true.
 
-The [verdict](recording.md) retains retired revisions, first violations, verification ticks and hold counts. Progress is the final fraction of true active conjuncts, or null without active goals.
+1. Every task that is still active at the end meets its goal. The goal has to hold for a set time, usually 200 ms, so a cup that is falling over does not count.
+2. No rule was broken at any simulation step.
+3. Every instruction was acknowledged in time.
 
-## Kitchen problems
+| Rule | Meaning | Example |
+| --- | --- | --- |
+| `always` | Must be true at every step | Do not spill the cup. |
+| `forbid` | Must not become true after an event | Do not open the drawer after it was cancelled. |
+| `require` | Must become true before a deadline | Close the drawer within 200 ms. |
 
-| Problem | Goal |
-| --- | --- |
-| [lift_cup](../tasks/lift_cup.bddl) | Hold the upright cup at least 6 cm clear of the table. |
-| [move_mug](../tasks/move_mug.bddl) | Leave the mug upright and released on the table next to the bowl. Adapted from `setting_the_table`. |
-| [open_drawer](../tasks/open_drawer.bddl) | Open the top drawer to at least 80% of its travel. |
-| [open_fridge](../tasks/open_fridge.bddl) | Open the door to at least 80% of its travel. |
-| [in_bowl](../tasks/in_bowl.bddl) | Release the upright cup on the bowl's interior floor. |
-| [contain_block](../tasks/contain_block.bddl) | Release the block on the bowl floor with its entire geometry inside. |
-| [stow_bottle](../tasks/stow_bottle.bddl) | Leave the released, upright bottle inside the fridge and close the door. Adapted from `putting_food_in_fridge`. |
-| [pour_water](../tasks/pour_water.bddl) | Transfer at least 80% of the particles to the upright, released bowl on the table. Adapted from `pouring_water_in_a_glass`. |
+Saying that a task is finished earns nothing. Only the state of the room counts. [Recordings](recording.md) shows where to find the reason for a failure, and [Is the scoring right?](known-answers.md) shows how we test the checks themselves.
 
-The three named activities adapt relations from [BEHAVIOR definitions](https://pypi.org/project/bddl/3.6.0/#files). Layouts and thresholds are local. See [checker validation](known-answers.md) for reach and physical solutions.
+::: details Credits and BDDL license
+`move_mug`, `stow_bottle` and `pour_water` adapt relations from the BEHAVIOR activities `setting_the_table`, `putting_food_in_fridge` and `pouring_water_in_a_glass`. The layouts and thresholds are ours.
 
-::: details BDDL activity license
-BDDL activity definitions are distributed under the
-[MIT license](https://github.com/StanfordVL/bddl/blob/master/LICENSE).
+BDDL activity definitions are distributed under the [MIT license](https://github.com/StanfordVL/bddl/blob/master/LICENSE).
 
 MIT License
 

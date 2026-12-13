@@ -18,7 +18,7 @@ All runs shared start and first sensor hashes. Command replay matched all 131 sa
 
 Panda lifted the cup 99.87 mm. See [six-robot kitchen checks](scene-measurements.md#compact-kitchen) for the range across arms.
 
-In [tabletop demos](motion.md#check-motion), six upright lifts reached 99.8–99.9 mm and placement error was 0.1–0.2 mm. One bead pour transferred all 48 spheres of radius 5 mm.
+In [tabletop demos](motion.md#test-all-six-arms), six upright lifts reached 99.8–99.9 mm and placement error was 0.1–0.2 mm. One bead pour transferred all 48 spheres of radius 5 mm.
 
 TIAGo clearance from arm links 2–7 and the open hand to the torso, head and base measured 22.35 mm at reset and 22.31 mm at the folded [PAL endpoint](https://github.com/pal-robotics/tiago_robot/blob/734095ca1844d989c50033833b90c44f6a9264b1/tiago_bringup/config/motions/tiago_motions_general.yaml#L95-L105). The static test excludes the shoulder mount and intermediate motion.
 

@@ -10,7 +10,7 @@ The loopback endpoint uses plaintext and assumes trusted local processes.
 Run [the quick start](../README.md#quick-start) once for the environment
 and assets. In **terminal A**, from the checkout, select the same renderer.
 On Ubuntu with a local OSMesa install, keep the
-[library path](../README.md#first-install) in this shell.
+[library path](setup.md) in this shell.
 
 ```sh
 export EOW_RENDERER=classic

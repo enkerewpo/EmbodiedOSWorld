@@ -115,16 +115,32 @@ def lighting():
     tree = scene.world.node_tree
     env = tree.nodes.new("ShaderNodeTexEnvironment")
     env.image = bpy.data.images.load(cfg["park"])
-    tree.links.new(env.outputs[0], tree.nodes["Background"].inputs[0])
+    sky = env.outputs[0]
+    if cfg.get("scene"):
+        # Split off the HDR sun disc. Without a clamp it casts a second,
+        # lower shadow in addition to the resolved directional source.
+        clamp = tree.nodes.new("ShaderNodeVectorMath")
+        clamp.operation = "MINIMUM"
+        clamp.inputs[1].default_value = (12., 12., 12.)
+        tree.links.new(sky, clamp.inputs[0])
+        sky = clamp.outputs[0]
+    tree.links.new(sky, tree.nodes["Background"].inputs[0])
     tree.nodes["Background"].inputs[1].default_value = .85
     sun = object_for("Sun", bpy.data.lights.new("Sun", "SUN"))
     sun.rotation_euler = Vector(cfg["sun"]).to_track_quat("-Z", "Y").to_euler()
     sun.data.energy, sun.data.angle, sun.data.color = 5., .028, (1., .89, .73)
+    if cfg.get("scene"):
+        scene.view_settings.exposure = 0 if cfg["scene"] == "patio" else 1.65
+        sun.data.energy, sun.data.angle, sun.data.color = 4., .012, (1., .92, .79)
     for x, y, z in cfg["lamps"]:
         lamp = object_for("Ceiling light", bpy.data.lights.new("Ceiling light", "AREA"))
         lamp.location = x, y, z+cfg["floor"]
         lamp.data.shape, lamp.data.size = "DISK", .37
         lamp.data.energy, lamp.data.color = 74, (1., .84, .68)
+        if cfg.get("scene"):
+            # Approximate warm-white LED luminous efficacy of radiation.
+            lamp.data.energy = cfg["lumens"]/300.
+            lamp.data.color = (1., .84, .66)
 
 
 def render(path, size):
@@ -144,20 +160,30 @@ def bake(target):
     target.select_set(True)
     bpy.context.view_layer.objects.active = target
     values = {}
-    for mode in ("DIFFUSE", "AO"):
+    passes = [("indirect", "DIFFUSE", {"INDIRECT"}), ("ao", "AO", set())]
+    if cfg.get("scene") in ("apartment", "connected"):
+        passes.append(("fill", "DIFFUSE", {"DIRECT"}))
+    for key, mode, components in passes:
+        # Resolve visibility of the sky and recessed lamps per texel.
+        # Leave solar occlusion to the live shadow map, including the robot.
+        if key == "fill":
+            sun = bpy.data.objects["Sun"].data
+            energy, sun.energy = sun.energy, 0.
         image = bpy.data.images.new(mode, size, size, float_buffer=True, is_data=True)
         for node in destinations:
             node.image = image
-        bpy.ops.object.bake(type=mode, pass_filter={"INDIRECT"} if mode == "DIFFUSE" else set(),
+        bpy.ops.object.bake(type=mode, pass_filter=components,
                             uv_layer="Atlas", margin=3, margin_type="EXTEND")
+        if key == "fill":
+            sun.energy = energy
         pixels = np.empty(size*size*4, "f")
         image.pixels.foreach_get(pixels)
         rgba = pixels.reshape(size, size, 4)
         if mode == "DIFFUSE":
-            values["indirect"] = rgba[:, :, :3].astype("f2")
+            values[key] = rgba[:, :, :3].astype("f2")
         else:
             values["ao"] = rgba[:, :, 0].astype("f2")
-        print(mode, np.percentile(rgba[:, :, 0], [50, 75, 95, 99]), flush=True)
+        print(key, np.percentile(rgba[:, :, 0], [50, 75, 95, 99]), flush=True)
     np.savez_compressed(out/"light.npz", **values)
     camera.location = cfg["probe"]
     camera.rotation_euler = (np.pi/2, 0, -np.pi/2)
@@ -201,6 +227,7 @@ modeled = cfg.get("modeled", False)
 if modeled:
     sys.path.insert(0, str(Path(__file__).parent))
     import _blender_joinery as joinery
+if modeled and not cfg.get("scene"):
     joinery.light(scene, cfg, object_for)
 else:
     lighting()
@@ -216,7 +243,8 @@ if cfg["views"]:
             # The wrist looks between the fingers. Using Blender's default
             # 10 cm clip plane includes geometry hidden by both live sensors.
             camera.data.clip_start = cfg["near"]
-            joinery.optics(scene, camera, name)
+            if not cfg.get("scene"):
+                joinery.optics(scene, camera, name)
             if "focus_m" in view:
                 camera.data.dof.focus_distance = view["focus_m"]
                 print("Manual focus", view["focus_m"], "m")

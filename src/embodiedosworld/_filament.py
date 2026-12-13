@@ -76,7 +76,7 @@ def _texture(ctx, kind, pixels):
     return tex
 
 
-def _options(fast, room=True, kitchen=False):
+def _options(fast, room=True, kitchen=False, space=None):
     # Configure a separate, empty model. These custom values belong only
     # to Studio and must never affect physics, depth or recorded models.
     text = {"cg.tone_mapping": "aces", "cg.output_color_space": "srgb",
@@ -89,6 +89,10 @@ def _options(fast, room=True, kitchen=False):
     if kitchen:
         numeric.update({"cg.exposure": .43, "cg.contrast": 1.06, "ao.radius": .28,
                         "ao.power": 1.8, "ao.strength": 1.32})
+    if space:
+        numeric.update({"cg.exposure": .82 if space == "patio" else 1.19,
+                        "cg.contrast": 1., "reflections.enabled": int(not fast),
+                        "ao.strength": 1.05 if space == "patio" else 1.68})
     fields = "".join(f'<{tag} name="filament.{key}" data="{value}"/>'
                      for tag, values in (("text", text), ("numeric", numeric))
                      for key, value in values.items())
@@ -164,6 +168,17 @@ def budget(draws, images, model, fast):
             images[key] = np.asarray(image)
 
 
+def _read_daylight(renderer, view, buffer, before_retry=None):
+    for attempt in range(4):
+        if attempt and before_retry is not None:
+            before_retry()
+        renderer.render([view])
+        if buffer[0].any() and buffer[-1].any():
+            return
+        logging.getLogger(__name__).warning("Incomplete daylight RGB readback")
+    raise RuntimeError("Four incomplete daylight RGB readbacks at one pose")
+
+
 class Filament:
     def __init__(self, model, data, width=640, height=480):
         self.model = model
@@ -175,11 +190,13 @@ class Filament:
             raise ValueError("EOW_RENDER_QUALITY must be quality or fast")
         fast = preset == "fast"
         self.room = real_room(model)
+        from . import environments
+        self.space = space = environments.layout(model)
         kitchen = modeled(model)
         # Fast uses the baked HDR for gloss without tracing reflections
         # in screen space. Retain live reflections for the other scenes.
         self.reflections = not (kitchen and fast)
-        self.settings = _options(fast, self.room, kitchen)
+        self.settings = _options(fast, self.room, kitchen, space)
         scene.configure_from_model(self.settings)
         scene.set_msaa(1 if fast else 4)
         # Modeled rooms retain FXAA and quality 4x MSAA at output resolution.
@@ -205,7 +222,7 @@ class Filament:
             path = None
             if (not fast or modeled(model)) and sky == PARK:
                 path = _lightmap.resolve(draws, images, data, floor)
-            _lightmap.apply(draws, images, path)
+            _lightmap.apply(draws, images, path, space=space)
             if path:
                 probe = path/"probe.hdr"
                 self.baked = True
@@ -214,7 +231,9 @@ class Filament:
             if not fast:
                 from ._optics import Optics
                 detail(draws, images, model)
-                self.optics = Optics(draws, floor, probe if self.baked else None, self.scale)
+                if not space or (space != "patio" and self.baked):
+                    self.optics = Optics(draws, floor, probe if self.baked else None,
+                                         self.scale, space=space)
             if modeled(model):
                 from ._studio_scene import batch_stock
                 draws = list(batch_stock(draws, data, articulated=True))
@@ -291,7 +310,21 @@ class Filament:
         sun = (156000, [1., .89, .73]) if self.room else (116000, [1., .91, .8])
         spot = (37000, [1., .84, .68]) if self.room else (54000, [1., .88, .76])
         direction, lamps = SUN, LAMPS
-        if kitchen:
+        if space:
+            direction, lamps = environments.SUN, environments.lamps(space)
+            sun = (108000 if space == "patio" else 252000, [1., .92, .79])
+            spot = (environments.LUMENS, [1., .84, .66])
+            if space != "patio":
+                # Skylight on unbaked furniture and moving objects. The
+                # receiver atlas already accounts for most of this fill.
+                add(rf.LightType.LIGHT_SPOT, 18000, [.76, .87, 1.],
+                    [3.36, -.43, floor+1.65], [-1., .08, -.42], range=5.6,
+                    cutoff=78, softness=.8, cast_shadow=False, bulb_radius=.65)
+            if space == "connected":
+                add(rf.LightType.LIGHT_SPOT, 18000, [.76, .87, 1.],
+                    [0., 1.80, floor+1.98], [0., -1., -.5], range=5.,
+                    cutoff=78, softness=.8, cast_shadow=False, bulb_radius=.65)
+        elif kitchen:
             from ._patina import SUN as direction, DOWNLIGHTS as lamps
             sun = (131000, [1., .91, .69])
             spot = (5500, [1., .79, .59])
@@ -314,7 +347,16 @@ class Filament:
                 cast_shadow=not fast and (not modeled(model) or y > -1.),
                 bulb_radius=.12, shadow_map_size=512 if modeled(model) else 1024)
         diffuse = .21 if kitchen else (.29 if self.room else .40)
-        add(rf.LightType.LIGHT_IMAGE, 25000 if self.room else 17800, [1.]*3, [0.]*3, [0., 0., -1.],
+        if space:
+            # The indoor probe includes the ceiling and much less sky than
+            # the park HDR. Keep this gain fixed across the open doorway.
+            diffuse = .20 if space == "patio" else .16
+        ibl = 25000 if self.room else 17800
+        if space in ("connected", "apartment") and self.baked:
+            # Preserve the bright windows in glossy reflections independently
+            # of the diffuse contribution of the interior probe.
+            ibl = 24000
+        add(rf.LightType.LIGHT_IMAGE, ibl, [1.]*3, [0.]*3, [0., 0., -1.],
             texture=self.textures["ibl"], image_diffuse_scale=diffuse)
 
     def _mask_texture(self, pixels):
@@ -378,7 +420,7 @@ class Filament:
                 self.water = self._add((p, n, self._incidence(p, n, eye), f), material,
                                        transparent=True)
 
-    def render(self, data, camera, liquid=None):
+    def render(self, data, camera, liquid=None, *, before_retry=None):
         for i, obj, _, _ in self.objects:
             obj.set_pose(data.geom_xpos[i], data.geom_xmat[i])
         for i, _, gpu, _ in self.cloth:
@@ -416,12 +458,19 @@ class Filament:
             frustum_far=far,
         )
         optics = None
-        if self.optics:
+        if self.optics and (not self.space or self.reflections):
             optics = self.optics.prepare(self.buffer, data, i, near, self.model.cam_fovy[i],
                                          self.surface)
-        self.renderer.render([View("lab", "rgb", camera=cam, post_processing=True,
-                                   skybox=self.room, haze=False, shadows=True,
-                                   reflections=self.reflections)])
+        view = View("lab", "rgb", camera=cam, post_processing=True,
+                    skybox=self.room, haze=False, shadows=True, reflections=self.reflections)
+        # In these daylight views neither edge can be a cleared scanline.
+        # Some Vulkan readbacks have a zero prefix even for a stationary
+        # scene. Resubmit only the draw, with the same pose, masks and time.
+        if self.space and camera in ("departure", "delivery", "observer", "garden",
+                                     "approach", "threshold", "study", "hall"):
+            _read_daylight(self.renderer, view, self.buffer, before_retry)
+        else:
+            self.renderer.render([view])
         # Sensor callers may retain an image across draws of another camera.
         if optics is not None:
             return self.optics.resolve(self.buffer, optics)

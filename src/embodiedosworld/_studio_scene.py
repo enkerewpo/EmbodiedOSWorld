@@ -87,7 +87,9 @@ def parts(m):
     """Return visible rigid draws and shared, unencoded image arrays."""
     visible = mj.MjvOption()
     room = real_room(m)
+    from .environments import layout
     custom = modeled(m)
+    space = layout(m)
     images, draws = {}, []
     for i in range(m.ngeom):
         if not visible.geomgroup[m.geom_group[i]]:
@@ -116,10 +118,10 @@ def parts(m):
                     part.maps[role] = int(ix)
             for key in part.maps.values():
                 images[key] = _pixels(m, key)
-        if m.geom(i).name == "table" and not custom:
+        if m.geom(i).name == "table" and (space or not custom):
             part.color, part.rough, part.metal = (1., 1., 1., 1.), 1., 0.
             for role, channel in (("color", "diff"), ("normal", "nor_gl"), ("roughness", "rough")):
-                if room and role == "color":
+                if room and not space and role == "color":
                     continue  # Keep the RoboCasa oak veneer.
                 image = Image.open(ASSETS/f"wood_table_001_{channel}_1k.jpg")
                 images[channel] = np.asarray(image.convert("RGB"))
@@ -127,12 +129,18 @@ def parts(m):
         if label.startswith("fixture:"):
             from ._patina import coat
             coat(part, images)
+            if space:
+                from .environments import finish_stock
+                finish_stock(part, images, space)
             axis = m.geom_size[i].argmin()
             part.inward_positive = m.geom_pos[i, axis] < 0
+        elif label.startswith("haven:"):
+            from ._scene_assets import material
+            material(part, images, label.split(":")[1])
         elif custom:
             from ._robot_finish import finish
             finish(m, i, part, images)
-            if label == "table" or body in ("block0", "block1", "cup", "cup2", "mug", "bowl"):
+            if not space and (label == "table" or body in ("block0", "block1", "cup", "cup2", "mug", "bowl")):
                 from ._pastry import dress
                 dress(m, part, images, body)
         draws.append(part)
@@ -271,7 +279,9 @@ def detail(draws, images, model=None):
         if "/fixture:" in part.name:
             if part.mesh[0].shape == (24, 3) and part.mesh[3].shape == (12, 3):
                 key = part.name.split(":")[1]
-                if key not in ("floor", "lime", "ceiling", "grout", "linen"):
+                if key in ("teal", "rust") or (key == "linen" and min(np.ptp(part.mesh[0], axis=0)) > .1):
+                    part.mesh = _bevel(part.mesh, .049)
+                elif key not in ("floor", "parquet", "lime", "ceiling", "grout", "linen"):
                     radius = {"chalk": .0015, "stone": .003, "steel": .004, "board": .006}
                     # Keep identical depth silhouettes even at grazing angles.
                     # The normal field rolls over the edge of the original stock.

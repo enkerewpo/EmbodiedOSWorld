@@ -103,3 +103,39 @@ def test_box_projection_uses_surface_position():
     frame = np.zeros((122, 162, 3), dtype="uint8")
     colors = [_render(optics, frame, eye=x)[30, 40, 0] for x in (-.04, .04)]
     assert 0 < colors[0] < colors[1]
+
+
+def test_varnish_reflects_current_frame_and_respects_occlusion():
+    # A downward camera sees the probe outside its frustum. The central
+    # patch of the floor is covered by a second, opaque triangle.
+    floor = _plane("world/fixture:parquet:1", -.3)
+    floor.maps["emissive"] = "radiance"
+    floor.mesh[1][:] = [0., 0., 1.]
+    floor.mesh[0][:, :2] *= 4
+    cover = _plane("chair", -.1)
+    cover.mesh[0][:, :2] *= .25
+    optics = Optics([floor, cover], -.3, None, 1, space="connected")
+    optics.probe = np.full((2, 128, 256, 3), 200, dtype="uint8")
+    frame = np.zeros((61, 81, 3), dtype="uint8")
+    reflected = _render(optics, frame)
+    assert not reflected[30, 40].any()
+    assert reflected[30, 8].all()
+    assert not frame.any()
+
+
+def test_floor_reflection_uses_current_screen_across_near_plane():
+    # A camera facing +Y, with a large quad extending behind the eye.
+    p = np.array([[-3., -2., 0.], [3., -2., 0.], [3., 2., 0.], [-3., 2., 0.]])
+    mesh = p, np.tile([0., 0., 1.], (4, 1)), np.zeros((4, 2)), np.array([[0, 1, 2], [0, 2, 3]])
+    floor = Part("world/fixture:parquet:1", mesh, (1.,)*4, 1., maps={"emissive": "radiance"})
+    optics = Optics([floor], 0., None, 1, space="connected")
+    optics.probe = np.zeros((2, 128, 256, 3), dtype="uint8")
+    data = SimpleNamespace(cam_xpos=np.array([[0., 0., .3]]),
+                           cam_xmat=np.array([[1., 0., 0., 0., 0., -1., 0., 1., 0.]]),
+                           geom_xpos=np.empty((0, 3)), geom_xmat=np.empty((0, 9)))
+    rgb = np.zeros((100, 160, 3), dtype="uint8")
+    for intensity in (250, 0):
+        rgb[:48] = intensity
+        result = optics.resolve(rgb, optics.prepare(rgb, data, 0, .01, 60, None))
+        assert (result[92, 80, 0] > 0) == (intensity > 0)
+        np.testing.assert_array_equal(result[:48], rgb[:48])

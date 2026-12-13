@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-from embodiedosworld import _lightmap
+from embodiedosworld import SCENES, _lightmap, environments
 from embodiedosworld._studio_scene import parts
 from embodiedosworld.sdk import Simulation
 
@@ -12,21 +12,25 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--robot", default="tiago")
     parser.add_argument("--blender", default="blender")
-    parser.add_argument("--samples", type=int, default=_lightmap.SAMPLES)
+    parser.add_argument("--samples", type=int)
     parser.add_argument("--cameras", type=Path, help="Render references instead of baking")
     parser.add_argument("--output", type=Path, default=Path("out/cycles"))
     parser.add_argument("--device", choices=("CPU", "CUDA", "OPTIX", "METAL", "HIP"), default="CPU")
-    parser.add_argument("--kitchen", choices=("real", "modeled"), default="real")
+    room = parser.add_mutually_exclusive_group()
+    room.add_argument("--scene", choices=SCENES)
+    room.add_argument("--kitchen", choices=("real", "modeled"), default="real")
     args = parser.parse_args()
+    if args.samples is None:
+        args.samples = environments.SAMPLES if args.scene else _lightmap.SAMPLES
     views = {}
     if args.cameras:
         cameras = json.loads(args.cameras.read_text())
         views = {k: cameras[k] for k in ("room", "robot", "table", "head_camera") if k in cameras}
-        if args.kitchen == "modeled":
+        if args.kitchen == "modeled" or args.scene:
             for key in ("portrait", "external", "wrist"):
                 if key in cameras:
                     views[key] = cameras[key]
-    with Simulation(args.robot, kitchen=args.kitchen) as sim:
+    with Simulation(args.robot, kitchen=False if args.scene else args.kitchen, scene=args.scene) as sim:
         sim.step(250)
         draws, images = parts(sim.model)
         path = args.output if views else _lightmap.cache_path(draws, images, sim.data, args.samples)

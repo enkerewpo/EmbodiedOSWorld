@@ -1,6 +1,6 @@
 # EmbodiedOSWorld
 
-**EmbodiedOSWorld is a test environment for embodied AI operating systems.** It serves the same role for these systems that [OSWorld](https://osworld-v1.xlang.ai/) serves for computer-use agents on desktop operating systems.
+**EmbodiedOSWorld is a test environment for agentic operating systems for embodied AI.** It serves the same role for these systems that [OSWorld](https://osworld-v1.xlang.ai/) serves for computer-use agents on desktop operating systems.
 
 <p align="center"><a href="docs/modeled-kitchen.md"><img src="docs/media/gallery/modeled.jpg" width="720" alt="TIAGo reaching over the island in the modeled kitchen"></a></p>
 

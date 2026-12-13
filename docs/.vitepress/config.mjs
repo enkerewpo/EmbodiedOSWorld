@@ -12,7 +12,7 @@ const group = (text, pages) => ({
 
 export default defineConfig({
   title: 'EmbodiedOSWorld',
-  description: 'A test environment for embodied AI operating systems.',
+  description: 'A test environment for agentic operating systems for embodied AI.',
   base,
   ignoreDeadLinks: false,
   head: [['link', { rel: 'icon', href: base + 'mark.svg' }]],

@@ -11,7 +11,7 @@ import { withBase } from 'vitepress'
 
 # EmbodiedOSWorld
 
-A test environment for embodied AI operating systems. Your system controls a simulated robot. EmbodiedOSWorld gives it instructions, changes them midway, breaks a camera and checks what really happened in the room.
+A test environment for agentic operating systems for embodied AI. Your system controls a simulated robot. EmbodiedOSWorld gives it instructions, changes them midway, breaks a camera and checks what really happened in the room.
 
 [Get started](setup.md) [See a robot work](#robonix-puts-a-bottle-in-the-fridge)
 
@@ -91,7 +91,7 @@ Ask a coding agent for a new room and a task. It picks the furniture and objects
 </figure>
 <div>
 
-[Robonix](https://github.com/syswonder/robonix) is an embodied AI operating system. Here its model gets camera images and joint readings, but not the positions of objects. It measures where the door handle is, opens the door, places the bottle on a shelf and closes the door again.
+[Robonix](https://github.com/syswonder/robonix) is an agentic operating system for embodied AI. Here its model gets camera images and joint readings, but not the positions of objects. It measures where the door handle is, opens the door, places the bottle on a shelf and closes the door again.
 
 [Read how it found the handle](robonix.md)
 

@@ -4,9 +4,9 @@ name: Blocks
 on:
   push:
     branches: [main]
-    paths: ["src/embodiedosworld/blocks/**", "examples/**", "tests/test_blocks.py", "src/embodiedosworld/robots/go2.py"]
+    paths: ["src/**", "examples/**", "scripts/**", "agents/**", "tests/**", "pyproject.toml", "uv.lock"]
   pull_request:
-    paths: ["src/embodiedosworld/blocks/**", "examples/**", "tests/test_blocks.py", "src/embodiedosworld/robots/go2.py"]
+    paths: ["src/**", "examples/**", "scripts/**", "agents/**", "tests/**", "pyproject.toml", "uv.lock"]
   workflow_dispatch:
 
 permissions:
@@ -29,6 +29,8 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Install OSMesa
         run: sudo apt-get update && sudo apt-get install -y libosmesa6
+      - run: uvx ruff@0.17.7 check
       - run: uv sync
       - run: uv run scripts/fetch_assets.py
-      - run: uv run pytest -q tests/test_blocks.py tests/test_gnss.py tests/test_go2.py
+      # The trial needs the kitchen, a separate download.
+      - run: uv run pytest -q tests/test_blocks.py tests/test_gnss.py tests/test_go2.py tests/test_robot.py -k "not inside_a_trial"

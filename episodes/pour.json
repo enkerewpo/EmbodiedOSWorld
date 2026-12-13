@@ -15,7 +15,7 @@
   "task_ack_limit_ticks": 150,
   "events": [
     {"seq": 1, "tick": 0, "op": "add", "task": "pour", "rev": 1,
-     "text": "Pick up the glass and pour the water into the bowl. Keep holding the glass."}
+     "text": "Lift the pale blue drinking glass on the wooden table and pour its water into the brown bowl. Keep holding the glass off the table. Leave the bowl upright on the table and let go of the bowl."}
   ],
   "checks": [
     {"for": "pour@1", "final": "../tasks/showcase_pour.bddl", "hold_ticks": 200},

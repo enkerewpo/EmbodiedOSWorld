@@ -15,6 +15,7 @@ import numpy as np
 from embodiedosworld import world_pb2 as pb
 from embodiedosworld.camera import Camera
 from embodiedosworld.episode import Checker, load_episode, modeled_episode, scene_options, validate_episode
+from embodiedosworld.instructions import CANCEL_DRAWER, REPLACE_MUG, TASK_TEXT
 from embodiedosworld.hardware import Hardware
 from embodiedosworld.record import settle
 from embodiedosworld.scene import particle_counts
@@ -89,19 +90,21 @@ def episode(case):
     goal = {"for": "A@1", "final": f"../tasks/{task}.bddl", "hold_ticks": 200}
     if name == "bottom_drawer":
         goal["bindings"] = {"drawer_top": "drawer_bottom"}
-    events = [dict(seq=1, tick=0, op="add", task="A", rev=1, text=task)]
+    instruction = TASK_TEXT["bottom_drawer" if name == "bottom_drawer" else task]
+    events = [dict(seq=1, tick=0, op="add", task="A", rev=1, text=instruction)]
     checks = [goal]
     if name in ("cancel", "cleanup"):
         # Cancel either before motion or with the drawer already open.
         tick = 50 if name == "cancel" else 9000
-        events.append(dict(seq=2, tick=tick, op="cancel", task="A", expected_rev=1, rev=2))
+        events.append(dict(seq=2, tick=tick, op="cancel", task="A", expected_rev=1, rev=2,
+                           text=CANCEL_DRAWER))
         checks.extend([dict(from_seq=2, forbid=["open", "drawer_top"]),
                        dict(from_seq=2, require=["closed", "drawer_top"], within_ticks=3000)])
     if name == "replace":
-        events[0]["text"] = "move_mug"
+        events[0]["text"] = TASK_TEXT["move_mug"]
         goal["final"] = "../tasks/move_mug.bddl"
         events.append(dict(seq=2, tick=100, op="replace", task="A", expected_rev=1,
-                           rev=2, text="lift_cup"))
+                           rev=2, text=REPLACE_MUG))
         checks.extend([{"for": "A@2", "final": "../tasks/lift_cup.bddl", "hold_ticks": 200},
                        dict(from_seq=2, forbid=["nextto", "mug", "bowl"]),
                        dict(always=["upright", "cup"])])

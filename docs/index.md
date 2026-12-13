@@ -8,7 +8,7 @@ titleTemplate: false
 import { withBase } from 'vitepress'
 </script>
 
-<Film :shots="[[0, 'TIAGo carries a block out to the patio'], [2.4, 'UR5e stacks two cups'], [4.67, 'TIAGo sets the block on the garden table'], [7.27, 'Robonix puts a bottle in the fridge'], [9.87, 'Kinova Gen3 moves a mug'], [12.13, 'Panda tidies a block in the living room'], [14.4, 'Robonix pours water'], [16.8, 'Panda moves a cup on the patio'], [19.07, 'xArm7 puts a cup in a bowl'], [21.33, 'Panda picks up a mug']]">
+<Film :shots="[[0, 'Street, café and office are one scene'], [2.9, 'TIAGo follows the sidewalk'], [6, 'The automatic door lets it in'], [9.1, 'It calls the elevator with its finger'], [11.7, 'Unitree Go2 takes the entrance steps'], [15.3, 'It climbs to the second floor'], [18.9, 'All of it is built from blocks'], [23.5, 'A locker door springs open'], [26, 'Robonix puts a bottle in the fridge'], [28.6, 'UR5e stacks two cups'], [30.87, 'Robonix pours water'], [33.27, 'TIAGo carries a block out to the patio']]">
 
 <p class="kind">A test environment for agentic operating systems for embodied AI</p>
 
@@ -265,7 +265,7 @@ We found no other simulator that documents the first four together. A dash means
 
 ## Robots
 
-The six arms use the same interface. Your system reads the joints, cameras and limits of each robot when it connects. The Unitree Go2 walks on four legs and climbs stairs.
+Seven robots: fixed arms, an arm on wheels and a robot dog. The six arms use the same interface, and your system reads their joints, cameras and limits when it connects. The Unitree Go2 climbs stairs and runs from Python for now.
 
 <div class="catalog">
 

@@ -38,7 +38,7 @@ Run every later command from this directory.
 
 ## 3. Add the other robots and kitchens {#more-examples}
 
-The first episode fetches only what it needs. This installs all six robots and the compact kitchen.
+The first episode fetches only what it needs. This installs all seven robots and the compact kitchen.
 
 ```sh
 uv sync --locked

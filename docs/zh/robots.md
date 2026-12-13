@@ -1,15 +1,16 @@
 # 机器人
 
-EmbodiedOSWorld 有六种机械臂（其中一种带轮子），还有一只[机器狗](#unitree-go2)。你的系统用同一种[连接方式](connect.md)控制这些机械臂，收到的也是真实机器人会报告的数据：关节位置、工具位置、夹爪宽度和带深度的相机图像。
+EmbodiedOSWorld 有七种机器人：五种固定机械臂、一种[移动操作机器人](#pal-tiago)和一只[机器狗](#unitree-go2)。你的系统用同一种[连接方式](connect.md)控制这些机械臂，收到的也是真实机器人会报告的数据：关节位置、工具位置、夹爪宽度和带深度的相机图像。
 
 | 机器人 | 测试文件中的名称 | 关节数 | 夹爪开口 | 能否移动 |
 | --- | --- | ---: | ---: | --- |
 | Franka Panda | `panda` | 7 | 80 mm | 不能 |
-| PAL TIAGo | `tiago` | 7 | 90 mm | 能 |
+| PAL TIAGo | `tiago` | 7 | 90 mm | 用轮子：坡道、电梯 |
 | Universal Robots UR5e | `ur5e` | 6 | 85.4 mm | 不能 |
 | Kinova Gen3 | `gen3` | 7 | 85.4 mm | 不能 |
 | UFACTORY xArm7 | `xarm7` | 7 | 88.9 mm | 不能 |
 | AgileX PiPER | `piper` | 6 | 70 mm | 不能 |
+| 宇树 Go2 | 目前[从 Python 使用](#unitree-go2) | 12 | 无 | 用腿：路沿、台阶、楼梯 |
 
 ## Franka Panda {#franka-panda}
 
@@ -116,4 +117,4 @@ worker 把工具位置换算成关节运动，并让机械臂保持在桌面和�
 
 ## 模型许可证 {#model-licenses}
 
-模型来自 Google DeepMind 维护的 [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie)。[`fetch_assets.py`](../../scripts/fetch_assets.py) 下载每种机器人的模型和许可证文件。我们添加了控制器、相机和表面细节，并修改了 TIAGo 的底盘和手指接触。全部关节限位和初始姿态见 [`robots.py`](../../src/embodiedosworld/robots.py)。
+七种机器人的模型都来自 Google DeepMind 维护的 [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie)。[`fetch_assets.py`](../../scripts/fetch_assets.py) 下载每种机器人的模型和许可证文件。我们添加了控制器、相机和表面细节，并修改了 TIAGo 的底盘和手指接触。全部关节限位和初始姿态见 [`robots.py`](../../src/embodiedosworld/robots.py)。

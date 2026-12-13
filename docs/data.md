@@ -4,7 +4,7 @@ Any episode can be saved with its camera images, joint positions, commands and s
 
 ## Record and browse two episodes
 
-You need [all six robots](setup.md#more-examples). The first command records TIAGo doing a task correctly. The second records a Panda that never moves, so it fails.
+You need [all the robots](setup.md#more-examples). The first command records TIAGo doing a task correctly. The second records a Panda that never moves, so it fails.
 
 ```sh
 uv run scripts/collect_data.py out/review \

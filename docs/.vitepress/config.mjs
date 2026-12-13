@@ -27,7 +27,7 @@ export default defineConfig({
     sidebar: [
       group('Get started', { setup: 'Installation', connect: 'Connect your OS', showcase: 'Demonstrations' }),
       group('Tasks and agents', { tasks: 'Kitchen tasks', 'known-answers': 'Known answers', agents: 'Coding agents', robonix: 'Robonix' }),
-      group('Simulation', { robots: 'Robots', kitchen: 'Kitchen scene', 'modeled-kitchen': 'Modeled kitchen', 'kitchen-assets': 'Kitchen assets', liquid: 'Liquid', rendering: 'Rendering', replay: 'Offline replay' }),
+      group('Simulation', { robots: 'Robots', kitchen: 'Kitchen scene', 'modeled-kitchen': 'Modeled kitchen', 'kitchen-assets': 'Kitchen assets', scenes: 'Apartment, patio and connected scenes', liquid: 'Liquid', rendering: 'Rendering', replay: 'Offline replay' }),
       group('Data and evaluation', { data: 'Collect data', training: 'Train a policy', comparison: 'Simulator comparison', 'early-measurements': 'Early measurements' }),
       group('Reference', { api: 'Python API', interface: 'Device and task protocol', names: 'Name inventory' })
     ]

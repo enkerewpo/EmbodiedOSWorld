@@ -40,8 +40,8 @@ FINISH = {
     "iron": ((.029, .032, .033), .38, .46),
     "smoke": ((.016, .021, .025), .103, .24),
     "clay": ((.47, .137, .065), .59, 0),
-    "leaf": ((.055, .157, .031), .43, 0),
-    "sage": ((.139, .25, .064), .49, 0),
+    "leaf": ((.055, .157, .031), .64, 0),
+    "sage": ((.139, .25, .064), .68, 0),
     "linen": ((.68, .55, .4), .81, 0),
     "light": ((1., .64, .32), .35, 0),
 }
@@ -347,13 +347,40 @@ def cooking(a):
     md.handle(.93, 1.06, 1.65, .238, True, "steel")
 
 
+def _island(a, table, floor):
+    """Skin the existing four supports within the worktop footprint."""
+    x, y, z = table.pos
+    # Assembly coordinates are relative to the finished floor. The fixed
+    # robot bases use world zero whereas TIAGo's floor is at world zero.
+    top = z-table.size[2]-floor
+    bottom = .048
+    h = top-bottom
+
+    def panel(key, dx, dy, height, width, depth, thickness):
+        a.box(key, (x+dx, y+dy, height), (width, depth, thickness),
+              contype=0, conaffinity=0, mass=0)
+
+    panel("iron", 0, 0, .024, .412, .676, .048)
+    panel("paint", 0, 0, bottom+h/2, .432, .678, h)
+    for side in (-1, 1):
+        panel("lip", side*.217, 0, bottom+h/2, .006, .596, h-.076)
+    for level in (.25, .75):
+        center = bottom+h*level
+        panel("lip", 0, -.345, center, .424, .012, h/2-.005)
+        panel("paint", 0, -.352, center, .362, .004, h/2-.065)
+        panel("brass", 0, -.357, center+.035, .134, .006, .011)
+
+
 def build(spec, floor):
     texture(spec, "oak", root()/"textures/wood/wood_grain_1.png", [1.4, 1.4])
     spec.geom("floor").rgba = [0]*4
     spec.geom("floor").size = [4, 4, .1]
     spec.geom("table").material = "oak"
     spec.geom("table").rgba = [1]*4
-    fixtures(spec, floor)
+    assembly = fixtures(spec, floor)
+    _island(assembly, spec.geom("table"), floor)
+    for i, color in enumerate(((.72, .395, .115), (.36, .076, .048))):
+        spec.body(f"block{i}").geoms[0].rgba = [*color, 1.]
     from ._robot_finish import detail
     detail(spec)
 
@@ -371,6 +398,7 @@ def fixtures(spec, floor):
     dressing(a)
     spec.worldbody.add_camera(name="kitchen", pos=[1.26, -3.04, floor+2.06],
                               xyaxes=[1, .30, 0, -.30*.34, .34, 1.09], fovy=44)
+    return a
 
 
 def plant(a, x, y, z, scale, seed):

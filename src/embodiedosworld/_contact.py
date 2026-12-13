@@ -16,7 +16,11 @@ class Contacts:
         self.bodies = []
         for name, radius in (("block0", .024), ("block1", .024), ("cup", .027),
                              ("cup2", .027), ("glass", .026), ("mug", .031), ("bowl", .064)):
-            body = model.body(name)
+            # Legacy bead episodes have no glass or second cup.
+            try:
+                body = model.body(name)
+            except KeyError:
+                continue
             self.bodies.append((body.id, radius, name.startswith("block")))
         self.previous = None
 

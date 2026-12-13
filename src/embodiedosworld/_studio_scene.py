@@ -116,7 +116,7 @@ def parts(m):
                     part.maps[role] = int(ix)
             for key in part.maps.values():
                 images[key] = _pixels(m, key)
-        if m.geom(i).name == "table":
+        if m.geom(i).name == "table" and not custom:
             part.color, part.rough, part.metal = (1., 1., 1., 1.), 1., 0.
             for role, channel in (("color", "diff"), ("normal", "nor_gl"), ("roughness", "rough")):
                 if room and role == "color":
@@ -132,6 +132,9 @@ def parts(m):
         elif custom:
             from ._robot_finish import finish
             finish(m, i, part, images)
+            if label == "table" or body in ("block0", "block1", "cup", "cup2", "mug", "bowl"):
+                from ._pastry import dress
+                dress(m, part, images, body)
         draws.append(part)
     if room and not custom:
         draws.extend(_dressing(m, images))

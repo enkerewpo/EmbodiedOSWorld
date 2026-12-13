@@ -18,6 +18,7 @@ _PF = rf.PixelFormat
 
 def _upload(ctx, mesh, gpu=None):
     p, n, uv, f = mesh
+    short = len(p) < 65536
     attributes = [
         rf.VertexAttribute(
             getattr(rf.VertexAttributeUsage, "VERTEX_ATTRIBUTE_USAGE_" + name),
@@ -30,11 +31,11 @@ def _upload(ctx, mesh, gpu=None):
         max_indices=f.size,
         attributes=attributes,
         interleaved=False,
-        index_type=rf.IndexType.INDEX_TYPE_U32,
+        index_type=rf.IndexType.INDEX_TYPE_U16 if short else rf.IndexType.INDEX_TYPE_U32,
     )
     buf = rf.MeshData(compute_bounds=True)
     buf.set_vertices(cfg, b"".join(a.astype(np.float32).tobytes() for a in (p, n, uv)))
-    buf.set_indices(cfg, f.astype(np.uint32).tobytes())
+    buf.set_indices(cfg, f.astype(np.uint16 if short else np.uint32).tobytes())
     if gpu is None:
         gpu = ctx.create_mesh(cfg)
     gpu.upload(buf)
@@ -75,7 +76,7 @@ def _texture(ctx, kind, pixels):
     return tex
 
 
-def _options(fast, room=True):
+def _options(fast, room=True, kitchen=False):
     # Configure a separate, empty model. These custom values belong only
     # to Studio and must never affect physics, depth or recorded models.
     text = {"cg.tone_mapping": "aces", "cg.output_color_space": "srgb",
@@ -85,6 +86,9 @@ def _options(fast, room=True):
     numeric = {"cg.exposure": .82 if room else -1., "ao.enabled": int(not fast), "ao.radius": .15,
                "ao.power": 1.6, "ao.strength": 1. if room else 1.4, "ao.ssct": int(not fast),
                "aa.fxaa": 1}
+    if kitchen:
+        numeric.update({"cg.exposure": .43, "cg.contrast": 1.06, "ao.radius": .28,
+                        "ao.power": 1.8, "ao.strength": 1.32})
     fields = "".join(f'<{tag} name="filament.{key}" data="{value}"/>'
                      for tag, values in (("text", text), ("numeric", numeric))
                      for key, value in values.items())
@@ -116,7 +120,20 @@ def budget(draws, images, model, fast):
     """Keep both presets on the same depth outlines, including foliage and cloth."""
     # Radius-dependent segmentation limits the maximum radial error to
     # 0.35 mm on small fittings. Do not simplify the task meshes or the robot.
+    _lightmap.splash(draws, images, model)
+    secondary, primary = set(), set()
     for part in draws:
+        for role, key in part.maps.items():
+            (secondary if role in ("normal", "roughness", "orm", "occlusion")
+             else primary).add(key)
+        if fast and not part.name.startswith("glass/"):
+            # The projected robot atlas expands triangles to individual
+            # corners. Reindex identical GPU tuples without welding UV seams.
+            p, n, uv, f = part.mesh
+            if len(p) > 300 and len(p) == f.size:
+                attributes = np.column_stack((p, n, uv)).astype("f")
+                _, keep, inv = np.unique(attributes, axis=0, return_index=True, return_inverse=True)
+                part.mesh = p[keep], n[keep], uv[keep], inv.ravel()[f]
         # Eight glaze shades instead of a draw call per hand-set tile.
         if "/r5:chalk:" in part.name:
             from ._joinery import FINISH
@@ -131,14 +148,16 @@ def budget(draws, images, model, fast):
             continue
         size = model.geom_size[i]
         radius = size[0] if kind == mj.mjtGeom.mjGEOM_CYLINDER else size.max()
-        segments = 12 if fast else 16
-        if radius*(1-np.cos(np.pi/segments)) > .00035:
+        levels = (8, 12, 16, 20, 24, 28) if fast else (16,)
+        segments = next((s for s in levels if radius*(1-np.cos(np.pi/s)) <= .00035), None)
+        if segments is None:
             continue
-        p, f, n = _round_mesh(kind, size, segments)
+        p, f, n = _round_mesh(kind, size, segments, quadrant=segments//4 if fast else 8)
         n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-10)
         part.mesh = p, n, np.zeros((len(p), 2)), np.asarray(f)
-    limit = 512 if fast else 1024
+    secondary -= primary
     for key, pixels in images.items():
+        limit = (256 if key in secondary else 512) if fast else 1024
         if max(pixels.shape[:2]) > limit:
             image = Image.fromarray(pixels)
             image.thumbnail((limit, limit), Image.Resampling.LANCZOS)
@@ -156,7 +175,11 @@ class Filament:
             raise ValueError("EOW_RENDER_QUALITY must be quality or fast")
         fast = preset == "fast"
         self.room = real_room(model)
-        self.settings = _options(fast, self.room)
+        kitchen = modeled(model)
+        # Fast uses the baked HDR for gloss without tracing reflections
+        # in screen space. Retain live reflections for the other scenes.
+        self.reflections = not (kitchen and fast)
+        self.settings = _options(fast, self.room, kitchen)
         scene.configure_from_model(self.settings)
         scene.set_msaa(1 if fast else 4)
         # Modeled rooms retain FXAA and quality 4x MSAA at output resolution.
@@ -167,6 +190,7 @@ class Filament:
         self.objects = []
         self.cloth = []
         self.water = self.surface = self.glass = None
+        self.glass_eye = None
         draws, images = parts(model)
         sky = PARK if self.room and PARK.is_file() else STUDIO
         if self.room and sky == STUDIO:
@@ -221,8 +245,13 @@ class Filament:
             if glass:
                 material.color = [.08, .16, .18, .78 if fast else .50]
                 material.opacity_texture = self.textures["glass"]
-            draw = self._add(part.mesh, material, transparent=glass,
-                             casts="/r5:horizon:" not in part.name)
+            casts = "/r5:horizon:" not in part.name
+            if fast and kitchen and "/r5:" in part.name:
+                # Keep window, foliage, worktops and articulated shadows.
+                # Tiny fittings and folded textiles retain their baked AO.
+                casts &= part.name.split(":")[1] not in {
+                    "crumb", "brass", "nickel", "dishcloth", "towel", "shoot", "chalk"}
+            draw = self._add(part.mesh, material, transparent=glass, casts=casts)
             if glass:
                 self.glass = (part.geom, part.mesh, draw[1])
             if part.geom is None:
@@ -262,13 +291,18 @@ class Filament:
         sun = (156000, [1., .89, .73]) if self.room else (116000, [1., .91, .8])
         spot = (37000, [1., .84, .68]) if self.room else (54000, [1., .88, .76])
         direction, lamps = SUN, LAMPS
-        if modeled(model):
+        if kitchen:
             from ._patina import SUN as direction, DOWNLIGHTS as lamps
-            sun = (68000, [1., .89, .62])
-            spot = (12600, [1., .72, .47])
+            sun = (131000, [1., .91, .69])
+            spot = (5500, [1., .79, .59])
+            # Broad sky source at the opening. Light falls off with distance
+            # into the room instead of lifting the opposite wall uniformly.
+            add(rf.LightType.LIGHT_SPOT, 66000, [.73, .85, 1.],
+                [2.76, -.35, floor+1.77], [-1., .25, -.35], range=5.4,
+                cutoff=78, softness=.75, cast_shadow=False, bulb_radius=.65)
             if not fast:
                 for x, z in ((0, 1.45), (1.525, 1.45), (-1.6, 1.645)):
-                    add(rf.LightType.LIGHT_SPOT, 1250, [1., .61, .31],
+                    add(rf.LightType.LIGHT_SPOT, 3600, [1., .70, .43],
                         [x, 1.225, floor+z], [0., .22, -.975], range=.86,
                         cutoff=69, softness=.68, cast_shadow=False, bulb_radius=.07)
         add(rf.LightType.LIGHT_DIRECTIONAL, *sun,
@@ -279,8 +313,9 @@ class Filament:
                 [x, y, floor+z], [0., 0., -1.], range=6., cutoff=63, softness=.5,
                 cast_shadow=not fast and (not modeled(model) or y > -1.),
                 bulb_radius=.12, shadow_map_size=512 if modeled(model) else 1024)
+        diffuse = .21 if kitchen else (.29 if self.room else .40)
         add(rf.LightType.LIGHT_IMAGE, 25000 if self.room else 17800, [1.]*3, [0.]*3, [0., 0., -1.],
-            texture=self.textures["ibl"], image_diffuse_scale=.29 if self.room else .40)
+            texture=self.textures["ibl"], image_diffuse_scale=diffuse)
 
     def _mask_texture(self, pixels):
         ctx = self.renderer.context
@@ -360,7 +395,11 @@ class Filament:
         if self.glass is not None:
             geom, (p, n, _, f), gpu = self.glass
             local = (eye-data.geom_xpos[geom]) @ data.geom_xmat[geom].reshape(3, 3)
-            _upload(self.renderer.context, (p, n, self._incidence(p, n, local), f), gpu)
+            # Fresnel UVs depend only on eye position in glass coordinates.
+            # Keep the resident mesh when neither object nor eye has moved.
+            if not np.array_equal(local, self.glass_eye):
+                _upload(self.renderer.context, (p, n, self._incidence(p, n, local), f), gpu)
+                self.glass_eye = local
         self._liquid(liquid, eye)
         mat = data.cam_xmat[i].reshape(3, 3)
         extent = self.model.stat.extent
@@ -381,7 +420,8 @@ class Filament:
             optics = self.optics.prepare(self.buffer, data, i, near, self.model.cam_fovy[i],
                                          self.surface)
         self.renderer.render([View("lab", "rgb", camera=cam, post_processing=True,
-                                   skybox=self.room, haze=False, shadows=True, reflections=True)])
+                                   skybox=self.room, haze=False, shadows=True,
+                                   reflections=self.reflections)])
         # Sensor callers may retain an image across draws of another camera.
         if optics is not None:
             return self.optics.resolve(self.buffer, optics)

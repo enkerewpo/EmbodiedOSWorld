@@ -1,0 +1,18 @@
+import numpy as np
+
+from embodiedosworld.go2 import Go2
+
+
+def test_go2_climbs_over_a_flight_of_stairs_on_its_own_legs():
+    flight = dict(block="stairs", options=dict(rise=1.02, width=1.6))  # six steps of 17 by 28 cm
+    dog = Go2(dict(schema="scene.v1", ground="paving",
+                   blocks=[dict(flight, at=[0, 3]), dict(flight, at=[0, 4.68], turn=180)]), yaw=np.pi/2)
+    path = [dog.data.qpos[:3].copy()]
+    dog.on_step = lambda: path.append(dog.data.qpos[:3].copy())
+    dog.walk(0, 3.84)
+    assert 1.2 < dog.data.qpos[2] < 1.45
+    dog.walk(0, 7)
+    assert .22 < dog.data.qpos[2] < .4
+    # No jumps: the base never moves faster than 3 m/s.
+    assert np.linalg.norm(np.diff(path, axis=0), axis=1).max() < .003
+    assert not dog.data.warning.number.any()

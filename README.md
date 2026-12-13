@@ -2,7 +2,9 @@
 
 English · [简体中文](README.zh-CN.md)
 
-**A composable indoor–outdoor test environment for agentic operating systems for embodied AI.** It does for them what [OSWorld](https://osworld-v1.xlang.ai/) does for computer-use agents.
+**Build streets and buildings from blocks that work. Let any agent drive a robot from the pavement into the lift. Change its orders and break its sensors on the way.**
+
+EmbodiedOSWorld is a test environment for agentic operating systems for embodied AI, indoors and outdoors. It does for them what [OSWorld](https://osworld-v1.xlang.ai/) does for computer-use agents.
 
 <p align="center"><a href="https://embodiedos.world/"><img src="docs/media/gallery/street.jpg" width="860" alt="A crossroads with an office cut open to show its floors, a café, traffic lights, trees and a robot on the zebra crossing"></a></p>
 

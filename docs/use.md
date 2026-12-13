@@ -96,6 +96,18 @@ with Simulation("tiago", scene="examples/street/scene.json") as sim:
         sim.step(50)
 ```
 
+The robot dog has its own short loop. It takes a speed and finds its own footing, also [on stairs](robots.md#unitree-go2).
+
+```python
+from embodiedosworld.go2 import Go2
+
+dog = Go2("examples/street/scene.json", x=0, y=6.5, yaw=1.57)
+for _ in range(100):
+    picture = dog.picture()
+    # your model decides here
+    dog.step(forward=1)
+```
+
 No public VLN or VLA model has been tried yet. If you connect one, [tell us](contribute.md). Policies that you [train here](training.md) work already.
 
 ## Collect data {#collect-data}

@@ -44,11 +44,21 @@ On the third floor, 7.14 m above the street, after 175 simulated seconds
 | On the way | What the robot has to handle |
 | --- | --- |
 | Crossing | Traffic lights for cars and people, with a button |
-| Curb and steps | It has wheels, so it looks for the ramp |
+| Curb and steps | Wheels need the ramp. The robot dog takes the steps |
 | Entrance | An automatic glass door that notices the robot |
 | Lobby | Furniture, plants and a reception desk |
-| Elevator | Buttons that a finger has to push, a car that comes, doors that close again |
+| Elevator or stairs | Buttons that a finger has to push, or stairs with steps of up to 17 cm |
 | Third floor | Corridor, meeting room and offices |
+
+### The robot dog takes the stairs
+
+<Plate clip="climb" alt="A Go2 climbs the stairs of the office" caption="Unitree Go2 in the stairwell of the same office" />
+
+The [Unitree Go2](robots.md#unitree-go2) starts on the same street. It climbs the entrance steps, walks through the automatic door and takes the stairs to the second floor, then comes back down.
+
+```sh
+uv run python examples/street/go2_stairs.py
+```
 
 ### Satellite positioning
 

@@ -44,11 +44,21 @@ On the third floor, 7.14 m above the street, after 175 simulated seconds
 | 途中 | 机器人要应对什么 |
 | --- | --- |
 | 路口 | 车辆和行人的信号灯，带请求按钮 |
-| 路缘和台阶 | 它靠轮子行走，所以要去找坡道 |
+| 路缘和台阶 | 轮式机器人要找坡道，机器狗直接上台阶 |
 | 入口 | 能感应到机器人的自动玻璃门 |
 | 大堂 | 家具、绿植和前台 |
-| 电梯 | 要用手指按下的按钮、会过来的轿厢、会重新关上的门 |
+| 电梯或楼梯 | 要用手指按下的电梯按钮，或者每级不超过 17 cm 的楼梯 |
 | 三楼 | 走廊、会议室和办公室 |
+
+### 机器狗走楼梯 {#the-robot-dog-takes-the-stairs}
+
+<Plate clip="climb" alt="Go2 在办公楼里爬楼梯" caption="宇树 Go2 在同一栋办公楼的楼梯间" />
+
+[宇树 Go2](robots.md#unitree-go2) 从同一条街出发，走上门口的台阶，穿过自动门，沿楼梯爬到二楼，再走下来。
+
+```sh
+uv run python examples/street/go2_stairs.py
+```
 
 ### 卫星定位 {#satellite-positioning}
 

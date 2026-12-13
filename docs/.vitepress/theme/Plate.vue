@@ -57,7 +57,7 @@ function zoom(event) {
 </template>
 
 <style scoped>
-.plate { position: relative; margin: 1rem 0; min-width: 0; }
+.plate { position: relative; min-width: 0; }
 .plate a, picture, img { display: block; width: 100%; }
 .plate a { text-decoration: none; color: inherit; }
 .zoomable { cursor: zoom-in; }

@@ -18,7 +18,7 @@ class Intersection(Block):
     def build(self, a):
         texture(a, self.files, "asphalt", "asphalt_pit_lane", 2., (1.5, 1.85, 2.3))
         road_paint(a, self.files)
-        texture(a, self.files, "flags", "concrete_sidewalk", 2.55, (1.14, 1.12, 1.05))
+        texture(a, self.files, "flags", "concrete_pavement", 2.55, (1.14, 1.12, 1.05))
         texture(a, self.files, "edging", "granite_tile", 1.9, (1.48, 1.48, 1.43))
         texture(a, self.files, "channel", "concrete_wall_008", 1.6, (.50, .56, .64))
         texture(a, self.files, "warning", "concrete_wall_008", 1., (1.58, .77, .09))

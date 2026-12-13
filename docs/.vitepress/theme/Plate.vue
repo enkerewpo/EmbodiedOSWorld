@@ -7,8 +7,7 @@ const props = defineProps({
   alt: { type: String, required: true },
   caption: { type: String, required: true },
   title: String,
-  link: String,
-  hero: Boolean
+  link: String
 })
 const files = import.meta.glob('../../media/gallery/*.{jpg,webp}', {
   eager: true, query: '?url', import: 'default'
@@ -20,8 +19,7 @@ const file = (suffix) => {
   return url
 }
 const sources = ext => file('-800.' + ext) + ' 800w, ' + file('.' + ext) + ' 1600w'
-const sizes = computed(() => props.hero ? '(max-width: 816px) 94vw, 720px' :
-  props.title ? '(max-width: 620px) 92vw, (max-width: 960px) 46vw, 400px' :
+const sizes = computed(() => props.title ? '(max-width: 620px) 92vw, (max-width: 960px) 46vw, 400px' :
   '(max-width: 960px) 92vw, 970px')
 const dialog = ref()
 const expanded = ref(false)
@@ -39,8 +37,7 @@ function zoom(event) {
       <picture>
         <source type="image/webp" :srcset="sources('webp')" :sizes="sizes">
         <img :src="file('.jpg')" :srcset="sources('jpg')" :sizes="sizes" :alt="alt"
-             width="1600" height="900" loading="lazy" decoding="async"
-             :fetchpriority="hero ? 'high' : 'auto'">
+             width="1600" height="900" loading="lazy" decoding="async">
       </picture>
       <strong v-if="title">{{ title }}</strong>
     </a>

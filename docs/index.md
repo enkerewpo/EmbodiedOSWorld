@@ -7,8 +7,7 @@ titleTemplate: false
 import { withBase } from 'vitepress'
 </script>
 
-<div class="intro">
-<div>
+<Film :shots="[[0, 'TIAGo carries a block out to the patio'], [2.4, 'UR5e stacks two cups'], [4.67, 'TIAGo sets the block on the garden table'], [7.27, 'Robonix puts a bottle in the fridge'], [9.87, 'Kinova Gen3 moves a mug'], [12.13, 'Panda tidies a block in the living room'], [14.4, 'Robonix pours water'], [16.8, 'Panda moves a cup on the patio'], [19.07, 'xArm7 puts a cup in a bowl'], [21.33, 'Panda picks up a mug']]">
 
 # EmbodiedOSWorld
 
@@ -16,11 +15,7 @@ A test environment for embodied AI operating systems. Your system controls a sim
 
 [Get started](setup.md) [See a robot work](#robonix-puts-a-bottle-in-the-fridge)
 
-</div>
-
-<Plate hero photo="modeled" alt="A TIAGo robot at the kitchen island beside the garden window" caption="TIAGo in the modeled kitchen" link="/scenes.html#modeled-kitchen" />
-
-</div>
+</Film>
 
 ## Robots
 

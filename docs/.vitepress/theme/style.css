@@ -77,72 +77,91 @@ html { font-size: 103%; }
 .vp-doc :focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 3px; }
 
 /* The definition beside the main picture. */
-.intro {
-  display: grid;
-  align-items: center;
-  gap: 3rem;
+/* The home page opens with a looping film behind its title and the navigation bar. */
+.VPHome { overflow-x: clip; container-type: inline-size; }
+.vp-doc .film {
+  position: relative;
+  width: 100cqw;
+  height: clamp(34rem, 56.25cqw, 100svh);
+  margin: calc(-1 * var(--vp-nav-height)) calc(50% - 50cqw) 3.5rem;
+  overflow: hidden;
+  color: #fff;
+  background: #14110f;
 }
-.intro {
-  grid-template-columns: 1fr 1.12fr;
-  padding-block: clamp(2rem, 3vw, 3rem) 0;
+.vp-doc .film video {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; border-radius: 0;
 }
-.intro > * { min-width: 0; }
-.intro h1 {
-  font-size: clamp(2rem, 4.02vw, 3.65rem);
-  line-height: 1.12;
-  font-weight: 650;
+.film .over {
+  position: absolute; inset: 0; display: flex; align-items: center;
 }
-.vp-doc .intro > p { margin: 0; line-height: 0; }
-.vp-doc .intro img { width: 100%; margin-block: 0; border-radius: .85rem; }
-.intro h1 + p {
-  color: var(--vp-c-text-2);
-  margin: 1.25rem 0 1.8rem;
-  max-width: 39ch;
-  font-size: clamp(1.125rem, 1.5vw, 1.375rem);
-  line-height: 1.5;
-  text-wrap: pretty;
+/* Film.vue sets how dark these shades are, from 0 to 1, by what the text is in front of. */
+@property --title { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --lead { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --bar { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --note { syntax: "<number>"; inherits: true; initial-value: 0; }
+.Layout:has(.film) { transition: --title .3s, --lead .3s, --bar .3s, --note .3s; }
+.film .over {
+  background: linear-gradient(90deg, rgb(11 9 8 / max(var(--title), var(--lead))) 48%, #0b090800 78%);
 }
-.intro > div p:last-child { display: flex; gap: 1.6rem; align-items: center; margin: 0; }
-.intro p a {
-  display: inline-flex;
-  align-items: center;
-  gap: .6rem;
-  text-decoration: none;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--vp-c-text-1);
+.film::before {
+  content: ""; position: absolute; inset: 0 0 auto; z-index: 1; height: calc(var(--vp-nav-height) * 2.2);
+  background: linear-gradient(rgb(11 9 8 / var(--bar)) 45%, #0b090800); pointer-events: none;
 }
-.intro > p a { display: block; }
-.intro > div a:first-child {
-  padding: .6rem 1.2rem;
-  border-radius: .55rem;
-  color: var(--vp-c-bg);
-  background: var(--vp-c-brand-1);
+.film .words {
+  /* Share the left edge of the page below, whose gutters VitePress sets. */
+  --gutter: 4rem; width: min(100% - 2 * var(--gutter), 72rem); margin-inline: auto; padding-top: var(--vp-nav-height);
 }
-.intro > div a:first-child:hover { background: var(--vp-c-brand-2); }
-.intro > div a + a::before {
-  content: '';
-  border-block: .36rem solid transparent;
-  border-left: .55rem solid currentColor;
+.vp-doc .film h1 {
+  font-size: clamp(2.25rem, 4.7vw, 4.6rem); line-height: 1.08; font-weight: 650; color: #fff;
 }
-.intro > div a:first-child::after {
-  content: '';
-  width: 1.1rem;
-  height: 1.1rem;
-  background: currentColor;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h16m-7-7 7 7-7 7'/%3E%3C/svg%3E") center/contain;
+.vp-doc .film h1 + p {
+  max-width: 34ch; margin: 1.3rem 0 2rem;
+  font-size: clamp(1.125rem, 1.55vw, 1.5rem); line-height: 1.5; text-wrap: pretty; color: #fffffff0;
 }
-.intro > div a + a:hover { color: var(--vp-c-brand-1); }
-
-@media (max-width: 64rem) {
-  .intro { gap: 2rem; grid-template-columns: 1fr 1fr; }
+.vp-doc .film h1 + p + p { display: flex; flex-wrap: wrap; gap: 1rem; margin: 0; }
+.vp-doc .film a {
+  padding: .7rem 1.35rem; border-radius: .6rem;
+  font-size: 1rem; font-weight: 600; text-decoration: none;
+  color: #fff; background: #0b0908a6; backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px #ffffff4d;
 }
+.vp-doc .film a:hover { background: #0b0908d9; }
+.vp-doc .film a:first-child { color: #14110f; background: #fff; }
+.vp-doc .film a:first-child:hover { background: #ffffffd9; }
+.vp-doc .film .shot {
+  position: absolute; right: clamp(1rem, 2vw, 2rem); bottom: 1.1rem;
+  display: flex; align-items: center; gap: .8rem; margin: 0;
+  font-size: .9rem; line-height: 1.3;
+}
+.film button {
+  width: 2.5rem; height: 2.5rem; display: grid; place-items: center;
+  border-radius: 50%; background: #0b090880;
+}
+.film .shot span { padding: .35rem .8rem; border-radius: 2rem; background: rgb(11 9 8 / var(--note)); }
+.film .shot span:empty { display: none; }
+.film button:hover { background: #0b0908cc; }
+.film button svg { width: 1.25rem; fill: #fff; }
+.film :is(a, button):focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+/* The film already separates itself from the first section. */
+.vp-doc .film + h2 { margin-top: 0; padding-top: 0; border-top: 0; }
+/* White navigation while it sits on the film. VitePress drops .top after scrolling. */
+.Layout:has(.film) .VPNavBar.top {
+  --vp-c-text-1: #fff; --vp-c-text-2: #ffffffd1; --vp-c-text-3: #ffffffb3;
+  --vp-c-brand-1: #fff; --vp-c-bg-alt: #0b090899; --vp-c-divider: #ffffff3d;
+}
+.Layout:has(.film) .VPNavBar.top .VPNavBarSearch { color: #fff; }
+@media (max-width: 59.99rem) { .film .words { --gutter: 3rem; } }
+@media (max-width: 39.99rem) { .film .words { --gutter: 1.5rem; } }
 @media (max-width: 51rem) {
-  .intro { grid-template-columns: 1fr; gap: 1.25rem; padding-block: 1.4rem; }
-  .intro h1 { font-size: clamp(1.8rem, 9.5vw, 3.25rem); }
-  .intro h1 + p { max-width: 46ch; margin: .95rem 0 1.25rem; }
-  .intro > div p:last-child { gap: 1.2rem; flex-wrap: wrap; }
-  .intro > div a:first-child { padding: .55rem .95rem; }
+  .vp-doc .film { height: auto; margin-bottom: 1rem; }
+  .vp-doc .film video { position: static; height: 25rem; object-position: 72%; }
+  .film .over {
+    position: relative; margin-top: -9rem;
+    background: linear-gradient(#14110f00, #14110f 9rem);
+  }
+  .film .words { padding-top: 5.5rem; }
+  .film .words { padding-bottom: 4.6rem; }
+  .vp-doc .film h1 + p { max-width: none; margin: .8rem 0 1.2rem; }
 }
 
 /* Picture grids on the landing page, robots, scenes and tasks. */
@@ -162,7 +181,6 @@ html { font-size: 103%; }
 .vp-doc figcaption { margin-top: .45rem; font-size: .95rem; line-height: 1.45; color: var(--vp-c-text-2); }
 .replay { display: grid; grid-template-columns: 1.7fr 1fr; gap: 2rem; align-items: center; margin-top: 1.5rem; }
 .vp-doc .replay figure { margin: 0; }
-.vp-doc.external-link-icon-enabled .intro a::after { content: none; }
 @media (max-width: 60rem) {
   .catalog { grid-template-columns: repeat(2, 1fr); }
   .replay { grid-template-columns: 1fr; gap: 1rem; }

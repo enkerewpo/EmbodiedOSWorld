@@ -5,11 +5,13 @@ import '@fontsource-variable/jetbrains-mono'
 import './style.css'
 import Plate from './Plate.vue'
 import Exchange from './Exchange.vue'
+import Film from './Film.vue'
 
 export default {
   extends: Theme,
   enhanceApp({ app }) {
     app.component('Plate', Plate)
     app.component('Exchange', Exchange)
+    app.component('Film', Film)
   }
 }

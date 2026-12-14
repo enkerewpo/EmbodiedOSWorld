@@ -219,11 +219,12 @@ service World {
 
 ## Agents build the tests too
 
-Give a coding agent one request. No 3D editor is involved.
+Give a coding agent one request, in any folder. It installs what it needs with one command. No 3D editor is involved.
 
 ```text
-Read AGENTS.md. Build a small study with a window, and a task in which
-the robot tidies two blocks into a basket without moving the mug.
+Read https://embodiedos.world/AGENTS.md.
+Build a small study with a window, and a task in which the robot
+tidies two blocks into a basket without moving the mug.
 Check the scene, solve the task once and show me the video.
 ```
 
@@ -253,11 +254,15 @@ A GPU is optional. BEHAVIOR-1K and Isaac Lab-Arena need an NVIDIA GPU to run at 
 
 ## Beside other simulators
 
+Others connect streets and houses, generate buildings or let agents drive robots. Here it is one world, and the robot does everything in it by itself.
+
+<Versus world />
+
 Most simulators ask whether the robot reached the goal. EmbodiedOSWorld also asks how the whole system behaved on the way.
 
 <Versus />
 
-We found no other simulator that documents the first four together. A dash means that we found nothing in the project's code or documentation on December 13, 2026. [The full comparison](comparison.md) has the sources, and says when another simulator is the better choice.
+“Only here” compares the projects in each table. A dash means that we found nothing in the project's code, documentation or paper by December 14, 2026. [The full comparison](comparison.md) covers more than 30 projects with sources, and says when another one is the better choice.
 
 ## Robonix puts a bottle in the fridge
 

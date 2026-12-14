@@ -3,15 +3,16 @@
 A coding agent such as Codex or Claude Code can build a whole place here: a street, a building with several stories, its entrances, elevator and stairs, and what stands in the rooms. It writes a text file, the check says what is wrong in plain words, and the agent corrects it. You describe what you want in a sentence. Nobody opens a 3D editor.
 
 ```text
-Read AGENTS.md. Build a library on two stories beside a street, with
-steps and a ramp at the entrance, an elevator and stairs. Write a task
-in which the robot goes from the street to the kids' room upstairs.
+Read https://embodiedos.world/AGENTS.md.
+Build a library on two stories beside a street, with steps and a ramp
+at the entrance, an elevator and stairs. Write a task in which the
+robot goes from the street to the kids' room upstairs.
 Check the scene, solve the task once and show me the video.
 ```
 
 <Plate photo="library" alt="A library of red brick on two stories beside a street, with steps and a ramp at the entrance and TIAGo in front of the door" caption="The library of the example. Walls, windows, steps, ramp and stairs follow from the list of rooms and doors" />
 
-[AGENTS.md](../AGENTS.md) tells the agent everything it needs. This page explains the same steps for people.
+Any folder will do. The agent installs EmbodiedOSWorld with one command and keeps its files where you asked it. [AGENTS.md](../AGENTS.md) tells it everything it needs. This page explains the same steps for people.
 
 ## From a sentence to a place {#from-a-sentence}
 

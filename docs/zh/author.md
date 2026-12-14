@@ -3,15 +3,16 @@
 Codex、Claude Code 这样的编程智能体可以在这里搭出一个完整的地方：一条街，一栋多层建筑，它的出入口、电梯和楼梯，以及各个房间里的东西。智能体写一个文本文件，检查命令用日常语言指出错误，智能体再改正。你只要用一句话说明想要什么，不需要打开 3D 编辑器。
 
 ```text
-Read AGENTS.md. Build a library on two stories beside a street, with
-steps and a ramp at the entrance, an elevator and stairs. Write a task
-in which the robot goes from the street to the kids' room upstairs.
+Read https://embodiedos.world/AGENTS.md.
+Build a library on two stories beside a street, with steps and a ramp
+at the entrance, an elevator and stairs. Write a task in which the
+robot goes from the street to the kids' room upstairs.
 Check the scene, solve the task once and show me the video.
 ```
 
 <Plate photo="library" alt="街边一座两层的红砖图书馆，门口有台阶和坡道，TIAGo 停在门前" caption="示例中的图书馆。墙、窗、台阶、坡道和楼梯都由房间和门的列表生成" />
 
-智能体需要知道的内容都在 [AGENTS.md](../../AGENTS.md) 里。本页向读者说明同样的步骤。
+在任何文件夹里都可以这样说。智能体用一条命令装好 EmbodiedOSWorld，文件就放在你提问的文件夹里。它需要知道的内容都在 [AGENTS.md](../../AGENTS.md) 里。本页向读者说明同样的步骤。
 
 ## 从一句话到一个场景 {#from-a-sentence}
 

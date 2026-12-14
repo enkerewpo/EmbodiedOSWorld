@@ -3,8 +3,19 @@ import { useData } from 'vitepress'
 
 const zh = useData().lang.value.startsWith('zh')
 const t = (en, cn) => zh ? cn : en
-const projects = ['EmbodiedOSWorld', 'BEHAVIOR-1K', 'RoboCasa', 'LIBERO-Pro2.0', 'ManiSkill3', 'Isaac Lab-Arena', 'MuJoCo Playground']
-const rows = [
+const { world } = defineProps({ world: Boolean })
+const projects = world
+  ? ['EmbodiedOSWorld', 'SpatialWorld', 'EmbodiedWorld\u200bBench', 'MANSION', 'SimWorld Studio', 'Virtual Community', 'RoboARCade']
+  : ['EmbodiedOSWorld', 'BEHAVIOR-1K', 'RoboCasa', 'LIBERO-Pro2.0', 'ManiSkill3', 'Isaac Lab-Arena', 'MuJoCo Playground']
+const rows = world ? [
+  [t('Streets and the rooms behind them in one world', '街道和楼里的房间在同一个世界'), 'yyy--y-'],
+  [t('The robot operates the elevator and rides it upstairs', '机器人自己按电梯上楼'), 'y--p---'],
+  [t('The robot handles things on the way', '途中动手操作物体'), 'yy-p-yy'],
+  [t('An agent builds whole places from a sentence', '智能体听一句话搭出整个场景'), 'y--yy--'],
+  [t('Agents drive the robot', '智能体控制机器人'), 'y-yy-yy'],
+  [t('Orders and devices change midway', '中途换指令、设备出故障'), 'y-p----'],
+  [t('People walk around', '有人走动'), '--y--y-']
+] : [
   [t('Orders change midway, and the score follows', '中途换指令，评分跟着变'), 'y--p--p'],
   [t('Cameras go dark and commands arrive late, on a schedule', '相机按时黑屏，命令按时延迟'), 'y-py--p'],
   [t('The world keeps moving while the model thinks', '模型思考时世界不停'), 'yp-----'],
@@ -18,11 +29,11 @@ const words = zh ? { y: '有', p: '部分', x: '没有', '-': '未找到' } : { 
 </script>
 
 <template>
-  <table class="versus" :aria-label="t('EmbodiedOSWorld beside six other simulators', 'EmbodiedOSWorld 与另外六个仿真器')">
+  <table class="versus" :aria-label="world ? t('EmbodiedOSWorld beside six newer projects', 'EmbodiedOSWorld 与另外六个较新的项目') : t('EmbodiedOSWorld beside six other simulators', 'EmbodiedOSWorld 与另外六个仿真器')">
     <thead><tr><td></td><th v-for="p in projects" :key="p" scope="col"><span>{{ p }}</span></th></tr></thead>
     <tbody>
       <tr v-for="[name, marks] in rows" :key="name">
-        <th scope="row">{{ name }}</th>
+        <th scope="row">{{ name }}<em v-if="marks.lastIndexOf('y') === 0">{{ t('Only here', '只有这里有') }}</em></th>
         <td v-for="(m, i) in marks" :key="i">
           <svg viewBox="0 0 20 20" :class="m" aria-hidden="true"><path :d="shapes[m]" /></svg>
           <span :class="{ words: 'px'.includes(m), hidden: 'y-'.includes(m) }">{{ words[m] }}</span>
@@ -44,6 +55,7 @@ const words = zh ? { y: '有', p: '部分', x: '没有', '-': '未找到' } : { 
 .vp-doc .versus :is(thead td, tbody th) { width: 28%; padding-left: 0; padding-right: .9rem; text-align: left; font-size: 1rem; font-weight: 550; color: var(--vp-c-text-1); }
 .vp-doc .versus thead th:nth-child(2) { width: 15%; border-radius: .5rem .5rem 0 0; color: var(--vp-c-brand-1); }
 .vp-doc .versus :is(th, td):nth-child(2) { background: var(--vp-c-brand-soft); }
+th em { display: inline-block; margin-left: .5rem; padding: .05rem .5rem; border-radius: 1rem; background: var(--vp-c-brand-soft); color: var(--vp-c-brand-1); font-size: .85rem; font-style: normal; font-weight: 600; white-space: nowrap; }
 svg { display: inline-block; width: 1.35rem; height: 1.35rem; fill: none; stroke: var(--vp-c-text-2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
 svg.y { stroke: var(--vp-c-brand-1); stroke-width: 2.8; }
 td svg:is(.p, .x) { display: none; }

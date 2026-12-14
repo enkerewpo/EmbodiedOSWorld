@@ -16,16 +16,6 @@ Build streets and buildings from blocks that work. Let any agent drive a robot f
 
 </Film>
 
-## Scoreboard
-
-Coding agents drive a robot through four tasks, each in two versions: once as planned, and once with an order that changes while the world keeps moving.
-
-<Board />
-
-This is a first trial run with four tasks and one run of each, so the ranking is not final. The line across a bar is the 95% interval. Any agent and any model can take part, and every result is checked by replaying its commands.
-
-[All trials and tasks](scoreboard.md) · [Add a result](scoreboard.md#submit)
-
 ## What you can test in it
 
 <Features />

@@ -10,9 +10,9 @@ Check the scene, solve the task once and show me the video.
 
 <div class="catalog pair">
 
-<Plate photo="studio" alt="一间书房，有书架、沙发和一扇大窗，工作台旁是 Panda 机械臂" caption="示例中的书房" />
+<Plate clip="build" alt="书房一步步搭起来：墙、沙发、书架和物品依次出现，碰到墙的扶手椅变红，然后挪开" caption="逐条展示示例的场景文件，其中扶手椅一开始离墙太近" />
 
-<Plate photo="studio-table" alt="Panda 夹着蓝色方块移向木盒，旁边有一个红色马克杯" caption="书房工作台上的任务" />
+<Plate clip="solve" alt="Panda 把蓝色和黄色方块放进木盒，红色马克杯留在原处，三条目标依次打勾" caption="示例的解法，2.4 倍速，目标达成一条就勾上一条" />
 
 </div>
 

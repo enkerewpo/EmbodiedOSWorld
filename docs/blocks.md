@@ -18,7 +18,7 @@ Put blocks into a scene file and you have a street, a factory floor or an office
 }
 ```
 
-<Plate photo="blocks" alt="Thirty-three blocks, each on its own plinth: buildings, streets, doors, elevators, devices and street furniture, and one empty plinth for yours" caption="All of them, each scaled to the size of its plinth" />
+<Plate photo="blocks" tall alt="Thirty-three blocks, each on its own plinth: buildings, streets, doors, elevators, devices and street furniture, and one empty plinth for yours" caption="All of them, each scaled to the size of its plinth" />
 
 `at` is in meters and `turn` in degrees. Blocks face south, along `-y`, until you turn them. `options` change a block, for example its size, its stories or its color.
 

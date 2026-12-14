@@ -10,9 +10,9 @@ Check the scene, solve the task once and show me the video.
 
 <div class="catalog pair">
 
-<Plate photo="studio" alt="A study with bookcases, a sofa, a large window and a Panda arm at its bench" caption="The study from the example" />
+<Plate clip="build" alt="A study is put together: walls, sofa, bookcases and objects appear one after another, an armchair that touches the wall turns red and moves" caption="The scene file of the example, entry by entry. The armchair stood too close to the wall" />
 
-<Plate photo="studio-table" alt="Panda lifting a blue block toward a wooden box beside a red mug" caption="The task on its worktable" />
+<Plate clip="solve" alt="Panda puts a blue and a yellow block into a wooden box beside a red mug while a list of three goals fills up" caption="The solution of the example, 2.4 times faster, with the goals as they come true" />
 
 </div>
 

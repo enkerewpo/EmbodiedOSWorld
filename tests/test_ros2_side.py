@@ -1,6 +1,7 @@
 """What a ROS 2 system gets: a robot description that matches the robot, and sensors that match the scene."""
 import json
 from queue import Queue
+from xml.etree import ElementTree as ET
 
 import grpc
 import mujoco as mj
@@ -26,7 +27,7 @@ def test_the_description_moves_like_the_robot(name):
             sim.data.qpos[[sim.model.joint(j).qposadr[0] for j in sim.robot.joints]] += .2*np.sign(
                 np.where(np.isfinite(middle), middle, 0)-sim.arm.get_joint_positions())
         mj.mj_kinematics(sim.model, sim.data)
-        text, joints = describe(sim)
+        text, joints, _ = describe(sim)
         spec = mj.MjSpec.from_string(text)
         spec.compiler.fusestatic = False
         model = spec.compile()
@@ -46,6 +47,16 @@ def test_the_description_moves_like_the_robot(name):
         assert checked >= (len(sim.robot.joints) or 12)
         if sim.arm:
             np.testing.assert_allclose(data.body("tcp").xpos, sim.in_base(*sim.arm.get_tcp_pose())[0], atol=1e-5)
+
+
+def test_links_that_never_touch_are_named():
+    with Simulation("tiago", scene=YARD) as sim:
+        _, _, text = describe(sim)
+    apart = {frozenset((pair.get("link1"), pair.get("link2")))
+             for pair in ET.fromstring(text).iter("disable_collisions")}
+    assert {"arm_1_link", "arm_3_link"} in apart
+    assert not any(pair in apart for pair in (
+        {"arm_6_link", "base_link"}, {"arm_5_link", "head_2_link"}, {"arm_4_link", "torso_lift_link"}))
 
 
 def test_lidars_measure_a_wall_and_the_inertial_unit_gravity():

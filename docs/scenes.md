@@ -7,10 +7,11 @@
 | Scene | Start it with | Good for |
 | --- | --- | --- |
 | [Street and office](#street-and-office) | `examples/street/visit.py` | Going from outdoors to an upper floor |
-| [Modeled kitchen](#modeled-kitchen) | `--kitchen modeled` | Appliances, cabinets and counter work |
+| [Library](#library) | `examples/town_library/visit.py` | Finding a room in a building made from text |
 | [Apartment](#apartment) | `--scene apartment` | Driving between rooms |
 | [Patio](#patio) | `--scene patio` | Sunlight and outdoor clutter |
 | [Indoors to outdoors](#indoors-to-outdoors) | `--scene connected` | Carrying things through a door |
+| [Modeled kitchen](#modeled-kitchen) | `--kitchen modeled` | Appliances, cabinets and counter work |
 | [Textured kitchen](#textured-kitchen) | `"kitchen": "real"` in an episode | RoboCasa appliances and vessels |
 | [Compact kitchen](#compact-kitchen) | `./quickstart` | First tests, cloth |
 | [Tabletop](#tabletop) | `Simulation("panda")` | Grasping alone |
@@ -62,11 +63,21 @@ With an arm on its back, it also [opens a door, fetches a parcel and rides the e
 
 Outdoors the robot has satellite positioning with RTK. It gets worse beside the buildings and ends at the door, so the system has to change to another way of knowing where it is. [Outdoor positioning](positioning.md) shows a recorded drive and how to switch it on in your own scene.
 
-## Modeled kitchen
+## Library
 
-<Plate photo="modeled" alt="TIAGo at the island of a kitchen with green cabinets and an open window" caption="The kitchen with TIAGo at the island" />
+<Plate photo="library" alt="A library of red brick on two stories beside a street, with steps and a ramp at the entrance and TIAGo in front of the door" caption="The library, seen from the street" />
 
-A 5.6 × 5.9 m kitchen built for this project. The refrigerator, freezer, oven, microwave, drawers and cabinets all open, and the window looks onto a garden. [Modeled kitchen](modeled-kitchen.md) lists every joint and how far it travels.
+Two stories with twelve rooms, two entrances, an elevator and stairs. The whole building comes from the list of rooms and doors in [`scene.json`](../examples/town_library/scene.json), and no code was written for it. In the [task](../examples/town_library/kids_room.bddl), TIAGo starts on the street, takes the ramp, crosses the lobby and rides the elevator to the kids' room upstairs.
+
+<Plate clip="library" alt="The library without its roof: TIAGo drives up the ramp, through the glass door and the lobby to the elevator" caption="First part of the way, 8.5 times faster. The roof is hidden for the picture" />
+
+```sh
+uv run eow try examples/town_library/scene.json \
+  examples/town_library/kids_room.bddl \
+  examples/town_library/visit.py --output out/library
+```
+
+[A building, story by story](author.md#a-building) explains how to describe one like it.
 
 ## Apartment
 
@@ -114,6 +125,12 @@ A dining room opens onto a patio through a doorway 1.80 m wide and 2.26 m high. 
 The test also checks that wrong runs fail. These carry the red cube, stay outside, drop the cube on the paving or release it too high.
 :::
 
+## Modeled kitchen
+
+<Plate photo="modeled" alt="TIAGo at the island of a kitchen with green cabinets and an open window" caption="The kitchen with TIAGo at the island" />
+
+A 5.6 × 5.9 m kitchen built for this project. The refrigerator, freezer, oven, microwave, drawers and cabinets all open, and the window looks onto a garden. [Modeled kitchen](modeled-kitchen.md) lists every joint and how far it travels.
+
 ## Textured kitchen
 
 <Plate photo="textured" alt="Panda in a kitchen with wood floor, refrigerator and range" caption="Kitchen with RoboCasa appliances" />
@@ -134,7 +151,7 @@ Use it for grasping tests from the [Python API](motion.md).
 
 ## Build your own room
 
-A scene can also be a short JSON file with a room and the blocks in it. [Let a model build the test](author.md) explains the format.
+A scene can also be a short JSON file with [a room](author.md#the-scene) or [a building on several stories](author.md#a-building), and the blocks in it.
 
 ## Use a scene in your own test
 

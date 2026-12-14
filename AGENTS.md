@@ -12,15 +12,15 @@ Robots, models and textures are downloaded when a command first needs them. All 
 
 ## Work in this order
 
-1. `assets` lists every room and block, from a cup to an office building, with its options, colors, surfaces and parts. Use only what it lists.
+1. `assets` lists every room and block, from a cup to a whole building, with its options, colors, surfaces and parts. Use only what it lists.
 2. Write `scene.json`.
-3. `check scene.json --output out/my-scene` reports problems and saves `observer.png`, `external.png` and `plan.png`. Fix every problem. **Then look at all three pictures.** The check finds collisions. Only the pictures show whether the room looks right.
+3. `check scene.json --output out/my-scene` reports problems and saves `observer.png`, `external.png`, `plan.png` and, for buildings, one `story_N.png` per story. Fix every problem and read the notes. **Then look at all pictures.** The check finds collisions. Only the pictures show whether the room looks right.
 4. Write `task.bddl` and run `check scene.json --task task.bddl`.
 5. Write `solve.py` and run `try scene.json task.bddl solve.py --output out/my-scene`. Watch `attempt.mp4`.
 6. Also try a solution that does nothing and one that does the wrong thing. Both must fail.
 7. `episode scene.json task.bddl episode.json --text "What the user says."` writes the test file.
 
-Copy from `examples/studio`, which has all four files. Add `--robot tiago` to steps 3 to 7 for a mobile robot.
+Copy from `examples/studio` for a room with a worktable, or from `examples/town_library` for a street with a building. Add `--robot tiago` to steps 3 to 7 for a mobile robot.
 
 [Coordinates and units](docs/coordinates.md) says where zero is and which way everything faces.
 
@@ -43,6 +43,32 @@ Copy from `examples/studio`, which has all four files. Add `--robot tiago` to st
 - `parts` names doors, drawers and shelves: `"parts": {"drawer_top": "cabinet.n.01_1"}`.
 - A fixed arm reaches about 0.75 m, the circle in `plan.png`. Put what it must handle on the worktable.
 - Leave 0.6 m in front of doors and drawers, and 0.9 m where TIAGo has to pass.
+
+## Buildings
+
+Describe a building with the block `building`. [A building, story by story](docs/author.md#a-building) has a complete example.
+
+```json
+{"block": "building", "name": "shop", "at": [0, 12], "options": {
+  "rise": 0.34,
+  "floors": [
+    {"rooms": {"sales": {"x": [-5, 5], "y": [-4, 4], "floor": "tile", "windows": ["south"]}},
+     "doors": [{"from": "outside", "to": "sales", "kind": "automatic_door", "side": "south"}]},
+    {"rooms": {"office": {"x": [-5, 5], "y": [-4, 4], "windows": ["north"]}}}],
+  "elevators": [{"at": [-3.5, 2.5]}],
+  "stairs": [{"at": [2, 1.5]}]}}
+```
+
+- `floors` lists the stories, the ground floor first. `x` and `y` of a room are `[low, high]` in meters, counted from the building's `at`. Rooms that touch share the same coordinate. Leave no gap for the wall.
+- Every room name occurs once in a building. Upstairs use names such as `hall_2`.
+- `rise` on a room sets its floor higher or lower than its story. Lead into it with an `open` door that has a `width`. It gets steps and a ramp of 12 times the height beside the wall, in the lower room. `"ramp"` is a direction or `"none"`.
+- `doors` joins two rooms of one story, or `outside` and a room. `kind` is `open` (no wall, or a doorway if you give `width`), `hinged_door`, `sliding_door` (2.1 m wide) or `automatic_door` (3.2 m wide, with `"badge": true` it opens from the side of `from` only after a press on `<building>:<room in to>_door:badge`). `at` is the coordinate of its middle along the wall.
+- An elevator takes 2.1 × 2.1 m and stairs about 2.35 × 4 m. `at` is their middle, and at `turn` 0 people get in from the south. Each stands inside one room on every story, 0.07 m or more from its edges, with 1 m free in front.
+- `escalators` takes `{"at": [x, y], "stories": [1, 2], "up": true}`. Each joins two neighboring stories and takes 1.4 × 7.9 m at a story height of 3.4 m. Only robots on legs can ride it.
+- `"stories": [1, 3]` limits an elevator to these stories, `[2, 3]` limits stairs. Without it they reach all.
+- `rise` of the building puts steps and a ramp at every entrance. Wheels need the ramp and an elevator.
+- Turn the entrance toward the street. A `road` has a sidewalk on both sides and is 12.4 m wide in all.
+- Furnish with `"on": "shop:sales"`. `at` then counts from the middle of the room. Keep doorways and 0.9 m of passage free.
 
 ## Drive a robot
 

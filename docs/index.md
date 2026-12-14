@@ -71,15 +71,21 @@ Everything in a scene is a block: cups and bottles, tables and chairs, doors, el
 
 ```json
 {"blocks": [
-  {"block": "crosswalk", "at": [0, 0]},
-  {"block": "office", "name": "office", "at": [0, 16]},
-  {"block": "dining_table", "name": "table",
-   "on": "office:lobby", "at": [-2, 0]},
-  {"block": "cup", "on": "table", "at": [0.2, 0]}
+  {"block": "road", "at": [0, 0]},
+  {"block": "building", "name": "clinic", "at": [0, 12],
+   "options": {"floors": [{
+    "rooms": {
+     "lobby": {"x": [-4, 2], "y": [-4, 4]},
+     "lab": {"x": [2, 7], "y": [-4, 4]}},
+    "doors": [
+     {"from": "outside", "to": "lobby", "side": "south",
+      "kind": "automatic_door"},
+     {"from": "lobby", "to": "lab", "width": 1.2}]}]}},
+  {"block": "desk", "on": "clinic:lab", "at": [1, 2]}
 ]}
 ```
 
-[All the blocks and their options](blocks.md#the-blocks-that-come-with-it)
+[Describe a whole building](author.md#a-building) · [All the blocks](blocks.md#the-blocks-that-come-with-it)
 
 </div>
 <div>
@@ -106,7 +112,7 @@ class WallLamp(Block):
 
 <Plate photo="blocks" :tall="1700" alt="Buildings, streets, doors, elevators, devices and street furniture, each on its own plinth, and one empty plinth for yours" caption="Buildings, streets, devices and machines. The empty plinth is for yours" />
 
-That makes 63 blocks so far, and a program checks each by pressing its buttons. Missing one? Ask your coding agent for it and [share it with everybody](contribute.md).
+That makes 64 blocks so far, and a program checks each by pressing its buttons. Missing one? Ask your coding agent for it and [share it with everybody](contribute.md).
 
 ## Press a button, and something happens
 
@@ -300,7 +306,7 @@ The scene is yours to design. Put streets, buildings, rooms, machines and object
 
 <Plate title="A street corner" clip="cross" alt="TIAGo crosses the street while the people's light is green" caption="Traffic lights, sidewalks, a ramp, a café and an office" link="/scenes.html#street-and-office" />
 
-<Plate title="An office with an elevator" clip="enter" alt="TIAGo drives into the open elevator" caption="Three floors, automatic doors, stairs and an elevator" link="/scenes.html#street-and-office" />
+<Plate title="A library on two stories" photo="library" alt="A red brick library beside a street, with steps and a ramp at the entrance" caption="Made from a list of rooms and doors, with an elevator, stairs and two entrances" link="/scenes.html#library" />
 
 <Plate title="A factory floor" clip="shop" alt="Blocks ride on a conveyor while TIAGo drives up to it" caption="A conveyor that carries things, shelves and workbenches" link="/blocks.html" />
 

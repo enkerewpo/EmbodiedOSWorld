@@ -2,7 +2,7 @@
 
 A block is a thing together with the way it works. A cup can be lifted, a drawer slides, and an elevator has doors, buttons that light up and the program that moves them. Everything in a scene is a block, from a book to an office building.
 
-Put blocks into a scene file and you have a kitchen table, a street or an office with three stories. Nobody opens a 3D editor, and there is no large asset pack to download.
+Put blocks into a scene file and you have a street, an office with three stories or a breakfast table. Nobody opens a 3D editor, and there is no large asset pack to download.
 
 ```json
 {
@@ -27,15 +27,17 @@ Put blocks into a scene file and you have a kitchen table, a street or an office
 
 `at` is in meters and `turn` in degrees. With `on`, a block stands on another one, and `at` counts from the middle of that surface. Blocks face south, along `-y`, until you turn them. `options` change a block, for example its size, its stories or its color.
 
+`office` is a finished building with furniture. To design your own, use `building` and [describe it story by story](author.md#a-building): rooms, doors, entrances, elevators and stairs.
+
 ## The blocks that come with it
 
-63 blocks are ready to use.
+64 blocks are ready to use.
 
 | Kind | Blocks |
 | --- | --- |
 | Furniture | `sofa` · `armchair` · `dining_table` · `dining_chair` · `desk` · `coffee_table` · `side_table` · `counter` · `sideboard` · `bookcase` · `open_shelf` · `fridge` · `oven` · `microwave` · `rug` · `plant` · `small_plant` · `planter_box` · `garden_table` · `garden_bench` |
 | Objects | `cup` · `mug` · `glass` · `bottle` · `small_bottle` · `bowl` · `plate` · `book` · `basket` · `cube` · `parcel` |
-| Buildings | `building` with rooms, stories, entrance, stairs and elevator · `apartments` · `cafe` · `automatic_door` · `sliding_door` · `hinged_door` · `stairs` · `ramp` · `elevator` · `escalator` |
+| Buildings | `building` from a description of its [rooms and doors](author.md#a-building) · `office` with furniture, stairs and elevator · `apartments` · `cafe` · `automatic_door` · `sliding_door` · `hinged_door` · `stairs` · `ramp` · `elevator` · `escalator` |
 | Street | `intersection` · `road` · `crosswalk` · `traffic_light` · `street_lamp` · `parked_car` · `tree` · `hedge` · `bench` · `trash_can` · `bollard` · `hydrant` · `bike_rack` · `power_box` |
 | Devices | `coffee_machine` · `washing_machine` · `vending_machine` · `parcel_locker` · `access_gate` · `workstation` |
 | Industry | `conveyor` · `pallet_rack` |

@@ -53,7 +53,7 @@ class Hardware:
         self.hello = pb.Hello(protocol=PROTOCOL, profile=profile, profile_sha256=digest,
                               clock=clock, end_tick=cfg["end_tick"],
                               task_ack_limit_ticks=cfg["task_ack_limit_ticks"])
-        self.hello.urdf, names = describe(sim)
+        self.hello.urdf, names, self.hello.srdf = describe(sim)
         self.hello.urdf_joints.extend(names)
         if sim.base:
             self.hello.base_height_m = sim.base.stands

@@ -59,6 +59,7 @@ message Hello {
   string urdf = 7; // the root link is base_link
   repeated string urdf_joints = 8; // the order of SensorFrame.joint_position
   double base_height_m = 9; // of base_link above the ground at the start
+  string srdf = 10; // names the links that never touch; empty without an arm
 }
 message Ready {
   string protocol = 1;

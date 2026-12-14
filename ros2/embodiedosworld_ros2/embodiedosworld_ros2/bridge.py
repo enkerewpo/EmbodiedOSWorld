@@ -111,6 +111,8 @@ class Bridge(Node):
         if self.arm:
             self.out["arm"] = self.create_publisher(
                 JointTrajectoryControllerState, "/arm_controller/controller_state", 10)
+            self.out["semantic"] = self.create_publisher(String, "/robot_description_semantic", self.latched)
+            self.out["semantic"].publish(String(data=hello.srdf))
             self.serve("/arm_controller/follow_joint_trajectory", FollowJointTrajectory, self.follow)
         if profile.max_width_m:
             self.out["gripper"] = self.create_publisher(JointState, "/gripper_controller/joint_states", 10)

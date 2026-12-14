@@ -30,11 +30,13 @@ class Building(Block):
     rise = 0.  # height of the ground floor above the street, with steps and a ramp at every outside door
     elevators = []  # such as {"at": [x, y], "turn": 0}. They join all stories, as the stairs do.
     stairs = []
+    escalators = []  # each joins two stories
     facade = "brick"  # or "plaster", "concrete"
 
     def __init__(self, **options):
         super().__init__(**options)
-        plan = self._plan = Plan(self.floors, self.story, self.rise, self.elevators, self.stairs)
+        plan = self._plan = Plan(self.floors, self.story, self.rise, self.elevators, self.stairs,
+                                 self.escalators)
         if self.facade not in ("brick", "plaster", "concrete"):
             plan.say(f"facade: unknown '{self.facade}'. Use brick, plaster or concrete")
         if plan.problems:
@@ -53,7 +55,7 @@ class Building(Block):
         return [name for rooms in self._plan.rooms for name in rooms]
 
     def places(self):
-        return {name: (*r.center, self.rise+n*self.story, *(v-2*HALF for v in r.sides))
+        return {name: (*r.center, self.rise+n*self.story+self._plan.heights[name], *(v-2*HALF for v in r.sides))
                 for n, rooms in enumerate(self._plan.rooms) for name, r in rooms.items()}
 
     def build(self, a):
@@ -80,13 +82,21 @@ class Building(Block):
                 self._lamps(a, level, rect)
         for shaft in self._plan.shafts:
             here = a.turned((*shaft.at, 0), shaft.turn)
+            low, top = shaft.levels[0]*self.story, shaft.stories[-1]*self.story
             if shaft.kind == "elevator":
-                here.block("elevator", (0, 0), name=shaft.name, floors=len(self.floors), story=self.story,
-                           **shaft.options)
-                here.box("alloy", (0, .0, len(self.floors)*self.story+.63), (2.2, 2.2, 1.02))
-            else:
-                for level in range(len(self.floors)-1):
+                here.block("elevator", (0, 0), name=shaft.name, floors=shaft.stories[-1], stories=list(shaft.stories),
+                           story=self.story, **shaft.options)
+                if self._plan.room_at(shaft.stories[-1], shaft.at) == OUTSIDE:
+                    here.box("alloy", (0, 0, top+.51), (2.2, 2.2, 1.02))
+            elif shaft.kind == "stairs":
+                for level in shaft.levels[:-1]:
                     self._flights(here, shaft, level)
+            else:
+                here.block("escalator", (0, 0, low), name=shaft.name, rise=self.story, **shaft.options)
+                wide, start, end = shaft.size[0]/2, 2.4-shaft.size[1]/2, shaft.size[1]/2-1
+                for one, two in (((-wide, start), (-wide, end)), ((wide, start), (wide, end)),
+                                 ((-wide, start), (wide, start))):
+                    self._rail(here, one, two, low+self.story)
 
     # Floors
 
@@ -95,19 +105,22 @@ class Building(Block):
         z, plan = level*self.story, self._plan
         below = list(plan.rooms[level-1].values()) if level else []
         above = list(plan.rooms[level].items()) if level < len(self.floors) else []
-        inside = 0 < level < len(self.floors)
-        shafts = [(s.rect.x, s.rect.y) for s in plan.shafts if inside or s.kind == "elevator"]
-        low = z-.25 if level else min(-self.rise, -.06)
+        shafts = [(hole.x, hole.y) for s in plan.shafts if (hole := s.hole(level))]
+        # The car of an elevator is the floor of its lowest stop.
+        cars = [(s.rect.x, s.rect.y) for s in plan.shafts if s.kind == "elevator" and s.levels[0] == level]
         for rect in below:
             a.wall("ceiling", rect.x, rect.y, (z-.28, z-.25), shafts)
             a.wall("concrete", rect.x, rect.y, (z-.25, z-.03), shafts)
             a.wall("cast", rect.x, rect.y, (z-.03, z), shafts+[(r.x, r.y) for _, r in above])
         for name, rect in above:
+            top = z+plan.heights[name]
             if level:
-                a.wall("concrete", rect.x, rect.y, (low, z-.03), shafts+[(r.x, r.y) for r in below])
-            elif self.rise:
-                a.box("basalt", (*rect.center, (low-.06)/2), (*rect.sides, -.06-low))
-            a.wall(FINISHES[plan.looks[name]["floor"]], rect.x, rect.y, (z-.03 if level else z-.06, z+.002), shafts)
+                a.wall("concrete", rect.x, rect.y, (z-.25, z-.03), shafts+[(r.x, r.y) for r in below])
+            low = z-.03 if level else -self.rise
+            if top-.06 > low:
+                a.box("concrete" if level else "basalt", (*rect.center, (low+top-.06)/2), (*rect.sides, top-.06-low))
+            a.wall(FINISHES[plan.looks[name]["floor"]], rect.x, rect.y,
+                   (top-.03 if level and top == z else top-.06, top+.002), shafts+cars)
 
     def _lamps(self, a, level, rect):
         z = (level+1)*self.story-.28
@@ -116,7 +129,8 @@ class Building(Block):
         for i in range(nx):
             for j in range(ny):
                 x, y = x0+(i+.5)*(x1-x0)/nx, y0+(j+.5)*(y1-y0)/ny
-                if any(s.rect.grown(.2).holds(type(rect)((x, x), (y, y))) for s in self._plan.shafts):
+                if any(level in s.levels and s.rect.grown(.2).holds(type(rect)((x, x), (y, y)))
+                       for s in self._plan.shafts):
                     continue
                 dims = (1.2, .14) if x1-x0 >= y1-y0 else (.14, 1.2)
                 trim(a, "iron", (x, y, z-.02), (*dims, .04))
@@ -133,19 +147,20 @@ class Building(Block):
         def along(lo, hi):
             return tuple(sorted((sign*lo, sign*hi)))
 
-        z0, z1 = 0., self.story-.28
+        heights = [self._plan.heights[name] for name in (wall.low, wall.high) if name != OUTSIDE]
+        z0, z1 = min(0., *heights), self.story-.28
         whole = [(o.lo, o.hi) for o in wall.openings if o.whole]
-        holes = [(along(o.lo, o.hi), (z0, o.height)) for o in wall.openings if not o.whole]
+        holes = [(along(o.lo, o.hi), (o.base, o.base+o.height)) for o in wall.openings if not o.whole]
         over = HALF-.001 if wall.axis == 0 else 0  # closes the corners
         panes = self._bays(level, wall) if wall.side else []
-        sill, head = self._heights()
+        sill, head = self._heights(max(heights))
         glass = [(along(*bay), (sill, head)) for bay in panes]
         for lo, hi in spans(wall.lo, wall.hi, whole):
             lo, hi = lo-over*(lo == wall.lo), hi+over*(hi == wall.hi)
             here.wall("lime", (-HALF, 0 if wall.side else HALF), along(lo, hi), (z0, z1), holes+glass)
             for lo, hi in spans(lo+over, hi-over, [(o.lo, o.hi) for o in wall.openings]):
                 for face in (-1,) if wall.side else (-1, 1):
-                    trim(here, "trim", (face*(HALF+.009), sum(along(lo, hi))/2, .055), (.018, hi-lo, .11))
+                    trim(here, "trim", (face*(HALF+.009), sum(along(lo, hi))/2, heights[face > 0]+.055), (.018, hi-lo, .11))
         if wall.side:
             self._facade(here, level, wall, along, holes, glass)
             for bay in glass:
@@ -154,8 +169,8 @@ class Building(Block):
             if not opening.whole:
                 self._door(a, level, wall, opening)
 
-    def _heights(self):
-        return .85, min(2.5, self.story-.55)
+    def _heights(self, floor):
+        return floor+.85, min(floor+2.5, self.story-.55)
 
     def _bays(self, level, wall):
         """Places for windows between the doors, if the room asks for them on this side."""
@@ -166,7 +181,7 @@ class Building(Block):
         sign = SIDES[wall.side][1]
         near = wall.rect(wall.lo, wall.hi, *sorted((-sign*.6, 0)))
         for shaft in self._plan.shafts:
-            if shaft.rect.meets(near):
+            if level in shaft.levels and shaft.rect.meets(near):
                 taken.append(shaft.rect.x if wall.axis == 0 else shaft.rect.y)
         out = []
         for lo, hi in spans(wall.lo+.2, wall.hi-.2, taken):
@@ -234,7 +249,7 @@ class Building(Block):
             low = o.start == wall.low
             side = ("south" if low else "north") if wall.axis == 0 else ("west" if low else "east")
         middle, wide = (o.lo+o.hi)/2, o.hi-o.lo
-        here = a.turned((*wall.point(middle), level*self.story), TURNS[side])
+        here = a.turned((*wall.point(middle), level*self.story+o.base), TURNS[side])
         outer = wall.side is not None
         if o.kind == "open":
             deep, off = (OUT+HALF+.03, -SKIN/2) if outer else (2*HALF+.03, 0)
@@ -245,14 +260,26 @@ class Building(Block):
             # It swings toward its own front, so it stands the other way round.
             here.block("hinged_door", (0, 0), turn=180, name=o.name, width=wide-.12)
         else:
-            here.block(o.kind, (0, -.05 if outer else 0), name=o.name)
+            here.block(o.kind, (0, -.05 if outer else 0), name=o.name, **(dict(badge=True) if o.badge else {}))
         if outer:
             self._entrance(here, o, wide)
-            if self.rise:
-                half = self._plan.porch(wall, o)[0]
-                way = 0 if o.ramp is None else 1 if (o.ramp in ("east", "north")) == (side in ("south", "east")) else -1
-                porch(here.turned((0, -OUT, 0), 0), self.rise, half=half, width=2*half-.1, start=half+.3, side=way,
-                      name=o.name+"_")
+        if o.drop:
+            self._way_down(a, level, wall, o)
+
+    def _way_down(self, a, level, wall, o):
+        """Landing, steps and ramp on the lower side of a door."""
+        sign = self._plan.way_down(wall, o)
+        side = next(name for name, way in SIDES.items() if way == (wall.axis, sign))
+        off = OUT if wall.side else HALF
+        here = a.turned((*wall.point((o.lo+o.hi)/2, sign*off), level*self.story+o.base), TURNS[side])
+        half = self._plan.porch(wall, o)[0]
+        if wall.side or o.ramp:
+            way = 0 if o.ramp is None else 1 if (o.ramp in ("east", "north")) == (side in ("south", "east")) else -1
+            porch(here, o.drop, half=half, width=2*half-.1, start=half+.3, side=way, name=o.name+"_")
+        else:
+            steps = -int(-o.drop//.17)
+            here.block("stairs", (0, -steps*.16, -o.drop), name=o.name+"_steps", rise=o.drop, width=2*half, going=.32,
+                       rails=False, finish="pavers")
 
     def _entrance(self, here, o, wide):
         top = o.height+.16
@@ -280,7 +307,7 @@ class Building(Block):
         self._rail(a, (-wide/2, front), (-wide/2, deep/2), top)
         self._rail(a, (wide/2, front), (wide/2, deep/2), top)
         self._rail(a, (-wide/2, deep/2), (wide/2, deep/2), top)
-        if level+2 == len(self.floors):
+        if level+2 == shaft.stories[-1]:
             self._rail(a, (.04, front), (wide/2, front), top)
 
     def _rail(self, a, start, end, z):

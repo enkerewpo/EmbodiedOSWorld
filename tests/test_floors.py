@@ -1,15 +1,20 @@
 """Buildings described as text, and the check that a robot can get to every room of them."""
 import json
 from pathlib import Path
+import runpy
 
 import mujoco as mj
+import numpy as np
 import pytest
 
 from embodiedosworld import author
 from embodiedosworld.blocks.floors import Plan
+from embodiedosworld.robots.go2 import Walker
 from embodiedosworld.simulation import Simulation
 
-LIBRARY = Path(__file__).parents[1]/"examples/town_library"
+EXAMPLES = Path(__file__).parents[1]/"examples"
+LIBRARY = EXAMPLES/"town_library"
+Visitor = runpy.run_path(str(EXAMPLES/"street/visit.py"))["Visitor"]
 
 
 def room(x, y, **more):
@@ -23,6 +28,16 @@ def ground(*doors, **rooms):
 
 JOIN = {"from": "shop", "to": "store", "kind": "hinged_door"}
 LOFT = dict(rooms=dict(loft=room([0, 5], [0, 6])))
+ATTIC = dict(rooms=dict(attic=room([0, 5], [0, 6])))
+HALL = dict(x=[-9, 6], y=[-6, 6])
+STATION = dict(
+    floors=[
+        ground({"from": "hall", "to": "shop", "width": 1.6, "at": .6, "ramp": "south"},
+               {"from": "hall", "to": "staff_room", "kind": "automatic_door", "badge": True, "at": 4},
+               hall=room(**HALL), shop=room([6, 11], [-6, 2], rise=.34), staff_room=room([6, 11], [2, 6])),
+        dict(rooms=dict(concourse=room(**HALL))), dict(rooms=dict(office=room(**HALL)))],
+    escalators=[{"at": [-7, 0], "stories": [1, 2]}], elevators=[{"at": [-2, 4.5], "stories": [1, 3], "start": 3, "hold": 15}],
+    stairs=[{"at": [2, 3.5], "stories": [2, 3]}])
 
 
 def scene(*blocks, **options):
@@ -49,7 +64,7 @@ def check(folder, scene, **more):
     ([ground(JOIN, {"from": "outside", "to": "store"})], {}, "outside walls to the east, north and south"),
     ([ground()], {}, "no door leads to store on story 1"),
     ([dict(rooms=dict(shop=room([0, 5], [0, 6])))], {}, "nobody can get in"),
-    ([ground(JOIN), LOFT], {}, "nothing leads to story 2. Add \"stairs\" or \"elevators\""),
+    ([ground(JOIN), LOFT], {}, "nothing leads to story 2. Add \"stairs\", \"elevators\" or \"escalators\""),
     ([ground(JOIN), dict(rooms=dict(shop=room([0, 5], [0, 6])))], {}, "the name is taken on story 1"),
     ([ground(JOIN), LOFT], dict(elevators=[{"at": [4.5, 3]}]), "Try \"at\": [3.88, 3.00]"),
     ([ground(JOIN), LOFT], dict(elevators=[{"at": [1.5, 1.2]}]), "people get in from the south"),
@@ -57,6 +72,17 @@ def check(folder, scene, **more):
     ([ground(JOIN), LOFT], dict(stairs=[{"at": [2, 3]}], elevators=[{"at": [2, 4]}]), "in the same place"),
     ([ground(JOIN, {"from": "outside", "to": "store", "side": "south", "ramp": "west"})], dict(rise=.5),
      "the steps and ramps of shop_door and store_door"),
+    ([ground(JOIN), LOFT], dict(elevators=[{"at": [2, 3], "stories": [1, 4]}]), "two or more stories from 1 to 2"),
+    ([ground(JOIN), LOFT], dict(elevators=[{"at": [2, 3], "start": 3}]), "'start' is one of its stories, 1 and 2"),
+    ([ground(JOIN), LOFT, ATTIC], dict(stairs=[{"at": [2, 3], "stories": [1, 3]}]), "Use \"stories\": [1, 2, 3]"),
+    ([ground(JOIN), LOFT, ATTIC], dict(escalators=[{"at": [2, 3]}]), "an escalator joins two stories"),
+    ([ground(JOIN), LOFT, ATTIC], dict(stairs=[{"at": [2, 3], "stories": [1, 2]}]), "nothing leads to story 3"),
+    ([ground({**JOIN, "badge": True})], {}, "only an automatic_door can ask for a 'badge'"),
+    ([ground(JOIN, shop=room([0, 5], [0, 6]), store=room([5, 9], [0, 6], rise=.3))], {},
+     "one floor is 0.30 m higher. Use an open door with a 'width'"),
+    ([ground({"from": "shop", "to": "store", "width": 1.2}, shop=room([0, 5], [0, 6]),
+             store=room([5, 9], [0, 6], rise=.5))], {}, "do not fit into shop"),
+    ([ground(JOIN, shop=room([0, 5], [0, 6], rise=2), store=room([5, 9], [0, 6]))], {}, "from 0.00 to 0.60 m here"),
 ])
 def test_mistakes_in_a_description_are_named(floors, more, message):
     given = dict(story=3.2, rise=0.) | more
@@ -101,6 +127,58 @@ def test_furniture_in_a_doorway_cuts_a_room_off(tmp_path):
     report = check(tmp_path, scene(shelf, floors=[ground(JOIN)]), output=tmp_path)
     assert [p for p in report["problems"] if "no robot can get from its start to house:store. The way ends near" in p]
     assert str(tmp_path/"story_1.png") in report["pictures"]
+
+
+def station(robot, start):
+    return Simulation(robot, start=start,
+                      scene=dict(schema="scene.v1", ground="paving",
+                                 blocks=[dict(block="building", name="station", at=[0, 0], options=STATION)]))
+
+
+def test_routes_follow_the_stories_that_are_served(tmp_path):
+    report = check(tmp_path, scene(floors=STATION["floors"], **{k: STATION[k] for k in ("escalators", "elevators", "stairs")}))
+    assert report["ok"], report["problems"]
+    wheels, legs = (next(n for n in report["notes"] if text in n) for text in ("on wheels and on legs", "only robots on legs"))
+    assert "house:office" in wheels and "house:shop" in wheels and legs.endswith("to house:concourse")
+
+
+def test_a_robot_dog_rides_the_escalator():
+    with station("go2", (-7, -5.2, np.pi/2)) as sim:
+        Walker(sim).walk(-7, 4.9)
+        assert sim.base.position[2] > 3.4
+
+
+def test_tiago_takes_the_ramp_inside_and_opens_a_door_with_the_badge():
+    with station("tiago", (4.5, -5.2, np.pi/2)) as sim:
+        robot = Visitor(sim)
+        robot.drive(4.9, .6)
+        assert robot.base.xpos[2] == pytest.approx(.34, abs=.03)
+        robot.drive(8, .6)
+        assert robot.base.xpos[2] == pytest.approx(.34, abs=.03)
+    with station("tiago", (3, 4, 0)) as sim:
+        robot, door = Visitor(sim), sim.blocks.parts["station:staff_room_door"]
+        robot.drive(4.9, 4)
+        sim.step(1000)
+        assert door.state["door"] == "closed"
+        robot.press("station:staff_room_door:badge")
+        robot.drive(4.8, 4)
+        robot.drive(8.5, 4)
+
+
+def test_an_elevator_passes_a_story_that_it_does_not_serve():
+    with station("tiago", (-2, 1, np.pi/2)) as sim:
+        robot, elevator = Visitor(sim), sim.blocks.parts["station:elevator"]
+        assert elevator.places().keys() == {"landing_1", "landing_3"}
+        robot.press("station:elevator:up_1")
+        robot.drive(-2, 2.5)
+        robot.face(np.pi/2)
+        robot.wait(lambda: elevator.state == dict(floor=1, moving=False, door="open"))
+        robot.drive(-2, 4.7)
+        robot.press("station:elevator:floor_3")
+        robot.face(-np.pi/2)
+        robot.wait(lambda: elevator.state == dict(floor=3, moving=False, door="open"))
+        robot.drive(-2, 1.8)
+        assert robot.base.xpos[2] == pytest.approx(6.8, abs=.03)
 
 
 def test_library_is_clean_and_a_robot_gets_upstairs():

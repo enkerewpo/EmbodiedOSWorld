@@ -1,11 +1,12 @@
 # Rendering
 
-There are three ways to draw a scene. They differ in speed and realism, and you can switch without changing the physics.
+The renderer changes the images, not the physics. Choose an explicit [rendering profile](render-profiles.md) to record a reproducible CPU, Filament or hardware ray-tracing configuration.
 
 | Renderer | Looks | Needs | Use it for |
 | --- | --- | --- | --- |
 | Classic | Plain colors | Any computer | Tests and development |
 | Filament | Textures, reflections and sun shadows in real time | A Mac, or Linux with a Vulkan GPU | Camera images for your system |
+| [OVRTX](render-profiles.md#optional-rtx-setup-linux) | Hardware-accelerated real-time path tracing | Optional NVIDIA SDK and supported RTX hardware on Linux | Ray-traced camera observations |
 | [Cycles](replay.md) | Path traced, like a photograph | Blender, a few seconds to a minute per image | Pictures and videos |
 
 | Filament | Cycles |

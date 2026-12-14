@@ -33,11 +33,12 @@ def _read(requests, inbox):
 class World(rpc.WorldServicer):
     """Single-use worker. A new process gives the next attempt fresh queues."""
     def __init__(self, episode, output, clock="lockstep", timeout=60, *, modeled=False, scene=None,
-                 record_fps=None, privileged=False, source="os"):
+                 record_fps=None, privileged=False, source="os", observer_video=True):
         self.path, self.output, self.clock = Path(episode), Path(output), clock
         self.cfg = load_episode(episode, modeled=modeled, scene=scene)
         self.timeout = timeout
         self.record_fps, self.privileged, self.source = record_fps, privileged, source
+        self.observer_video = observer_video
         self.used, self.done = Lock(), Event()
         self.error = None
 
@@ -55,7 +56,11 @@ class World(rpc.WorldServicer):
         except Exception as exc:
             self.error = exc
             traceback.print_exc()
-            context.abort(grpc.StatusCode.ABORTED, "trial aborted")
+            reason = str(exc)
+            public = isinstance(exc, ValueError) and reason.startswith((
+                "realtime-rt", "OVRTX realtime-rt", "ovrtx observation failed"))
+            message = "realtime-rt failed; see the worker log" if public else "trial aborted"
+            context.abort(grpc.StatusCode.ABORTED, message)
         finally:
             self.done.set()
 
@@ -66,7 +71,7 @@ class World(rpc.WorldServicer):
             checker = Checker(sim, self.cfg, self.path.parent)
             epoch = secrets.randbits(63) + 1
             with Recorder(self.output, self.path, self.cfg, sim, state,
-                          hardware.hello, epoch) as recorder:
+                          hardware.hello, epoch, observer_video=self.observer_video) as recorder:
                 if self.record_fps is not None:
                     recorder.collection = recorder.enter_context(Collection(
                         self.output / "recording", hardware, checker, self.record_fps,
@@ -89,7 +94,8 @@ def serve(world, address):
 def run(args):
     world = World(args.episode, args.output, args.clock,
                   modeled=args.kitchen == "modeled", scene=args.scene,
-                  record_fps=args.record_fps, privileged=args.privileged, source=args.source)
+                  record_fps=args.record_fps, privileged=args.privileged, source=args.source,
+                  observer_video=not getattr(args, "no_observer_video", False))
     server, port = serve(world, f"127.0.0.1:{args.port}")
     print(f"Listening on 127.0.0.1:{port}", flush=True)
     try:

@@ -19,6 +19,7 @@ SCENES = {
 
 
 def measure(name, rgbd=False):
+    from embodiedosworld.camera import Camera
     from embodiedosworld.simulation import Simulation
 
     robot, options = SCENES[name]
@@ -33,10 +34,10 @@ def measure(name, rgbd=False):
                 cameras.append(second)
 
         def draw():
-            for camera in cameras:
-                camera.render()
-                if rgbd:
-                    camera.render(depth=True)
+            if rgbd:
+                Camera.render_group(cameras)
+            else:
+                cameras[0].render()
 
         draw()
         first = time.perf_counter()
@@ -53,6 +54,8 @@ def measure(name, rgbd=False):
         rgb = profile["rgb"]
         if rgb == "filament":
             rgb += f" {profile['api']} {profile['quality']} (bake: {'yes' if profile['bake_key'] else 'no'})"
+        elif rgb == "ovrtx":
+            rgb += f" {profile.get('render_mode', 'realtime-rt')}"
         elif profile.get("classic_context"):
             rgb += f" {profile['classic_context']}"
         workload = f"{len(cameras)}× RGB-D" if rgbd else "1× RGB"
@@ -70,7 +73,9 @@ if __name__ == "__main__":
     if unknown := set(args.scene) - set(SCENES):
         parser.error(f"unknown scene {', '.join(unknown)}")
     if not args.row:
-        print(f"{platform.system()} {platform.machine()}, EOW_RENDERER={os.environ.get('EOW_RENDERER', 'auto')}\n")
+        profile = os.environ.get("EOW_RENDER_PROFILE", "legacy")
+        print(f"{platform.system()} {platform.machine()}, EOW_RENDER_PROFILE={profile}, "
+              f"EOW_RENDERER={os.environ.get('EOW_RENDERER', 'auto')}\n")
         print("| Scene | Effective RGB | Views | Loading | First set | Sets/s | p95 ms/set | Physics, times real time |")
         print("| --- | --- | --- | --- | --- | --- | --- | --- |", flush=True)
     if len(args.scene) == 1:

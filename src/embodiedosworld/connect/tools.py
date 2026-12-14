@@ -210,7 +210,7 @@ class RobotTools:
 
     def capture(self, camera):
         cam = self.sim.cameras[camera]
-        rgb, depth = cam.render(), cam.render(depth=True)
+        rgb, depth = cam.render_rgbd()
         model = self.sim.model
         far = model.vis.map.zfar*model.stat.extent
         seen = np.isfinite(depth) & (depth > 0) & (depth < far*(1-1e-5)) & (depth <= 65.535)

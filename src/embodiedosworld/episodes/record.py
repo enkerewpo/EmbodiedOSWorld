@@ -73,20 +73,23 @@ def settle(sim, cfg):
 class ShowcaseRecorder(ExitStack):
     """Capture sampled poses and RGB for an SDK trajectory, including replay assets."""
 
-    def __init__(self, sim, output, camera="external", video_ticks=40, *, hd=False):
+    def __init__(self, sim, output, camera="external", video_ticks=40, *, hd=False, observer_video=True):
         super().__init__()
         if video_ticks <= 0:
             raise ValueError("Expected positive video_ticks")
         self.root, self.sim, self.video_ticks = Path(output), sim, video_ticks
         self.camera = Camera(sim, camera)
         self.hd = hd
-        self.observer = None
+        self.observer = self.video = None
+        self.observer_video = observer_video
         self.root.mkdir(parents=True, exist_ok=False)
 
     def __enter__(self):
         try:
             self.export = Exporter(self.sim.model, self.root)
             self.callback(self.export.close)
+            if not self.observer_video:
+                return self
             hz = round(1 / self.sim.model.opt.timestep)
             width, height = self.camera.width, self.camera.height
             if self.hd:
@@ -108,13 +111,15 @@ class ShowcaseRecorder(ExitStack):
 
     def sample(self, tick):
         self.export.record(self.sim.data, tick, liquid=self.sim.liquid)
+        if self.video is None:
+            return
         rgb = (self.observer.render(self.sim.data, self.camera.name, self.sim.liquid)
                if self.observer else self.camera.render())
         self.video.stdin.write(rgb.tobytes())
 
     def _finalize(self):
         self.close()
-        if self.video.returncode:
+        if self.video is not None and self.video.returncode:
             raise RuntimeError("Observer encoding failed")
 
     def _result(self, verdict):
@@ -128,9 +133,9 @@ class ShowcaseRecorder(ExitStack):
 
 
 class Recorder(ShowcaseRecorder):
-    def __init__(self, root, episode, cfg, sim, state, hello, epoch):
+    def __init__(self, root, episode, cfg, sim, state, hello, epoch, *, observer_video=True):
         camera = "observer" if "scene" in cfg else "kitchen"
-        super().__init__(sim, root, camera, cfg["video_ticks"])
+        super().__init__(sim, root, camera, cfg["video_ticks"], observer_video=observer_video)
         self.snapshots = None
         self.video_plane = self.pending_frame = None
         self.collection = None
@@ -158,13 +163,15 @@ class Recorder(ShowcaseRecorder):
     def defer_video(self):
         # Short classic episodes can retain exact states and render after the
         # timed loop. Bound the snapshot count for longer recordings.
-        if self.cfg["end_tick"] <= 32 * self.video_ticks:
+        if self.video is not None and self.cfg["end_tick"] <= 32 * self.video_ticks:
             self.snapshots = []
             self.callback(self._write_video)
 
     def pipeline_video(self):
         # Plane snapshots the scene on the simulation thread. Only the GL draw
         # runs on its own thread, using a separate context from the sensors.
+        if self.video is None:
+            return
         from .realtime import Plane
         self.video_plane = Plane(self, self.sim.model, self.camera.name)
         self.callback(self.drain_video)
@@ -196,7 +203,7 @@ class Recorder(ShowcaseRecorder):
             self.trace.append(integration(self.sim))
             if self.sim.liquid is not None:
                 self.volumes.append(self.sim.liquid.volumes())
-        if video:
+        if video and self.video is not None:
             if self.snapshots is not None:
                 self.snapshots.append(copy(self.sim.data))
             elif self.video_plane is not None:
@@ -209,6 +216,7 @@ class Recorder(ShowcaseRecorder):
             self.drain_video()
 
     def finish(self, verdict):
+        verdict["observer_video"] = self.observer_video
         if self.sim._renderer is not None:
             verdict["rendering"] = self.camera.render_profile()
         if self.collection:

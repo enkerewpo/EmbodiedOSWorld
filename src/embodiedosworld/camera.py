@@ -44,6 +44,16 @@ def _classic_info():
                 device = name.decode("utf-8", errors="replace")
         except Exception:
             logging.getLogger(__name__).debug("GL renderer query unavailable", exc_info=True)
+    elif sys.platform == "win32":
+        try:
+            from ctypes import WinDLL, c_char_p
+            gl = WinDLL("opengl32").glGetString
+            gl.restype = c_char_p
+            name = gl(0x1F01)  # GL_RENDERER
+            if name:
+                device = name.decode("utf-8", errors="replace")
+        except OSError:
+            logging.getLogger(__name__).debug("WGL renderer query unavailable", exc_info=True)
     return dict(classic_context=provider, classic_device=device)
 
 
@@ -173,22 +183,38 @@ def _water_surface(depth, camera, fovy, mesh, *, near=0., rgb=None):
 
 
 class _Renderer:
-    """Share one retained RGB scene and one classic depth target per simulation."""
+    """Own the retained observation renderer for a simulation."""
 
     def __init__(self, model, data, classic=False, size=(640, 480)):
+        from .rendering.rt_config import resolve_render_config
         from .rendering.studio import modeled
+
         self.modeled = modeled(model)
         self.size = size
-        self.requested = os.environ.get("EOW_RENDERER", "auto")
+        config = resolve_render_config()
+        self.profile = config.profile
+        self.requested = config.renderer
         self.classic_only = classic
+        self.model = model
+        self.classic = self.filament = self.rt = None
+        self.classic_info = {}
+        if config.renderer == "ovrtx":
+            if classic:
+                raise ValueError("realtime-rt does not support a domain or camera_width override")
+            try:
+                from .rendering.ovrtx_backend import OvrTxRenderer
+                self.rt = OvrTxRenderer(model, data, *size)
+            except (ImportError, OSError, RuntimeError) as error:
+                raise ValueError(f"realtime-rt / ovrtx unavailable: {error}") from error
+            return
+        if config.profile in ("gpu-fast", "gpu-pbr") and classic:
+            raise ValueError(f"{config.profile} does not support a domain or camera_width override")
         mode = "classic" if classic else self.requested
-        preset = os.environ.get("EOW_RENDER_QUALITY", "quality")
+        preset = config.quality
         if preset == "realistic" and mode != "filament":
             raise ValueError("Realistic RGB requires EOW_RENDERER=filament without a domain or camera_width override")
         if mode not in ("auto", "filament", "classic"):
             raise ValueError("EOW_RENDERER must be auto, filament or classic")
-        self.classic = self.filament = None
-        self.classic_info = {}
         if mode != "classic":
             error = ("On a Mac, Filament needs the main thread" if _would_hang() else _filament_error())
             if not error:
@@ -203,16 +229,30 @@ class _Renderer:
                 if mode == "filament":
                     raise RuntimeError(error)
                 logging.getLogger(__name__).warning("%s. Using classic RGB-D.", error)
-        self.model = model
 
     def _classic_scene(self, data, name):
         if self.classic is None:
-            self.classic = _classic(self.model, *self.size)
-            self.classic_info = _classic_info()
+            if self.profile == "nogpu" and sys.platform == "darwin":
+                self.classic = _software_renderer(self.model, *self.size)
+                self.classic_info = dict(classic_context="cgl-software", classic_device="CGL software")
+            else:
+                self.classic = _classic(self.model, *self.size)
+                self.classic_info = _classic_info()
+            if self.profile == "nogpu" and sys.platform != "darwin":
+                device = (self.classic_info.get("classic_device") or "").lower()
+                software = ("llvmpipe", "softpipe", "swrast", "software", "gdi generic")
+                if self.classic_info.get("classic_context") != "osmesa" and not any(
+                        name in device for name in software):
+                    self.classic.close()
+                    self.classic = None
+                    hint = "install OSMesa" if sys.platform == "linux" else "configure Mesa software OpenGL"
+                    raise ValueError(f"nogpu could not verify software OpenGL; {hint} and retry")
         self.classic.update_scene(data, camera=name)
         return self.classic
 
     def render(self, sim, name, depth):
+        if self.rt is not None:
+            return self.render_rgbd(sim, name)[int(depth)]
         if not depth and self.filament is not None:
             return self.filament.render(sim.data, name, getattr(sim, "liquid", None))
         r = self._classic_scene(sim.data, name)
@@ -234,7 +274,9 @@ class _Renderer:
         return rgb
 
     def render_rgbd(self, sim, name):
-        """Paired observation, reusing liquid first hits only for identical stock depth."""
+        """Paired observation, including native synchronized depth for RT."""
+        if self.rt is not None:
+            return self.render_rt_views(sim, (name,))[name]
         liquid = getattr(sim, "liquid", None)
         if self.filament is not None or not self.modeled or liquid is None:
             return self.render(sim, name, False), self.render(sim, name, True)
@@ -256,7 +298,35 @@ class _Renderer:
             surface = _water_surface(stock, camera, fovy, mesh, near=near)
         return rgb, surface
 
+    def render_rt_views(self, sim, names):
+        if getattr(sim, "liquid", None) is not None:
+            raise ValueError("realtime-rt does not yet support dynamic liquid surfaces")
+        # The SDK batches all sensor cameras at one committed scene ordinal.
+        try:
+            result = (self.rt.render_views(sim.data, names) if len(names) > 1
+                      else {names[0]: self.rt.render_rgbd(sim.data, names[0])})
+        except (ImportError, OSError, RuntimeError) as error:
+            raise ValueError(f"ovrtx observation failed: {error}") from error
+        h, w = self.size[1], self.size[0]
+        checked = {}
+        for name in names:
+            rgb, depth = result[name]
+            if rgb.shape != (h, w, 3) or rgb.dtype != np.uint8 or depth.shape != (h, w):
+                raise ValueError(f"Invalid RGB-D shape or type for {name}")
+            if depth.dtype.kind != "f" or np.isnan(depth).any() or (depth < 0).any():
+                raise ValueError(f"Invalid axial depth for {name}")
+            # NVIDIA's distance AOV uses +inf for misses. Camera archives use
+            # zero for invalid depth and otherwise retain metric axial values.
+            depth = np.ascontiguousarray(depth, dtype=np.float32)
+            if np.isinf(depth).any():
+                depth = np.where(np.isfinite(depth), depth, np.float32(0))
+            checked[name] = np.ascontiguousarray(rgb), depth
+        return checked
+
     def close(self):
+        if self.rt is not None:
+            self.rt.close()
+            self.rt = None
         if self.classic is not None:
             self.classic.close()
             self.classic = None
@@ -304,6 +374,8 @@ class Camera:
     def _renderer(self):
         sim = self._sim
         if sim._renderer is None:
+            if getattr(sim, "liquid", None) is not None and os.environ.get("EOW_RENDER_PROFILE") == "realtime-rt":
+                raise ValueError("realtime-rt does not yet support dynamic liquid surfaces")
             classic = bool(getattr(sim, "domain", None) or getattr(sim, "camera_width", None))
             sim._renderer = _Renderer(sim.model, sim.data, classic, (self.width, self.height))
         return sim._renderer
@@ -316,15 +388,35 @@ class Camera:
         """Paired RGB and axial depth from the same simulation state."""
         return self._renderer().render_rgbd(self._sim, self.name)
 
+    @staticmethod
+    def render_group(cameras):
+        """Capture one simulation instant; submit the RT views as one native batch."""
+        cameras = tuple(cameras)
+        if not cameras:
+            return {}
+        sim = cameras[0]._sim
+        if any(camera._sim is not sim for camera in cameras):
+            raise ValueError("Cannot batch cameras from different simulations")
+        renderer = cameras[0]._renderer()
+        if renderer.rt is not None:
+            return renderer.render_rt_views(sim, tuple(camera.name for camera in cameras))
+        return {camera.name: camera.render_rgbd() for camera in cameras}
+
     def render_profile(self):
         """Report the shared renderer after its first draw, without creating a GL context."""
         renderer = self._sim._renderer
         if renderer is None:
             raise RuntimeError("Render a frame before requesting its profile")
+        if renderer.rt is not None:
+            return (renderer.rt.render_profile()
+                    | dict(profile="realtime-rt", requested="ovrtx", backend="ovrtx",
+                           rgb="ovrtx", depth="ovrtx", width=self.width, height=self.height))
         filament = renderer.filament
         profile = dict(requested=renderer.requested, classic_only=renderer.classic_only,
                        rgb="classic" if filament is None else "filament",
                        width=self.width, height=self.height, depth="classic", **renderer.classic_info)
+        if renderer.profile is not None:
+            profile["profile"] = renderer.profile
         if renderer.modeled and getattr(self._sim, "liquid", None) is not None:
             profile["depth"] = "classic+liquid"
         if filament is not None:

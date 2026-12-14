@@ -66,7 +66,7 @@ def capture(output, robot, scene, ticks, revision):
                     scene_id=scene_id, scene_sha256=scene_sha256, state_sha256=state_sha256,
                     camera_id=camera.name,
                     provenance={"renderer": profile["rgb"],
-                                "render_profile": str(profile.get("quality", "classic")),
+                                "render_profile": str(profile.get("profile") or profile.get("quality", "classic")),
                                 "effective_profile": json.dumps(profile, sort_keys=True),
                                 "mujoco_version": mj.__version__, "revision": revision,
                                 "platform": f"{platform.system()} {platform.machine()}"})

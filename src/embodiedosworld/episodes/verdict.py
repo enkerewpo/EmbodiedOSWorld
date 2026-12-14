@@ -36,6 +36,7 @@ def report(root):
     for event in events:
         if "final" in event and "retired_by" not in event:
             print(f"Goal {event['task']}@{event['rev']}", "PASS" if event["final"] else "FAIL")
-    print("Video ", root/"observer.mp4")
+    if (root/"observer.mp4").is_file():
+        print("Video ", root/"observer.mp4")
     print("Result", path)
     return 2 if invalid else int(not result["success"])

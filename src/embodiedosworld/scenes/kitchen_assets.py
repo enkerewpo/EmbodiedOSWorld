@@ -6,15 +6,14 @@ from xml.etree import ElementTree
 import mujoco as mj
 import numpy as np
 
-from ..downloads import kitchen_file
+from ..downloads import STORE, kitchen_file
 
 _G = mj.mjtGeom
 _HIDDEN = dict(group=3, rgba=[0]*4)
 
 
 def root():
-    return Path(os.getenv("EMBODIEDOSWORLD_KITCHEN", Path(__file__).resolve().parents[3] /
-                          "third_party/kitchen")).resolve()
+    return Path(os.getenv("EMBODIEDOSWORLD_KITCHEN", STORE/"kitchen")).resolve()
 
 
 def texture(spec, name, file, repeat=None):

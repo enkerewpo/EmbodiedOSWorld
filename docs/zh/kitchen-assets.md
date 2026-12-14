@@ -19,7 +19,7 @@ with Simulation("panda", kitchen="real") as sim:
     overview = Camera(sim, "kitchen").render()
 ```
 
-在测试文件中设置 `"kitchen": "real"`。下载脚本用 SHA-256 检查[每个文件](../../scripts/kitchen_assets.json)。如果下载中断，重新运行即可。
+在测试文件中设置 `"kitchen": "real"`。下载脚本用 SHA-256 检查[每个文件](../../src/embodiedosworld/downloads/kitchen_assets.json)。如果下载中断，重新运行即可。
 
 ## 刚体与关节 {#bodies-and-joints}
 

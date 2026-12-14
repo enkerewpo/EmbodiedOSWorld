@@ -11,10 +11,10 @@ import re
 import tarfile
 import urllib.request
 
+from ..downloads import CACHE
 from .block import COLORS, Block
 
 LIBRARY = Path(__file__).parent/"library"  # <category>/<name>
-CACHE = Path(os.getenv("EMBODIEDOSWORLD_CACHE", Path.home()/".cache/embodiedosworld"))
 ADDED = CACHE/"blocks"
 LIMIT = 1 << 20  # A block to share keeps larger files elsewhere and lists them under "files".
 # Copies of the files of accepted blocks, named by their SHA-256, for when an address stops working.

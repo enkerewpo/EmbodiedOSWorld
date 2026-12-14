@@ -19,7 +19,7 @@ with Simulation("panda", kitchen="real") as sim:
     overview = Camera(sim, "kitchen").render()
 ```
 
-In an episode file, set `"kitchen": "real"`. The fetcher checks [every file](../scripts/kitchen_assets.json) by SHA-256. If a download was interrupted, run it again.
+In an episode file, set `"kitchen": "real"`. The fetcher checks [every file](../src/embodiedosworld/downloads/kitchen_assets.json) by SHA-256. If a download was interrupted, run it again.
 
 ## Bodies and joints
 

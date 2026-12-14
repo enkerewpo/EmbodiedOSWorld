@@ -93,7 +93,8 @@ class Check:
                 make(entry)
                 known = manifest(entry["block"]).get("parts", {})
             except Exception as exc:
-                self.say(f"{where}: {exc}")
+                for line in str(exc).splitlines():
+                    self.say(f"{where}: {line}")
                 continue
             for part in entry.get("parts", {}).keys() - known.keys():
                 self.say(f"{where}: {entry['block']} has no part '{part}'. Parts are {', '.join(known) or 'none'}")

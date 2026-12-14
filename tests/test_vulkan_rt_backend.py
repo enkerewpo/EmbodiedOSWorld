@@ -71,7 +71,8 @@ def test_hardware_vulkan_adapter_uses_one_shared_pose_for_views(tmp_path, monkey
     spv.write_bytes(b"dummy shader for ctypes marshaling only")
     fake = _Fake()
     monkeypatch.setattr(vk, "_load_native", lambda: (fake, spv, "mock-native"))
-    monkeypatch.delenv("EOW_VULKAN_RT_DEVICE", raising=False)
+    for key in ("EOW_VULKAN_RT_DEVICE", "RADV_EXPERIMENTAL", "RADV_PERFTEST"):
+        monkeypatch.delenv(key, raising=False)
     model = mj.MjModel.from_xml_string(_XML)
     data = mj.MjData(model)
     mj.mj_forward(model, data)
@@ -112,6 +113,15 @@ def test_unbuilt_vulkan_is_unavailable_not_software(tmp_path, monkeypatch):
     assert result["available"] is False
     assert result["backend"] == "vulkan-rt"
     assert "missing" in result["reason"]
+
+
+@pytest.mark.parametrize("key", ("RADV_EXPERIMENTAL", "RADV_PERFTEST"))
+def test_vulkan_rejects_explicit_software_ray_emulation(monkeypatch, key):
+    monkeypatch.setenv(key, "sam,emulate_rt")
+    monkeypatch.setattr(vk, "_load_native", lambda: pytest.fail("emulated driver must not be loaded"))
+    result = vk.probe()
+    assert not result["available"]
+    assert "emulate_rt" in result["reason"]
 
 
 def test_compiler_emits_real_vulkan_ray_query(tmp_path):

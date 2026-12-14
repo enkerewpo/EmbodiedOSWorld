@@ -90,4 +90,4 @@ cd EmbodiedOSWorld
 
 ## 许可证
 
-[Apache-2.0](LICENSE)。[Menagerie 模型](scripts/fetch_assets.py)保留其上游许可证。厨房素材及衍生的展示媒体按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 署名 RoboCasa Team、Lightwheel AI 和 Objaverse 贡献者。参见[固定装置](docs/zh/kitchen.md#attribution-and-modifications)、[网格修改](docs/zh/kitchen-assets.md)以及 [Poly Haven 和 ambientCG 素材](docs/zh/rendering.md#assets)。
+[Apache-2.0](LICENSE)。[Menagerie 模型](src/embodiedosworld/downloads/fetch_assets.py)保留其上游许可证。厨房素材及衍生的展示媒体按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 署名 RoboCasa Team、Lightwheel AI 和 Objaverse 贡献者。参见[固定装置](docs/zh/kitchen.md#attribution-and-modifications)、[网格修改](docs/zh/kitchen-assets.md)以及 [Poly Haven 和 ambientCG 素材](docs/zh/rendering.md#assets)。

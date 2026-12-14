@@ -30,7 +30,7 @@ def discover(root):
         if "privileged" in path.parts:
             continue
         try:
-            meta = json.loads(path.read_text())
+            meta = json.loads(path.read_text(encoding="utf-8"))
             if meta.get("schema") != "recording.v1":
                 continue
             fields = {key: meta[key] for key in ("task", "robot", "source", "seed", "success", "frames")}
@@ -45,7 +45,7 @@ def discover(root):
 
 
 def samples(folder):
-    meta = json.loads((folder / "episode.json").read_text())
+    meta = json.loads((folder / "episode.json").read_text(encoding="utf-8"))
     with np.load(folder / "samples.npz") as data:
         keys = ("tick", "q", "dq", "action", "gripper", "tcp", "base", "tcp_target",
                 "tcp_valid", "gripper_valid", "joint_target", "instruction", "progress", "odometry")
@@ -60,7 +60,7 @@ def samples(folder):
 
 def frame(folder, index):
     """One response carries all streams, allowing atomic swaps even on slow disks."""
-    meta = json.loads((folder / "episode.json").read_text())
+    meta = json.loads((folder / "episode.json").read_text(encoding="utf-8"))
     sizes, blobs = [], []
     with np.load(folder / "frames" / f"{index:06d}.npz") as data:
         for camera in meta["cameras"]:
@@ -79,7 +79,7 @@ def frame(folder, index):
 
 def surfaces(folder, names):
     """Sample the exporter's rigid meshes in body-local Z-up coordinates once."""
-    scene = json.loads((folder / "scene.gltf").read_text())
+    scene = json.loads((folder / "scene.gltf").read_text(encoding="utf-8"))
     binary = (folder / "scene.bin").read_bytes()
     rng = np.random.default_rng(0)
 
@@ -123,14 +123,14 @@ def surfaces(folder, names):
 
 def replay(folder):
     """Require exact stored tick matches. Never integrate, predict or interpolate."""
-    if not json.loads((folder / "episode.json").read_text()).get("privileged"):
+    if not json.loads((folder / "episode.json").read_text(encoding="utf-8")).get("privileged"):
         raise ValueError("Privileged replay is disabled")
     with np.load(folder / "samples.npz") as data:
         ticks = data["tick"].tolist()
     folder = folder / "privileged"
     wanted = set(ticks)
     poses = {}
-    with gzip.open(folder / "poses.jsonl.gz", "rt") as stream:
+    with gzip.open(folder / "poses.jsonl.gz", "rt", encoding="utf-8") as stream:
         for line in stream:
             row = json.loads(line)
             if row["tick"] in wanted:

@@ -169,7 +169,7 @@ with Simulation("tiago", scene="apartment") as sim:
 Each of the three larger scenes has a scripted reference run and several runs that must fail. This checks all of them.
 
 ```sh
-uv run scripts/fetch_assets.py
+uv run python -m embodiedosworld.downloads.fetch_assets
 uv run python -m scripts.check_scenes --output out/scene-tasks
 ```
 

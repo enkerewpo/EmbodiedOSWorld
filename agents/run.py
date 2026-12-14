@@ -10,6 +10,7 @@ import secrets
 import socket
 import socketserver
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -71,7 +72,7 @@ class Robot(socketserver.StreamRequestHandler):
             return
 
 
-class Local(socketserver.UnixStreamServer):
+class Local(socketserver.TCPServer if sys.platform == "win32" else socketserver.UnixStreamServer):
     def handle_error(self, request, client_address):
         self.failed = True
 

@@ -86,7 +86,7 @@ def test_sparse_water_and_wrist(tmp_path):
         export.record(sim.data, 40)
         points *= 2
         export.record(sim.data, 80, liquid=liquid)
-    with gzip.open(tmp_path/"poses.jsonl.gz", "rt") as f:
+    with gzip.open(tmp_path/"poses.jsonl.gz", "rt", encoding="utf-8") as f:
         start, middle, end = map(json.loads, f)
     assert middle["wrist"][0] == pytest.approx(start["wrist"][0] + .125)
     assert end["tick"] == 80
@@ -94,7 +94,7 @@ def test_sparse_water_and_wrist(tmp_path):
     with np.load(tmp_path/"liquid/000000080.npz") as water:
         np.testing.assert_array_equal(water["vertices"], points)
         np.testing.assert_array_equal(water["faces"], faces)
-    doc = json.loads((tmp_path/"scene.gltf").read_text())
+    doc = json.loads((tmp_path/"scene.gltf").read_text(encoding="utf-8"))
     wood = doc["materials"][0]
     assert "normalTexture" in wood
     assert "metallicRoughnessTexture" in wood["pbrMetallicRoughness"]
@@ -134,7 +134,7 @@ def test_textured_glass_transmission(tmp_path):
     """)
     with closing(Exporter(model, tmp_path)) as export:
         export.record(mj.MjData(model), 0)
-    doc = json.loads((tmp_path/"scene.gltf").read_text())
+    doc = json.loads((tmp_path/"scene.gltf").read_text(encoding="utf-8"))
     assert "KHR_materials_transmission" in doc["materials"][0]["extensions"]
     attributes = doc["meshes"][0]["primitives"][0]["attributes"]
     assert doc["accessors"][attributes["TEXCOORD_0"]]["count"] == doc["accessors"][attributes["POSITION"]]["count"]

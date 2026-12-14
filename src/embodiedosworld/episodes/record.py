@@ -25,7 +25,7 @@ def _digest(path):
 
 
 def _save(path, payload):
-    path.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n")
+    path.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 
 
 def integration(sim):
@@ -137,7 +137,7 @@ class Recorder(ShowcaseRecorder):
         super().__enter__()
         try:
             for name in ("events", "commands", "sensors"):
-                self.logs[name] = self.enter_context((self.root/f"{name}.jsonl").open("w"))
+                self.logs[name] = self.enter_context((self.root/f"{name}.jsonl").open("w", encoding="utf-8"))
             return self
         except BaseException:
             self.close()

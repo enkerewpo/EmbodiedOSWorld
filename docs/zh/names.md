@@ -50,7 +50,7 @@
 
 | 脚本 | 作用 |
 | --- | --- |
-| [`fetch_assets.py`](../../scripts/fetch_assets.py)、[`fetch_kitchen.py`](../../scripts/fetch_kitchen.py)、[`fetch_render.py`](../../scripts/fetch_render.py) | 一次性下载全部文件，适用于之后需离线使用的计算机 |
+| [`fetch_assets.py`](../../src/embodiedosworld/downloads/fetch_assets.py)、[`fetch_kitchen.py`](../../src/embodiedosworld/downloads/fetch_kitchen.py)、[`fetch_render.py`](../../src/embodiedosworld/downloads/fetch_render.py) | 一次性下载全部文件，适用于之后需离线使用的计算机 |
 | [`demo.py`](../../scripts/demo.py)、[`showcase.py`](../../scripts/showcase.py) | [脚本演示](showcase.md) |
 | [`collect_data.py`](../../scripts/collect_data.py)、[`view_data.py`](../../scripts/view_data.py)、[`export_data.py`](../../scripts/export_data.py)、[`teleop.py`](../../scripts/teleop.py) | [采集数据](data.md) |
 | [`train_act.py`](../../scripts/train_act.py)、[`evaluate_act.py`](../../scripts/evaluate_act.py) | [训练策略](training.md) |

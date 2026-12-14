@@ -427,7 +427,7 @@ def report(rows, output):
         expected = "pass" if c.control == "reference" else "fail"
         lines.append(f"| {task} | {c.robot} | {r['episode']['seed']} | [{c.control}]({c.key}.json) "
                      f"| {expected} | {status} | {r['failure'] or '—'} | {r['wall_s']:.2f} |")
-    (output / "results.md").write_text("\n".join(lines) + "\n")
+    (output / "results.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return lines[2]
 
 
@@ -457,7 +457,7 @@ def main():
             result = dict(error=type(exc).__name__, failure=str(exc), witness=False,
                           episode=modeled_episode(episode(case)) if modeled else episode(case),
                           wall_s=time.perf_counter() - start)
-        (args.output / f"{case.key}.json").write_text(json.dumps(result, indent=2) + "\n")
+        (args.output / f"{case.key}.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         print(case.key, "OK" if matches(case, result) else "MISMATCH", result["failure"],
               f"{result['wall_s']:.2f}s", flush=True)
         rows.append((case, result))

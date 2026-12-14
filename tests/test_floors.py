@@ -46,7 +46,7 @@ def scene(*blocks, **options):
 
 
 def check(folder, scene, **more):
-    (folder/"scene.json").write_text(json.dumps(scene))
+    (folder/"scene.json").write_text(json.dumps(scene), encoding="utf-8")
     return author.check(folder/"scene.json", **more)
 
 

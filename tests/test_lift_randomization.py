@@ -94,6 +94,6 @@ def test_failure_index(tmp_path):
         folder.mkdir()
         meta = dict(schema="recording.v1", task="lift_cup", robot="panda", seed=i, frames=78,
                     source="policy", success=i == 4, verdict={"failure_category": category})
-        (folder/"episode.json").write_text(json.dumps(meta))
+        (folder/"episode.json").write_text(json.dumps(meta), encoding="utf-8")
     assert [r["failure_category"] for _, r in discover(tmp_path)] == [
         "never grasped", "dropped", "missed hold", "collision", ""]

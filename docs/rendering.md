@@ -105,7 +105,7 @@ on `PATH` or set `EOW_BLENDER_PYTHON` to Python with `bpy`.
 Verify [optional maps](#assets) and precompute TIAGo lighting.
 
 ```sh
-uv run scripts/fetch_render.py
+uv run python -m embodiedosworld.downloads.fetch_render
 uv run python -m scripts.bake_kitchen --robot tiago
 ```
 
@@ -128,7 +128,7 @@ uv run scripts/replay.py --cycles out/run --camera kitchen --stop 1 \
 This needs Linux, a Vulkan GPU and Blender 4.0.2.
 
 ```sh
-uv run scripts/fetch_render.py
+uv run python -m embodiedosworld.downloads.fetch_render
 export MUJOCO_GL=egl PYOPENGL_PLATFORM=egl
 export EGL_PLATFORM=surfaceless
 export EOW_RENDERER=filament EOW_RENDER_QUALITY=quality
@@ -144,7 +144,7 @@ The pictures of robots and scenes on this site are Cycles renders. Make one your
 [Poly Haven](https://polyhaven.com/license) supplies bundled
 [Brown Photostudio 02](https://polyhaven.com/a/brown_photostudio_02)
 and [Wood Table 001](https://polyhaven.com/a/wood_table_001) maps (1K, CC0).
-The [fetcher](../scripts/fetch_render.py) verifies additional CC0 files
+The [fetcher](../src/embodiedosworld/downloads/fetch_render.py) verifies additional CC0 files
 by length and SHA-256.
 
 | Asset | Download | Use |

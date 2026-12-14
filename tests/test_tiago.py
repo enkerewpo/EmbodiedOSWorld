@@ -28,7 +28,7 @@ def test_projected_finishes_and_gltf(tmp_path):
     model, data = build("tiago")
     with closing(Exporter(model, tmp_path)) as exporter:
         exporter.record(data, 0)
-    scene = json.loads((tmp_path / "scene.gltf").read_text())
+    scene = json.loads((tmp_path / "scene.gltf").read_text(encoding="utf-8"))
     for name in ("head_2", "torso_lift_with_arm", "wheel", "sick_tim551", "gripper_link"):
         i = np.flatnonzero(model.geom_dataid == model.mesh(name).id)[0]
         node = next(n for n in scene["nodes"] if n["name"].startswith(f"geom_{i}_"))

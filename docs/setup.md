@@ -42,8 +42,8 @@ The other robots, models and textures are downloaded when you first use them. To
 
 ```sh
 uv sync --locked
-uv run scripts/fetch_assets.py
-uv run scripts/fetch_kitchen.py
+uv run python -m embodiedosworld.downloads.fetch_assets
+uv run python -m embodiedosworld.downloads.fetch_kitchen
 ```
 
 Test a grasp. On Ubuntu, run `export MUJOCO_GL=osmesa` first.
@@ -58,8 +58,8 @@ The script saves four pictures in `out/panda/` and prints how far the cup was li
 The textured and modeled kitchens need larger downloads.
 
 ```sh
-uv run scripts/fetch_kitchen.py --real
-uv run scripts/fetch_render.py
+uv run python -m embodiedosworld.downloads.fetch_kitchen --real
+uv run python -m embodiedosworld.downloads.fetch_render
 ```
 
 Check them by letting TIAGo pick up a mug.

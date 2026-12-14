@@ -42,8 +42,8 @@ cd EmbodiedOSWorld
 
 ```sh
 uv sync --locked
-uv run scripts/fetch_assets.py
-uv run scripts/fetch_kitchen.py
+uv run python -m embodiedosworld.downloads.fetch_assets
+uv run python -m embodiedosworld.downloads.fetch_kitchen
 ```
 
 运行抓取测试。在 Ubuntu 上须先运行 `export MUJOCO_GL=osmesa`。
@@ -58,8 +58,8 @@ uv run scripts/demo.py --robot panda
 贴图厨房和建模厨房需要下载更多文件：
 
 ```sh
-uv run scripts/fetch_kitchen.py --real
-uv run scripts/fetch_render.py
+uv run python -m embodiedosworld.downloads.fetch_kitchen --real
+uv run python -m embodiedosworld.downloads.fetch_render
 ```
 
 通过让 TIAGo 拿起一个马克杯，检查这两个厨房是否可用：

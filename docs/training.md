@@ -5,7 +5,7 @@ This guide trains a small policy to lift a cup and then tests it on scenes it ha
 ## 1. Install LeRobot
 
 ```sh
-uv run scripts/fetch_kitchen.py --real
+uv run python -m embodiedosworld.downloads.fetch_kitchen --real
 ```
 
 ```sh

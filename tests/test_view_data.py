@@ -24,8 +24,8 @@ def test_viewer_http(tmp_path):
     (folder / "frames").mkdir(parents=True)
     meta = dict(schema="recording.v1", task="lift_cup", robot="panda", seed=17, frames=1,
                 source="os", success=False, cameras=["wrist", "external"])
-    (folder / "episode.json").write_text(json.dumps(meta))
-    (tmp_path / "episode.json").write_text('{"schema":"episode.v1"}')
+    (folder / "episode.json").write_text(json.dumps(meta), encoding="utf-8")
+    (tmp_path / "episode.json").write_text('{"schema":"episode.v1"}', encoding="utf-8")
     rgb = np.arange(18, dtype=np.uint8).reshape(2, 3, 3)
     depth = np.arange(6, dtype=np.float32).reshape(2, 3) / 3
     np.savez(folder / "frames" / "000000.npz", wrist_valid=False, external_valid=True,
@@ -73,10 +73,10 @@ def test_replay_exact_samples(tmp_path):
         data.qpos[:3] = [1, 2, 3]
         exporter.record(data, 10)
     np.savez(tmp_path / "samples.npz", tick=[0, 10])
-    (tmp_path / "episode.json").write_text('{"privileged": false}')
+    (tmp_path / "episode.json").write_text('{"privileged": false}', encoding="utf-8")
     with pytest.raises(ValueError, match="disabled"):
         viewer["replay"](tmp_path)
-    (tmp_path / "episode.json").write_text('{"privileged": true}')
+    (tmp_path / "episode.json").write_text('{"privileged": true}', encoding="utf-8")
     replay = viewer["replay"](tmp_path)
     key, = replay["clouds"]
     points = np.frombuffer(base64.b64decode(replay["clouds"][key]), "<f4").reshape(-1, 6)

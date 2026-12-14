@@ -31,13 +31,13 @@ def test_domain_matches_behavior_signatures():
 
 @pytest.fixture(scope="module")
 def synsets():
-    return set(json.loads((DATA / "propagated_annots_canonical.json").read_text())) | {"agent.n.01"}
+    return set(json.loads((DATA / "propagated_annots_canonical.json").read_text(encoding="utf-8"))) | {"agent.n.01"}
 
 
 @pytest.mark.parametrize("path", sorted(TASKS.rglob("*.bddl")), ids=lambda path: path.stem)
 def test_official_parser(path, synsets):
     name, objects, initial, goals = parse_problem(
-        path.stem, 0, "embodiedosworld", predefined_problem=path.read_text())
+        path.stem, 0, "embodiedosworld", predefined_problem=path.read_text(encoding="utf-8"))
     assert name == path.stem + "-0"
     assert objects.keys() <= synsets
     assert ["ontop", "agent.n.01_1", "floor.n.01_1"] in initial
@@ -46,7 +46,7 @@ def test_official_parser(path, synsets):
     task = load_task(path)
     assert len(task.goals) == len(goals) > 0
     assert len(task.initial) + len(task.rooms) == len(initial)
-    assert set(task.rooms.values()) <= set((DATA / "allowed_room_types.csv").read_text().splitlines())
+    assert set(task.rooms.values()) <= set((DATA / "allowed_room_types.csv").read_text(encoding="utf-8").splitlines())
     assert all(key != value for key, value in task.bindings.items())
 
 
@@ -55,10 +55,10 @@ def test_gripper_and_legacy_labels(tmp_path):
     path.write_text("""(define (problem grasp-0) (:domain embodiedosworld)
         (:objects agent.n.01_1 - agent.n.01 cup.n.01_1 - cup.n.01)
         (:init (not (touching agent.n.01_1 cup.n.01_1)))
-        (:goal (grasped ?agent.n.01_1 ?cup.n.01_1)))""")
+        (:goal (grasped ?agent.n.01_1 ?cup.n.01_1)))""", encoding="utf-8")
     standard = load_task(path)
     path.write_text("""(define (problem grasp) (:domain kitchen)
-        (:objects cup - cup.n.01) (:init (released cup)) (:goal (grasped cup)))""")
+        (:objects cup - cup.n.01) (:init (released cup)) (:goal (grasped cup)))""", encoding="utf-8")
     legacy = load_task(path)
     reader = object.__new__(Predicates)
     reader.fingers = ("left", "right")
@@ -81,7 +81,7 @@ def test_gripper_and_legacy_labels(tmp_path):
 def test_domain_boundaries(tmp_path, domain, goal):
     path = tmp_path / "invalid.bddl"
     path.write_text(f"""(define (problem invalid) (:domain {domain})
-        (:objects cup.n.01_1 - cup.n.01) (:init) (:goal {goal}))""")
+        (:objects cup.n.01_1 - cup.n.01) (:init) (:goal {goal}))""", encoding="utf-8")
     with pytest.raises(ValueError):
         load_task(path)
 

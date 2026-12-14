@@ -5,7 +5,7 @@
 ## 1. 安装 LeRobot {#_1-install-lerobot}
 
 ```sh
-uv run scripts/fetch_kitchen.py --real
+uv run python -m embodiedosworld.downloads.fetch_kitchen --real
 ```
 
 ```sh

@@ -55,7 +55,7 @@ class Roof(Block):
 
     def build(self, a):
         a.box("concrete", (0, 0, 2.9), (40., 40., .2))
-""")
+""", encoding="utf-8")
     roof = dict(block=str(tmp_path/"roof.py"), name="roof", at=[0, 0])
     with Simulation("tiago", scene=dict(SCENE, blocks=[roof])) as sim:
         assert len(sim.gnss.visible()[0]) < 4

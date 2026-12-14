@@ -90,4 +90,4 @@ If you use EmbodiedOSWorld in your work, please cite the GitHub project.
 
 ## License
 
-[Apache-2.0](LICENSE). [Menagerie models](scripts/fetch_assets.py) retain their upstream licenses. Kitchen assets and derived showcase media credit the RoboCasa Team, Lightwheel AI and Objaverse contributors under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [fixtures](docs/kitchen.md#attribution-and-modifications), [mesh modifications](docs/kitchen-assets.md) and [Poly Haven and ambientCG assets](docs/rendering.md#assets).
+[Apache-2.0](LICENSE). [Menagerie models](src/embodiedosworld/downloads/fetch_assets.py) retain their upstream licenses. Kitchen assets and derived showcase media credit the RoboCasa Team, Lightwheel AI and Objaverse contributors under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [fixtures](docs/kitchen.md#attribution-and-modifications), [mesh modifications](docs/kitchen-assets.md) and [Poly Haven and ambientCG assets](docs/rendering.md#assets).

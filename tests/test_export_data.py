@@ -17,7 +17,7 @@ def recording(root, seed, success=True):
     (path / "privileged" / "truth.bin").write_bytes(b"private")
     meta = dict(schema="recording.v1", robot="panda", joints=["j1", "j2"], cameras=["wrist"],
                 fps=10, success=success, seed=seed, frames=4, privileged=True)
-    (path / "episode.json").write_text(json.dumps(meta))
+    (path / "episode.json").write_text(json.dumps(meta), encoding="utf-8")
     rng = np.random.default_rng(seed)
     q = rng.normal(size=(4, 2))
     q[0, 0] = np.nextafter(1., 2.)

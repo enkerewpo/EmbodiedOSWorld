@@ -169,7 +169,7 @@ with Simulation("tiago", scene="apartment") as sim:
 三个较大的场景各设有一次脚本控制的参考运行，以及若干必须失败的运行。以下命令检查全部运行：
 
 ```sh
-uv run scripts/fetch_assets.py
+uv run python -m embodiedosworld.downloads.fetch_assets
 uv run python -m scripts.check_scenes --output out/scene-tasks
 ```
 

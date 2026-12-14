@@ -161,7 +161,7 @@ def main():
                         recorder.finish(result)
                 else:
                     result = run(sim, scene, control)
-            (args.output / f"{name}.json").write_text(json.dumps(result, indent=2) + "\n")
+            (args.output / f"{name}.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
             matched = result["success"] == (control == "reference") and result["witness"]
             print(name, "OK" if matched else "MISMATCH", flush=True)
             ok &= matched

@@ -53,7 +53,7 @@ def main():
     subprocess.run(command, check=True)
     elapsed = time.perf_counter() - start
     metrics = dict(wall_seconds=elapsed, steps=args.steps, device=args.device, command=command)
-    (args.output / "duration.json").write_text(json.dumps(metrics, indent=2) + "\n")
+    (args.output / "duration.json").write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(metrics))
 
 

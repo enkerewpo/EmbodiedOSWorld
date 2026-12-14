@@ -346,7 +346,7 @@ def _prepare(draws, images, data, floor, work, views, out, samples, device):
         fields["objects"].append(dict(id=i, name=part.name, color=part.color,
                                       rough=part.rough, metal=part.metal, maps=part.maps,
                                       glow=part.glow, atlas=atlas.get(i)))
-    (work/"scene.json").write_text(json.dumps(fields, default=float))
+    (work/"scene.json").write_text(json.dumps(fields, default=float), encoding="utf-8")
 
 
 def generate(draws, images, data, floor, path, *, blender="blender", device="CPU",
@@ -356,7 +356,7 @@ def generate(draws, images, data, floor, path, *, blender="blender", device="CPU
         from ..scenes import environments
         samples = environments.SAMPLES if environments.layout(data.model) else SAMPLES
     if not PARK.is_file():
-        raise FileNotFoundError("Run python scripts/fetch_render.py before baking")
+        raise FileNotFoundError("Run python -m embodiedosworld.downloads.fetch_render before baking")
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
         work = Path(tmp)
@@ -377,7 +377,7 @@ def generate(draws, images, data, floor, path, *, blender="blender", device="CPU
             if not ready(output):
                 raise RuntimeError("Cycles returned an incomplete bake")
             try:
-                output.rename(path)
+                output.replace(path)
             except OSError:
                 if not path.is_dir():
                     raise

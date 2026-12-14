@@ -2,10 +2,10 @@
 import ctypes
 import os
 from pathlib import Path
-import select
 import subprocess
 import sys
 import tempfile
+import threading
 from types import SimpleNamespace
 
 INSTALL = """Ubuntu with sudo:
@@ -18,17 +18,21 @@ MUJOCO_GL=osmesa EOW_RENDERER=classic ./quickstart"""
 MAC = """macOS includes OpenGL. Use a local desktop session and the native context.
 Install Apple's command line tools if missing: xcode-select --install
 MUJOCO_GL=cgl EOW_RENDERER=classic ./quickstart"""
+WINDOWS = "Windows draws with the OpenGL of the graphics driver. Install the driver of your GPU, then retry."
+HELP = {"darwin": MAC, "win32": WINDOWS}.get(sys.platform, INSTALL)
+# The setting of MuJoCo and the library with glGetString.
+GL = {"darwin": ("cgl", "/System/Library/Frameworks/OpenGL.framework/OpenGL"), "win32": ("wgl", "opengl32")}
 
 
 def check_host():
-    if sys.platform == "darwin":
-        library = "/System/Library/Frameworks/OpenGL.framework/OpenGL"
+    if sys.platform in GL:
+        library = GL[sys.platform][1]
     elif sys.platform == "linux":
         library = {"osmesa": "libOSMesa.so.8", "egl": "libEGL.so.1"}.get(os.getenv("MUJOCO_GL"))
         if not library:
             raise RuntimeError("Select MUJOCO_GL=osmesa or egl")
     else:
-        raise RuntimeError("Quickstart supports Linux and macOS")
+        raise RuntimeError("Quickstart supports Linux, macOS and Windows")
     ctypes.CDLL(library)
 
 
@@ -47,8 +51,7 @@ def probe():
         rgb, depth = camera.render(), camera.render(depth=True)
         if not rgb.any() or not (depth > 0).all():
             raise RuntimeError("empty RGB or invalid depth")
-        gl = ctypes.CDLL("/System/Library/Frameworks/OpenGL.framework/OpenGL"
-                         if sys.platform == "darwin" else
+        gl = ctypes.CDLL(GL[sys.platform][1] if sys.platform in GL else
                          "libOSMesa.so.8" if os.environ["MUJOCO_GL"] == "osmesa" else "libGL.so.1")
         gl.glGetString.restype = ctypes.c_char_p
         driver = gl.glGetString(0x1F01)  # GL_RENDERER
@@ -60,7 +63,7 @@ def probe():
 
 
 def preflight():
-    os.environ.setdefault("MUJOCO_GL", "cgl" if sys.platform == "darwin" else "osmesa")
+    os.environ.setdefault("MUJOCO_GL", GL.get(sys.platform, ("osmesa",))[0])
     os.environ.setdefault("EOW_RENDERER", "classic")
     check_host()
     if sys.version_info < (3, 11):
@@ -87,9 +90,10 @@ def trial(clock, kitchen="legacy", *, scene=None, episode="episodes/changes.json
     with (root/"worker.log").open("w") as log, (root/"client.log").open("w") as client_log:
         worker = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=log, text=True)
         try:
-            if not select.select([worker.stdout], [], [], 30)[0]:
-                raise RuntimeError(f"Worker startup timed out. See {root}/worker.log")
+            late = threading.Timer(30, worker.kill)
+            late.start()
             banner = worker.stdout.readline().strip()
+            late.cancel()
             if not banner.startswith("Listening on 127.0.0.1:"):
                 raise RuntimeError(f"Worker did not start. See {root}/worker.log")
             address = banner.split()[-1]
@@ -117,12 +121,12 @@ def run(clock, kitchen, scene):
     try:
         preflight()
     except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
-        print(exc, MAC if sys.platform == "darwin" else INSTALL, sep="\n", file=sys.stderr)
+        print(exc, HELP, sep="\n", file=sys.stderr)
         return 2
     try:
-        subprocess.run([sys.executable, "scripts/fetch_panda.py"], check=True, timeout=300)
+        subprocess.run([sys.executable, "-m", "embodiedosworld.downloads.fetch_panda"], check=True, timeout=300)
         if scene is None:
-            command = [sys.executable, "scripts/fetch_kitchen.py"]
+            command = [sys.executable, "-m", "embodiedosworld.downloads.fetch_kitchen"]
             if kitchen == "modeled":
                 command.append("--oak-only")
             subprocess.run(command, check=True, timeout=300)
@@ -142,5 +146,5 @@ if __name__ == "__main__":
     try:
         check_host()
     except (OSError, RuntimeError) as exc:
-        print(exc, MAC if sys.platform == "darwin" else INSTALL, sep="\n", file=sys.stderr)
+        print(exc, HELP, sep="\n", file=sys.stderr)
         sys.exit(2)

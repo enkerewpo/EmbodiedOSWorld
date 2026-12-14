@@ -129,7 +129,7 @@ def _fetch_group(group):
 
 def fetch_real(only=""):
     """Fetch everything, or the one file or folder `only`."""
-    manifest = json.loads(Path(__file__).resolve().with_name("kitchen_assets.json").read_text())
+    manifest = json.loads(Path(__file__).resolve().with_name("kitchen_assets.json").read_text(encoding="utf-8"))
     groups = [(source["url"], files) for source in manifest.values()
               for files in source["groups"]]
     if only:

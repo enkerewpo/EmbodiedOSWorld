@@ -10,7 +10,7 @@ the proxy exit before each trial. Prepare three roles.
 | Role | Requirements |
 | --- | --- |
 | Controller | Bash, Python 3.11+, OpenSSH, pinned host keys and non-interactive login. Put `sshb` on PATH. It must run Bash from stdin or its second argument and pass `SSH_SAFE_OPTS` to SSH. |
-| Worker | Dedicated Linux ARM64 checkout with project dependencies, robot assets, textured kitchen (`scripts/fetch_kitchen.py --real`), Docker and Mesa EGL with `50_mesa.json` and llvmpipe. |
+| Worker | Dedicated Linux ARM64 checkout with project dependencies, robot assets, textured kitchen (`python -m embodiedosworld.downloads.fetch_kitchen --real`), Docker and Mesa EGL with `50_mesa.json` and llvmpipe. |
 | Storage | Dedicated loopback HTTP CONNECT proxy with a Singapore exit. Both SSH sessions must support Unix socket forwarding. |
 
 Build from the worker checkout root with Go 1.26.10. The helper runs outside

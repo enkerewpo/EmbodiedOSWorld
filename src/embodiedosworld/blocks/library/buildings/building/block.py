@@ -3,7 +3,7 @@ from embodiedosworld.blocks.floors import HALF, OUTSIDE, SIDES, SKIN, Plan, well
 from embodiedosworld.blocks.shapes import pipe, porch, texture, trim
 
 OUT = HALF+SKIN
-FINISHES = {"wood": "floorboards", "tile": "floor_tile", "paving": "pavers", "terrazzo": "terrazzo",
+FINISHES = {"wood": "parquet", "tile": "floor_tile", "paving": "pavers", "terrazzo": "terrazzo",
             "concrete": "cast", "carpet": "rug"}
 TURNS = {"south": 0, "east": 90, "north": 180, "west": -90}  # so that the front of a thing looks outward
 PARAPET = .45
@@ -58,7 +58,6 @@ class Building(Block):
 
     def build(self, a):
         for name, path, tile, tint in (
-            ("floorboards", "wood_floor_deck", 2., (1.12, .96, .73)),
             ("floor_tile", "large_floor_tiles_02", 2.2, (1.35, 1.36, 1.34)),
             ("brick", "red_brick_03", 1.12, (1., .91, .83)),
             ("basalt", "granite_tile", 1.65, (.74, .77, .78)),
@@ -194,7 +193,8 @@ class Building(Block):
         for u0, u1 in zip(cuts, cuts[1:]):
             if level+1 == len(self.floors) or not self._covered(level+1, wall, (u0+u1)/2, outer=False):
                 middle = sum(along(u0, u1))/2
-                here.box(self._skin, (OUT/2-.03, middle, self.story+PARAPET/2), (OUT+.06, u1-u0, PARAPET))
+                # 4 mm behind the facade, because the corner of a higher story may begin in the same place.
+                here.box(self._skin, (OUT/2-.032, middle, self.story+PARAPET/2), (OUT+.056, u1-u0, PARAPET))
                 trim(here, "iron", (OUT/2-.03, middle, self.story+PARAPET+.025), (OUT+.16, u1-u0, .05))
 
     def _above(self, level):

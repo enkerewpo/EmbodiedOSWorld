@@ -60,7 +60,7 @@
     {"block": "bench", "name": "bench_1", "at": [6.4, 8.2]},
     {"block": "bike_rack", "name": "bikes", "at": [9.6, 7.6]},
     {"block": "trash_can", "name": "trash_can", "at": [4.6, 8.4]},
-    {"block": "parked_car", "name": "car_1", "at": [8.5, -2.2], "turn": 90},
+    {"block": "parked_car", "name": "car_1", "at": [19, -2.2], "turn": 90},
     {"block": "parked_car", "name": "car_2", "at": [-18, -2.2], "turn": 90},
     {"block": "hedge", "name": "hedge_1", "at": [-12.6, 12], "turn": 90, "options": {"length": 4.0, "tall": true}},
     {"block": "counter", "name": "desk_1", "on": "library:lobby", "at": [-2.7, 1.6]},

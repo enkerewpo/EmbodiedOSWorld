@@ -1,37 +1,131 @@
 # Let a model build the test
 
-A coding agent such as Codex or Claude Code can build a new room here, furnish it with [blocks](blocks.md), write the task in BDDL and run it. You describe the test you want in a sentence. Nobody opens a 3D editor.
+A coding agent such as Codex or Claude Code can build a whole place here: a street, a building with several stories, its entrances, elevator and stairs, and what stands in the rooms. It writes a text file, the check says what is wrong in plain words, and the agent corrects it. You describe what you want in a sentence. Nobody opens a 3D editor.
 
 ```text
-Read AGENTS.md. Build a small study with a window, and a task in which
-the robot tidies two blocks into a basket without moving the mug.
+Read AGENTS.md. Build a library on two stories beside a street, with
+steps and a ramp at the entrance, an elevator and stairs. Write a task
+in which the robot goes from the street to the kids' room upstairs.
 Check the scene, solve the task once and show me the video.
 ```
 
-<div class="catalog pair">
-
-<Plate clip="build" alt="A study is put together: walls, sofa, bookcases and objects appear one after another, an armchair that touches the wall turns red and moves" caption="The scene file of the example, entry by entry. The armchair stood too close to the wall" />
-
-<Plate clip="solve" alt="Panda puts a blue and a yellow block into a wooden box beside a red mug while a list of three goals fills up" caption="The solution of the example, 2.4 times faster, with the goals as they come true" />
-
-</div>
+<Plate photo="library" alt="A library of red brick on two stories beside a street, with steps and a ramp at the entrance and TIAGo in front of the door" caption="The library of the example. Walls, windows, steps, ramp and stairs follow from the list of rooms and doors" />
 
 [AGENTS.md](../AGENTS.md) tells the agent everything it needs. This page explains the same steps for people.
 
-## What the agent works with
+## From a sentence to a place {#from-a-sentence}
 
-| Step | Command | What comes back |
-| --- | --- | --- |
-| Choose | `assets` | Rooms and [63 blocks](blocks.md), from a cup to an office building, with sizes and surfaces |
-| Build | `check` | Problems in plain words, two pictures and a floor plan |
-| Prove | `try` | Whether a solution reaches the goal, with a video |
-| Use | `episode` | A test file for the system you want to evaluate |
+| Step | What the agent does | Command | What comes back |
+| --- | --- | --- | --- |
+| Choose | Looks up what there is | `assets` | Rooms and [64 blocks](blocks.md), from a cup to a whole building, with sizes and options |
+| Describe | Turns your sentence into rooms, doors and furniture in a JSON file | | |
+| Check | Reads the problems, looks at the pictures and corrects the file | `check` | Problems in plain words, pictures, and a map of where robots can go on every story |
+| Prove | Writes a task and a solution, and runs it | `try` | Whether the goal was reached, with a video |
+| Use | Writes the test for your system | `episode` | A test file |
 
-Every command prints JSON. Put `uv run eow` in front of it.
+Every command prints JSON. Put `uv run eow` in front of it. The agent goes back and forth between the file and the check until nothing is left to correct.
 
-## The scene
+## A building, story by story {#a-building}
 
-A scene file names a room and the blocks in it. This is enough for a room with a window, a sofa and a blue block.
+The block `building` makes a building from text. You say which rooms each story has and which doors join them. This is a small clinic with a lobby and a pharmacy on the first floor and two exam rooms upstairs.
+
+```json
+{
+  "schema": "scene.v1",
+  "ground": "paving",
+  "blocks": [
+    {"block": "road", "name": "street", "at": [0, 0]},
+    {"block": "building", "name": "clinic", "at": [0, 13],
+     "options": {
+      "rise": 0.34,
+      "floors": [
+       {"rooms": {
+         "lobby": {"x": [-4, 3], "y": [-4, 4.6],
+                   "floor": "terrazzo", "windows": ["south"]},
+         "pharmacy": {"x": [3, 8], "y": [-4, 4.6],
+                      "floor": "tile", "windows": ["east"]}},
+        "doors": [
+         {"from": "outside", "to": "lobby",
+          "kind": "automatic_door", "side": "south"},
+         {"from": "lobby", "to": "pharmacy",
+          "kind": "hinged_door"}]},
+       {"rooms": {
+         "waiting_room": {"x": [-4, 3], "y": [-1, 4.6],
+                          "windows": ["west"]},
+         "exam_1": {"x": [-4, 0], "y": [-4, -1],
+                    "windows": ["south"]},
+         "exam_2": {"x": [0, 3], "y": [-4, -1],
+                    "windows": ["south"]}},
+        "doors": [
+         {"from": "waiting_room", "to": "exam_1",
+          "kind": "hinged_door"},
+         {"from": "waiting_room", "to": "exam_2",
+          "width": 1.2}]}
+      ],
+      "elevators": [{"at": [-2.7, 3.4]}],
+      "stairs": [{"at": [1.6, 2.5]}]
+    }},
+    {"block": "counter", "name": "reception",
+     "on": "clinic:lobby", "at": [-2.4, -1.2]},
+    {"block": "desk", "name": "desk",
+     "on": "clinic:exam_1", "at": [-1.1, 0], "turn": 90}
+  ]
+}
+```
+
+Walls, windows, floor slabs, roofs, lamps, the facade and its door frames are made from this. So are the holes in the floors for the elevator and the stairs, the guard rails around them, and the steps and the ramp at the entrance.
+
+### Rooms {#rooms}
+
+A room is a rectangle: `x` and `y` as `[low, high]` in meters. All rooms of a building share one zero, which `at` puts somewhere in the scene. Rooms that share an edge share a wall, so the lobby ends at `x` 3 and the pharmacy begins there.
+
+- `floor` is `wood`, `tile`, `paving`, `terrazzo`, `concrete` or `carpet`.
+- `windows` lists outside walls: `north` (+y), `south`, `east` (+x) and `west`.
+- Stories can have different outlines. Where no room lies above, there is a roof.
+- An L-shaped room is two rooms with an `open` door that has no `width`. Then there is no wall between them.
+
+### Doors and entrances {#doors}
+
+A door joins two rooms, or `outside` and a room. Without `at` it goes into the middle of the wall that both share. `at` is one number along that wall, `x` or `y`.
+
+| `kind` | What it is |
+| --- | --- |
+| `open` | No wall at all, or a doorway with a frame if you give a `width`. This is the default |
+| `hinged_door` | Opens by its handle and swings into the room named in `to`. `width` is 0.94 m unless you say otherwise |
+| `sliding_door` | Glass. A hand pulls it aside |
+| `automatic_door` | Glass. It opens when a robot or a thing comes near |
+
+Doors to the outside also need a `side` if the room has several outside walls. A building can have any number of entrances. `rise` lifts the ground floor above the street, 0.34 m in this example. Then every entrance gets a landing with steps and a ramp with a slope of 1:12. `"ramp": "west"` picks its direction, and `"ramp": "none"` leaves it out.
+
+### Elevators and stairs {#elevators-and-stairs}
+
+`elevators` and `stairs` belong to the whole building, because they join all its stories. `at` is the middle and `turn` the side from which people get in: 0 for the south, 90 for the east. An elevator takes 2.1 × 2.1 m. Stairs with a landing halfway take 2.35 × 3.95 m at a story height of 3.4 m. Each must stand inside one room on every story, with at least 1 m of space in front.
+
+`story` sets the height from floor to floor. For an elevator, `start` is the story where it waits and `hold` the time in seconds that its doors stay open.
+
+### From the street to every room {#routes}
+
+Stand the building beside a `road`, with the entrance toward the sidewalk. `check` then looks for a way from the robot's start to every room, for a robot on wheels and for one on legs. Wheels need the ramp and the elevator. Legs can also take steps and stairs. A room that nobody can reach is a problem. A room that only legs can reach is a note, because you may want it that way.
+
+<Plate photo="library-map" alt="Map of the second story of the library. Rooms are green where robots on wheels and on legs can go and yellow on the stairs, with walls, names and meters along the edge" caption="One of the maps that the check draws, the second story of the library" />
+
+### Furniture {#furniture}
+
+A room is a place with a name, such as `clinic:lobby`. With `"on": "clinic:lobby"`, `at` counts from the middle of that room. The same names work in tasks: `(in_region ?agent.n.01_1 ?clinic:exam_1)`.
+
+<div class="catalog pair">
+
+<Plate photo="library-1" alt="The library without its upper story: reading room, lobby, café, hall, stair hall and workshop, each with its name" caption="First story of the example" />
+
+<Plate photo="library-2" alt="The upper story of the library: kids' room, landing, gallery, two studies and a meeting room, each with its name" caption="Second story" />
+
+</div>
+
+[`examples/town_library`](../examples/town_library) has the whole scene with street, trees and furniture, a task and its solution. `office` is a ready-made building with furniture, if you do not need your own rooms.
+
+## A single room {#the-scene}
+
+For work at a table, one room around the robot is enough. `room` takes the same keys as the rooms of a building.
 
 ```json
 {
@@ -53,12 +147,26 @@ A scene file names a room and the blocks in it. This is enough for a room with a
 - With `on`, `at` counts from the center of that surface.
 - Write `"base": "apartment"` in place of `room` to start from a room that comes with EmbodiedOSWorld. `patio`, `connected` and `kitchen` work too.
 
+<div class="catalog pair">
+
+<Plate clip="build" alt="A study is put together: walls, sofa, bookcases and objects appear one after another, an armchair that touches the wall turns red and moves" caption="The scene file of examples/studio, entry by entry. The armchair stood too close to the wall" />
+
+<Plate clip="solve" alt="Panda puts a blue and a yellow block into a wooden box beside a red mug while a list of three goals fills up" caption="Its solution, 2.4 times faster, with the goals as they come true" />
+
+</div>
+
 ## The check
 
-`check` builds the scene, lets it settle for a second and looks for mistakes. These are real messages from writing the example below.
+`check` first reads the file and names all mistakes in it at once. Then it builds the scene, lets it settle for a second and looks again. Each message says where the mistake is and, if it can, what to write in its place.
 
 ```text
-bookcase_3 overlaps a wall by 18 cm. Move it.
+there is a gap of 0.20 m between lobby and pharmacy on story 1. Walls need
+  no room of their own, so give both rooms the same coordinate there
+elevator takes 2.10 by 2.10 m around [2.6, 3] on every story and must stand
+  inside one room. On story 1 it cuts the walls of lobby and pharmacy.
+  Try "at": [1.88, 3.00]
+no robot can get from its start to clinic:pharmacy. The way ends near
+  [3.0, 13.4]. Look for a missing door or for something that stands in the way
 armchair_7 overlaps a wall by 2 cm. Move it.
 ```
 

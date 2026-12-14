@@ -59,7 +59,11 @@ class Trial:
         """Load geometry, renderer and optional IK dependencies before the timed loop."""
         hw, rec = self.hw, self.rec
         rec.sample(0)
-        plain = hw.sim.liquid is None and hw.sim._renderer.filament is None
+        if hw.sim._renderer is None:
+            # With no observer video, prime the actual sensor instead.
+            hw.sim.camera.capture()
+        renderer = hw.sim._renderer
+        plain = hw.sim.liquid is None and renderer.filament is None and renderer.rt is None
         if not self.lockstep:
             import mink  # noqa: F401
             import daqp  # noqa: F401

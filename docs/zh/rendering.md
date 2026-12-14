@@ -40,8 +40,9 @@ with Simulation("panda") as sim:
 | Classic | `EOW_RENDERER=classic` | 不启用 Filament 特效。Linux 下可用 `MUJOCO_GL=osmesa` 进行无 GPU 软件渲染。 |
 | Filament 快速 | `EOW_RENDERER=filament EOW_RENDER_QUALITY=fast` | 原始分辨率、1× MSAA、硬阴影。 |
 | Filament 高质量 | `EOW_RENDERER=filament EOW_RENDER_QUALITY=quality` | 4× MSAA、软阴影。建模房间使用原始分辨率，其他场景先按宽高各 2 倍绘制再降采样。 |
+| Filament 拟真（实验性） | `EOW_RENDERER=filament EOW_RENDER_QUALITY=realistic` | 原始分辨率、4× MSAA、PBR Neutral 色调映射、软阴影和近距离环境光遮蔽。作用于模型接收的 RGB，不只用于预览。 |
 
-`auto` 检查可用性，不测速度。若传入非空 `domain` 或显式指定 `camera_width`，即使请求 Filament 也会用 Classic。worker 将实际配置写入 `result.json` 的 `rendering` 字段。使用 Filament 时，除画质外还需核对天空文件名、光照缓存键（未使用时为 `null`）和原生光学特效是否可用。这些信息不等于素材哈希，也不能证明逐像素一致。应固定素材、相机采样频率和时钟模式，用相同位姿跨机器验证后再合并结果。若要求输入逐字节一致，可在开环测试中回放同一份传感器数据。在线策略共用一台渲染主机可减少差异，但动作分叉后不能保证观测相同。
+`auto` 检查可用性，不测速度。若传入非空 `domain` 或显式指定 `camera_width`，即使请求 Filament 也会用 Classic；`realistic` 不会回退，而会直接报错。worker 将实际配置写入 `result.json` 的 `rendering` 字段。使用 Filament 时，除画质外还需核对设备、天空文件名、光照缓存键（未使用时为 `null`）和原生光学特效是否可用。这些信息不等于素材哈希，也不能证明逐像素一致。应固定素材、相机采样频率和时钟模式，用相同位姿跨机器验证后再合并结果。若要求输入逐字节一致，可在开环测试中回放同一份传感器数据。在线策略共用一台渲染主机可减少差异，但动作分叉后不能保证观测相同。
 
 Linux 无 GPU 基线可用 `MUJOCO_GL=osmesa EOW_RENDERER=classic ./quickstart`。GPU 组单独固定 Filament 高质量档，并验证每台机器都能达到时限。初始化 Classic 后会记录其上下文（包括用于深度图时）。`classic_device` 在 EGL 或 OSMesa 下尽可能记录 OpenGL 渲染器名称，并非 Filament 的设备。EGL 也可能使用软件渲染。不要为迁就慢机器而在测试中途改变分辨率、画质或采样频率。
 
@@ -50,6 +51,21 @@ Linux 无 GPU 基线可用 `MUJOCO_GL=osmesa EOW_RENDERER=classic ./quickstart`�
 | 固定位姿回放全部相机 | 内参、分辨率和采样 tick 相同。分别按事先设定的容差比较 RGB 与米制深度，包括边缘；要求完全相同则核对哈希。 |
 | 重复运行脚本锁步测试 | 事件顺序和结果相同。若轨迹有差异，先查明原因再判断能否比较。 |
 | 运行完整实时测试 | 单列无效次数。除 worker 落后时间外，还要核对帧延迟是否满足策略时限。 |
+
+### 用于训练和验证的拟真 RGB
+
+在 Vulkan 和 EGL 可用的 Linux 上运行：
+
+```sh
+MUJOCO_GL=egl EGL_PLATFORM=surfaceless \
+  EOW_RENDERER=filament EOW_RENDER_QUALITY=realistic ./quickstart
+```
+
+拟真档沿用高质量档的 PBR 材质、HDR 环境和烘焙光照，采用 PBR Neutral sRGB 色调映射，使高光处的材质更容易保留原色。阴影随遮挡距离自然过渡，并用短距离 GTAO（仍是屏幕空间近似）和弯曲法线遮蔽局部环境光和高光。建模厨房提高了灯具阴影贴图分辨率，也不再叠加手工绘制的接触阴影。各场景保持固定曝光，不启用时序抗锯齿或时序抖动。原始分辨率保留 4× MSAA，避免部分场景使用 2× 超采样的开销。
+
+该档位不改变物理、相机标定、采样 tick 或 Classic 米制深度。训练前预烘焙并固定光照资源；要求观测条件一致的评测不要混用其他档位。CPU 软件 Vulkan 可作为离线渲染候选，但不能保证实时，也不能保证与 GPU 逐像素相同。即使是同一设备，不同进程也可能出现少量 RGB 差异；要求输入完全相同应回放同一份传感器帧。可用 `EOW_RENDERER=filament uv run pytest -q tests/test_render.py -k realistic` 对照运动目标的 RGB 与深度。
+
+这是实时光栅化 PBR，并非 Isaac Sim RTX 或路径追踪。仅在 RGB 中出现的装饰，以及反射、玻璃和液体近似，都可能与深度不一致。用于验证实机迁移前，应与相同位姿的实拍或路径追踪结果做对照。
 
 街景的第一张图像需要几秒，因为贴图需先传输到 GPU。天空图像大小为 6.5 MB，仅下载一次。
 

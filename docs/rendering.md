@@ -43,11 +43,13 @@ TIAGo also has `head_camera` in the SDK.
 | Classic | `EOW_RENDERER=classic` | No Filament effects. On Linux, `MUJOCO_GL=osmesa` enables software drawing without a GPU. |
 | Filament fast | `EOW_RENDERER=filament EOW_RENDER_QUALITY=fast` | Native resolution, 1× MSAA, hard shadows. |
 | Filament quality | `EOW_RENDERER=filament EOW_RENDER_QUALITY=quality` | 4× MSAA and soft shadows. Native resolution in modeled rooms; otherwise 2× on each axis before downsampling. |
+| Filament realistic (experimental) | `EOW_RENDERER=filament EOW_RENDER_QUALITY=realistic` | Native resolution and 4× MSAA. PBR Neutral color, soft shadows, and short-range ambient occlusion. Applies to policy RGB, not only preview. |
 
 `auto` checks availability, not speed. A nonempty domain override or an explicit
-`camera_width` selects Classic even if Filament was requested. The worker saves
+`camera_width` selects Classic even if Filament was requested, except `realistic`,
+which fails rather than changing the sensor profile. The worker saves
 the resolved profile in `result.json` under `rendering`. For Filament, compare the
-sky filename, lighting cache key (`null` if unused) and native optics availability
+device, sky filename, lighting cache key (`null` if unused) and native optics availability
 as well as the quality setting. These are configuration checks, not asset hashes
 or proof of identical pixels. Keep the same assets, camera cadence and clock;
 validate fixed poses across machines before combining results. If inputs must
@@ -67,6 +69,38 @@ resolution, quality or cadence mid-trial to compensate for slow hardware.
 | Replay fixed poses with all cameras | Same intrinsics, dimensions and ticks. Compare RGB and metric depth separately, including edges, using predeclared tolerances or exact hashes for strict replay. |
 | Repeat a scripted lockstep trial | Match event order and outcomes. Investigate diverging traces before claiming equivalence. |
 | Run the complete realtime trial | Report invalid runs separately and check frame delay against the policy budget, not just worker lag. |
+
+### Realistic RGB for training and validation
+
+On a Linux machine with working Vulkan and EGL:
+
+```sh
+MUJOCO_GL=egl EGL_PLATFORM=surfaceless \
+  EOW_RENDERER=filament EOW_RENDER_QUALITY=realistic ./quickstart
+```
+
+This profile uses the same scene materials, HDR environment and baked lighting as
+`quality`, with a PBR Neutral sRGB transform to preserve material colors in bright
+areas, contact-hardening shadows, and short-range ground-truth ambient occlusion
+(GTAO, still a screen-space approximation) with bent normals for specular
+occlusion. It uses higher-resolution lamp shadows in the modeled kitchen and drops
+the hand-shaped contact overlays. It keeps scene exposure fixed and disables
+temporal AA and temporal dithering. Rendering at the native resolution limits cost
+compared with the 2× supersampling used by `quality` in some scenes.
+
+The profile does not change physics, camera calibration, capture ticks, or Classic
+metric depth. Precompute and pin lighting assets when training; do not mix this
+profile with `quality`, `fast` or `classic` in a fixed-profile evaluation. Treat CPU
+Vulkan as another candidate for fixed-scene rendering, not a realtime guarantee or
+proof of GPU-equivalent pixels. For exact observations, replay the same recorded
+sensor frames: separate runs can differ slightly even on the same device. To test
+an installed renderer with a moving, depth-checked target, run
+`EOW_RENDERER=filament uv run pytest -q tests/test_render.py -k realistic`.
+
+This is rasterized PBR, not Isaac Sim RTX or path tracing. RGB-only decorations and
+approximations for reflections, glass, and liquid can disagree with depth. Validate
+the visual domain against matched real or path-traced views before drawing any
+sim-to-real conclusions.
 
 The first picture of a street takes a few seconds, because its textures move to the GPU. The picture of the sky, 6.5 MB, is downloaded once.
 

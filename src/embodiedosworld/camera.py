@@ -182,6 +182,9 @@ class _Renderer:
         self.requested = os.environ.get("EOW_RENDERER", "auto")
         self.classic_only = classic
         mode = "classic" if classic else self.requested
+        preset = os.environ.get("EOW_RENDER_QUALITY", "quality")
+        if preset == "realistic" and mode != "filament":
+            raise ValueError("Realistic RGB requires EOW_RENDERER=filament without a domain or camera_width override")
         if mode not in ("auto", "filament", "classic"):
             raise ValueError("EOW_RENDERER must be auto, filament or classic")
         self.classic = self.filament = None
@@ -191,7 +194,7 @@ class _Renderer:
             if not error:
                 try:
                     from .rendering.filament import Filament
-                    self.filament = Filament(model, data)
+                    self.filament = Filament(model, data, *self.size, preset=preset)
                 except (ImportError, RuntimeError) as exc:
                     if mode == "filament":
                         raise
@@ -292,7 +295,7 @@ class Camera:
         if renderer.modeled and getattr(self._sim, "liquid", None) is not None:
             profile["depth"] = "classic+liquid"
         if filament is not None:
-            profile.update(api=BACKEND, quality="fast" if filament.fast else "quality",
+            profile.update(api=filament.api, filament_device=filament.device, quality=filament.preset,
                            msaa=filament.msaa, scale=filament.scale, sky=filament.sky_name,
                            bake_key=filament.bake_key,
                            optics=bool(filament.optics and filament.optics.lib))

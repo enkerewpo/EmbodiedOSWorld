@@ -14,12 +14,12 @@ from embodiedosworld.camera import Camera, _classic
 from embodiedosworld.rendering.export import Exporter
 
 
-def _scene():
-    model = mj.MjModel.from_xml_string("""
+def _scene(support="table"):
+    model = mj.MjModel.from_xml_string(f"""
     <mujoco>
       <visual><quality offsamples="0"/></visual>
       <worldbody>
-        <geom name="table" type="box" size=".5 .5 .025"/>
+        <geom name="{support}" type="box" size=".5 .5 .025" rgba=".5 .5 .5 1"/>
         <camera name="external" pos="0 0 .65"/>
         <camera name="kitchen" pos=".15 .15 .8"/>
         <body pos=".1 .1 .1">
@@ -77,6 +77,7 @@ def test_auto_fallback(monkeypatch, caplog):
 
     sim = _scene()
     monkeypatch.setenv("EOW_RENDERER", "auto")
+    monkeypatch.delenv("EOW_RENDER_QUALITY", raising=False)
     monkeypatch.setattr(camera, "_filament_error", lambda: "no device")
     cam = Camera(sim, "external")
     with pytest.raises(RuntimeError, match="Render a frame"):
@@ -91,6 +92,87 @@ def test_auto_fallback(monkeypatch, caplog):
     monkeypatch.setenv("EOW_RENDERER", "filament")
     with pytest.raises(RuntimeError, match="no device"):
         camera._Renderer(sim.model, sim.data)
+
+
+def test_realistic_render_options_use_native_mujoco_settings():
+    from mujoco import mjrf
+    from embodiedosworld.rendering.filament import _options
+
+    quality, realistic = mjrf.RenderOpts(), mjrf.RenderOpts()
+    mjrf.model_render_opts(quality, _options(False, room=True, kitchen=True))
+    mjrf.model_render_opts(realistic, _options(False, room=True, kitchen=True, realistic=True))
+    assert quality.color_grading.tone_mapper == mjrf.ToneMapper.TONE_MAPPER_ACES
+    assert realistic.color_grading.tone_mapper == mjrf.ToneMapper.TONE_MAPPER_PBR_NEUTRAL
+    assert realistic.color_grading.exposure == quality.color_grading.exposure
+    assert realistic.color_grading.output_color_space == mjrf.ColorSpace.COLORSPACE_SRGB
+    assert realistic.shadow.type == mjrf.ShadowType.SHADOW_TYPE_SOFT
+    ao = realistic.ambient_occlusion
+    assert ao.type == mjrf.AmbientOcclusionType.AMBIENT_OCCLUSION_TYPE_GROUND_TRUTH
+    assert ao.bent_normals and ao.radius == pytest.approx(.14)
+    assert realistic.dithering.type == mjrf.DitheringType.DITHERING_TYPE_NONE
+    assert not realistic.antialiasing.tsaa_enable and realistic.antialiasing.fxaa_enable
+    assert not realistic.bloom.enable and not realistic.depth_of_field.enable
+
+
+def test_realistic_sensor_profile_cannot_silently_fall_back(monkeypatch):
+    from embodiedosworld import camera
+
+    sim = _scene()
+    monkeypatch.setenv("EOW_RENDER_QUALITY", "realistic")
+    for mode in ("auto", "classic"):
+        monkeypatch.setenv("EOW_RENDERER", mode)
+        with pytest.raises(ValueError, match="Realistic RGB requires EOW_RENDERER=filament"):
+            camera._Renderer(sim.model, sim.data)
+    monkeypatch.setenv("EOW_RENDERER", "filament")
+    with pytest.raises(ValueError, match="camera_width override"):
+        camera._Renderer(sim.model, sim.data, classic=True)
+    monkeypatch.setattr(camera, "_filament_error", lambda: "no device")
+    with pytest.raises(RuntimeError, match="no device"):
+        camera._Renderer(sim.model, sim.data)
+
+
+@pytest.mark.skipif(os.environ.get("EOW_RENDERER") != "filament",
+                    reason="set EOW_RENDERER=filament to test the device")
+def test_realistic_sensor_rgbd_alignment(monkeypatch):
+    # An opaque red sphere moves over neutral ground, with known axial depth.
+    from embodiedosworld import camera
+
+    sim = _scene(support="neutral")
+    cam = Camera(sim, "external")
+    monkeypatch.setenv("EOW_RENDER_QUALITY", "realistic")
+    try:
+        with closing(_classic(sim.model)) as classic:
+            classic.enable_depth_rendering()
+            prior = None
+            for x in (.10, .20):
+                sim.data.qpos[0] = x
+                mj.mj_forward(sim.model, sim.data)
+                pose, clock = sim.data.qpos.copy(), sim.data.time
+                picture = cam.capture()
+                profile = cam.render_profile()
+                assert (profile["rgb"], profile["quality"], profile["msaa"], profile["scale"]) == (
+                    "filament", "realistic", 4, 1)
+                assert profile["api"] == camera.BACKEND and profile["filament_device"]
+                classic.update_scene(sim.data, camera=cam.name)
+                np.testing.assert_array_equal(picture.depth, classic.render())
+                assert picture.rgb.shape == (480, 640, 3) and picture.rgb.dtype == np.uint8
+                r, g, b = picture.rgb.transpose(2, 0, 1).astype(np.float32)
+                red = (r > 35) & (r > 1.7*g) & (r > 1.7*b)
+                sphere = picture.depth < .54
+                assert (red & sphere).sum() / (red | sphere).sum() > .85
+                # RGB may differ slightly by driver; fixed render state must not
+                # produce a large camera-history effect between repeated frames.
+                diff = np.abs(picture.rgb.astype(np.int16) - cam.render())
+                assert (diff <= 2).mean() > .999
+                center = np.nonzero(red)[1].mean()
+                if prior is not None:
+                    assert center - prior > 80
+                prior = center
+                np.testing.assert_array_equal(sim.data.qpos, pose)
+                assert sim.data.time == clock
+    finally:
+        if sim._renderer:
+            sim._renderer.close()
 
 
 def test_sparse_water_and_wrist(tmp_path):

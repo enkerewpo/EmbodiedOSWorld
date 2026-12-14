@@ -1,0 +1,16 @@
+; Go from the street into the lobby of the office.
+(define (problem lobby-0)
+    (:domain embodiedosworld)
+    (:objects
+        agent.n.01_1 - agent.n.01
+        office:lobby - location.n.01
+    )
+    (:init
+        (not (in_region agent.n.01_1 office:lobby))
+    )
+    (:goal
+        (and
+            (in_region ?agent.n.01_1 ?office:lobby)
+        )
+    )
+)

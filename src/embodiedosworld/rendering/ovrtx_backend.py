@@ -10,7 +10,7 @@ from uuid import UUID
 
 import numpy as np
 
-from .ovrtx_scene import DEPTH_VAR, MODE, RGB_VAR, write_scene
+from .ovrtx_scene import DEPTH_VAR, MODE, OFFLINE_MODE, REFERENCE_SPP, RGB_VAR, write_scene
 
 OVRTX_VERSION = "0.7.0.1794596436"
 OVSTAGE_VERSION = "0.4.0.1794520352"
@@ -59,12 +59,12 @@ def _sdk():
     return ovrtx, ovstage
 
 
-def _renderer_config(ovrtx):
+def _renderer_config(ovrtx, *, offline=False):
     # The SDK can select another enabled mode if the requested one is not
-    # available. RTPT is the ONLY enabled mode for this sensor profile.
+    # available. Exactly one explicitly requested mode is enabled.
     return ovrtx.RendererConfig(
-        enable_realtimepathtracing=True,
-        enable_pathtracing=False,
+        enable_realtimepathtracing=not offline,
+        enable_pathtracing=offline,
         enable_minimal=False,
         active_cuda_gpus="0",
         selection_outline_enabled=False,
@@ -103,10 +103,11 @@ def _decode(frame, height, width, device):
 class OvrTxRenderer:
     """Retain the topology and materials; publish only changed rigid poses."""
 
-    def __init__(self, model, data, width=640, height=480, *, _environment=True):
+    def __init__(self, model, data, width=640, height=480, *, _environment=True, offline=False):
         if model.nflex:
             raise ValueError("OVRTX realtime-rt does not yet support deformable flex geometry")
         self._stack = ExitStack()
+        self._offline = offline
         self._rendered = False
         self._closed = False
         self._width, self._height = width, height
@@ -122,7 +123,8 @@ class OvrTxRenderer:
             directory = Path(self._stack.enter_context(TemporaryDirectory(prefix="eow-ovrtx-")))
             scene = directory / "scene.usda"
             self._cameras, dynamic, hdr = write_scene(
-                scene, model, data, width, height, environment=_environment)
+                scene, model, data, width, height, environment=_environment,
+                mode=OFFLINE_MODE if offline else MODE)
             self._geom_ids = np.asarray(tuple(dynamic.values()), dtype=np.intp)
             self._cam_ids = np.asarray(tuple(self._cameras.values()), dtype=np.intp)
             paths = list(dynamic) + [f"/World/Camera_{i}" for i in self._cam_ids]
@@ -132,7 +134,7 @@ class OvrTxRenderer:
             # The SDK normally enables telemetry by default. Disable it before
             # creating the runtime; only local scene assets are authored.
             ovrtx.library_telemetry_opt_out()
-            self._renderer = ovrtx.Renderer(_renderer_config(ovrtx))
+            self._renderer = ovrtx.Renderer(_renderer_config(ovrtx, offline=offline))
             self._stack.callback(self._renderer.destroy)
             self._stage = ovstage.Stage("embodiedosworld-rt")
             self._stack.callback(self._stage.destroy)
@@ -147,11 +149,12 @@ class OvrTxRenderer:
             self._query = self._stack.enter_context(self._stage.query_from_path_list(path_list))
             self._attribute = dictionary.intern_token("omni:xform")
             self._profile = {
-                "backend": "ovrtx", "api": "vulkan", "mode": MODE,
+                "backend": "ovrtx", "api": "vulkan", "mode": OFFLINE_MODE if offline else MODE,
                 "rgb": "ovrtx", "depth": "ovrtx", "depth_aov": DEPTH_VAR,
                 "width": width, "height": height, "sky": hdr,
                 "max_bounces": 4, "frame_generation": False,
-                "temporal_history": "native-per-render-product",
+                "temporal_history": "independent-reference" if offline else "native-per-render-product",
+                "samples_per_pixel": REFERENCE_SPP if offline else None,
                 "ovrtx_version": OVRTX_VERSION, "ovstage_version": OVSTAGE_VERSION,
                 **device,
             }
@@ -192,20 +195,36 @@ class OvrTxRenderer:
         if not np.isfinite(t) or t < 0:
             raise ValueError("Invalid MuJoCo simulation time for OVRTX")
         self._publish(data)
-        if t < self._time:
+        if getattr(self, "_offline", False) or t < self._time:
             self._renderer.reset(t)
             self._time = t
-        result = self._renderer.step(render_products=set(selected.values()),
-                                     delta_time=t-self._time, ordinal=self._ordinal)
+        result, frames = self._render_frames(selected, t)
         self._time = t
-        outputs = {}
-        for name, path in selected.items():
-            frames = list(result[path].frames)
-            if len(frames) != 1:
-                raise RuntimeError(f"OVRTX returned {len(frames)} frames for {name}; expected one")
-            outputs[name] = _decode(frames[0], self._height, self._width, self._device_cpu)
+        outputs = {name: _decode(frame, self._height, self._width, self._device_cpu)
+                   for name, frame in frames.items()}
+        del result
         self._rendered = True
         return outputs
+
+    def _render_frames(self, selected, t):
+        # SDK progression can take multiple launches even with a fixed spp
+        # limit. Never expose partially converged frames as the reference.
+        delta = t-self._time
+        offline = getattr(self, "_offline", False)
+        for _ in range(REFERENCE_SPP+1 if offline else 1):
+            result = self._renderer.step(render_products=set(selected.values()),
+                                         delta_time=delta, ordinal=self._ordinal)
+            delta = 0.
+            pairs = {}
+            for name, path in selected.items():
+                frames = list(result[path].frames)
+                if len(frames) != 1:
+                    raise RuntimeError(f"OVRTX returned {len(frames)} frames for {name}; expected one")
+                pairs[name] = frames[0]
+            if not offline or all(frame.converged for frame in pairs.values()):
+                # Keep the owning step result alive through AOV unmapping.
+                return result, pairs
+        raise RuntimeError(f"OVRTX PathTracing did not converge to {REFERENCE_SPP} spp")
 
     def render_rgbd(self, data, camera):
         return self.render_views(data, (camera,))[camera]
@@ -221,7 +240,7 @@ class OvrTxRenderer:
             self._stack.close()
 
 
-def probe():
+def _probe(*, offline=False):
     """Run a native strict-mode RGB-D capture; callers isolate it in a child."""
     import mujoco as mj
 
@@ -237,7 +256,7 @@ def probe():
         </mujoco>""")
         data = mj.MjData(model)
         mj.mj_forward(model, data)
-        renderer = OvrTxRenderer(model, data, 96, 64, _environment=False)
+        renderer = OvrTxRenderer(model, data, 96, 64, _environment=False, offline=offline)
         rgb, depth = renderer.render_rgbd(data, "probe")
         center = depth[30:34, 46:50]
         if not np.allclose(center, 1.20, rtol=0., atol=.006) or not np.isposinf(depth[0, 0]):
@@ -252,3 +271,11 @@ def probe():
         if renderer is not None:
             renderer.close()
 
+
+
+def probe():
+    return _probe()
+
+
+def probe_pathtrace():
+    return _probe(offline=True)

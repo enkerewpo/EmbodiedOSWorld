@@ -25,8 +25,8 @@ GL = {"darwin": ("cgl", "/System/Library/Frameworks/OpenGL.framework/OpenGL"), "
 
 
 def check_host():
-    # Strict RT uses native OVRTX color and axial depth, not the Classic GL path.
-    if os.getenv("EOW_RENDER_PROFILE") == "realtime-rt":
+    # Strict RT uses native RGB and axial depth, not the Classic GL path.
+    if os.getenv("EOW_RENDER_PROFILE") in ("realtime-rt", "pathtrace-reference"):
         return
     if sys.platform in GL:
         library = GL[sys.platform][1]
@@ -66,10 +66,10 @@ def probe():
 
 
 def preflight():
-    from .rendering.rt_config import require_rt_backend, resolve_render_config
+    from .rendering.rt_config import RT_PROFILES, require_rt_backend, resolve_render_config
 
     config = resolve_render_config()
-    if config.profile != "realtime-rt":
+    if config.profile not in RT_PROFILES:
         os.environ.setdefault("MUJOCO_GL", GL.get(sys.platform, ("osmesa",))[0])
         os.environ.setdefault("EOW_RENDERER", "classic")
         check_host()
@@ -77,11 +77,10 @@ def preflight():
         raise RuntimeError("Run uv python install 3.12")
     uv = subprocess.check_output(["uv", "--version"], text=True).strip()
     print(f"{uv}, Python {sys.version.split()[0]}", flush=True)
-    if config.profile == "realtime-rt":
-        print("Probing the OVRTX ray-traced RGB-D backend; first-time shader compilation can take minutes.",
-              flush=True)
-        require_rt_backend(config)
-        print("OVRTX RGB-D probe passed; running the scored Panda episode next.", flush=True)
+    if config.profile in RT_PROFILES:
+        print(f"Probing {config.profile}; first-time shader compilation can take minutes.", flush=True)
+        backend = require_rt_backend(config)
+        print(f"{backend.selected} RGB-D probe passed; running the scored Panda episode next.", flush=True)
         return
     test = subprocess.run([sys.executable, "-c", "from embodiedosworld.quickstart import probe; probe()"],
                           capture_output=True, text=True, timeout=60)
@@ -100,7 +99,7 @@ def trial(clock, kitchen="legacy", *, scene=None, episode="episodes/changes.json
         cmd.extend(["--kitchen", kitchen])
     if scene is not None:
         cmd.extend(["--scene", scene])
-    rt = os.getenv("EOW_RENDER_PROFILE") == "realtime-rt"
+    rt = os.getenv("EOW_RENDER_PROFILE") in ("realtime-rt", "pathtrace-reference")
     with (root/"worker.log").open("w") as log, (root/"client.log").open("w") as client_log:
         worker = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=log, text=True)
         try:

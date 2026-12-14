@@ -2,6 +2,7 @@
 from functools import cache
 import logging
 import os
+import platform
 import subprocess
 import sys
 import threading
@@ -11,8 +12,20 @@ import numpy as np
 
 from .robot import Picture
 
-# macOS has no Vulkan. Its OpenGL runs on Metal.
-BACKEND = "opengl" if sys.platform == "darwin" else "vulkan"
+def _wsl2():
+    return sys.platform == "linux" and "microsoft" in platform.release().lower()
+
+
+def _filament_api():
+    # WSLg exposes hardware OpenGL via the Windows host's D3D driver.
+    default = "opengl" if sys.platform == "darwin" or _wsl2() else "vulkan"
+    api = os.environ.get("EOW_FILAMENT_API", default)
+    if api not in {"opengl", "vulkan"}:
+        raise ValueError("EOW_FILAMENT_API must be opengl or vulkan")
+    return api
+
+
+BACKEND = _filament_api()
 
 
 def _room(model):
@@ -198,14 +211,14 @@ class _Renderer:
         self.model = model
         self.classic = self.filament = self.rt = None
         self.classic_info = {}
-        if config.renderer == "ovrtx":
+        self.rt_backend = None
+        if config.renderer in ("raytrace", "ovrtx"):
             if classic:
-                raise ValueError("realtime-rt does not support a domain or camera_width override")
+                raise ValueError(f"{config.profile} does not support a domain or camera_width override")
             try:
-                from .rendering.ovrtx_backend import OvrTxRenderer
-                self.rt = OvrTxRenderer(model, data, *size)
+                self.rt_backend, self.rt = self._create_rt(config, model, data, size)
             except (ImportError, OSError, RuntimeError) as error:
-                raise ValueError(f"realtime-rt / ovrtx unavailable: {error}") from error
+                raise ValueError(f"{config.profile} / {config.backend or 'auto'} unavailable: {error}") from error
             return
         if config.profile in ("gpu-fast", "gpu-pbr") and classic:
             raise ValueError(f"{config.profile} does not support a domain or camera_width override")
@@ -230,6 +243,31 @@ class _Renderer:
                     raise RuntimeError(error)
                 logging.getLogger(__name__).warning("%s. Using classic RGB-D.", error)
 
+    @staticmethod
+    def _create_rt(config, model, data, size):
+        selected = config.backend or "auto"
+        if selected == "auto":
+            from .rendering.rt_config import require_rt_backend
+            selected = require_rt_backend(config).selected
+        if selected == "ovrtx":
+            if _wsl2():
+                raise ValueError("OVRTX is only supported on native Linux; WSL2 may use vulkan-rt when available")
+            from .rendering.ovrtx_backend import OvrTxRenderer
+            if config.profile == "pathtrace-reference":
+                return selected, OvrTxRenderer(model, data, *size, offline=True)
+            return selected, OvrTxRenderer(model, data, *size)
+        if config.profile == "pathtrace-reference":
+            raise ValueError("pathtrace-reference requires the OVRTX PathTracing backend")
+        if selected == "metal-rt":
+            from .rendering.metal_rt_backend import MetalRenderer
+            factory = MetalRenderer
+        elif selected == "vulkan-rt":
+            from .rendering.vulkan_backend import VulkanRenderer
+            factory = VulkanRenderer
+        else:
+            raise ValueError(f"No native hardware RT backend selected: {selected}")
+        return selected, factory(model, data, *size)
+
     def _classic_scene(self, data, name):
         if self.classic is None:
             if self.profile == "nogpu" and sys.platform == "darwin":
@@ -247,6 +285,14 @@ class _Renderer:
                     self.classic = None
                     hint = "install OSMesa" if sys.platform == "linux" else "configure Mesa software OpenGL"
                     raise ValueError(f"nogpu could not verify software OpenGL; {hint} and retry")
+            if _wsl2() and self.profile in ("gpu-fast", "gpu-pbr"):
+                from .rendering.rt_config import is_software_device
+                device = self.classic_info.get("classic_device")
+                if not device or is_software_device(device):
+                    self.classic.close()
+                    self.classic = None
+                    raise ValueError(f"{self.profile} could not verify WSLg GPU OpenGL; got {device!r}. "
+                                     "Update the Windows GPU driver and WSL, or select nogpu.")
         self.classic.update_scene(data, camera=name)
         return self.classic
 
@@ -306,7 +352,7 @@ class _Renderer:
             result = (self.rt.render_views(sim.data, names) if len(names) > 1
                       else {names[0]: self.rt.render_rgbd(sim.data, names[0])})
         except (ImportError, OSError, RuntimeError) as error:
-            raise ValueError(f"ovrtx observation failed: {error}") from error
+            raise ValueError(f"{self.rt_backend} observation failed: {error}") from error
         h, w = self.size[1], self.size[0]
         checked = {}
         for name in names:
@@ -374,8 +420,9 @@ class Camera:
     def _renderer(self):
         sim = self._sim
         if sim._renderer is None:
-            if getattr(sim, "liquid", None) is not None and os.environ.get("EOW_RENDER_PROFILE") == "realtime-rt":
-                raise ValueError("realtime-rt does not yet support dynamic liquid surfaces")
+            if getattr(sim, "liquid", None) is not None and os.environ.get("EOW_RENDER_PROFILE") in (
+                "realtime-rt", "pathtrace-reference"):
+                raise ValueError("Hardware RT does not yet support dynamic liquid surfaces")
             classic = bool(getattr(sim, "domain", None) or getattr(sim, "camera_width", None))
             sim._renderer = _Renderer(sim.model, sim.data, classic, (self.width, self.height))
         return sim._renderer
@@ -408,15 +455,19 @@ class Camera:
         if renderer is None:
             raise RuntimeError("Render a frame before requesting its profile")
         if renderer.rt is not None:
-            return (renderer.rt.render_profile()
-                    | dict(profile="realtime-rt", requested="ovrtx", backend="ovrtx",
-                           rgb="ovrtx", depth="ovrtx", width=self.width, height=self.height))
+            backend = renderer.rt_backend
+            return (dict(rgb=backend, depth=backend) | renderer.rt.render_profile()
+                    | dict(profile=renderer.profile, requested=renderer.requested, backend=backend,
+                           width=self.width, height=self.height))
         filament = renderer.filament
         profile = dict(requested=renderer.requested, classic_only=renderer.classic_only,
                        rgb="classic" if filament is None else "filament",
                        width=self.width, height=self.height, depth="classic", **renderer.classic_info)
         if renderer.profile is not None:
             profile["profile"] = renderer.profile
+        if renderer.profile == "nogpu" and "llvmpipe" in (profile.get("classic_device") or "").lower():
+            if threads := os.environ.get("LP_NUM_THREADS"):
+                profile["llvmpipe_threads"] = int(threads) if threads.isdecimal() else threads
         if renderer.modeled and getattr(self._sim, "liquid", None) is not None:
             profile["depth"] = "classic+liquid"
         if filament is not None:

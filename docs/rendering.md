@@ -6,7 +6,8 @@ The renderer changes the images, not the physics. Choose an explicit [rendering 
 | --- | --- | --- | --- |
 | Classic | Plain colors | Any computer | Tests and development |
 | Filament | Textures, reflections and sun shadows in real time | A Mac, or Linux with a Vulkan GPU | Camera images for your system |
-| [OVRTX](render-profiles.md#optional-rtx-setup-linux) | Hardware-accelerated real-time path tracing | Optional NVIDIA SDK and supported RTX hardware on Linux | Ray-traced camera observations |
+| [Native RT](render-profiles.md) | Metal RT, Vulkan RT or OVRTX realtime RGB-D | A GPU and driver that pass the specific backend probe | Ray-traced observations |
+| [Offline reference](render-profiles.md) | OVRTX PathTracing | An eligible native Linux RTX host | Lockstep high-sample reference |
 | [Cycles](replay.md) | Path traced, like a photograph | Blender, a few seconds to a minute per image | Pictures and videos |
 
 | Filament | Cycles |

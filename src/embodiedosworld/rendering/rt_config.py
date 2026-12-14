@@ -2,16 +2,19 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from functools import cache
+from importlib import import_module
 import json
 import os
+from pathlib import Path
 import platform
 import subprocess
 import sys
 
-PROFILES = ("nogpu", "gpu-fast", "gpu-pbr", "realtime-rt")
-RT_BACKENDS = ("auto", "ovrtx")
-RT_PROBE_TIMEOUT_S = 360
-RT_INSTALL = "uv pip install ovrtx==0.7.0.1794596436 ovstage==0.4.0.1794520352"
+RT_PROFILES = ("realtime-rt", "pathtrace-reference")
+PROFILES = ("nogpu", "gpu-fast", "gpu-pbr", *RT_PROFILES)
+RT_BACKENDS = ("auto", "ovrtx", "metal-rt", "vulkan-rt")
+_PROBE_TIMEOUTS = {"ovrtx": 360, "metal-rt": 60, "vulkan-rt": 60}
+_MODULES = {"ovrtx": "ovrtx_backend", "metal-rt": "metal_rt_backend", "vulkan-rt": "vulkan_backend"}
 
 
 @dataclass(frozen=True)
@@ -41,10 +44,10 @@ def resolve_render_config(env: Mapping[str, str] | None = None) -> RenderConfig:
     profile = env.get("EOW_RENDER_PROFILE")
     if profile is None:
         return RenderConfig(None, env.get("EOW_RENDERER", "auto"), env.get("EOW_RENDER_QUALITY", "quality"))
-    if profile == "realtime-rt":
+    if profile in RT_PROFILES:
         backend = env.get("EOW_RT_BACKEND", "auto")
         _check_backend(backend)
-        return RenderConfig(profile, "ovrtx", "realtime-rt", backend)
+        return RenderConfig(profile, "raytrace", profile, backend)
     modes = {"nogpu": ("classic", "quality"), "gpu-fast": ("filament", "fast"),
              "gpu-pbr": ("filament", "realistic")}
     if profile not in modes:
@@ -57,31 +60,70 @@ def _check_backend(backend):
         raise ValueError(f"EOW_RT_BACKEND must be one of {', '.join(RT_BACKENDS)}; got {backend!r}")
 
 
-def _ovrtx_probe_child():
+def host_environment() -> dict:
+    """Detect WSL without treating its virtual GPU as a certified hardware backend."""
+    os_name = sys.platform
+    release = platform.release()
+    wsl = None
+    if os_name == "linux":
+        try:
+            release = Path("/proc/sys/kernel/osrelease").read_text(encoding="ascii").strip()
+        except (OSError, UnicodeError):
+            pass
+        kernel = release.lower()
+        if "wsl2" in kernel or "microsoft-standard" in kernel:
+            wsl = "wsl2"
+        elif "microsoft" in kernel:
+            # Some custom WSL kernels omit the version marker.
+            wsl = "wsl"
+    return {"platform": os_name, "architecture": platform.machine(), "wsl": wsl}
+
+
+def _allowed_backend(backend: str, profile: str, host: Mapping) -> str | None:
+    """Return the reason to skip a backend before attempting the native driver."""
+    if profile == "pathtrace-reference" and backend != "ovrtx":
+        return "The offline reference profile requires OVRTX PathTracing"
+    system = host["platform"]
+    if backend == "ovrtx":
+        if system != "linux":
+            return "This OVRTX integration requires native Linux"
+        if host["wsl"]:
+            return "OVRTX is not validated under WSL; use Vulkan RT if its draw probe passes"
+    elif backend == "metal-rt":
+        if system != "darwin" or host["architecture"].lower() not in ("arm64", "aarch64"):
+            return "Metal RT requires a supported Apple Silicon macOS host"
+    elif backend == "vulkan-rt" and system not in ("linux", "win32"):
+        return "This Vulkan RT integration requires Linux or Windows"
+    return None
+
+
+def _probe_child(backend: str, profile: str):
     try:
-        from .ovrtx_backend import probe
-        result = probe()
-    except (ImportError, OSError, RuntimeError, ValueError) as exc:
-        result = {"available": False, "reason": f"Could not initialize OVRTX: {exc}. Optional setup: {RT_INSTALL}"}
-    # The SDK can write to stdout, so tag our result independently of its logs.
+        module = import_module(f".{_MODULES[backend]}", __package__)
+        run = module.probe_pathtrace if profile == "pathtrace-reference" else module.probe
+        result = run()
+    except Exception as exc:
+        result = {"available": False, "reason": f"Could not initialize {backend}: {exc}"}
+    # Native runtimes may write to stdout; tag our result separately.
     print("EOW_RT_PROBE " + json.dumps(result, allow_nan=False), flush=True)
 
 
 @cache
-def _probe_ovrtx():
-    """Native initialization can abort the process; only trust the child's completed draw."""
+def _probe_native(backend: str, profile: str) -> dict:
+    """Native initialization can abort the process; trust only a completed child draw."""
+    call = f"from embodiedosworld.rendering.rt_config import _probe_child; _probe_child({backend!r}, {profile!r})"
+    limit = _PROBE_TIMEOUTS[backend]
     try:
-        proc = subprocess.run([sys.executable, "-c",
-                               "from embodiedosworld.rendering.rt_config import _ovrtx_probe_child; _ovrtx_probe_child()"],
-                              capture_output=True, text=True, errors="replace", timeout=RT_PROBE_TIMEOUT_S)
+        proc = subprocess.run([sys.executable, "-c", call], capture_output=True, text=True,
+                              errors="replace", timeout=limit)
     except subprocess.TimeoutExpired:
-        return {"available": False, "reason": f"OVRTX render probe timed out ({RT_PROBE_TIMEOUT_S} s). "
-                                              "Check the driver and shader-cache access, then retry."}
+        return {"available": False, "reason": f"{backend} draw probe timed out after {limit} s; "
+                                              "check the driver and shader-cache access"}
     except OSError as exc:
-        return {"available": False, "reason": f"Cannot start the OVRTX probe: {exc}"}
+        return {"available": False, "reason": f"Cannot start the {backend} probe: {exc}"}
     if proc.returncode != 0:
         detail = (proc.stderr.strip() or proc.stdout.strip())[-500:]
-        return {"available": False, "reason": f"OVRTX render probe exited {proc.returncode}: {detail}"}
+        return {"available": False, "reason": f"{backend} draw probe exited {proc.returncode}: {detail}"}
     for line in reversed(proc.stdout.splitlines()):
         if line.startswith("EOW_RT_PROBE "):
             try:
@@ -91,31 +133,44 @@ def _probe_ovrtx():
             if isinstance(result, dict) and type(result.get("available")) is bool:
                 return result
             break
-    return {"available": False, "reason": "OVRTX did not return a valid render probe result"}
+    return {"available": False, "reason": f"{backend} did not return a valid render probe result"}
 
 
-def probe_rt_backend(backend: str = "auto") -> BackendCapability:
-    """Only select a real ray-tracing backend that passes an independent draw probe."""
+def probe_rt_backend(backend: str = "auto", profile: str = "realtime-rt") -> BackendCapability:
+    """Select only a backend that draws successfully on this host and for this profile."""
     _check_backend(backend)
-    host = {"platform": sys.platform, "architecture": platform.machine()}
-    if sys.platform != "linux":
-        return BackendCapability(backend, None, False,
-                                 "EmbodiedOSWorld’s OVRTX backend is enabled on Linux only. Use nogpu, gpu-fast or gpu-pbr.", host)
-    result = _probe_ovrtx()
-    available = result["available"]
-    meta = {key: value for key, value in result.items() if key not in ("available", "reason")}
-    return BackendCapability(backend, "ovrtx" if available else None, available,
-                             None if available else result.get("reason") or "OVRTX render probe failed",
-                             {**host, **meta})
+    if profile not in RT_PROFILES:
+        raise ValueError(f"RT profile must be one of {', '.join(RT_PROFILES)}; got {profile!r}")
+    host = host_environment()
+    if backend != "auto":
+        choices = (backend,)
+    elif profile == "pathtrace-reference":
+        choices = ("ovrtx",)
+    else:
+        choices = {"darwin": ("metal-rt",), "linux": ("ovrtx", "vulkan-rt"),
+                   "win32": ("vulkan-rt",)}.get(host["platform"], ())
+    attempts = []
+    for choice in choices:
+        skipped = _allowed_backend(choice, profile, host)
+        result = {"available": False, "reason": skipped} if skipped else _probe_native(choice, profile)
+        reason = result.get("reason") or (None if result["available"] else "Draw probe failed")
+        attempts.append({"backend": choice, "available": result["available"], "reason": reason})
+        if result["available"]:
+            meta = {key: value for key, value in result.items() if key not in ("available", "reason")}
+            return BackendCapability(backend, choice, True, None, {**meta, **host, "profile": profile,
+                                                                  "attempts": attempts})
+    reasons = "; ".join(f"{attempt['backend']}: {attempt['reason']}" for attempt in attempts)
+    return BackendCapability(backend, None, False, reasons or "No RT backend for this platform",
+                             {**host, "profile": profile, "attempts": attempts})
 
 
 def require_rt_backend(config: RenderConfig) -> BackendCapability:
-    """A strict request cannot change renderer, even if no RT driver is present."""
-    if config.profile != "realtime-rt" or config.backend is None:
-        raise ValueError("Select EOW_RENDER_PROFILE=realtime-rt to require a ray-tracing backend")
-    result = probe_rt_backend(config.backend)
+    """A strict request must never become a rasterized score."""
+    if config.profile not in RT_PROFILES or config.backend is None:
+        raise ValueError("Select an explicit ray-tracing profile")
+    result = probe_rt_backend(config.backend, config.profile)
     if not result.available:
-        raise RuntimeError(f"realtime-rt ({result.requested}) unavailable: {result.reason}")
+        raise RuntimeError(f"{config.profile} ({result.requested}) unavailable: {result.reason}")
     return result
 
 

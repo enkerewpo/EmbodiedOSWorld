@@ -91,6 +91,21 @@ EmbodiedOSWorld 为机器人提供完整的活动空间，包括街道、楼宇�
 - **Genesis** 可使部分传感器延迟，但不包括相机。
 - **MuJoCo Playground** 的一项任务会移动目标位置，并加入最多 4 ms 的控制延迟。它可在 CPU 上安装，但未说明无 GPU 时能否绘制图像。
 
+## 运行平台 {#where-it-runs}
+
+| | EmbodiedOSWorld | [Isaac Sim 6.0](https://docs.isaacsim.omniverse.nvidia.com/latest/installation/requirements.html) |
+| --- | --- | --- |
+| **Windows** | 支持 | Windows 11 |
+| **macOS** | 支持 | – |
+| **Linux（x86）** | 支持 | Ubuntu 22.04 和 24.04 |
+| **Linux（Arm）** | 支持 | DGX Spark |
+| **最低显卡要求** | 无 | GeForce RTX 4080，16 GB 显存 |
+| **磁盘空间** | 快速开始约 400 MB | 50 GB |
+
+每次代码变更后，EmbodiedOSWorld 的快速开始流程均[在这四种平台上运行](https://github.com/enkerewpo/EmbodiedOSWorld/actions/workflows/quickstart.yml)，所用计算机不配备 GPU。Windows 上的测试目前仅覆盖 Classic 渲染器。Isaac Sim 的数据为其文档于 2026 年 12 月 14 日所列的最低配置。
+
+Isaac Sim 的优势在于其他方面，包括实时光线追踪、激光雷达与雷达传感器仿真，以及通过 Isaac Lab 并行训练大量机器人。
+
 ## 适用其他工具的情形 {#when-to-use-something-else}
 
 - **整座城市，或接近照片的画面：** SpatialWorld 在真实街道上有数千个商铺和办公室。

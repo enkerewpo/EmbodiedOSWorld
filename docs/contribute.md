@@ -83,4 +83,4 @@ Questions are welcome in an [issue](https://github.com/enkerewpo/EmbodiedOSWorld
 
 Write the least code that solves the problem. Run `uv run pytest` and say in the pull request what you ran. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/), for example `feat: add a revolving door`.
 
-Pull requests are checked automatically: blocks are built and their buttons pressed, and the first episode runs on Linux and macOS.
+Pull requests are checked automatically: blocks are built and their buttons pressed, and the first episode runs on Windows, macOS and Linux.

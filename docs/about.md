@@ -12,7 +12,7 @@ EmbodiedOSWorld is an open-source simulator and benchmark environment for embodi
 | **Tasks** | Goals in BDDL and rules, checked at every simulated millisecond |
 | **Surprises** | Instructions that change or are canceled, and faults of cameras, arm, gripper, wheels, odometry and satellites |
 | **Exports** | LeRobot v3, RLDS/TFDS, robomimic HDF5 |
-| **Runs on** | Linux (x86 and Arm) and macOS, without a GPU |
+| **Runs on** | Windows, macOS and Linux (x86 and Arm), without a GPU |
 | **License** | Apache-2.0 |
 
 ## Is it a benchmark or a simulator?

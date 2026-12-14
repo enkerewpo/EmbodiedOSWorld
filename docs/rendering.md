@@ -31,7 +31,7 @@ TIAGo also has `head_camera` in the SDK.
 
 | `EOW_RENDERER` | Behavior |
 | --- | --- |
-| `auto` (default) | Try Filament in a child process first, with Vulkan on Linux and OpenGL on macOS. If that fails, log a warning and use classic RGB-D. |
+| `auto` (default) | Try Filament in a child process first, with Vulkan on Linux and Windows and OpenGL on macOS. If that fails, log a warning and use classic RGB-D. |
 | `filament` | Require Filament for RGB. Fail if unavailable. |
 | `classic` | Use classic MuJoCo for RGB and depth without trying Filament. |
 

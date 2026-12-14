@@ -260,7 +260,7 @@ Check the scene, solve the task once and show me the video.
 
 </div>
 
-GPU 为可选配置。作为对比，BEHAVIOR-1K 和 Isaac Lab-Arena 的运行依赖 NVIDIA GPU，ManiSkill3 的图像渲染依赖 GPU。[各场景的渲染速度](rendering.md#speed)列出了 Mac 与 NVIDIA 设备的实测数据。
+支持 Windows、macOS 和 Linux，GPU 为可选配置。作为对比，Isaac Sim 6.0 的最低配置为 [GeForce RTX 4080](comparison.md#where-it-runs)，ManiSkill3 的图像渲染依赖 GPU。[各场景的渲染速度](rendering.md#speed)列出了 Mac 与 NVIDIA 设备的实测数据。
 
 ## 与其他仿真器比较 {#beside-other-simulators}
 
@@ -337,7 +337,7 @@ GPU 为可选配置。作为对比，BEHAVIOR-1K 和 Isaac Lab-Arena 的运行�
 
 ## 快速开始 {#start}
 
-支持 macOS 和 Ubuntu，无需 GPU 或 AI 服务账号。安装 [Git 和 uv](setup.md) 后，在终端运行以下命令：
+支持 Windows、macOS 和 Ubuntu，无需 GPU 或 AI 服务账号。安装 [Git 和 uv](setup.md) 后，在终端运行以下命令：
 
 ```sh
 git clone https://github.com/enkerewpo/EmbodiedOSWorld.git

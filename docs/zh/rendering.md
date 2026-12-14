@@ -28,7 +28,7 @@ with Simulation("panda") as sim:
 
 | `EOW_RENDERER` | 行为 |
 | --- | --- |
-| `auto`（默认） | 先在子进程中尝试 Filament，Linux 使用 Vulkan，macOS 使用 OpenGL。若不可用，则记录警告并使用经典 RGB-D。 |
+| `auto`（默认） | 先在子进程中尝试 Filament，Linux 和 Windows 使用 Vulkan，macOS 使用 OpenGL。若不可用，则记录警告并使用经典 RGB-D。 |
 | `filament` | RGB 必须使用 Filament，不可用时报错。 |
 | `classic` | RGB 和深度均使用经典 MuJoCo 渲染，不尝试 Filament。 |
 

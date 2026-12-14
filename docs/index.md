@@ -260,7 +260,7 @@ One setting changes the renderer. The physics stays the same.
 
 </div>
 
-A GPU is optional. BEHAVIOR-1K and Isaac Lab-Arena need an NVIDIA GPU to run at all, and ManiSkill3 needs a GPU to draw. [How fast each scene runs](rendering.md#speed) has measurements from a Mac and an NVIDIA computer.
+It runs on Windows, macOS and Linux, and a GPU is optional. Isaac Sim 6.0 asks for [at least a GeForce RTX 4080](comparison.md#where-it-runs), and ManiSkill3 needs a GPU to draw. [How fast each scene runs](rendering.md#speed) has measurements from a Mac and an NVIDIA computer.
 
 ## Beside other simulators
 
@@ -337,7 +337,7 @@ You decide what the robot should achieve, in any scene and with any robot. Write
 
 ## Try it on your computer {#start}
 
-A Mac or a computer with Ubuntu is enough. You do not need a graphics card, and you do not need an account with an AI company. Install two free tools first, [Git and uv](setup.md). Then copy these three lines into a terminal.
+Any computer with Windows, macOS or Ubuntu is enough. You do not need a graphics card, and you do not need an account with an AI company. Install two free tools first, [Git and uv](setup.md). Then copy these three lines into a terminal.
 
 ```sh
 git clone https://github.com/enkerewpo/EmbodiedOSWorld.git

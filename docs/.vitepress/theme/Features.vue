@@ -69,7 +69,7 @@ const orders = zh ? ['将两个白色杯子叠放', '不再叠放杯子，改为
     <a :href="to('setup.html')" class="feature">
       <div class="show shell"><code>$ ./quickstart</code><code>VALID — PASS</code></div>
       <h3><i aria-hidden="true" v-html="laptop"></i>{{ t('Run it on your laptop', '可在笔记本电脑上运行') }}</h3>
-      <p>{{ t('One command on macOS or Linux. No GPU, no account and no model key.', '在 macOS 或 Linux 上以一条命令运行，无需 GPU、账号或模型密钥。') }}</p>
+      <p>{{ t('One command on Windows, macOS or Linux. No GPU, no account and no model key.', '在 Windows、macOS 或 Linux 上以一条命令运行，无需 GPU、账号或模型密钥。') }}</p>
     </a>
   </div>
 </template>

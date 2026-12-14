@@ -83,4 +83,4 @@ EmbodiedOSWorld 是一个随使用者增加而不断扩充的积木库。项目�
 
 以最少的代码解决问题。运行 `uv run pytest`，并在 PR 中说明运行了哪些内容。提交信息遵循 [Conventional Commits](https://www.conventionalcommits.org/)，例如 `feat: add a revolving door`。
 
-PR 会自动检查：构建积木并按下按钮，在 Linux 和 macOS 上运行第一次测试。
+PR 会自动检查：构建积木并按下按钮，在 Windows、macOS 和 Linux 上运行第一次测试。

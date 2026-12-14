@@ -91,6 +91,21 @@ Notes on the entries:
 - **Genesis** can delay some sensors, but not cameras.
 - **MuJoCo Playground** moves the target position during one task and adds up to 4 ms of control delay. It installs on a CPU, with no statement about drawing images without a GPU.
 
+## Where it runs {#where-it-runs}
+
+| | EmbodiedOSWorld | [Isaac Sim 6.0](https://docs.isaacsim.omniverse.nvidia.com/latest/installation/requirements.html) |
+| --- | --- | --- |
+| **Windows** | Yes | Windows 11 |
+| **macOS** | Yes | – |
+| **Linux on x86** | Yes | Ubuntu 22.04 and 24.04 |
+| **Linux on Arm** | Yes | DGX Spark |
+| **Smallest graphics card** | None | GeForce RTX 4080 with 16 GB |
+| **Disk** | About 400 MB for the quick start | 50 GB |
+
+The quick start of EmbodiedOSWorld [runs on all four](https://github.com/enkerewpo/EmbodiedOSWorld/actions/workflows/quickstart.yml) after every change of the code, on computers without a graphics card. On Windows, the tests cover the classic renderer only. The numbers for Isaac Sim are the minimum in its documentation on December 14, 2026.
+
+Isaac Sim is made for other strengths. It traces rays in real time, simulates lidar and radar, and trains many robots at once with Isaac Lab.
+
 ## When to use something else
 
 - **A whole city, or pictures close to photographs:** SpatialWorld has thousands of shops and offices on real streets.

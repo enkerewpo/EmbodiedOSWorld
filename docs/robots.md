@@ -1,6 +1,6 @@
 # Robots
 
-EmbodiedOSWorld has seven robots: five fixed arms, a [mobile manipulator](#pal-tiago) and a [robot dog](#unitree-go2). Your system controls the arms through the same [connection](connect.md) and receives what a real robot would report: joint positions, tool position, gripper width and camera images with depth.
+EmbodiedOSWorld has eight robots: five fixed arms, a [mobile manipulator](#pal-tiago), a [robot dog](#unitree-go2) and a [robot dog with an arm](#with-an-arm). Your system controls the arms through the same [connection](connect.md) and receives what a real robot would report: joint positions, tool position, gripper width and camera images with depth.
 
 | Robot | Name in episodes | Joints | Gripper opening | Gets around |
 | --- | --- | ---: | ---: | --- |
@@ -11,6 +11,7 @@ EmbodiedOSWorld has seven robots: five fixed arms, a [mobile manipulator](#pal-t
 | UFACTORY xArm7 | `xarm7` | 7 | 88.9 mm | No |
 | AgileX PiPER | `piper` | 6 | 70 mm | No |
 | Unitree Go2 | [from Python](#unitree-go2) for now | 12 | None | On legs: curbs, steps and stairs |
+| Unitree Go2 with AgileX PiPER | [from Python](#with-an-arm) for now | 12 + 6 | 70 mm | On legs, also through doors and in elevators |
 
 ## Franka Panda
 
@@ -73,9 +74,9 @@ This climbs to the second floor and comes back down. From 30 random starts in fr
 uv run python examples/street/go2_stairs.py
 ```
 
-We trained this gait ourselves, on stairs of many sizes with steps of up to about 20 cm. It comes with the code. It reads the height of the ground around the dog from the simulator. A real robot would need a depth camera or a lidar for that. Walk at 0.3 to 0.8 m/s. The Go2 runs from Python for now. [Connecting it to episodes and gRPC](roadmap.md#help-wanted) is open.
+We trained this gait ourselves, on stairs of many sizes with steps of up to about 20 cm. [The weights](#gait-weights) come with the code. It reads the height of the ground around the dog from the simulator. A real robot would need a depth camera or a lidar for that. Walk at 0.3 to 0.8 m/s. The Go2 runs from Python for now. [Connecting it to episodes and gRPC](roadmap.md#help-wanted) is open.
 
-### With an arm
+## Unitree Go2 with AgileX PiPER {#with-an-arm}
 
 <Plate clip="dog_errand" alt="A Go2 with an arm opens a door, walks down the stairs, takes a parcel out of a locker, rides the elevator and puts the parcel on a desk" caption="Parts of one run, at normal speed" />
 
@@ -94,7 +95,18 @@ Everything moves by contact and friction, within the joint and torque limits tha
 - The elevator has an additional panel with its buttons at 1.0 m. Accessibility rules limit the height of elevator buttons for wheelchair users, in the US to 1.22 m. The hall button keeps its usual 1.12 m.
 - The box of the locker stays open for 25 seconds. The default is 10.
 
-We trained a separate gait for the dog with the arm. [`go2_piper_skills.py`](../src/embodiedosworld/robots/go2_piper_skills.py) contains the single steps for use in your own scenes.
+[`go2_piper_skills.py`](../src/embodiedosworld/robots/go2_piper_skills.py) contains the single steps for use in your own scenes.
+
+## Weights of the two gaits {#gait-weights}
+
+Both files are in the repository, so there is nothing more to download. `Go2` and `Go2Piper` load theirs by themselves.
+
+| Robot | Weights | Size |
+| --- | --- | ---: |
+| Go2 | [`go2_gait.npz`](https://github.com/enkerewpo/EmbodiedOSWorld/blob/main/src/embodiedosworld/robots/go2_gait.npz) | 249 KB |
+| Go2 with PiPER | [`go2_piper_gait.npz`](https://github.com/enkerewpo/EmbodiedOSWorld/blob/main/src/embodiedosworld/robots/go2_piper_gait.npz) | 256 KB |
+
+Each is a small network with three hidden layers. It turns what the robot senses into targets for the 12 leg joints, 50 times a second. NumPy is enough to run it. The gait for the dog with the arm was trained on its own, because the arm changes the balance. The arm does not use a trained network. Its movements are calculated.
 
 ## What the cameras return
 
@@ -140,4 +152,4 @@ The tool point lies on the palm's z axis, near the place where the fingers meet 
 
 ## Model licenses
 
-All seven models come from [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie), maintained by Google DeepMind. [`fetch_assets.py`](../scripts/fetch_assets.py) downloads each robot together with its license file. We add controllers, cameras and surface details, and change TIAGo's base and the finger contacts. [`robots.py`](../src/embodiedosworld/robots/__init__.py) lists every joint limit and starting pose.
+All models come from [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie), maintained by Google DeepMind. [`fetch_assets.py`](../scripts/fetch_assets.py) downloads each robot together with its license file. We add controllers, cameras and surface details, and change TIAGo's base and the finger contacts. [`robots.py`](../src/embodiedosworld/robots/__init__.py) lists every joint limit and starting pose.

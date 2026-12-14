@@ -273,7 +273,7 @@ We found no other simulator that documents the first four together. A dash means
 
 ## Robots
 
-Seven robots: fixed arms, an arm on wheels and a robot dog. The six arms use the same interface, and your system reads their joints, cameras and limits when it connects. The Unitree Go2 climbs stairs, can carry an arm and runs from Python for now.
+Eight robots: fixed arms, an arm on wheels, a robot dog and a robot dog with an arm. The six arms use the same interface, and your system reads their joints, cameras and limits when it connects. The two dogs climb stairs and run from Python for now.
 
 <div class="catalog">
 
@@ -290,6 +290,8 @@ Seven robots: fixed arms, an arm on wheels and a robot dog. The six arms use the
 <Plate title="AgileX PiPER" photo="piper" alt="PiPER on its riser beside the cups" caption="6 joints, 70 mm gripper" link="/robots.html#agilex-piper" />
 
 <Plate title="Unitree Go2" clip="climb" alt="A Go2 walks down the stairs of the office" caption="Four legs, a camera, and stairs are no obstacle" link="/robots.html#unitree-go2" />
+
+<Plate title="Unitree Go2 with PiPER" clip="dog_door" alt="A Go2 with an arm on its back pushes a door open by its lever" caption="18 joints, 70 mm gripper and a tray on its back" link="/robots.html#with-an-arm" />
 
 </div>
 

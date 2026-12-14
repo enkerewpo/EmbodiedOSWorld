@@ -233,7 +233,9 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--vp-c-tex
 :lang(zh) { --vp-font-family-base: 'DM Sans Variable', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; }
 :lang(zh) .vp-doc :is(p, li, td, figcaption) { line-height: 1.8; word-break: auto-phrase; }
 
-/* On a phone, words in a table stay whole. Long names break after a dot, slash or underscore. */
+/* A name in a table moves to the next line as a whole. It breaks, after a dot, slash or underscore, only if the cell is narrower. */
+.vp-doc :is(td, th) code { display: inline-block; max-width: 100%; }
+/* On a phone, words in a table stay whole. */
 @media (max-width: 40rem) {
   .vp-doc :is(th, td) { min-width: 0; padding: .45rem .5rem; overflow-wrap: normal; }
   .vp-doc :is(td, th) code { white-space: normal; }
@@ -241,7 +243,8 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--vp-c-tex
   .vp-doc table.rows {
     font-size: .95rem; border: 0;
     :is(tbody, tr, td) { display: block; }
-    thead { position: absolute; clip-path: inset(50%); }
+    /* Read aloud but not shown. At its full width it would make the whole page scroll sideways. */
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     tr { margin-bottom: .8rem; padding: .55rem .9rem; border: 1px solid var(--vp-c-divider); border-radius: .5rem; background: none; }
     td { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: .8rem; padding: .25rem 0; border: 0; text-align: left !important; }
     td::before { content: attr(data-column); color: var(--vp-c-text-2); }

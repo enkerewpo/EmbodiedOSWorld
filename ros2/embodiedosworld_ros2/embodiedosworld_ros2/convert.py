@@ -35,6 +35,16 @@ def transform(time, parent, child, position, rotation=(0., 0., 0., 1.)):
     return out
 
 
+def camera_place(time, calibration):
+    """The optical frame of a camera that is not part of the robot, so the robot description does not have it."""
+    matrix = np.reshape(calibration.transform, (4, 4))
+    (a, b, c), (d, e, f), (g, h, i) = matrix[:3, :3]
+    # The rotation as x, y, z, w is the eigenvector of this matrix with the largest eigenvalue.
+    _, vectors = np.linalg.eigh([[a-e-i, b+d, c+g, h-f], [b+d, e-a-i, f+h, c-g],
+                                 [c+g, f+h, i-a-e, d-b], [h-f, c-g, d-b, a+e+i]])
+    return transform(time, "base_link", f"{calibration.name}_optical_frame", matrix[:3, 3], vectors[:, -1])
+
+
 def odometry(time, seen):
     out = Odometry()
     out.header.stamp, out.header.frame_id, out.child_frame_id = time, "odom", "base_footprint"

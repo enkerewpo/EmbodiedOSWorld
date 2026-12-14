@@ -157,6 +157,8 @@ class Bridge(Node):
                 if image.valid:
                     name = image.calibration.name.replace("_camera", "")
                     color, depth, info = convert.pictures(taken, image)
+                    if f'"{info.header.frame_id}"' not in self.hello.urdf:
+                        self.moving.sendTransform(convert.camera_place(taken, image.calibration))
                     self.send(f"/camera/{name}/color/image_raw", Image, color)
                     self.send(f"/camera/{name}/depth/image_raw", Image, depth)
                     self.send(f"/camera/{name}/color/camera_info", CameraInfo, info, self.latched)

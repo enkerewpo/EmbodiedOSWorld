@@ -149,6 +149,18 @@ robot.arm.move_tcp(above)
 
 [More you can do in Python](agents.md#write-a-program)
 
+### Use ROS 2
+
+Navigation, mapping and arm software connects to the usual topics and actions. [slam_toolbox and Nav2](robonix-services.md) already drive through the library and the street.
+
+```sh
+ros2 topic echo /scan
+ros2 topic pub --rate 10 /cmd_vel \
+  geometry_msgs/msg/Twist "{linear: {x: 0.3}}"
+```
+
+[Topics, actions and setup](ros2.md)
+
 </div>
 
 <div>
@@ -191,7 +203,7 @@ service World {
 | --- | --- | --- |
 | Claude Code, Codex, OpenCode | Programs that import the library, MCP tools or a shell | [Full trials](agents.md#trial), over MCP |
 | Gemini CLI, Cursor, GitHub Copilot, Qwen Code, Cline | The same three ways. Each one speaks MCP and runs commands | Not tried yet |
-| [Robonix](https://github.com/syswonder/robonix) | Its model writes Python that calls the cameras and the arm | [Puts a bottle in the fridge](robonix.md) |
+| [Robonix](https://github.com/syswonder/robonix) | Its model writes Python that calls the cameras and the arm. Its services connect through ROS 2 | [Puts a bottle in the fridge](robonix.md), [maps, navigates and moves the arm](robonix-services.md) |
 | [PhyAgentOS](https://github.com/PhyAgentOS/PhyAgentOS-core), [OM1](https://github.com/OpenMind/OM1), [InsightOS](https://github.com/insightos-community/Semantic-Framework) | MCP tools, through the client each one already has | [Connection only](connect.md#operating-systems), no full trial yet |
 | [ROSClaw](https://github.com/ros-claw/rosclaw), [ABot-Claw](https://github.com/amap-cvlab/ABot-Claw), [AEROS](https://github.com/s20sc/embodied-capability-modules) | Programs, since their robot code is Python | Not tried yet |
 

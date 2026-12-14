@@ -13,7 +13,7 @@ We lay the foundation and show one working example of each idea. The rest grows 
 | **[Outdoor positioning](positioning.md)** | GPS, Galileo and BeiDou with RTK, blocked by buildings | Reflections and interference by direction |
 | **Things go wrong** | [Changing orders, and faults](events.md) of cameras, arm, gripper, wheels, odometry and satellites | Faults of doors, elevators and networks |
 | **[Scoring](tasks.md)** | Goals in BDDL and rules, checked every millisecond | Tasks that last an hour and cross several buildings |
-| **[Any system can connect](connect.md)** | Programs, MCP, shell, gRPC. Claude Code, Codex, OpenCode and Robonix have driven robots | Full trials of more systems, VLN and VLA models |
+| **[Any system can connect](connect.md)** | Programs, MCP, shell, gRPC, [ROS 2](ros2.md). Claude Code, Codex, OpenCode and Robonix have driven robots | Full trials of more systems, VLN and VLA models |
 | **Agents build the tests** | [Rooms and tasks](author.md) from one sentence, blocks from a description | Whole districts from a map or a photograph |
 
 ## Help wanted {#help-wanted}

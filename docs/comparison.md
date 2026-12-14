@@ -106,6 +106,10 @@ The quick start of EmbodiedOSWorld [runs on all four](https://github.com/enkerew
 
 Isaac Sim is made for other strengths. It traces rays in real time, simulates lidar and radar, and trains many robots at once with Isaac Lab.
 
+## ROS 2 {#ros2}
+
+Isaac Sim, Gazebo, Webots, O3DE, CARLA and MuJoCo with `ros2_control` connect to ROS 2 too. [The ROS 2 page](ros2.md#compare) puts their connections, sensors and versions side by side.
+
 ## When to use something else
 
 - **A whole city, or pictures close to photographs:** SpatialWorld has thousands of shops and offices on real streets.

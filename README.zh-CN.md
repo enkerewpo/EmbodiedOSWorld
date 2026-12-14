@@ -19,7 +19,7 @@ EmbodiedOSWorld 是面向具身智能的开源仿真器和测试环境，用于�
 - **按预定时刻出现故障。** [指令发生变更](docs/zh/events.md)，相机、机械臂、夹爪、轮子、里程计和卫星定位失效，而世界持续运行。
 - **评分依据实际发生的过程。** 在每个仿真毫秒检查 BDDL 目标。
 - **[八种机器人](docs/zh/robots.md)。** Franka Panda、UR5e、Kinova Gen3、xArm7、AgileX PiPER，移动操作机器人 PAL TIAGo，以及四足机器人宇树 Go2（单独使用，或背部加装 PiPER 机械臂）。所有机器人共用[同一套接口](docs/zh/hardware.md)。两种四足机器人经训练的步态随代码提供。
-- **任意系统均可接入。** 编程智能体、智能体操作系统、大模型以及导航和操作策略，可通过 [Python 库](docs/zh/agents.md#write-a-program)、MCP、shell 或 gRPC 接入。
+- **任意系统均可接入。** 编程智能体、智能体操作系统、大模型以及导航和操作策略，可通过 [Python 库](docs/zh/agents.md#write-a-program)、MCP、shell、gRPC 或 [ROS 2](docs/zh/ros2.md) 接入。
 
 <p align="center"><img src="docs/media/gallery/blocks-home.jpg" width="860" alt="家具和物品，各陈列在独立的底座上：沙发、桌子、椅子、冰箱、烤箱、植物、杯子、瓶子、碗和书"></p>
 
@@ -53,6 +53,7 @@ cd EmbodiedOSWorld
 
 - 以一份简短文件[构建街道或房间](docs/zh/use.md#build-a-place)。
 - 逐步[了解刚才的测试过程](docs/zh/first-episode.md)。
+- [通过 ROS 2 接入](docs/zh/ros2.md)，或运行 [Robonix 的建图、导航和机械臂服务](docs/zh/robonix-services.md)。
 - [接入智能体](docs/zh/agents.md)，或从[最小 gRPC 客户端](examples/minimal_os/client.py)开始。Claude Code、OpenCode 和 Codex 是已接入的客户端示例。
 - [由模型构建测试](docs/zh/author.md)。在任意文件夹中向 Codex、Claude Code 或其他编程智能体发出指令：“Read https://embodiedos.world/AGENTS.md and build a library on two stories beside a street.” 智能体会安装命令、检查场景、在其中完成一项任务并展示视频。
 - [记录示范数据](docs/zh/data.md)，并导出为 LeRobot v3、RLDS/TFDS 或 robomimic HDF5 格式。

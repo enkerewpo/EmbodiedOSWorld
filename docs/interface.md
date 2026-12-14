@@ -49,7 +49,7 @@ In lockstep the worker waits up to 60 seconds for an answer. In realtime it does
 
 ## Send a command
 
-A `Command` contains one target: joints, tool position, gripper or base.
+A `Command` contains one target: joints, tool position, trajectory, gripper, base, head or torso. A trajectory gives the joint angles point after point, with the time of each point in seconds from the start of the command.
 
 | Field | Meaning |
 | --- | --- |
@@ -71,6 +71,18 @@ Receipts tell you what happened to each command.
 ## Read the sensors
 
 Packets arrive at decision points, when a camera image is due and when an instruction appears. `capture_tick` is when the measurement was taken. `delivery_tick` is when it was sent. In realtime these differ, because drawing an image takes time.
+
+A client gets joint positions, the tool pose, the gripper, odometry and the default cameras without asking. For more, name it in `Ready.sensors`:
+
+| Name | What comes in each `SensorFrame` |
+| --- | --- |
+| `joints` | Position and speed of every joint, in the order of `Hello.urdf_joints` |
+| `imu` | Orientation, turning speed and acceleration |
+| `scan` | A level laser scan with 720 beams up to 12 m, ten times a second |
+| `points` | 16 rings of a 3D lidar up to 40 m, ten times a second |
+| the name of a camera, such as `head_camera` | Its pictures, with the others. In realtime only the default cameras are there |
+
+`Hello.urdf` describes the robot in URDF with its root at `base_link`. `Hello.srdf` names the links that never touch, which a motion planner needs.
 
 An `Image` with `valid` set to false is a [camera fault](events.md#faults). An empty image list only means that no image was due.
 

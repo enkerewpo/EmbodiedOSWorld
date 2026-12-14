@@ -5,7 +5,7 @@ EmbodiedOSWorld 是面向具身智能的开源仿真器和测试环境，用于�
 | | |
 | --- | --- |
 | **测试对象** | 大语言模型和视觉语言模型智能体、编程智能体、智能体操作系统、导航（VLN）和操作（VLA）策略 |
-| **接入方式** | 任意语言的程序、MCP、命令行、gRPC |
+| **接入方式** | 任意语言的程序、MCP、命令行、gRPC、ROS 2 |
 | **世界** | 街道、带有可用电梯的办公楼、厂房、公寓、露台和厨房，由 64 种积木构成 |
 | **机器人** | Franka Panda、PAL TIAGo（可移动）、UR5e、Kinova Gen3、xArm7、AgileX PiPER、宇树 Go2（机器狗） |
 | **传感器** | RGB-D 相机、关节、夹爪、里程计、支持 RTK 的卫星定位 |
@@ -25,7 +25,7 @@ EmbodiedOSWorld 是面向具身智能的开源仿真器和测试环境，用于�
 
 ## 能测试哪些智能体？
 
-Claude Code、Codex、OpenCode 和 Robonix 均已在其中控制过机器人。PhyAgentOS、OM1 和 InsightOS 通过各自的 MCP 客户端接入。其他系统可使用 [MCP、命令行、Python](agents.md) 或 [gRPC](connect.md)。VLN 和 VLA 模型的接口已经具备，但尚未使用公开模型进行试验。
+Claude Code、Codex、OpenCode 和 Robonix 均已在其中控制过机器人。PhyAgentOS、OM1 和 InsightOS 通过各自的 MCP 客户端接入。其他系统可使用 [MCP、命令行、Python](agents.md)、[gRPC](connect.md) 或 [ROS 2](ros2.md)。VLN 和 VLA 模型的接口已经具备，但尚未使用公开模型进行试验。
 
 ## 除成功率外，它还测试哪些内容？
 

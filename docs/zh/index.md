@@ -149,6 +149,18 @@ robot.arm.move_tcp(above)
 
 [Python 接口说明](agents.md#write-a-program)
 
+### 使用 ROS 2 {#use-ros-2}
+
+导航、建图和机械臂软件可通过常用的话题和动作接入。[slam_toolbox 和 Nav2](robonix-services.md) 已在图书馆和街道场景中运行。
+
+```sh
+ros2 topic echo /scan
+ros2 topic pub --rate 10 /cmd_vel \
+  geometry_msgs/msg/Twist "{linear: {x: 0.3}}"
+```
+
+[话题、动作与启动方法](ros2.md)
+
 </div>
 
 <div>
@@ -191,7 +203,7 @@ service World {
 | --- | --- | --- |
 | Claude Code、Codex、OpenCode | Python 程序、MCP 工具或 shell | 已通过 MCP 完成[完整测试](agents.md#trial) |
 | Gemini CLI、Cursor、GitHub Copilot、Qwen Code、Cline | 同上。均支持 MCP 和命令执行 | 尚未测试 |
-| [Robonix](https://github.com/syswonder/robonix) | 由模型编写 Python 程序，调用相机和机械臂 | 已完成[将瓶子放入冰箱](robonix.md)的任务 |
+| [Robonix](https://github.com/syswonder/robonix) | 由模型编写 Python 程序，调用相机和机械臂；其服务通过 ROS 2 接入 | 已完成[将瓶子放入冰箱](robonix.md)的任务，并已运行[建图、导航和机械臂服务](robonix-services.md) |
 | [PhyAgentOS](https://github.com/PhyAgentOS/PhyAgentOS-core)、[OM1](https://github.com/OpenMind/OM1)、[InsightOS](https://github.com/insightos-community/Semantic-Framework) | 通过各自已有的 MCP 客户端调用工具 | 已[验证连接](connect.md#operating-systems)，尚未进行完整测试 |
 | [ROSClaw](https://github.com/ros-claw/rosclaw)、[ABot-Claw](https://github.com/amap-cvlab/ABot-Claw)、[AEROS](https://github.com/s20sc/embodied-capability-modules) | Python 程序，与其机器人代码的语言一致 | 尚未测试 |
 

@@ -29,7 +29,8 @@ const ways = [
   [t('Programs', '程序'), t('Python, or any language the agent likes', 'Python 或其他编程语言')],
   [t('MCP tools', 'MCP 工具'), t('Look, measure, move, read messages', '观察、测量、移动、读取消息')],
   ['Shell', t('The same tools as commands', '以命令形式提供相同的工具')],
-  ['gRPC', t('One interface file, every language', '一个接口文件，支持多种语言')]
+  ['gRPC', t('One interface file, every language', '一个接口文件，支持多种语言')],
+  ['ROS 2', t('Topics and actions, as on a real robot', '与真实机器人相同的话题和动作')]
 ]
 const world = [
   [t('Robot', '机器人'), t('Cameras, joints, arm, gripper and wheels, with the limits of the real machine', '相机、关节、机械臂、夹爪和底盘，限制参数与真机一致')],
@@ -45,7 +46,7 @@ const results = [
 </script>
 
 <template>
-  <figure class="framework" aria-label="Coding agents and agentic operating systems all connect through programs, MCP tools, a shell or gRPC. EmbodiedOSWorld runs the robot, the room, the surprises and the checks, and returns a verdict, a video and a recording.">
+  <figure class="framework" aria-label="Coding agents and agentic operating systems all connect through programs, MCP tools, a shell, gRPC or ROS 2. EmbodiedOSWorld runs the robot, the room, the surprises and the checks, and returns a verdict, a video and a recording.">
     <div class="systems">
       <div v-for="s in systems" :key="s.kind" class="card">
         <strong>{{ s.kind }}</strong>
@@ -95,7 +96,7 @@ dd { color: var(--vp-c-text-1); }
 .down::before {
   clip-path: polygon(calc(50% - 1px) 0, calc(50% + 1px) 0, calc(50% + 1px) calc(100% - .6rem), 100% calc(100% - .6rem), 50% 100%, 0 calc(100% - .6rem), calc(50% - 1px) calc(100% - .6rem));
 }
-.links { display: grid; grid-template-columns: repeat(4, 1fr); border: 1.5px solid var(--vp-c-brand-1); border-radius: .6rem; }
+.links { display: grid; grid-template-columns: repeat(5, 1fr); border: 1.5px solid var(--vp-c-brand-1); border-radius: .6rem; }
 .links > div, .results > div { padding: .9rem 1.2rem; }
 .links > div + div, .results > div + div { border-left: 1px solid var(--vp-c-divider); }
 .world {
@@ -109,6 +110,7 @@ dd { color: var(--vp-c-text-1); }
   .systems { grid-template-columns: 1fr; }
   .links { grid-template-columns: 1fr 1fr; }
   .links > div:nth-child(odd) { border-left: 0; }
+  .links > div:last-child { grid-column: 1 / -1; }
   .links > div:nth-child(n + 3) { border-top: 1px solid var(--vp-c-divider); }
   .world { grid-template-columns: 1fr; }
   .vp-doc .world img { height: 13rem; }

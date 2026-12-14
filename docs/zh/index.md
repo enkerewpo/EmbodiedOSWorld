@@ -16,11 +16,41 @@ titleTemplate: false
 
 </Film>
 
+## 成绩榜 {#scoreboard}
+
+编程智能体控制机器人完成四项任务，每项任务包含两种情形：一种按计划执行；另一种在执行中变更指令，且世界持续运行。
+
+<Board />
+
+进度条上的横线表示 95% 置信区间，试验次数较少时区间较宽。任何智能体和模型均可参加，每份成绩均通过重放其命令进行核对。
+
+[全部试验与任务](scoreboard.md) · [提交成绩](scoreboard.md#submit)
+
+## 场景设计 {#scenes}
+
+本页展示的所有场景均随仓库提供，包括街道及其办公楼和咖啡馆、图书馆、工厂车间、住宅、花园和厨房。克隆仓库后即可直接打开，并可作为起点进行修改、复用其中的部分内容，或从空白场地开始设计。场景由文本文件描述街道、楼宇、房间、机器和物品的组合，可自行编写，也可由编程智能体根据需求生成。
+
+<div class="catalog">
+
+<Plate title="街角" clip="cross" alt="行人信号灯变绿后，TIAGo 通过斑马线" caption="红绿灯、人行道、坡道、咖啡馆和办公楼" link="/zh/scenes.html#street-and-office" />
+
+<Plate title="两层图书馆" photo="library" alt="临街的红砖图书馆，入口设有台阶和坡道" caption="由房间和门的列表生成，设有电梯、楼梯和两个出入口" link="/zh/scenes.html#library" />
+
+<Plate title="工厂车间" clip="shop" alt="方块在传送带上移动，TIAGo 驶向传送带" caption="可运行的传送带、货架和工作台" link="/zh/blocks.html" />
+
+<Plate title="公寓" clip="room" alt="Panda 在客厅桌面移动方块" caption="客厅、走廊和书房" link="/zh/scenes.html#apartment" />
+
+<Plate title="室内至花园" clip="leave" alt="TIAGo 夹持方块通过敞开的门" caption="餐厅与露台直接相连" link="/zh/scenes.html#indoors-to-outdoors" />
+
+<Plate title="厨房" photo="modeled" alt="厨房中岛、橱柜和开启的窗" caption="柜门、抽屉和电器均可开启" link="/zh/scenes.html#modeled-kitchen" />
+
+</div>
+
+[使用积木构建场景](blocks.md)，或[由模型构建](author.md)。
+
 ## 从街道到三楼的连续场景 {#one-world-from-the-street-to-the-third-floor}
 
-<Plate photo="street" alt="十字路口：办公楼以剖视方式显示各楼层，周围有咖啡馆、红绿灯和树木，一台机器人位于斑马线上" caption="街道、咖啡馆与办公楼均由积木构成，处于同一物理场景。图中省略了办公楼的正立面" />
-
-TIAGo 穿过街道，经坡道和自动门进入办公楼，用夹爪手指按下电梯按钮，乘电梯到达三楼。宇树 Go2 经楼梯上楼。整个过程不加载新场景，机器人位置始终连续。
+TIAGo 从人行道行进至三楼，并用夹爪手指呼叫电梯。宇树 Go2 可经楼梯上楼；搭载松灵 PiPER 机械臂后，可从街边的快递柜取出包裹并送至三楼桌面。街道、咖啡馆与办公楼处于同一物理场景。整个过程不加载新场景，机器人位置始终连续。
 
 <div class="catalog">
 
@@ -30,35 +60,15 @@ TIAGo 穿过街道，经坡道和自动门进入办公楼，用夹爪手指按�
 
 <Plate title="呼叫电梯" clip="press" alt="TIAGo 按下电梯按钮，按钮亮起" caption="按下实体按钮后，指示灯亮起，轿厢到达" link="/zh/scenes.html#street-and-office" />
 
-<Plate title="到达三楼" clip="exit" alt="电梯门开启，TIAGo 驶出" caption="电梯自主调度停靠楼层并控制轿门" link="/zh/scenes.html#street-and-office" />
-
-<Plate title="入口台阶" clip="steps" alt="Go2 登上办公楼入口台阶" caption="四足机器人可直接通过台阶" link="/zh/robots.html#unitree-go2" />
-
 <Plate title="楼梯" clip="stairs" alt="Go2 上楼梯的侧视图" caption="以四足步态上至二楼并返回" link="/zh/robots.html#unitree-go2" />
 
-</div>
-
-## 四足机器人的完整取件任务 {#a-whole-errand-on-four-legs}
-
-搭载松灵 PiPER 机械臂的宇树 Go2 从三楼房间出发，前往街边的快递柜取出包裹，再返回三楼并将其放置在桌面。门、按钮和包裹的运动均由机器人的接触产生。
-
-<div class="catalog">
-
-<Plate title="开门" clip="dog_door" alt="带机械臂的 Go2 压下把手并推开门" caption="压下把手收回锁舌，由四足行进推开门" link="/zh/robots.html#with-an-arm" />
-
 <Plate title="选择格口" clip="dog_key" alt="夹爪按下快递柜的 15 号键，15 号格口开启" caption="15 号键亮起，对应格口开启" link="/zh/robots.html#with-an-arm" />
-
-<Plate title="取出包裹" clip="dog_take" alt="Go2 从开启的格口取出包裹" caption="包裹重 350 g，依靠摩擦力夹持" link="/zh/robots.html#with-an-arm" />
-
-<Plate title="放入托盘" clip="dog_stow" alt="机械臂将包裹放入 Go2 背部托盘" caption="释放夹爪，以便操作电梯" link="/zh/robots.html#with-an-arm" />
-
-<Plate title="选择楼层" clip="dog_floor" alt="Go2 在电梯内按下三楼按钮" caption="两侧面板的三楼指示灯同时亮起" link="/zh/robots.html#with-an-arm" />
 
 <Plate title="送达" clip="dog_desk" alt="Go2 将包裹立放在桌面" caption="全程约 300 仿真秒" link="/zh/robots.html#with-an-arm" />
 
 </div>
 
-全部动作由[一个 Python 脚本](robots.md#with-an-arm)完成。该节同时说明了相对真实楼宇所作的简化。
+Go2 的取件任务由[一个 Python 脚本](robots.md#with-an-arm)完成。该节同时说明了相对真实楼宇所作的简化。
 
 ## 具备功能的积木 {#blocks-that-work}
 
@@ -303,28 +313,6 @@ GPU 为可选配置。作为对比，BEHAVIOR-1K 和 Isaac Lab-Arena 的运行�
 
 </div>
 
-## 场景设计 {#scenes}
-
-本页展示的所有场景均随仓库提供，包括街道及其办公楼和咖啡馆、图书馆、工厂车间、住宅、花园和厨房。克隆仓库后即可直接打开，并可作为起点进行修改、复用其中的部分内容，或从空白场地开始设计。场景由文本文件描述街道、楼宇、房间、机器和物品的组合，可自行编写，也可由编程智能体根据需求生成。
-
-<div class="catalog">
-
-<Plate title="街角" clip="cross" alt="行人信号灯变绿后，TIAGo 通过斑马线" caption="红绿灯、人行道、坡道、咖啡馆和办公楼" link="/zh/scenes.html#street-and-office" />
-
-<Plate title="两层图书馆" photo="library" alt="临街的红砖图书馆，入口设有台阶和坡道" caption="由房间和门的列表生成，设有电梯、楼梯和两个出入口" link="/zh/scenes.html#library" />
-
-<Plate title="工厂车间" clip="shop" alt="方块在传送带上移动，TIAGo 驶向传送带" caption="可运行的传送带、货架和工作台" link="/zh/blocks.html" />
-
-<Plate title="公寓" clip="room" alt="Panda 在客厅桌面移动方块" caption="客厅、走廊和书房" link="/zh/scenes.html#apartment" />
-
-<Plate title="室内至花园" clip="leave" alt="TIAGo 夹持方块通过敞开的门" caption="餐厅与露台直接相连" link="/zh/scenes.html#indoors-to-outdoors" />
-
-<Plate title="厨房" photo="modeled" alt="厨房中岛、橱柜和开启的窗" caption="柜门、抽屉和电器均可开启" link="/zh/scenes.html#modeled-kitchen" />
-
-</div>
-
-[使用积木构建场景](blocks.md)，或[由模型构建](author.md)。
-
 ## 任务设计 {#tasks}
 
 任务可在任意场景中使用任意机器人。目标用 BDDL 描述，条件可自由组合，例如物体的位置、门的开闭、电梯或机器的状态。实现方法由被测系统决定。以下为部分示例。
@@ -341,7 +329,7 @@ GPU 为可选配置。作为对比，BEHAVIOR-1K 和 Isaac Lab-Arena 的运行�
 
 <Plate title="将瓶子放入冰箱" clip="fridge" alt="Panda 将瓶子放入开启的冰箱" caption="瓶子直立于冰箱内，冰箱门关闭" link="/zh/tasks.html" />
 
-<Plate title="叠放两个杯子" clip="stack" alt="UR5e 将一个杯子叠放在另一个杯子上" caption="两个杯子均直立，且均已脱离夹爪" link="/zh/tasks.html" />
+<Plate title="取送包裹" clip="dog_take" alt="Go2 从开启的格口取出包裹" caption="从街边的快递柜送至三楼桌面" link="/zh/tasks.html" />
 
 </div>
 

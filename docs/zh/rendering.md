@@ -6,7 +6,8 @@
 | --- | --- | --- | --- |
 | Classic | 纯色 | 任意计算机 | 测试和开发 |
 | Filament | 实时绘制贴图、反射和太阳阴影 | Mac，或带 Vulkan GPU 的 Linux | 为被测系统提供相机图像 |
-| [OVRTX](render-profiles.md) | 硬件加速实时路径追踪 | Linux、可选 NVIDIA SDK 和受支持的 RTX 硬件 | 光追相机观测 |
+| [原生硬件光追](render-profiles.md) | Metal RT、Vulkan RT 或 OVRTX 实时 RGB-D | 通过后端探测的 GPU 和驱动 | 交互式光追观测 |
+| [离线参考](render-profiles.md) | OVRTX PathTracing | 支持 OVRTX 的原生 Linux RTX 主机 | 锁步高样本参考 |
 | [Cycles](replay.md) | 路径追踪，效果近似照片 | Blender，每张图像需几秒到一分钟 | 图片和视频 |
 
 | Filament | Cycles |

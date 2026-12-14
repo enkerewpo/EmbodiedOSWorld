@@ -2,9 +2,21 @@
 import os as _os
 import sys as _sys
 
+def _software_threads():
+    try:
+        cpus = len(_os.sched_getaffinity(0))
+    except (AttributeError, OSError):
+        count = getattr(_os, "process_cpu_count", _os.cpu_count)
+        cpus = count() or 1
+    return max(1, min(8, cpus - 1))
+
+
 # Apply explicit profiles before MuJoCo (including standalone SDK callers).
 _profile = _os.getenv("EOW_RENDER_PROFILE")
 if _profile == "nogpu":
+    if _sys.platform in ("linux", "win32") and "LP_NUM_THREADS" not in _os.environ:
+        # Leave room for simulation and I/O, without changing RGB-D settings.
+        _os.environ["LP_NUM_THREADS"] = str(_software_threads())
     if _sys.platform == "linux":
         _os.environ["MUJOCO_GL"] = "osmesa"
     elif _sys.platform == "win32":
@@ -15,7 +27,7 @@ if _profile == "nogpu":
 elif _profile in ("gpu-fast", "gpu-pbr") and _sys.platform == "linux":
     _os.environ["MUJOCO_GL"] = "egl"
     _os.environ.setdefault("EGL_PLATFORM", "surfaceless")
-elif _profile != "realtime-rt" and _sys.platform.startswith("linux") and not _os.getenv("DISPLAY"):
+elif _profile not in ("realtime-rt", "pathtrace-reference") and _sys.platform.startswith("linux") and not _os.getenv("DISPLAY"):
     # MuJoCo chooses its classic GL context at import time.
     from ctypes.util import find_library as _find
     _os.environ.setdefault("MUJOCO_GL", "egl" if _find("EGL") else "osmesa")

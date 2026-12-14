@@ -54,8 +54,8 @@ def measure(name, rgbd=False):
         rgb = profile["rgb"]
         if rgb == "filament":
             rgb += f" {profile['api']} {profile['quality']} (bake: {'yes' if profile['bake_key'] else 'no'})"
-        elif rgb == "ovrtx":
-            rgb += f" {profile.get('render_mode', 'realtime-rt')}"
+        elif rgb in {"ovrtx", "metal-rt", "vulkan-rt"}:
+            rgb += f" {profile.get('mode', 'hardware-rt')}"
         elif profile.get("classic_context"):
             rgb += f" {profile['classic_context']}"
         workload = f"{len(cameras)}× RGB-D" if rgbd else "1× RGB"

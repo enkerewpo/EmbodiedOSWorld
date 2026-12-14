@@ -8,6 +8,8 @@ import numpy as np
 RGB_VAR = "LdrColor"
 DEPTH_VAR = "DistanceToImagePlaneSD"
 MODE = "RealTimePathTracing"
+OFFLINE_MODE = "PathTracing"
+REFERENCE_SPP = 32
 
 
 def row_transform(position, rotation):
@@ -54,7 +56,7 @@ def _camera(out, index, model, data, width, height):
     print('    }', file=out)
 
 
-def _products(out, cameras, width, height):
+def _products(out, cameras, width, height, mode):
     print('def Scope "Render" {', file=out)
     for source in (RGB_VAR, DEPTH_VAR):
         print(f'    def RenderVar "{source}" {{', file=out)
@@ -66,8 +68,14 @@ def _products(out, cameras, width, height):
         print(f'        int2 resolution = ({width}, {height})', file=out)
         print('        float pixelAspectRatio = 1', file=out)
         print(f'        rel orderedVars = [</Render/{RGB_VAR}>, </Render/{DEPTH_VAR}>]', file=out)
-        print(f'        token omni:rtx:rendermode = "{MODE}"', file=out)
-        print('        int omni:rtx:rtpt:maxBounces = 4', file=out)
+        print(f'        token omni:rtx:rendermode = "{mode}"', file=out)
+        if mode == OFFLINE_MODE:
+            print(f'        uint omni:rtx:pt:samplesPerPixel = {REFERENCE_SPP}', file=out)
+            print(f'        int omni:rtx:pt:samplesPerIteration = {REFERENCE_SPP}', file=out)
+            print('        bool omni:rtx:pt:adaptiveSampling:enabled = false', file=out)
+            print('        uint omni:rtx:pt:limits:maxBounces = 4', file=out)
+        else:
+            print('        uint omni:rtx:rtpt:maxBounces = 4', file=out)
         print('        int omni:rtx:dlss:frameGenerationInterpolatedFrameCount = 0', file=out)
         print('    }', file=out)
     print('}', file=out)
@@ -173,10 +181,12 @@ def _mesh(out, index, part, transform, material):
     print('    }', file=out)
 
 
-def write_scene(path, model, data, width, height, *, environment=True):
+def write_scene(path, model, data, width, height, *, environment=True, mode=MODE):
     """Write topology/materials at startup; return camera and dynamic geom paths."""
     from .studio import PARK, STUDIO, parts, real_room
 
+    if mode not in (MODE, OFFLINE_MODE):
+        raise ValueError(f"Unknown OVRTX mode: {mode}")
     path = Path(path)
     draws, images = parts(model)
     if not draws:
@@ -219,6 +229,6 @@ def write_scene(path, model, data, width, height, *, environment=True):
                 dynamic[f"/World/Mesh_{index}"] = geom
         print('}', file=out)
         materials.write()
-        _products(out, cameras, width, height)
+        _products(out, cameras, width, height, mode)
     return cameras, dynamic, hdr.name if hdr is not None else None
 

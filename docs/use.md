@@ -1,6 +1,6 @@
 # How to use it
 
-Pick what you want to do. Every path starts with the same two steps, and none of them needs a GPU or a model account.
+First see it run once. You need a Mac or a computer with Ubuntu, and [Git and uv](setup.md). A graphics card or an AI account is not needed.
 
 ```sh
 git clone https://github.com/enkerewpo/EmbodiedOSWorld.git
@@ -8,9 +8,9 @@ cd EmbodiedOSWorld
 ./quickstart
 ```
 
-`VALID — PASS` means that it works. [Installation](setup.md) helps if it does not.
+A robot arm lifts a cup, and the terminal shows `VALID — PASS` and a folder with the film of it. [Installation](setup.md) helps if something goes wrong, and [Your first episode](first-episode.md) explains what you saw.
 
-Robots other than the Panda arm need one more download, `uv run scripts/fetch_assets.py`.
+Then pick what you want to do. Robots, models and textures are downloaded when you first use them.
 
 | I want to | Start here | Time |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 # 让模型搭建测试
 
-Codex、Claude Code 这样的编程智能体可以在这里搭一个新房间，摆放家具和物体，用 BDDL 写出任务，然后运行。你只要用一句话说明想要什么测试，不需要打开 3D 编辑器。
+Codex、Claude Code 这样的编程智能体可以在这里搭一个新房间，用[积木](blocks.md)布置好，用 BDDL 写出任务，然后运行。你只要用一句话说明想要什么测试，不需要打开 3D 编辑器。
 
 ```text
 Read AGENTS.md. Build a small study with a window, and a task in which
@@ -22,7 +22,7 @@ Check the scene, solve the task once and show me the video.
 
 | 步骤 | 命令 | 返回内容 |
 | --- | --- | --- |
-| 挑选 | `assets` | 可用的房间、20 件家具和 10 类物体，附尺寸和可放置的表面 |
+| 挑选 | `assets` | 可用的房间和 [63 个积木](blocks.md)，小到杯子，大到办公楼，附尺寸和可放置的表面 |
 | 搭建 | `check` | 用日常语言写出的问题、两张图片和一张平面图 |
 | 验证 | `try` | 解法是否达成目标，附视频 |
 | 使用 | `episode` | 用来评测你的系统的测试文件 |
@@ -31,26 +31,25 @@ Check the scene, solve the task once and show me the video.
 
 ## 场景 {#the-scene}
 
-场景文件写明房间、家具和物体。下面这些内容就够描述一个带窗户、沙发和蓝色方块的房间。
+场景文件写明房间和里面的积木。下面这些内容就够描述一个带窗户、沙发和蓝色方块的房间。
 
 ```json
 {
   "schema": "scene.v1",
   "room": {"x": [-2.6, 3.2], "y": [-2.6, 2.8],
            "floor": "wood", "windows": ["east"]},
-  "furniture": [
-    {"asset": "sofa", "name": "sofa.n.01_1",
-     "at": [1.5, -2.05], "turn": 180}
-  ],
-  "objects": [
-    {"asset": "block", "name": "block.n.01_1", "color": "blue",
-     "on": "table.n.02_1", "at": [0.06, -0.22]}
+  "blocks": [
+    {"block": "sofa", "name": "sofa.n.01_1",
+     "at": [1.5, -2.05], "turn": 180},
+    {"block": "cube", "name": "block.n.01_1",
+     "on": "table.n.02_1", "at": [0.06, -0.22],
+     "options": {"color": "blue"}}
   ]
 }
 ```
 
 - 机器人站在 `[0, 0]`，面向 `+x` 方向，也就是东墙。它的工作台 `table.n.02_1` 始终存在。
-- 长度单位是米，`turn` 的单位是度。0 度时家具朝南，即 `-y` 方向。
+- 长度单位是米，`turn` 的单位是度。0 度时积木朝南，即 `-y` 方向。
 - 写了 `on` 时，`at` 从那个表面的中心算起。
 - 把 `room` 换成 `"base": "apartment"`，就可以从 EmbodiedOSWorld 自带的房间开始搭建。也可以填 `patio`、`connected` 和 `kitchen`。
 

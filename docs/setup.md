@@ -1,23 +1,23 @@
 # Installation
 
-EmbodiedOSWorld runs on macOS and Ubuntu. The first episode needs no GPU and no model account.
+EmbodiedOSWorld runs on a Mac or on a computer with Ubuntu. You do not need a graphics card or an AI account. Installing it takes a few minutes and about 400 MB.
 
 ## 1. Install the tools
 
-**macOS** already has OpenGL. Install Git if you do not have it.
+On a **Mac** you only need Git. If you do not have it yet, this installs it.
 
 ```sh
 xcode-select --install
 ```
 
-**Ubuntu** also needs OSMesa, which draws images without a display.
+On **Ubuntu** you need Git and OSMesa, which draws the pictures without a screen.
 
 ```sh
 sudo apt-get update
 sudo apt-get install -y git curl libosmesa6
 ```
 
-Both need [uv](https://docs.astral.sh/uv/), which installs Python and the packages for you.
+On both, install [uv](https://docs.astral.sh/uv/), which installs Python and the packages for you.
 
 ```sh
 curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -36,9 +36,9 @@ The first run downloads the Panda arm and a small kitchen, checks their SHA-256 
 
 Run every later command from this directory.
 
-## 3. Add the other robots and kitchens {#more-examples}
+## 3. Try a grasp, and a nicer kitchen {#more-examples}
 
-The first episode fetches only what it needs. This installs all robots and the compact kitchen.
+The other robots, models and textures are downloaded when you first use them. To fetch all robots and the compact kitchen now, run this.
 
 ```sh
 uv sync --locked
@@ -46,7 +46,7 @@ uv run scripts/fetch_assets.py
 uv run scripts/fetch_kitchen.py
 ```
 
-Then test a grasp. On Ubuntu, run `export MUJOCO_GL=osmesa` first.
+Test a grasp. On Ubuntu, run `export MUJOCO_GL=osmesa` first.
 
 ```sh
 export EOW_RENDERER=classic

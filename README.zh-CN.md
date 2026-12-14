@@ -10,7 +10,7 @@ EmbodiedOSWorld 是开源的具身智能仿真器和评测环境（benchmark）�
 
 <p align="center"><img src="docs/media/moves.webp" width="860" alt="宇树 Go2 走上门口的台阶，用背上的机械臂开门、把包裹放到桌上；TIAGo 按下电梯按钮"></p>
 
-- **用[积木](docs/zh/blocks.md)搭建。** 一个积木包含外形、材质、活动部件和让它运转的程序。电梯、自动门、红绿灯、传送带和整栋楼，写进一个简短的文本文件就行，不用 3D 编辑器，也不用下载庞大的素材包。
+- **用[积木](docs/zh/blocks.md)搭建。** 场景里的一切都是积木：杯子和瓶子、桌子和椅子、电梯、红绿灯、传送带，直到整栋楼。一个积木包含外形、材质、活动部件和让它运转的程序。把它们写进一个简短的文本文件就行，也可以[自己做](docs/zh/inside-a-block.md)，不用 3D 编辑器，也不用下载庞大的素材包。
 - **场景和任务由你设计。** 搭什么地方、用哪种机器人、要达到什么结果，都由你决定。自带的街道、房间和任务只是[示例](docs/zh/tasks.md)，可以照着改。
 - **室内外是同一个世界。** [TIAGo](docs/zh/scenes.md#street-and-office) 穿过街道，走上坡道，通过自动门，用手指按电梯，在三楼走出来，全程在一个物理场景里。[宇树 Go2](docs/zh/robots.md#unitree-go2) 走楼梯，背上机械臂后还能[下楼取快递](docs/zh/robots.md#with-an-arm)。
 - **带 RTK 的[卫星定位](docs/zh/positioning.md)。** 靠近楼房时变差，进门后消失。
@@ -21,11 +21,13 @@ EmbodiedOSWorld 是开源的具身智能仿真器和评测环境（benchmark）�
 - **[八种机器人](docs/zh/robots.md)。** Franka Panda、UR5e、Kinova Gen3、xArm7、AgileX PiPER，移动操作机器人 PAL TIAGo，以及机器狗宇树 Go2 和背着 PiPER 机械臂的 Go2。两种机器狗的步态权重都在代码仓库里。
 - **任何系统都能接入。** 编程智能体、智能体操作系统、大模型、导航和操作策略，可以写程序导入 [Python 库](docs/zh/agents.md#write-a-program)，也可以用 MCP、shell 或 gRPC。
 
-<p align="center"><img src="docs/media/gallery/blocks.jpg" width="860" alt="33 个积木各放在一个底座上，还有一个空底座留给你"></p>
+<p align="center"><img src="docs/media/gallery/blocks-home.jpg" width="860" alt="家具和物品，各放在一个底座上：沙发、桌子、椅子、冰箱、烤箱、植物、杯子、瓶子、碗和书"></p>
+
+<p align="center"><img src="docs/media/gallery/blocks.jpg" width="860" alt="建筑、街道、门、电梯、设备和机器，各放在一个底座上，还有一个空底座留给你"></p>
 
 ## 快速开始
 
-在 macOS 或 Ubuntu 上装好 [Git、uv 和 OpenGL](docs/zh/setup.md)，不需要 GPU 和模型密钥。
+你需要一台 Mac 或装了 Ubuntu 的电脑，以及两个免费工具，[Git 和 uv](docs/zh/setup.md)。不需要显卡，也不需要 AI 账号。
 
 ```sh
 git clone https://github.com/enkerewpo/EmbodiedOSWorld.git
@@ -33,7 +35,9 @@ cd EmbodiedOSWorld
 ./quickstart
 ```
 
-看到 **VALID — PASS** 就说明成功了。接下来看[怎么用](docs/zh/use.md)：测试一个系统、搭一个地方、做一个积木，或者接入导航和操作模型。
+第一次运行要下载 Python 软件包和一个机械臂模型，需要几分钟。然后由一小段脚本完成一次测试：先让机械臂去放马克杯，中途改成拿起橙色杯子，相机还会黑屏半秒。结束时显示 `VALID — PASS` 和一个文件夹的名字，录像 `observer.mp4` 就在里面。
+
+接下来换上你自己的东西，看[怎么用](docs/zh/use.md)：测试一个系统、搭一个地方、做一个积木，或者接入导航和操作模型。
 
 ## 一起建设
 

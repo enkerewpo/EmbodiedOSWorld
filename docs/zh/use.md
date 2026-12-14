@@ -1,6 +1,6 @@
 # 怎么用
 
-先选你想做的事。每条路线的前两步都一样，都不需要 GPU，也不需要模型账号。
+先让它跑一次。你需要一台 Mac 或装了 Ubuntu 的电脑，以及 [Git 和 uv](setup.md)。不需要显卡，也不需要 AI 账号。
 
 ```sh
 git clone https://github.com/enkerewpo/EmbodiedOSWorld.git
@@ -8,9 +8,9 @@ cd EmbodiedOSWorld
 ./quickstart
 ```
 
-看到 `VALID — PASS` 就说明可以用了。如果没有看到，查看[安装](setup.md)。
+一个机械臂会拿起杯子，终端显示 `VALID — PASS` 和一个文件夹，里面有录像。出了问题就看[安装](setup.md)，想知道刚才发生了什么就看[第一次测试](first-episode.md)。
 
-除 Panda 机械臂外，其他机器人还要再下载一次：`uv run scripts/fetch_assets.py`。
+然后选你想做的事。机器人、模型和贴图在第一次用到时自动下载。
 
 | 我想 | 从这里开始 | 需要多久 |
 | --- | --- | --- |

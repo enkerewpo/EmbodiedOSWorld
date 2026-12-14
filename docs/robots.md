@@ -97,6 +97,31 @@ Everything moves by contact and friction, within the joint and torque limits tha
 
 [`go2_piper_skills.py`](../src/embodiedosworld/robots/go2_piper_skills.py) contains the single steps for use in your own scenes.
 
+### Can a real Go2 carry this arm? {#load}
+
+By weight, yes. The arm, its mount, the tray and the parcel weigh 5.4 kg. Unitree rates the [Go2](https://www.unitree.com/go2) X and EDU for about 8 kg, and the AIR for about 7 kg. Others have mounted this arm on the similar Go1 EDU ([HANDO](https://arxiv.org/abs/2510.09221)). We found no report of exactly this pair on real hardware.
+
+We ran the whole errand with more and more extra weight on the back, and compared the knee torque with its limit of 45.4 N·m.
+
+| On the back | Errand finished | Highest knee torque |
+| --- | :---: | ---: |
+| 5.4 kg, as shown | Yes | 36.2 N·m |
+| 7.4 kg | Yes | 36.4 N·m |
+| 8.4 kg | Yes | 40.7 N·m |
+| 9.4 kg | Yes | 43.9 N·m |
+
+The knees have room left at 5.4 kg and almost none at 9.4 kg. The thigh motors reach their limit of 23.7 N·m for moments on the stairs at every weight, also without extra load.
+
+For a real robot, plan for these things, which the simulation does not cover:
+
+- **The right Go2.** Only the EDU version opens its controls fully to your own programs.
+- **Power.** The battery gives 28 to 33.6 V and the arm wants 24 V, so a converter goes in between.
+- **A mounting plate** of your own, since neither maker sells one for this pair.
+- **The arm has no brakes.** It drops when the power fails.
+- **Heat and running time.** Motors get warm on long stairs, and the battery lasts less long with a load.
+
+Heavier arms are another matter. A 6-axis industrial arm such as the UR5e weighs about 21 kg and needs a larger robot than the Go2.
+
 ## Weights of the two gaits {#gait-weights}
 
 Both files are in the repository, so there is nothing more to download. `Go2` and `Go2Piper` load theirs by themselves.

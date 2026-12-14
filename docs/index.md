@@ -62,7 +62,7 @@ The program is [a short Python file](robots.md#with-an-arm). It also says what i
 
 ## Blocks that work
 
-A block joins the shape of a thing, its materials, its moving parts and the program that runs it. Put blocks together in a short text file. No 3D editor and no huge download.
+Everything in a scene is a block: cups and bottles, tables and chairs, doors, elevators, whole buildings. A block joins the shape of a thing, its materials, its moving parts and the program that runs it. Put blocks together in a short text file. No 3D editor and no huge download.
 
 <div class="ways">
 <div>
@@ -72,8 +72,10 @@ A block joins the shape of a thing, its materials, its moving parts and the prog
 ```json
 {"blocks": [
   {"block": "crosswalk", "at": [0, 0]},
-  {"block": "building", "name": "office", "at": [0, 16],
-   "options": {"floors": [["lobby"], ["office", "meeting"]]}}
+  {"block": "building", "name": "office", "at": [0, 16]},
+  {"block": "dining_table", "name": "table",
+   "on": "office:lobby", "at": [-2, 0]},
+  {"block": "cup", "on": "table", "at": [0.2, 0]}
 ]}
 ```
 
@@ -100,9 +102,11 @@ class WallLamp(Block):
 </div>
 </div>
 
-<Plate photo="blocks" tall alt="Thirty-three blocks, each on its own plinth: buildings, streets, doors, elevators, devices and street furniture, and one empty plinth for yours" caption="33 blocks so far, each scaled to its plinth. The empty one is yours" />
+<Plate photo="blocks-home" :tall="2250" alt="Furniture and objects, each on its own plinth: sofa, armchair, tables, chairs, bookcases, fridge, oven, plants, cups, mug, glass, bottles, bowl, plate, book, basket and parcel" caption="Furniture and objects. Doors and drawers open, and everything small can be picked up" />
 
-Every block is checked by pressing its buttons. Missing one? Ask your coding agent for it and [share it with everybody](contribute.md).
+<Plate photo="blocks" :tall="1700" alt="Buildings, streets, doors, elevators, devices and street furniture, each on its own plinth, and one empty plinth for yours" caption="Buildings, streets, devices and machines. The empty plinth is for yours" />
+
+That makes 63 blocks so far, and a program checks each by pressing its buttons. Missing one? Ask your coding agent for it and [share it with everybody](contribute.md).
 
 ## Press a button, and something happens
 
@@ -110,7 +114,7 @@ A block is more than a shape. Its buttons, logic, motors, lamps and screens belo
 
 <Functions />
 
-Phones, home appliances, elevators, doors, machines: whatever has buttons can be described this way, in [about 40 lines](blocks.md#functions).
+Phones, home appliances, elevators, doors, machines: whatever has buttons can be described this way, in about 40 lines. [See how it works inside](inside-a-block.md).
 
 ## What you can test in it
 
@@ -222,7 +226,7 @@ Check the scene, solve the task once and show me the video.
 
 <div class="catalog pair">
 
-<Plate title="It builds the room" clip="build" alt="A study is put together: walls, sofa, bookcases and objects appear one after another, an armchair that touches the wall turns red and moves" caption="Line by line, from 20 pieces of furniture and 10 kinds of objects. A check reports every collision in plain words." link="/author.html" />
+<Plate title="It builds the room" clip="build" alt="A study is put together: walls, sofa, bookcases and objects appear one after another, an armchair that touches the wall turns red and moves" caption="Block by block: walls, sofa, bookcases, a mug. A check reports every collision in plain words." link="/author.html" />
 
 <Plate title="It proves the task works" clip="solve" alt="Panda puts a blue and a yellow block into a wooden box beside a red mug while a list of three goals fills up" caption="It writes the goal in BDDL, then a program that reaches it. You get the video and a test file. Shown 2.4 times faster." link="/author.html" />
 
@@ -339,9 +343,9 @@ You decide what the robot should achieve, in any scene and with any robot. Write
 
 [Write a task](tasks.md#how-a-task-is-written)
 
-## Start
+## Try it on your computer {#start}
 
-This runs on macOS or Ubuntu. You need [Git, uv and OpenGL](setup.md), but no GPU and no model account.
+A Mac or a computer with Ubuntu is enough. You do not need a graphics card, and you do not need an account with an AI company. Install two free tools first, [Git and uv](setup.md). Then copy these three lines into a terminal.
 
 ```sh
 git clone https://github.com/enkerewpo/EmbodiedOSWorld.git
@@ -349,7 +353,9 @@ cd EmbodiedOSWorld
 ./quickstart
 ```
 
-A Panda arm lifts a cup while its instructions change. The run ends with `VALID — PASS`. What next?
+The first run takes a few minutes, because it downloads Python packages and a robot arm. Then you watch one test from start to end. The arm is told to move a mug, then to lift the orange cup instead, and its camera goes dark for half a second. At the end the terminal shows `VALID — PASS` and the name of a folder. The film of the test is in there, `observer.mp4`.
+
+A short script controls the arm in this test. Now put something of your own in its place.
 
 <div class="paths">
 

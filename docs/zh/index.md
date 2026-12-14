@@ -62,7 +62,7 @@ TIAGo 穿过街道，走上坡道，通过自动门，用手指按电梯，在�
 
 ## 能运转的积木 {#blocks-that-work}
 
-一个积木包含外形、材质、活动部件，以及让它运转的程序。用一个简短的文本文件就能把积木拼起来，不用 3D 编辑器，也不用下载庞大的素材包。
+场景里的一切都是积木：杯子和瓶子、桌子和椅子、门、电梯，直到整栋楼。一个积木包含外形、材质、活动部件，以及让它运转的程序。用一个简短的文本文件就能把积木拼起来，不用 3D 编辑器，也不用下载庞大的素材包。
 
 <div class="ways">
 <div>
@@ -72,8 +72,10 @@ TIAGo 穿过街道，走上坡道，通过自动门，用手指按电梯，在�
 ```json
 {"blocks": [
   {"block": "crosswalk", "at": [0, 0]},
-  {"block": "building", "name": "office", "at": [0, 16],
-   "options": {"floors": [["lobby"], ["office", "meeting"]]}}
+  {"block": "building", "name": "office", "at": [0, 16]},
+  {"block": "dining_table", "name": "table",
+   "on": "office:lobby", "at": [-2, 0]},
+  {"block": "cup", "on": "table", "at": [0.2, 0]}
 ]}
 ```
 
@@ -100,9 +102,11 @@ class WallLamp(Block):
 </div>
 </div>
 
-<Plate photo="blocks" tall alt="33 个积木，各放在一个底座上：建筑、街道、门、电梯、设备和街道设施，还有一个空底座留给你" caption="目前有 33 个积木，各按底座大小缩放。空着的那个留给你" />
+<Plate photo="blocks-home" :tall="2250" alt="家具和物品，各放在一个底座上：沙发、扶手椅、桌子、椅子、书架、冰箱、烤箱、植物、杯子、马克杯、玻璃杯、瓶子、碗、盘子、书、篮子和包裹" caption="家具和物品。门和抽屉能打开，小东西都能拿起来" />
 
-每个积木都要经过检查，由程序逐个按下按钮。缺哪一个，就让你的编程智能体做出来，再[分享给大家](contribute.md)。
+<Plate photo="blocks" :tall="1700" alt="建筑、街道、门、电梯、设备和街道设施，各放在一个底座上，还有一个空底座留给你" caption="建筑、街道、设备和机器。空着的底座留给你" />
+
+目前一共 63 个积木，每个都由程序检查过，有按钮的会逐个按下。缺哪一个，就让你的编程智能体做出来，再[分享给大家](contribute.md)。
 
 ## 按下按钮，就有反应 {#press-a-button-and-something-happens}
 
@@ -222,7 +226,7 @@ Check the scene, solve the task once and show me the video.
 
 <div class="catalog pair">
 
-<Plate title="它搭出房间" clip="build" alt="书房一步步搭起来：墙、沙发、书架和物品依次出现，碰到墙的扶手椅变红，然后挪开" caption="从 20 件家具和 10 类物体里挑选，逐行写出场景。哪里有碰撞，检查程序会用日常语言指出来。" link="/zh/author.html" />
+<Plate title="它搭出房间" clip="build" alt="书房一步步搭起来：墙、沙发、书架和物品依次出现，碰到墙的扶手椅变红，然后挪开" caption="一个积木一个积木地搭：墙、沙发、书架、马克杯。哪里有碰撞，检查程序会用日常语言指出来。" link="/zh/author.html" />
 
 <Plate title="它证明任务可解" clip="solve" alt="Panda 把蓝色和黄色方块放进木盒，红色马克杯留在原处，三条目标依次打勾" caption="它用 BDDL 写出目标，再写一个能达成目标的程序。你会得到视频和测试文件。画面为 2.4 倍速。" link="/zh/author.html" />
 
@@ -339,9 +343,9 @@ BEHAVIOR-1K 和 Isaac Lab-Arena 没有 NVIDIA GPU 就无法运行，ManiSkill3 �
 
 [写一个任务](tasks.md#how-a-task-is-written)
 
-## 开始 {#start}
+## 在你的电脑上试一试 {#start}
 
-支持 macOS 和 Ubuntu。你需要 [Git、uv 和 OpenGL](setup.md)，不需要 GPU，也不需要模型账号。
+一台 Mac 或装了 Ubuntu 的电脑就够了，不需要显卡，也不需要任何 AI 公司的账号。先装两个免费工具，[Git 和 uv](setup.md)，再把下面三行复制到终端里。
 
 ```sh
 git clone https://github.com/enkerewpo/EmbodiedOSWorld.git
@@ -349,7 +353,9 @@ cd EmbodiedOSWorld
 ./quickstart
 ```
 
-Panda 机械臂会拿起一个杯子，途中指令还会改变。最后显示 `VALID — PASS` 就成功了。接下来做什么？
+第一次运行要下载 Python 软件包和一个机械臂模型，需要几分钟。然后它会从头到尾跑完一次测试：先让机械臂去放马克杯，中途改成拿起橙色杯子，它的相机还会黑屏半秒。结束时终端显示 `VALID — PASS` 和一个文件夹的名字，测试的录像 `observer.mp4` 就在里面。
+
+这次测试里，控制机械臂的是一小段脚本。接下来换上你自己的东西。
 
 <div class="paths">
 

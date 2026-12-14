@@ -1,23 +1,23 @@
 # 安装
 
-EmbodiedOSWorld 支持 macOS 和 Ubuntu。跑第一次测试不需要 GPU，也不需要模型账号。
+EmbodiedOSWorld 可以装在 Mac 或装了 Ubuntu 的电脑上，不需要显卡，也不需要 AI 账号。安装要几分钟，占用约 400 MB。
 
 ## 1. 安装工具 {#_1-install-the-tools}
 
-**macOS** 自带 OpenGL。如果还没有 Git，先安装。
+**Mac** 上只需要 Git。如果还没有，用这条命令安装。
 
 ```sh
 xcode-select --install
 ```
 
-**Ubuntu** 还需要 OSMesa，它可以在没有显示器时绘制图像。
+**Ubuntu** 上需要 Git 和 OSMesa。OSMesa 可以在没有显示器时绘制图像。
 
 ```sh
 sudo apt-get update
 sudo apt-get install -y git curl libosmesa6
 ```
 
-两个系统都需要 [uv](https://docs.astral.sh/uv/)，由它安装 Python 和所需的软件包。
+两个系统都要安装 [uv](https://docs.astral.sh/uv/)，由它安装 Python 和所需的软件包。
 
 ```sh
 curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -36,9 +36,9 @@ cd EmbodiedOSWorld
 
 后面的命令都在这个目录下执行。
 
-## 3. 添加其他机器人和厨房 {#more-examples}
+## 3. 试一次抓取，换一个更好看的厨房 {#more-examples}
 
-第一次测试只下载它用到的文件。下面的命令安装全部机器人和精简厨房。
+其他机器人、模型和贴图在第一次用到时自动下载。想现在就下载全部机器人和精简厨房，运行下面的命令。
 
 ```sh
 uv sync --locked
@@ -46,7 +46,7 @@ uv run scripts/fetch_assets.py
 uv run scripts/fetch_kitchen.py
 ```
 
-接着试一次抓取。在 Ubuntu 上先运行 `export MUJOCO_GL=osmesa`。
+试一次抓取。在 Ubuntu 上先运行 `export MUJOCO_GL=osmesa`。
 
 ```sh
 export EOW_RENDERER=classic

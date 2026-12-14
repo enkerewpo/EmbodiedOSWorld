@@ -1,8 +1,8 @@
 # Build with blocks
 
-A block is a thing together with the way it works. The elevator has doors, a car, buttons that light up and the program that moves them. A robot presses a button with its finger, and the elevator comes.
+A block is a thing together with the way it works. A cup can be lifted, a drawer slides, and an elevator has doors, buttons that light up and the program that moves them. Everything in a scene is a block, from a book to an office building.
 
-Put blocks into a scene file and you have a street, a factory floor or an office with three stories. Nobody opens a 3D editor, and there is no large asset pack to download.
+Put blocks into a scene file and you have a kitchen table, a street or an office with three stories. Nobody opens a 3D editor, and there is no large asset pack to download.
 
 ```json
 {
@@ -11,21 +11,30 @@ Put blocks into a scene file and you have a street, a factory floor or an office
   "blocks": [
     {"block": "road", "name": "street", "at": [0, 0]},
     {"block": "crosswalk", "name": "crossing", "at": [0, 0]},
-    {"block": "traffic_light", "name": "signal", "at": [2.4, -3.9]},
+    {"block": "traffic_light", "at": [2.4, -3.9]},
     {"block": "building", "name": "office", "at": [0, 16],
-     "options": {"floors": [["lobby"], ["office", "meeting"]]}}
+     "options": {"floors": [["lobby"], ["office", "meeting"]]}},
+    {"block": "desk", "name": "desk",
+     "on": "office:meeting", "at": [0, 1]},
+    {"block": "mug", "on": "desk", "at": [0.2, 0]}
   ]
 }
 ```
 
-<Plate photo="blocks" tall alt="Thirty-three blocks, each on its own plinth: buildings, streets, doors, elevators, devices and street furniture, and one empty plinth for yours" caption="All of them, each scaled to the size of its plinth" />
+<Plate photo="blocks-home" :tall="2250" alt="Furniture and objects, each on its own plinth: sofa, armchair, tables, chairs, bookcases, fridge, oven, plants, cups, mug, glass, bottles, bowl, plate, book, basket and parcel" caption="Furniture and objects, each scaled to its plinth" />
 
-`at` is in meters and `turn` in degrees. Blocks face south, along `-y`, until you turn them. `options` change a block, for example its size, its stories or its color.
+<Plate photo="blocks" :tall="1700" alt="Buildings, streets, doors, elevators, devices and street furniture, each on its own plinth, and one empty plinth for yours" caption="Buildings, streets, devices and machines, each scaled to its plinth" />
+
+`at` is in meters and `turn` in degrees. With `on`, a block stands on another one, and `at` counts from the middle of that surface. Blocks face south, along `-y`, until you turn them. `options` change a block, for example its size, its stories or its color.
 
 ## The blocks that come with it
 
-| Place | Blocks |
+63 blocks are ready to use.
+
+| Kind | Blocks |
 | --- | --- |
+| Furniture | `sofa` · `armchair` · `dining_table` · `dining_chair` · `desk` · `coffee_table` · `side_table` · `counter` · `sideboard` · `bookcase` · `open_shelf` · `fridge` · `oven` · `microwave` · `rug` · `plant` · `small_plant` · `planter_box` · `garden_table` · `garden_bench` |
+| Objects | `cup` · `mug` · `glass` · `bottle` · `small_bottle` · `bowl` · `plate` · `book` · `basket` · `cube` · `parcel` |
 | Buildings | `building` with rooms, stories, entrance, stairs and elevator · `apartments` · `cafe` · `automatic_door` · `sliding_door` · `hinged_door` · `stairs` · `ramp` · `elevator` · `escalator` |
 | Street | `intersection` · `road` · `crosswalk` · `traffic_light` · `street_lamp` · `parked_car` · `tree` · `hedge` · `bench` · `trash_can` · `bollard` · `hydrant` · `bike_rack` · `power_box` |
 | Devices | `coffee_machine` · `washing_machine` · `vending_machine` · `parcel_locker` · `access_gate` · `workstation` |
@@ -35,7 +44,7 @@ Put blocks into a scene file and you have a street, a factory floor or an office
 
 ## Write a block
 
-A block is a folder with two small files. This is a whole one, [`examples/blocks/wall_lamp`](../examples/blocks/wall_lamp).
+A block is a folder with two small files. [How a block works](inside-a-block.md) explains what happens with them, step by step. This is a whole one, [`examples/blocks/wall_lamp`](../examples/blocks/wall_lamp).
 
 `block.py` says what it looks like and how it behaves.
 
@@ -101,19 +110,16 @@ The [phone](../examples/blocks/phone) is a longer example with pictures on its s
 
 ### From a button to an effect {#functions}
 
-This is the heart of a block. A button, a few lines of logic, and something in the world changes. Here is the vending machine, shortened.
+This is the heart of a block. A button, a few lines of logic, and something in the world changes. In the vending machine it is this.
 
 ```python
-def step(self):
-    for n, key in self.keys.items():
-        if key.pressed and self.chosen is None:
-            self.chosen, self.since = n, self.time
-    if self.chosen and self.time > self.since + 6:
-        self.chosen = None
-    for n, fall in self.falls.items():
-        fall.target = self.drop[n] if n == self.chosen else 0
-    self.shown.show(self.chosen or "--")
+if key.pressed:
+    self.chosen = n             # which drink
+fall.target = self.drop[n]      # its can goes down into the tray
+self.shown.show(self.chosen)    # the screen shows the number
 ```
+
+[Follow the press to the can](inside-a-block.md#function)
 
 <Functions />
 

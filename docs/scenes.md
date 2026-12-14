@@ -2,7 +2,7 @@
 
 **Indoors and outdoors are one world.** The street, the entrance, the elevator and the offices upstairs stand in one physical scene, so a robot can go from the crosswalk to a desk on the third floor in a single run. Nothing is loaded on the way.
 
-**You design the scene.** [Combine blocks](blocks.md), rooms, furniture and objects as your test needs them: a street, a building with several stories, a café, a factory floor, or something nobody has built yet. A short text file is enough, and a [coding agent can write it](author.md). The scenes below are examples. Use them as they are, change them or start from nothing.
+**You design the scene.** [Combine blocks](blocks.md) as your test needs them: a street, a building with several stories, a café, a factory floor, or something nobody has built yet. A short text file is enough, and a [coding agent can write it](author.md). The scenes below are examples. Use them as they are, change them or start from nothing.
 
 | Scene | Start it with | Good for |
 | --- | --- | --- |
@@ -134,7 +134,7 @@ Use it for grasping tests from the [Python API](motion.md).
 
 ## Build your own room
 
-A scene can also be a short JSON file with a room, furniture and objects. [Let a model build the test](author.md) explains the format.
+A scene can also be a short JSON file with a room and the blocks in it. [Let a model build the test](author.md) explains the format.
 
 ## Use a scene in your own test
 

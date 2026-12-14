@@ -8,7 +8,7 @@ We lay the foundation and show one working example of each idea. The rest grows 
 
 | Idea | Works today | Next |
 | --- | --- | --- |
-| **[Blocks](blocks.md)**: form, motion and logic in two small files | 33 blocks, from a phone to a whole building. A check presses their buttons | Hundreds, from many people |
+| **[Blocks](blocks.md)**: form, motion and logic in two small files | 63 blocks, from a cup to a whole building. A check presses their buttons | Hundreds, from many people |
 | **One world, indoors and outdoors** | [Street, ramp, automatic door, elevator, third floor](scenes.md#street-and-office) in one run | A district with shops, a station and a hospital |
 | **[Outdoor positioning](positioning.md)** | GPS, Galileo and BeiDou with RTK, blocked by buildings | Reflections and interference by direction |
 | **Things go wrong** | [Changing orders, and faults](events.md) of cameras, arm, gripper, wheels, odometry and satellites | Faults of doors, elevators and networks |

@@ -87,13 +87,7 @@ def reach(sim, name):
     far = np.linalg.norm(target[:2]-sim.data.body(sim.robot.base).xpos[:2])
     if far > 1.:
         return False, far
-    try:
-        sim.arm.move_tcp(target, sim.arm.get_tcp_pose()[1], blocking=False)
-        return True, far
-    except ValueError:
-        return False, far
-    finally:
-        sim._motion = iter(())
+    return sim.arm.can_reach(target), far
 
 
 def outer_points(m, d, geom):

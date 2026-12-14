@@ -1,6 +1,6 @@
 # 机器人
 
-EmbodiedOSWorld 有八种机器人：五种固定机械臂、一种[移动操作机器人](#pal-tiago)、一只[机器狗](#unitree-go2)和一只[带机械臂的机器狗](#with-an-arm)。你的系统用同一种[连接方式](connect.md)控制这些机械臂，收到的也是真实机器人会报告的数据：关节位置、工具位置、夹爪宽度和带深度的相机图像。
+EmbodiedOSWorld 有八种机器人：五种固定机械臂、一种[移动操作机器人](#pal-tiago)、一只[机器狗](#unitree-go2)和一只[带机械臂的机器狗](#with-an-arm)。你的程序用[同一套接口](hardware.md)控制它们，其他语言的系统用同一种[连接方式](connect.md)。收到的都是真实机器人会报告的数据：关节位置、工具位置、夹爪宽度、里程计和带深度的相机图像。
 
 | 机器人 | 测试文件中的名称 | 关节数 | 夹爪开口 | 能否移动 |
 | --- | --- | ---: | ---: | --- |
@@ -10,8 +10,8 @@ EmbodiedOSWorld 有八种机器人：五种固定机械臂、一种[移动操作
 | Kinova Gen3 | `gen3` | 7 | 85.4 mm | 不能 |
 | UFACTORY xArm7 | `xarm7` | 7 | 88.9 mm | 不能 |
 | AgileX PiPER | `piper` | 6 | 70 mm | 不能 |
-| 宇树 Go2 | 目前[从 Python 使用](#unitree-go2) | 12 | 无 | 用腿：路沿、台阶、楼梯 |
-| 宇树 Go2 + AgileX PiPER | 目前[从 Python 使用](#with-an-arm) | 12 + 6 | 70 mm | 用腿，还能开门、乘电梯 |
+| 宇树 Go2 | `go2` | 12 | 无 | 用腿：路沿、台阶、楼梯 |
+| 宇树 Go2 + AgileX PiPER | `go2_piper` | 12 + 6 | 70 mm | 用腿，还能开门、乘电梯 |
 
 ## Franka Panda {#franka-panda}
 
@@ -23,7 +23,7 @@ EmbodiedOSWorld 有八种机器人：五种固定机械臂、一种[移动操作
 
 <Plate clip="table" alt="TIAGo 把方块放到花园桌上" caption="TIAGo 把方块放到花园桌上" />
 
-唯一能行驶的机器人，适合需要跨房间的任务，例如[把方块送到室外](scenes.md#indoors-to-outdoors)。底盘的前进速度最高 0.45 m/s，转向速度最高 1.5 rad/s。里程计以机器人的初始位置为零点。
+它用轮子行驶，适合需要跨房间的任务，例如[把方块送到室外](scenes.md#indoors-to-outdoors)。底盘的前进速度最高 0.45 m/s，转向速度最高 1.5 rad/s。里程计以机器人的初始位置为零点。
 
 车轮做了简化：底盘按你给的速度运动，不会打滑。
 
@@ -60,27 +60,31 @@ EmbodiedOSWorld 有八种机器人：五种固定机械臂、一种[移动操作
 机器狗，能在户外行走，能过路沿，能上下楼梯。你给出前进、侧移和转向的速度，它自己把脚踩在台阶上。它的头部还有一个相机。
 
 ```python
-from embodiedosworld.robots.go2 import Go2
+from embodiedosworld import Robot
 
-dog = Go2("examples/street/scene.json", x=0, y=6.5, yaw=1.57)
-dog.walk(0, 12.2)      # 上门口的台阶，穿过自动门
-picture = dog.camera.capture()  # 头部相机的彩色图和深度图
-dog.step(forward=.6)    # 也可以每次走 20 ms，接你自己的控制器
+# Start on the sidewalk, looking at the office.
+with Robot("go2", scene="examples/street/scene.json",
+           start=(0, 6.5, 1.57)) as robot:
+    robot.base.navigate(2.5, 0)
+    while robot.base.get_odometry()[0] < 5.7:
+        x, y, yaw = robot.base.get_odometry()
+        robot.base.move(.5, -1.5*yaw - .8*y)  # up the steps
+    picture = robot.head.capture()
 ```
 
-下面的命令让它上到二楼再下来。
+下面这个例子爬到二楼再走下来。
 
 ```sh
 uv run python examples/street/go2_stairs.py
 ```
 
-这套步态是我们自己训练的，练习用的楼梯尺寸各不相同，每级最高约 20 cm。[权重](#gait-weights)随代码一起提供。它从仿真器读取狗周围地面的高度，真实机器人要用深度相机或激光雷达才能得到这个信息。请用 0.3 到 0.8 m/s 的速度走。Go2 目前从 Python 使用，[接入测试文件和 gRPC](roadmap.md#help-wanted) 还有待完成。
+这套步态是我们自己训练的，练习用的楼梯尺寸各不相同，每级最高约 20 cm。[权重](#gait-weights)随代码一起提供。它从仿真器读取狗周围地面的高度，真实机器人要用深度相机或激光雷达才能得到这个信息。请用 0.3 到 0.8 m/s 的速度走。
 
 ## 宇树 Go2 + AgileX PiPER {#with-an-arm}
 
 <Plate clip="dog_errand" alt="带机械臂的 Go2 开门、下楼、从快递柜取出包裹、乘电梯，把包裹放到桌上" caption="同一次运行的几个片段，正常速度" />
 
-`Go2Piper` 是背上装了松灵 PiPER 机械臂和一个小托盘的 Go2。它能压下把手开门、按按钮、乘电梯，还能搬运小包裹。
+`go2_piper` 是背上装了松灵 PiPER 机械臂和一个小托盘的 Go2。它能压下把手开门、按按钮、乘电梯，还能搬运小包裹。
 
 ```sh
 uv run python examples/street/go2_delivery.py
@@ -115,7 +119,7 @@ uv run python examples/street/go2_delivery.py
 
 ## 步态权重 {#gait-weights}
 
-两个权重文件都在代码仓库里，不用另外下载，`Go2` 和 `Go2Piper` 会自动加载各自的文件。
+两个权重文件都在代码仓库里，不用另外下载，每种机器人会自动加载自己的文件。
 
 | 机器人 | 权重文件 | 大小 |
 | --- | --- | ---: |
@@ -128,7 +132,7 @@ uv run python examples/street/go2_delivery.py
 
 每张图像都附带以米为单位的深度、相机内参和拍摄时的相机位姿。当前机器人有哪些相机，见 `Hello.profile`。
 
-TIAGo 的头部还有第三个相机。
+TIAGo 的头部还有第三个相机，机器狗的头部也有一个。
 
 | 外部相机，第三人称视角 | TIAGo 腕部相机 |
 | --- | --- |
@@ -148,9 +152,10 @@ TIAGo 的头部还有第三个相机。
 | 命令 | 单位和范围 |
 | --- | --- |
 | 关节 | 弧度，顺序与机器人信息一致，0.01 到 4 rad/s |
-| 工具位置 | 底座坐标系中的位置（米）和单位四元数 (w, x, y, z)。距离不超过 2.5 m，0.01 到 1 m/s |
+| 工具位置 | 底座坐标系中的位置（米）和单位四元数 (w, x, y, z)，0.01 到 1 m/s |
 | 夹爪 | 开口宽度（米），每根手指最大 40 N |
-| 底盘（TIAGo） | 前后 ±0.45 m/s，转向 ±1.5 rad/s，左转为正 |
+| TIAGo 的底盘 | 前后 ±0.45 m/s，转向 ±1.5 rad/s，左转为正 |
+| 机器狗的底盘 | 前后 ±0.8 m/s，转向 ±1 rad/s。用 Python 时还能侧移 ±0.25 m/s |
 
 worker 把工具位置换算成关节运动，并让机械臂保持在桌面和地面以上。用这种方式移动工具之前，先让 TIAGo 的底盘停下。
 
@@ -164,6 +169,7 @@ worker 把工具位置换算成关节运动，并让机械臂保持在桌面和�
 | `xarm7` | `xarm_gripper_base_link` | 159 mm |
 | `piper` | `link6` | 110 mm |
 | `tiago` | `arm_7_link` | 258 mm |
+| `go2_piper` | `arm_link6` | 136 mm |
 :::
 
 ## 模型许可证 {#model-licenses}

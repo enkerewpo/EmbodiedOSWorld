@@ -1,11 +1,9 @@
-"""Public device boundary. Only robot telemetry crosses the wire."""
+"""Between the messages of world.proto and the devices of the robot. Only robot telemetry crosses the wire."""
 from hashlib import sha256
 
-import mujoco as mj
 import numpy as np
 
 from ..connect import world_pb2 as pb
-from ..camera import _pose
 from .faults import FAULTS
 
 PROTOCOL = "embodiedosworld.v1"
@@ -21,35 +19,32 @@ def _calibration(cam):
 
 
 def _pose_message(sim):
-    site = sim.data.site(sim.robot.tcp)
-    transform = np.linalg.inv(_pose(sim.data.body(sim.robot.base))) @ _pose(site)
-    quat = np.empty(4)
-    mj.mju_mat2Quat(quat, transform[:3, :3].flatten())
-    return pb.Pose(xyz_m=transform[:3, 3], wxyz=quat)
+    position, quaternion = sim.in_base(*sim.arm.get_tcp_pose())
+    return pb.Pose(xyz_m=position, wxyz=quaternion)
 
 
 class Hardware:
     def __init__(self, sim, cfg, clock):
         self.sim = sim
         self.capture = None
-        self.cameras = (sim.camera, sim.wrist)
+        self.cameras = [c for c in (sim.camera, sim.wrist or sim.cameras.get("head")) if c]
         self.pending, self.seen, self.expiry, self.receipts = [], {}, {}, []
         self.pictures = {}
         self.slip = np.zeros(3)
         robot = sim.robot
-        self.dofs = [sim.model.joint(j).dofadr[0] for j in robot.joints]
         profile = pb.RobotProfile(
             robot=cfg["robot"], base_frame=robot.base, tcp_frame=robot.tcp,
             joints=[pb.Joint(name=j, lower_rad=max(lo, -4*np.pi), upper_rad=min(hi, 4*np.pi))
                     for j, (lo, hi) in zip(robot.joints, robot.limits)],
             cameras=[_calibration(c) for c in self.cameras],
-            max_width_m=sim.gripper.max_width, max_force_n=40,
+            max_width_m=sim.gripper.max_width if sim.gripper else 0,
+            max_force_n=sim.gripper.max_force if sim.gripper else 0,
             max_linear_m_s=sim.base.max_linear if sim.base else 0,
             max_angular_rad_s=sim.base.max_angular if sim.base else 0,
             physics_hz=cfg["physics_hz"], decision_ticks=cfg["decision_ticks"],
-            camera_ticks=cfg["camera_ticks"], max_joint_speed_rad_s=4,
+            camera_ticks=cfg["camera_ticks"], max_joint_speed_rad_s=sim.arm.max_speed if sim.arm else 0,
             max_tcp_speed_m_s=1, min_joint_speed_rad_s=.01, min_tcp_speed_m_s=.01,
-            max_tcp_distance_m=2.5)
+            max_tcp_distance_m=sim.arm.max_distance if sim.arm else 0)
         digest = sha256(profile.SerializeToString(deterministic=True)).hexdigest()
         self.hello = pb.Hello(protocol=PROTOCOL, profile=profile, profile_sha256=digest,
                               clock=clock, end_tick=cfg["end_tick"],
@@ -65,10 +60,13 @@ class Hardware:
 
     def sensors(self, tick, faults):
         sim = self.sim
-        frame = pb.SensorFrame(capture_tick=tick, delivery_tick=tick,
-                               position_rad=sim.arm.get_joint_positions(),
-                               velocity_rad_s=sim.data.qvel[self.dofs],
-                               tcp=_pose_message(sim), width_m=sim.gripper.get_width())
+        frame = pb.SensorFrame(capture_tick=tick, delivery_tick=tick)
+        if sim.arm:
+            frame.position_rad.extend(sim.arm.get_joint_positions())
+            frame.velocity_rad_s.extend(sim.arm.get_joint_velocities())
+            frame.tcp.CopyFrom(_pose_message(sim))
+        if sim.gripper:
+            frame.width_m = sim.gripper.get_width()
         if sim.base:
             x, y, yaw = self.odometry()
             frame.odometry.CopyFrom(pb.Odometry(x_m=x, y_m=y, yaw_rad=yaw))
@@ -117,20 +115,9 @@ class Hardware:
         self._receipt(cmd, tick, "accepted")
 
     def _stop(self, device):
-        sim = self.sim
-        if device == "base":
-            sim.base.stop()
-        elif device == "arm":
-            lo, hi = np.array(sim.robot.limits).T
-            sim.arm.move_joints(np.clip(sim.arm.get_joint_positions(), lo, hi), blocking=False)
-        else:
-            width = sim.gripper.get_width()
-            contact = sim.data.contact
-            touched = sim.model.geom_bodyid[contact.geom[contact.efc_address >= 0]]
-            # A closed grip is already still, and a new target would release the object.
-            if (sim.gripper.target[0] > width
-                    or not all(sim.model.body(f).id in touched for f in sim.robot.gripper)):
-                sim.gripper.set_width(np.clip(width, 0, sim.gripper.max_width))
+        # A closed grip is already still, and a new target would release the object.
+        if device != "gripper" or not self.sim.gripper.holds():
+            self.sim.devices[device].stop()
 
     def stall(self, device):
         """End the motion in progress and refuse commands that start in this tick."""
@@ -169,9 +156,9 @@ class Hardware:
         kind = cmd.WhichOneof("target")
         target = getattr(cmd, kind)
         profile = self.hello.profile
+        if DEVICES[kind] not in sim.devices:
+            raise ValueError
         if kind == "base":
-            if not sim.base:
-                raise ValueError
             sim.base.set_velocity(target.linear_m_s, target.angular_rad_s)
             self.expiry["base"] = cmd.expiry_tick
         elif kind == "gripper":
@@ -194,9 +181,5 @@ class Hardware:
                     or not np.linalg.norm(pose.xyz_m) <= profile.max_tcp_distance_m
                     or not abs(np.linalg.norm(pose.wxyz)-1) < .001):
                 raise ValueError
-            base = sim.data.body(sim.robot.base)
-            xyz = base.xpos + base.xmat.reshape(3, 3) @ pose.xyz_m
-            quat = np.empty(4)
-            mj.mju_mulQuat(quat, base.xquat, np.asarray(pose.wxyz))
-            sim.arm.move_tcp(xyz, quat, target.speed_m_s, blocking=False)
+            sim.arm.move_tcp(*sim.in_world(np.array(pose.xyz_m), pose.wxyz), target.speed_m_s, blocking=False)
             self.expiry["arm"] = cmd.expiry_tick

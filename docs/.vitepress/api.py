@@ -36,7 +36,7 @@ def describe(node):
         lines.append(text)
 
 
-for module in ("robot", "simulation", "camera", "predicates"):
+for module in ("robot", "interfaces", "simulation", "camera", "predicates"):
     path = package / f"{module}.py"
     tree = ast.parse(path.read_text(encoding="utf-8"))
     lines.append(f"## embodiedosworld.{module}")

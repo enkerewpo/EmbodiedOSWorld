@@ -14,7 +14,7 @@ import tempfile
 import threading
 import time
 
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 from budget import Budget
 from egress import preflight, available
 from images import pinned
@@ -62,7 +62,7 @@ class Robot(socketserver.StreamRequestHandler):
                 return
             if len(self.server.worker.log) >= 512:
                 return
-            result = self.server.worker.dispatch(*request)
+            result = self.server.worker.answer(*request)
             self.wfile.write(json.dumps(result, allow_nan=False).encode() + b"\n")
         except (ValueError, RecursionError, OSError):
             return

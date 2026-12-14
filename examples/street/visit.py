@@ -1,14 +1,14 @@
 """TIAGo crosses the street, enters the office, calls the elevator with its finger and gets out on floor 3.
 
     python examples/street/visit.py
-    python -m embodiedosworld.author try examples/street/scene.json examples/street/third_floor.bddl examples/street/visit.py
+    eow try examples/street/scene.json examples/street/third_floor.bddl examples/street/visit.py
 """
 from pathlib import Path
 
 import mujoco as mj
 import numpy as np
 
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 # Arm pose with the closed gripper ahead at the height of an elevator button.
 READY = [.17, .87, -1.60, 1.34, .64, -.20, .21]

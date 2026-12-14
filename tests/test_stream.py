@@ -11,8 +11,8 @@ import grpc
 import numpy as np
 import pytest
 
-from embodiedosworld import world_pb2 as pb, world_pb2_grpc as rpc
-from embodiedosworld.server import World, serve
+from embodiedosworld.connect import world_pb2 as pb, world_pb2_grpc as rpc
+from embodiedosworld.connect.server import World, serve
 
 
 def test_reference_trial(tmp_path):

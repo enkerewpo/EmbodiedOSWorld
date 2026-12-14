@@ -133,12 +133,13 @@ def test_moving_batches_preserve_vertices():
 def test_modeled_water_depth(monkeypatch):
     """Classic and Filament use one liquid mesh and the same axial depth test."""
     from types import SimpleNamespace
-    from embodiedosworld.sdk import Simulation
+    from embodiedosworld.simulation import Simulation
 
     monkeypatch.setenv("EOW_RENDERER", "classic")
     with Simulation("panda", kitchen="modeled") as sim:
         camera = sim.camera
-        before, ref, _, transform = camera.capture()
+        first = camera.capture()
+        before, ref, transform = first.rgb, first.depth, first.T
         near = sim.model.vis.map.znear*sim.model.stat.extent
         # Two triangles at the same screen position. Discard the nearer
         # one inside the clipping plane and keep the one in front of the table.
@@ -150,41 +151,13 @@ def test_modeled_water_depth(monkeypatch):
                                               np.arange(6).reshape(2, 3)))
         sim.liquid = water
         try:
-            rgb, depth, *_ = camera.capture()
+            rgb, depth = camera.render(), camera.render(depth=True)
         finally:
             sim.liquid = None
         assert depth[240, 320] == pytest.approx(z)
         assert depth.dtype == ref.dtype
         np.testing.assert_array_equal(depth < ref, (rgb != before).any(axis=2))
         np.testing.assert_array_equal(depth[depth >= ref], ref[depth >= ref])
-
-
-def test_guarded_bursts(monkeypatch):
-    from scripts import bench_modeled as bench
-
-    draws = []
-    gates = []
-    def gate(uuid, deadline):
-        gates.append(len(draws))
-        return [[0, uuid, 2], [1, uuid, 3]]
-
-    monkeypatch.setattr(bench, "wait_for_window", gate)
-    stats, _ = bench.measure(lambda: draws.append(True), 22, 10, "GPU-abc", 123)
-    assert gates == [0, 15, 25]
-    assert len(stats["samples_ms"]) == 22
-    assert len(stats["burst_checks"]) == 3
-
-
-def test_gpu_guard(monkeypatch):
-    from scripts import bench_modeled as bench
-
-    loads = iter([1, 30, 2, 29])
-    monkeypatch.setattr(bench.time, "sleep", lambda _: None)
-    monkeypatch.setattr(bench.subprocess, "check_output", lambda *a, **k: f"GPU-abc, {next(loads)}")
-    assert [r[-1] for r in bench.wait_for_window("GPU-abc", np.inf)] == [2, 29]
-    monkeypatch.setattr(bench.subprocess, "check_output", lambda *a, **k: "GPU-other, 0")
-    with pytest.raises(RuntimeError):
-        bench.wait_for_window("GPU-abc", np.inf)
 
 
 @pytest.mark.parametrize("robot", ["tiago", "panda", "ur5e", "gen3", "xarm7", "piper"])

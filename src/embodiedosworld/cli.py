@@ -1,159 +1,126 @@
-"""Bootstrap the scored Panda episode from a source checkout."""
+"""The `eow` command. docs/names.md lists what it does."""
 import argparse
-import ctypes
+import json
 import os
 from pathlib import Path
-import select
-import subprocess
 import sys
-import tempfile
-from types import SimpleNamespace
 
-INSTALL = """Ubuntu with sudo:
-sudo apt-get update && sudo apt-get install -y libosmesa6
-Ubuntu without sudo, from the checkout:
-mkdir -p third_party/mesa
-(cd third_party/mesa && apt-get download libosmesa6 && dpkg-deb -x libosmesa6*.deb .)
-export LD_LIBRARY_PATH="$PWD/third_party/mesa/usr/lib/$(uname -m)-linux-gnu:${LD_LIBRARY_PATH:-}"
-MUJOCO_GL=osmesa EOW_RENDERER=classic ./quickstart"""
-MAC = """macOS includes OpenGL. Use a local desktop session and the native context.
-Install Apple's command line tools if missing: xcode-select --install
-MUJOCO_GL=cgl EOW_RENDERER=classic ./quickstart"""
+from . import SCENES
+from .robots import ROBOTS
 
 
-def check_host():
-    if sys.platform == "darwin":
-        library = "/System/Library/Frameworks/OpenGL.framework/OpenGL"
-    elif sys.platform == "linux":
-        library = {"osmesa": "libOSMesa.so.8", "egl": "libEGL.so.1"}.get(os.getenv("MUJOCO_GL"))
-        if not library:
-            raise RuntimeError("Select MUJOCO_GL=osmesa or egl")
-    else:
-        raise RuntimeError("Quickstart supports Linux and macOS")
-    ctypes.CDLL(library)
+def author(args):
+    """Check and try scenes, tasks and blocks. Prints JSON."""
+    from . import author as tools, blocks
+    run = dict(assets=tools.assets, block=lambda: tools.block(args.block, args.output),
+               add=lambda: dict(ok=True, block=blocks.add(args.address)),
+               check=lambda: tools.check(args.scene, args.robot, args.task, args.output),
+               episode=lambda: tools.episode(args.scene, args.task, args.text, args.output, args.robot, args.seconds))
+    run["try"] = lambda: tools.attempt(args.scene, args.task, args.solution, args.robot, args.output)
+    result = run[args.command]()
+    print(json.dumps(result, indent=2))
+    return 0 if result.get("ok", True) else 1
 
 
-def probe():
-    # Native GL and Vulkan drivers can abort the process on initialization.
-    import mujoco as mj
-    from .camera import Camera
-
-    model = mj.MjModel.from_xml_string("""
-        <mujoco><worldbody><camera name="test" pos="0 0 1"/>
-        <geom type="sphere" size=".1"/><light pos="0 0 2"/></worldbody></mujoco>""")
-    sim = SimpleNamespace(model=model, data=mj.MjData(model), _renderer=None)
-    mj.mj_forward(model, sim.data)
-    try:
-        rgb, depth, *_ = Camera(sim, "test").capture()
-        if not rgb.any() or not (depth > 0).all():
-            raise RuntimeError("empty RGB or invalid depth")
-        gl = ctypes.CDLL("/System/Library/Frameworks/OpenGL.framework/OpenGL"
-                         if sys.platform == "darwin" else
-                         "libOSMesa.so.8" if os.environ["MUJOCO_GL"] == "osmesa" else "libGL.so.1")
-        gl.glGetString.restype = ctypes.c_char_p
-        driver = gl.glGetString(0x1F01)  # GL_RENDERER
-        mode = "Filament/Vulkan" if sim._renderer.filament else "classic"
-        print(f"{mode} RGB, {os.environ['MUJOCO_GL']} depth, {driver.decode() if driver else 'unknown GL device'}")
-    finally:
-        if sim._renderer:
-            sim._renderer.close()
+def connect(args):
+    """Offer the robot of the trial around us, or one in a simulation of our own."""
+    from .connect import mcp
+    if args.command == "call":
+        return mcp.main(["call", args.tool, args.arguments])
+    if args.command == "tools":
+        return mcp.main(["tools"])
+    if not args.robot:
+        return mcp.main(["mcp"])
+    # Only MCP messages may reach the client. Everything else that prints goes to standard error.
+    client = os.fdopen(os.dup(1), "w")
+    os.dup2(2, 1)
+    from .connect.tools import RobotTools
+    from .simulation import Simulation
+    with Simulation(args.robot, scene=args.scene, kitchen=args.kitchen or False) as sim:
+        mcp.serve(RobotTools(sim, args.robot).answer, client)
 
 
-def preflight():
-    os.environ.setdefault("MUJOCO_GL", "cgl" if sys.platform == "darwin" else "osmesa")
-    os.environ.setdefault("EOW_RENDERER", "classic")
-    check_host()
-    if sys.version_info < (3, 11):
-        raise RuntimeError("Run uv python install 3.12")
-    uv = subprocess.check_output(["uv", "--version"], text=True).strip()
-    print(f"{uv}, Python {sys.version.split()[0]}", flush=True)
-    test = subprocess.run([sys.executable, "-c", "from embodiedosworld.cli import probe; probe()"],
-                          capture_output=True, text=True, timeout=60)
-    if test.returncode:
-        raise RuntimeError(f"RGB-D preflight failed ({test.returncode}) {test.stderr[-400:]}")
-    print(test.stdout.strip(), flush=True)
+def serve(args):
+    from .connect import server
+    return server.run(args)
 
 
-def add_scene_arguments(parser, default="episode"):
-    from . import SCENES
+def quickstart(args):
+    from . import quickstart as first
+    return first.run(args.clock, args.kitchen, args.scene)
 
+
+def _author_commands(commands):
+    commands.add_parser("assets", help="list rooms, grounds and blocks as JSON")
+    block = commands.add_parser("block", help="build one block alone, press its buttons and take pictures")
+    block.add_argument("block", help="a name, a folder with block.json, or a .py file")
+    add = commands.add_parser("add", help="install a block from GitHub")
+    add.add_argument("address", help="github.com/<owner>/<repository>/<folder>@<tag or commit>")
+    check = commands.add_parser("check", help="build a scene, report problems and take pictures")
+    attempt = commands.add_parser("try", help="run solve(sim, where) from a Python file and score the goal")
+    episode = commands.add_parser("episode", help="write an episode file for your own system")
+    for p in (check, attempt, episode):
+        p.add_argument("scene", type=Path)
+        p.add_argument("--robot", choices=ROBOTS, help="default: tiago in a scene with ground, else panda")
+    check.add_argument("--task", type=Path, help="also check this BDDL file against the scene")
+    for p in (attempt, episode):
+        p.add_argument("task", type=Path)
+    attempt.add_argument("solution", type=Path)
+    for p in (block, check, attempt):
+        p.add_argument("--output", type=Path, help="folder for pictures or video")
+    episode.add_argument("output", type=Path, help="the episode file to write")
+    episode.add_argument("--text", required=True, help="the instruction your system receives")
+    episode.add_argument("--seconds", type=float, default=60)
+    for p in (commands.choices[name] for name in ("assets", "block", "add", "check", "try", "episode")):
+        p.set_defaults(run=author)
+
+
+def _connect_commands(commands):
+    mcp = commands.add_parser("mcp", help="offer a robot's tools to an MCP client on standard input and output")
+    mcp.add_argument("--robot", choices=ROBOTS, help="simulate this robot. Without it, use the trial around you")
+    place = mcp.add_mutually_exclusive_group()
+    place.add_argument("--scene", help=f"a scene file, or {', '.join(SCENES)}")
+    place.add_argument("--kitchen", choices=("real", "modeled"))
+    tools = commands.add_parser("tools", help="inside a trial, list the robot's tools as JSON")
+    call = commands.add_parser("call", help="inside a trial, use one of the robot's tools")
+    call.add_argument("tool")
+    call.add_argument("arguments", nargs="?", default="{}", help="JSON, such as '{\"camera\": \"wrist\"}'")
+    for p in (mcp, tools, call):
+        p.set_defaults(run=connect)
+
+
+def _room(parser, default):
     room = parser.add_mutually_exclusive_group()
-    room.add_argument("--kitchen", choices=(default, "modeled"), default=default,
-                      help=f"Kitchen selection (default: {default})")
-    room.add_argument("--scene", choices=SCENES, help="Run in a built-in scene")
+    room.add_argument("--kitchen", choices=(default, "modeled"), default=default)
+    room.add_argument("--scene", choices=SCENES, help="run in a built-in scene")
 
 
-def trial(clock, kitchen="legacy", *, scene=None, episode="episodes/changes.json", root=None):
-    Path("out").mkdir(exist_ok=True)
-    if root is None:
-        root = Path(os.path.relpath(tempfile.mkdtemp(prefix="quickstart-", dir="out")))
-    cmd = [sys.executable, "-m", "embodiedosworld.server", str(episode),
-           str(root/"trial"), "--clock", clock, "--port", "0"]
-    if kitchen == "modeled":
-        cmd.extend(["--kitchen", kitchen])
-    if scene is not None:
-        cmd.extend(["--scene", scene])
-    with (root/"worker.log").open("w") as log, (root/"client.log").open("w") as client_log:
-        worker = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=log, text=True)
-        try:
-            if not select.select([worker.stdout], [], [], 30)[0]:
-                raise RuntimeError(f"Worker startup timed out. See {root}/worker.log")
-            banner = worker.stdout.readline().strip()
-            if not banner.startswith("Listening on 127.0.0.1:"):
-                raise RuntimeError(f"Worker did not start. See {root}/worker.log")
-            address = banner.split()[-1]
-            print(f"Running {clock} on {address} (logs in {root})", flush=True)
-            client = subprocess.run([sys.executable, "examples/minimal_os/client.py", address],
-                                    stdout=client_log, stderr=subprocess.STDOUT, timeout=150)
-            if client.returncode:
-                raise RuntimeError(f"Trial aborted. See {root}/client.log and {root}/worker.log")
-            output, _ = worker.communicate(timeout=15)
-            if worker.returncode not in (0, 1, 2) or not (root/"trial/result.json").exists():
-                raise RuntimeError(f"Worker failed. See {root}/worker.log")
-            print(output.strip())
-            return worker.returncode
-        finally:
-            if worker.poll() is None:
-                worker.kill()
-            worker.wait()
-            worker.stdout.close()
+def _episode_commands(commands):
+    first = commands.add_parser("quickstart", help="download what is missing and run a first episode")
+    first.add_argument("--clock", choices=("lockstep", "realtime"), default="lockstep")
+    _room(first, "legacy")
+    first.set_defaults(run=quickstart)
+    server = commands.add_parser("serve", help="run an episode and wait for your system over gRPC")
+    server.add_argument("episode", type=Path)
+    server.add_argument("output", type=Path, help="a new folder for the recording and the verdict")
+    server.add_argument("--port", type=int, default=50051)
+    server.add_argument("--clock", choices=("lockstep", "realtime"), default="lockstep")
+    _room(server, "episode")
+    server.add_argument("--record-fps", type=int, help="also archive training transitions")
+    server.add_argument("--privileged", action="store_true", help="include private poses and masks")
+    server.add_argument("--source", choices=("os", "teleop"), default="os")
+    server.set_defaults(run=serve)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["quickstart"])
-    parser.add_argument("--clock", choices=["lockstep", "realtime"], default="lockstep")
-    add_scene_arguments(parser, default="legacy")
-    args = parser.parse_args()
-    if not Path("episodes/changes.json").is_file():
-        parser.error("Run from the repository root")
-    try:
-        preflight()
-    except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
-        print(exc, MAC if sys.platform == "darwin" else INSTALL, sep="\n", file=sys.stderr)
-        return 2
-    try:
-        subprocess.run([sys.executable, "scripts/fetch_panda.py"], check=True, timeout=300)
-        if args.scene is None:
-            command = [sys.executable, "scripts/fetch_kitchen.py"]
-            if args.kitchen == "modeled":
-                command.append("--oak-only")
-            subprocess.run(command, check=True, timeout=300)
-    except (OSError, subprocess.SubprocessError) as exc:
-        print(f"{exc}\nCheck GitHub access or HTTPS_PROXY, then retry ./quickstart", file=sys.stderr)
-        return 2
-    try:
-        if args.scene is not None:
-            return trial(args.clock, scene=args.scene)
-        return trial(args.clock, args.kitchen)
-    except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
-        print(f"INVALID — {exc}", file=sys.stderr)
-        return 2
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="eow", description="Build scenes, connect a robot and run episodes.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    _episode_commands(commands)
+    _author_commands(commands)
+    _connect_commands(commands)
+    args = parser.parse_args(argv)
+    return args.run(args)
 
 
 if __name__ == "__main__":
-    try:
-        check_host()
-    except (OSError, RuntimeError) as exc:
-        print(exc, MAC if sys.platform == "darwin" else INSTALL, sep="\n", file=sys.stderr)
-        sys.exit(2)
+    sys.exit(main())

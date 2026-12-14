@@ -1,0 +1,13 @@
+; Pull the top drawer of the cabinet open.
+(define (problem open_drawer-0)
+    (:domain embodiedosworld)
+    (:objects
+        drawer.n.01_1 - drawer.n.01
+    )
+    (:init
+        (not (open drawer.n.01_1))
+    )
+    (:goal
+        (open ?drawer.n.01_1)
+    )
+)

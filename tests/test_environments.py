@@ -5,7 +5,7 @@ import pytest
 
 from embodiedosworld import SCENES
 from embodiedosworld.scenes.environments import layout
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 
 def _clear(sim):

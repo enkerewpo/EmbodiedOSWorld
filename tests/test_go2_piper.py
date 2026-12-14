@@ -7,7 +7,7 @@ import numpy as np
 from embodiedosworld import blocks
 from embodiedosworld.robots import go2_piper_skills as skills
 from embodiedosworld.robots.go2_piper import ARM, LINKS, TORQUE, Go2Piper, robot
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 delivery = runpy.run_path(str(Path(__file__).parents[1]/"examples/street/go2_delivery.py"))
 

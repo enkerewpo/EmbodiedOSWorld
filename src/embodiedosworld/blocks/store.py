@@ -15,7 +15,7 @@ from .block import COLORS, Block
 LIBRARY = Path(__file__).parent/"library"  # <category>/<name>
 CACHE = Path(os.getenv("EMBODIEDOSWORLD_CACHE", Path.home()/".cache/embodiedosworld"))
 ADDED = CACHE/"blocks"
-LIMIT = 1 << 20  # Larger files stay outside the repository and are listed under "files".
+LIMIT = 1 << 20  # A block to share keeps larger files elsewhere and lists them under "files".
 # Copies of the files of accepted blocks, named by their SHA-256, for when an address stops working.
 MIRROR = "https://github.com/enkerewpo/EmbodiedOSWorld/releases/download/assets/"
 # `properties` and `actions` have the meaning of a W3C Web of Things Thing Description.
@@ -48,8 +48,6 @@ def manifest(kind):
     for f in data.get("files", []):
         if f.keys() - {"author"} != {"path", "url", "sha256", "license"} or not f["url"].startswith("https://"):
             problems.append("a file has 'path', an https 'url', 'sha256', 'license' and optionally 'author'")
-    problems += [f"{p.name} is larger than 1 MB. List it under 'files' instead"
-                 for p in folder.iterdir() if p.stat().st_size > LIMIT]
     if problems:
         raise ValueError(f"{folder/'block.json'}: {'; '.join(problems)}")
     return data
@@ -107,13 +105,15 @@ def add(address):
     small = {}
     for member in archive.getmembers():
         path = Path(member.name)
-        if member.isfile() and "/".join(("", *path.parts[1:-1])) == folder and member.size < LIMIT:
-            small[path.name] = archive.extractfile(member).read()
+        inside = Path("/", *path.parts[1:])
+        if member.isfile() and ".." not in path.parts and inside.is_relative_to(folder or "/") and member.size < LIMIT:
+            small[inside.relative_to(folder or "/").as_posix()] = archive.extractfile(member).read()
     if not {"block.json", "block.py"} <= small.keys():
         raise ValueError(f"{address} has no block.json and block.py")
     target = ADDED/name
     target.mkdir(parents=True, exist_ok=True)
     for file, data in small.items():
+        (target/file).parent.mkdir(parents=True, exist_ok=True)
         (target/file).write_bytes(data)
     (target/"source.txt").write_text(address+"\n")
     load.cache_clear()
@@ -134,8 +134,17 @@ def load(kind):
              and v.__module__ == module.__name__]
     if len(found) != 1:
         raise ValueError(f"{path} must define exactly one subclass of Block, not {len(found)}")
-    found[0].files = {f["path"]: fetch(f) for f in manifest(kind).get("files", [])}
+    found[0].files = local_files(folder)
+    found[0].files |= {f["path"]: fetch(f) for f in manifest(kind).get("files", []) if f["path"] not in found[0].files}
     return found[0]
+
+
+def local_files(folder):
+    """Models and pictures that lie beside block.py, by their path in the folder."""
+    if folder.suffix == ".py":
+        return {}
+    return {p.relative_to(folder).as_posix(): p for p in sorted(folder.rglob("*"))
+            if p.is_file() and p.suffix not in (".py", ".pyc") and p.name not in ("block.json", "source.txt")}
 
 
 def describe(kind):

@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from embodiedosworld import NewMessage, Robot, RobotError, robot as library
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -53,7 +53,7 @@ def test_same_calls_inside_a_trial(tmp_path, monkeypatch):
         robot = Robot()
         assert robot.read() == worker.TEXT[0]
         picture = robot.camera.capture()
-        assert picture.frame == "link0" and picture.point(320, 240).shape == (3,)
+        assert picture.frame == "base" and picture.point(320, 240).shape == (3,)
         here, _ = robot.arm.get_tcp_pose()
         with pytest.raises(NewMessage, match="Pick up the red mug"):
             robot.arm.move_tcp(here+[0, .1, 0])

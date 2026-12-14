@@ -47,7 +47,7 @@ def test_classic_depth_parity():
     try:
         images = []
         for cam in cameras:
-            rgb, depth, _, _ = cam.capture()
+            rgb, depth = cam.render(), cam.render(depth=True)
             assert rgb.dtype == np.uint8 and rgb.shape == (480, 640, 3)
             assert np.ptp(rgb) > 0 and depth.dtype == np.float32
             np.testing.assert_array_equal(depth, reference[cam.name])
@@ -141,13 +141,13 @@ def test_textured_glass_transmission(tmp_path):
 
 def test_realtime_snapshot_matches_synchronous_rgbd(monkeypatch):
     from embodiedosworld.episodes import realtime
-    from embodiedosworld import world_pb2 as pb
+    from embodiedosworld.connect import world_pb2 as pb
 
     monkeypatch.setenv("EOW_RENDERER", "classic")
     sim = _scene()
     sim.camera, sim.wrist = (Camera(sim, name) for name in ("external", "wrist"))
     try:
-        reference = {c.name: c.capture()[:2] for c in (sim.camera, sim.wrist)}
+        reference = {c.name: (c.render(), c.render(depth=True)) for c in (sim.camera, sim.wrist)}
         with realtime.Capture(sim) as capture:
             capture.start(sim.data, reference)
             # Advancing physics before readback must not change the captured scene.

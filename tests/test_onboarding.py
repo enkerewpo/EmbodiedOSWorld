@@ -6,7 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from embodiedosworld import cli, world_pb2 as pb
+from embodiedosworld import cli, quickstart
+from embodiedosworld.connect import world_pb2 as pb
 from embodiedosworld.episodes import realtime
 from embodiedosworld.episodes.verdict import report
 
@@ -33,12 +34,12 @@ def test_verdict(tmp_path, capsys, invalid, success, status):
 
 def test_no_assets_before_probe(monkeypatch):
     monkeypatch.chdir(ROOT)
-    monkeypatch.setattr(cli.sys, "argv", ["eow", "quickstart"])
+    monkeypatch.setattr(quickstart.sys, "argv", ["eow", "quickstart"])
     def missing_gl():
         raise RuntimeError("no GL")
 
-    monkeypatch.setattr(cli, "preflight", missing_gl)
-    monkeypatch.setattr(cli.subprocess, "run", lambda *a, **k: pytest.fail("started download"))
+    monkeypatch.setattr(quickstart, "preflight", missing_gl)
+    monkeypatch.setattr(quickstart.subprocess, "run", lambda *a, **k: pytest.fail("started download"))
     assert cli.main() == 2
 
 

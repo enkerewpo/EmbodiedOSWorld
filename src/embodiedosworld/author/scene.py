@@ -14,7 +14,7 @@ from ..camera import Camera
 from ..predicates import Predicates, load_task
 from ..scenes import files
 from ..scenes.checks import validate
-from ..sdk import Simulation
+from ..simulation import Simulation
 from .plan import plan
 from .problems import blocked, label, overlaps, reach, readable
 
@@ -61,7 +61,7 @@ def check_task(sim, scene, path):
 def check(source, robot=None, task=None, output=None):
     """Build a scene, let it settle and report problems in plain words."""
     try:
-        scene = json.loads(Path(source).read_text())
+        scene = files.parse(source)
     except (OSError, json.JSONDecodeError) as exc:
         return dict(ok=False, problems=[f"{source}: {exc}"], notes=[], names=[], pictures=[])
     problems = validate(scene)

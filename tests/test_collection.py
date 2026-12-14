@@ -5,12 +5,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from embodiedosworld.connect import world_pb2 as pb
 from embodiedosworld.episodes.collection import Collection
 from embodiedosworld.episodes.episode import Checker, load_episode
 from embodiedosworld.episodes.hardware import Hardware
 from embodiedosworld.episodes.record import settle
-from embodiedosworld.sdk import Simulation
-from embodiedosworld import world_pb2 as pb
+from embodiedosworld.simulation import Simulation
 
 
 EPISODE = Path(__file__).parents[1] / "episodes/changes.json"
@@ -25,8 +25,8 @@ def test_collection_dispatch_and_fault(tmp_path, monkeypatch):
         for camera in hw.cameras:
             monkeypatch.setattr(camera, "height", 2)
             monkeypatch.setattr(camera, "width", 4)
-            monkeypatch.setattr(camera, "capture", lambda: (
-                np.ones((2, 4, 3), np.uint8), np.full((2, 4), .123, np.float32), None, None))
+            monkeypatch.setattr(camera, "render", lambda depth=False: np.full((2, 4), .123, np.float32)
+                                if depth else np.ones((2, 4, 3), np.uint8))
         root = tmp_path / "episode"
         with pytest.raises(ValueError):
             Collection(root, hw, checker, 1001, "os")

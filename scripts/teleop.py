@@ -4,7 +4,7 @@ from queue import Queue
 
 import grpc
 
-from embodiedosworld import world_pb2 as pb, world_pb2_grpc as rpc
+from embodiedosworld.connect import world_pb2 as pb, world_pb2_grpc as rpc
 
 
 def command(reply, packet, hello, axes, grip):

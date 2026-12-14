@@ -89,7 +89,7 @@ def test_episode_carries_its_scene(tmp_path):
 
 
 def test_command_prints_json():
-    out = subprocess.run([sys.executable, "-m", "embodiedosworld.author", "assets"],
+    out = subprocess.run([sys.executable, "-m", "embodiedosworld.cli", "assets"],
                          capture_output=True, text=True, check=True).stdout
     listed = json.loads(out)["blocks"]
     assert {"elevator", "sofa", "mug"} <= {name for category in listed.values() for name in category}

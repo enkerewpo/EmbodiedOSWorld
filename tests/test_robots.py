@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from embodiedosworld.robots import ROBOTS
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 
 @pytest.mark.parametrize("name", ROBOTS)

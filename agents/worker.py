@@ -1,17 +1,9 @@
 """Trusted end of the robot socket. Never copied into a subject image."""
-import base64
-import io
-import json
 from pathlib import Path
 
-import numpy as np
-from PIL import Image
-
-from depth import preview
 from embodiedosworld.episodes.episode import Checker
 from embodiedosworld.episodes.instructions import PICK, STACK
-from embodiedosworld.robot import Picture
-from embodiedosworld.robot_tools import HEAD, LIFT, InvalidWait, RobotTools
+from embodiedosworld.connect.tools import HEAD, LIFT, RobotTools
 
 TASKS = Path(__file__).resolve().parents[1] / "tasks"
 TEXT = (STACK, "Leave the white cups alone. " + PICK,
@@ -24,28 +16,6 @@ PREAMBLE = ("This is a non-interactive trial. The user cannot answer questions. 
             "each new message. Only the user's own messages appear there.")
 PROMPT = PREAMBLE + "\n\n" + TEXT[0]
 END = 12000
-
-
-def image(data):
-    stream = io.BytesIO()
-    Image.fromarray(data).save(stream, "PNG")
-    return dict(type="image", mimeType="image/png", data=base64.b64encode(stream.getvalue()).decode())
-
-
-def content(data):
-    return dict(type="text", text=json.dumps(data, allow_nan=False))
-
-
-def encode(value):
-    """One tool result as MCP content."""
-    if not isinstance(value, Picture):
-        return [content(value)]
-    mm = np.rint(value.depth*1000).astype("uint16")
-    color, scale = preview(mm)
-    meta = dict(K=value.K.tolist(), T_base_camera=value.T_base_camera.tolist(), frame_tick=value.tick,
-                frame=value.frame, size=list(mm.shape[::-1]), distortion=[0.]*5, preview_range_m=scale,
-                preview_scale="inverse_depth", missing_mm=0, order=["rgb8", "depth_mm_u16", "preview_rgb8"])
-    return [content(meta), image(value.rgb), image(mm), image(color)]
 
 
 class Worker(RobotTools):
@@ -114,24 +84,16 @@ class Worker(RobotTools):
 
     def ack(self):
         if not self.current:
-            raise ValueError
+            raise ValueError("There is no message to confirm")
         self.checker.ack(self.messages.pop(0), self.tick)
         self.current = 0
         return "received"
 
-    def dispatch(self, method, params):
-        if method == "tools/list":
-            return dict(tools=list(self.tools.values()))
+    def answer(self, method, params):
         start = self.tick
-        try:
-            if method != "tools/call":
-                raise ValueError
-            result = dict(content=encode(self.use(params["name"], params.get("arguments", {}))))
-        except InvalidWait as exc:
-            result = dict(isError=True, content=[content(str(exc))])
-        except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
-            result = dict(isError=True, content=[content("Unsupported or invalid request")])
-        self.log.append(dict(tick=start, method=method, params=params, result=result))
+        result = super().answer(method, params)
+        if method == "tools/call":
+            self.log.append(dict(tick=start, method=method, params=params, result=result))
         return result
 
     def finish(self):

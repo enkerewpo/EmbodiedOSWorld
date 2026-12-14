@@ -8,6 +8,8 @@ import sys
 import mujoco as mj
 import numpy as np
 
+from .robot import Picture
+
 
 def _classic(model, width=640, height=480):
     try:
@@ -191,13 +193,6 @@ def _pose(obj):
     return T
 
 
-def point_cloud(depth, K, T=None):
-    """Organized XYZ in camera coordinates, or transformed by T."""
-    v, u = np.indices(depth.shape)
-    xyz = np.stack(((u-K[0, 2])*depth/K[0, 0], (v-K[1, 2])*depth/K[1, 1], depth), axis=-1)
-    return xyz if T is None else xyz @ T[:3, :3].T + T[:3, 3]
-
-
 class Camera:
     width, height = 640, 480
 
@@ -213,14 +208,17 @@ class Camera:
 
     @property
     def T_world_camera(self):
+        """Pose of the camera in the world, as a 4 x 4 matrix."""
         return _pose(self._sim.data.camera(self.name)) @ np.diag([1, -1, -1, 1])
 
     @property
     def T_base_camera(self):
+        """Pose of the camera in the base frame of the robot, as a 4 x 4 matrix."""
         base = _pose(self._sim.data.body(self._sim.robot.base))
         return np.linalg.inv(base) @ self.T_world_camera
 
     def render(self, depth=False):
+        """The color picture, or the depth in meters along the optical axis."""
         sim = self._sim
         if sim._renderer is None:
             classic = bool(getattr(sim, "domain", None) or getattr(sim, "camera_width", None))
@@ -228,4 +226,5 @@ class Camera:
         return sim._renderer.render(sim, self.name, depth)
 
     def capture(self):
-        return self.render(), self.render(depth=True), self.K.copy(), self.T_world_camera
+        """Color, depth and calibration as a `Picture` in the world frame."""
+        return Picture(self.render(), self.render(depth=True), self.K.copy(), self.T_world_camera, "world")

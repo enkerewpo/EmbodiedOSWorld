@@ -10,7 +10,7 @@ import pytest
 from embodiedosworld.episodes.collection import sample_tick
 from embodiedosworld.episodes.episode import LiftHistory
 from embodiedosworld.scenes.randomization import FACTORS, sample
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 
 def test_fractional_sampling():
@@ -62,7 +62,8 @@ def test_geometry_and_calibration(room):
             np.testing.assert_allclose(varied.model.camera(name).pos,
                                        fixed.model.camera(name).pos + offset["translation_m"])
             assert not np.allclose(varied.model.camera(name).quat, fixed.model.camera(name).quat)
-        rgb, depth, K, _ = varied.camera.capture()
+        picture = varied.camera.capture()
+        rgb, depth, K = picture.rgb, picture.depth, picture.K
         assert rgb.shape == (96, 128, 3) and depth.shape == (96, 128)
         assert K[0, 2] == 63.5 and K[1, 2] == 47.5
 

@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from embodiedosworld.predicates import Predicates, load_task
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 TASKS = Path(__file__).parents[1] / "tasks"
 

@@ -1,4 +1,4 @@
-"""Tools for people and agents who build scenes, tasks and blocks. `python -m embodiedosworld.author` runs them."""
+"""Tools for people and agents who build scenes, tasks and blocks. The `eow` command runs them."""
 from ..blocks import catalog
 from ..scenes import files
 from .block import block

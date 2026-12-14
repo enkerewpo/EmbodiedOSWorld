@@ -7,7 +7,7 @@ from embodiedosworld.blocks.shapes import pipe, trim
 
 
 class WashingMachine(Block):
-    """Choose a program, press start and the drum turns until the time is up. The door stays locked meanwhile."""
+    """Choose a program, press start and the drum turns until the time is up. A hand opens the door, which stays locked meanwhile."""
     size = (.60, .68, .86)
     programs = {"quick": 15, "cotton": 40, "wool": 30}  # seconds in this model
 
@@ -28,38 +28,35 @@ class WashingMachine(Block):
                                       ("linen", .095, -.03, .06, -1.1), ("denim", -.105, -.02, .055, 1.2), ("sage", .03, -.005, .06, -.3)):
             drum.solid(finish, mj.mjtGeom.mjGEOM_ELLIPSOID, [r, .012+.02*r, .42*r], pos=(x, .002*r, z),
                        quat=[cos(tilt/2), 0, sin(tilt/2), 0], contype=0, conaffinity=0)
-        door, self.door = a.motor("door", (-.21, -.315, .39), (0, 0, -1), (0, 1.7), speed=1.5, force=5,
-                                  acceleration=4, turns=True, stiffness=8)
+        door, self.door = a.joint("door", (-.21, -.315, .39), (0, 0, -1), limit=1.7)
         for i in range(24):
             t = pi*i/12
             trim(door, "nickel", (.19*cos(t), -.323, .39+.19*sin(t)), (.028, .032, .052), quat=(cos(t/2), 0, -sin(t/2), 0))
         door.solid("pane", mj.mjtGeom.mjGEOM_CYLINDER, [.178, .004, 0], pos=(.21, -.015, 0), quat=[.7071068, .7071068, 0, 0])
-        trim(door, "iron", (.197, -.345, .39), (.016, .012, .07))
+        door.handle(.19, -.339, .39, .13, vertical=True, finish="iron")
         self.start = a.button("start", (.23, -.30, .765), radius=.016, color="green")
         self.choose = a.button("program", (-.02, -.30, .765), radius=.013)
-        self.open = a.button("open_door", (.15, -.30, .765), radius=.011, color="amber")
         self.lamps = {name: a.light(f"{name}_light", (-.25+.07*i, -.30, .765), .006, "green", round=True)
                       for i, name in enumerate(self.programs)}
         self.shown = a.display("display", (.07, -.30, .765), ["--", *range(max(self.programs.values())+1)], .028, "white")
-        self.program, self.until, self.ajar = "quick", None, False
+        self.program, self.until = "quick", None
         self.state = dict(washer="idle", program="quick", door="closed")
 
     def step(self):
         names = list(self.programs)
         if self.until is None and self.choose.pressed:
             self.program = names[(names.index(self.program)+1) % len(names)]
-        if self.until is None and self.open.pressed:
-            self.ajar = not self.ajar
-        if self.until is None and self.start.pressed:
-            self.until, self.ajar = self.time+self.programs[self.program], False
+        closed = self.door.position < .05
+        if self.until is None and self.start.pressed and closed:
+            self.until = self.time+self.programs[self.program]
             self.drum.target = self.drum.position+4000
         if self.until is not None and self.time >= self.until:
             self.until = None
             self.drum.stop()
-        self.door.target = 1.7 if self.ajar else 0.
+        self.door.locked = self.until is not None
         self.start.light.on = self.until is not None
         for name, lamp in self.lamps.items():
             lamp.on = name == self.program
         self.shown.show("--" if self.until is None else int(self.until-self.time)+1)
         self.state = dict(washer="idle" if self.until is None else "washing", program=self.program,
-                          door="open" if self.door.position > .1 else "closed")
+                          door="closed" if closed else "open")

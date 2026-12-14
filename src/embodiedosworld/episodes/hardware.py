@@ -4,7 +4,7 @@ from hashlib import sha256
 import mujoco as mj
 import numpy as np
 
-from .. import world_pb2 as pb
+from ..connect import world_pb2 as pb
 from ..camera import _pose
 from .faults import FAULTS
 
@@ -90,7 +90,7 @@ class Hardware:
                 if last is not None:
                     image.rgb8, image.depth_f32_le = last.rgb8, last.depth_f32_le
                 elif valid and not self.capture:
-                    rgb, depth, _, _ = cam.capture()
+                    rgb, depth = cam.render(), cam.render(depth=True)
                     image.rgb8 = rgb.tobytes()
                     image.depth_f32_le = depth.astype("<f4", copy=False).tobytes()
                     self.pictures[cam.name] = image

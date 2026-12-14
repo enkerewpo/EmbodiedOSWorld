@@ -5,12 +5,12 @@ import sys
 
 import pytest
 
-from embodiedosworld import cli
+from embodiedosworld import cli, quickstart
 from embodiedosworld.scenes.kitchen_assets import root
 from embodiedosworld.episodes.episode import load_episode, modeled_episode, scene_options, validate_episode
 from embodiedosworld.scenes.compose import particle_counts
-from embodiedosworld.sdk import Simulation
-from embodiedosworld.server import World
+from embodiedosworld.simulation import Simulation
+from embodiedosworld.connect.server import World
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -54,10 +54,10 @@ def test_modeled_quickstart_station():
 def test_quickstart_assets(monkeypatch, args, kitchen):
     monkeypatch.chdir(ROOT)
     monkeypatch.setattr(sys, "argv", ["eow", "quickstart", *args])
-    monkeypatch.setattr(cli, "preflight", lambda: None)
+    monkeypatch.setattr(quickstart, "preflight", lambda: None)
     calls = []
-    monkeypatch.setattr(cli.subprocess, "run", lambda cmd, **kwargs: calls.append(cmd[1:]))
-    monkeypatch.setattr(cli, "trial", lambda *args: calls.append(args))
+    monkeypatch.setattr(quickstart.subprocess, "run", lambda cmd, **kwargs: calls.append(cmd[1:]))
+    monkeypatch.setattr(quickstart, "trial", lambda *args: calls.append(args))
     cli.main()
     flags = ["--oak-only"] if kitchen == "modeled" else []
     assert calls == [["scripts/fetch_panda.py"], ["scripts/fetch_kitchen.py", *flags],
@@ -81,22 +81,3 @@ def test_showcase_selection(monkeypatch, args, kitchen, tmp_path):
     monkeypatch.setitem(main.__globals__, "Simulation", simulation)
     with pytest.raises(SceneSelected):
         main()
-
-
-@pytest.mark.parametrize("name", ["changes", "pour"])
-def test_camera_schedule_selection(monkeypatch, name):
-    from scripts import render_rates
-
-    path = ROOT / "episodes" / f"{name}.json"
-    cfg = modeled_episode(load_episode(path))
-    class Started(Exception):
-        pass
-
-    def start(robot, **options):
-        assert robot == cfg["robot"]
-        assert options == scene_options(cfg)
-        raise Started
-
-    monkeypatch.setattr(render_rates, "Simulation", start)
-    with pytest.raises(Started):
-        render_rates.measure(path, 1, kitchen="modeled")

@@ -77,6 +77,8 @@ uv run python examples/street/go2_stairs.py
 
 ### 带机械臂 {#with-an-arm}
 
+<Plate clip="dog_errand" alt="带机械臂的 Go2 开门、下楼、从快递柜取出包裹、乘电梯，把包裹放到桌上" caption="同一次运行的几个片段，正常速度" />
+
 `Go2Piper` 是背上装了松灵 PiPER 机械臂和一个小托盘的 Go2。它能压下把手开门、按按钮、乘电梯，还能搬运小包裹。
 
 ```sh

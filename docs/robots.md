@@ -77,6 +77,8 @@ We trained this gait ourselves, on stairs of many sizes with steps of up to abou
 
 ### With an arm
 
+<Plate clip="dog_errand" alt="A Go2 with an arm opens a door, walks down the stairs, takes a parcel out of a locker, rides the elevator and puts the parcel on a desk" caption="Parts of one run, at normal speed" />
+
 `Go2Piper` is a Go2 with an AgileX PiPER arm and a small tray on its back. It opens doors by the lever, presses buttons, rides the elevator and carries a small parcel.
 
 ```sh

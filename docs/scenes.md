@@ -60,6 +60,8 @@ The [Unitree Go2](robots.md#unitree-go2) starts on the same street. It climbs th
 uv run python examples/street/go2_stairs.py
 ```
 
+With an arm on its back, it also [opens a door, fetches a parcel and rides the elevator](robots.md#with-an-arm).
+
 ### Satellite positioning
 
 Outdoors the robot has satellite positioning with RTK. It gets worse beside the buildings and ends at the door, so the system has to change to another way of knowing where it is. [Outdoor positioning](positioning.md) shows a recorded drive and how to switch it on in your own scene.

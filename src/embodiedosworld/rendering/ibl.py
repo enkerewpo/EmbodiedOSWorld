@@ -1,5 +1,6 @@
 """Convert a Radiance RGBE panorama to a linear floating-point KTX cubemap."""
 
+from functools import cache
 import struct
 import numpy as np
 
@@ -29,6 +30,36 @@ def _radiance(path):
                         raise ValueError("Invalid run length")
                     i += count
     return np.ldexp(raw[:, :3].transpose(0, 2, 1).astype("f"), raw[:, 3, :, None].astype(int) - 136)
+
+
+@cache
+def studio_key(path):
+    """Fit one shadow-casting key to the dominant studio emitters in the HDR."""
+    hdr = _radiance(path)
+    h, w, _ = hdr.shape
+    rgb = hdr[:h//2]  # Only light above the world floor can be the key.
+    theta = (np.arange(w) + .5) * (2 * np.pi / w) - np.pi
+    phi = (np.arange(h//2) + .5) * (np.pi / h)
+    sin_phi = np.sin(phi[:, None])
+    # Match the cubemap's orientation. MuJoCo rotates an image light by
+    # +90 degrees about X, mapping its Y-up axes (x,y,z) to (x,-z,y).
+    direction = (sin_phi * np.cos(theta), -sin_phi * np.sin(theta), np.cos(phi[:, None]))
+    luminance = rgb @ [.2126, .7152, .0722]
+    # Reject broad reflected fill; account for each equirectangular texel's
+    # solid angle so latitude alone doesn't bias the key or its angular spread.
+    weights = np.maximum(luminance - np.percentile(luminance, 98), 0.) * sin_phi
+    energy = weights.sum()
+    if energy <= 0.:
+        raise ValueError("Studio panorama has no distinct key light above the horizon")
+    center = np.array([(weights * axis).sum() for axis in direction])
+    center /= np.linalg.norm(center)
+    cos_angle = sum(c * axis for c, axis in zip(center, direction))
+    angle = np.arccos(np.clip(cos_angle, -1., 1.))
+    radius = np.sqrt((weights * angle**2).sum() / energy)
+    color = np.einsum("ij,ijk->k", weights / np.maximum(luminance, 1e-8), rgb)
+    # Incoming light points from the emitter toward the scene. Filament
+    # expects tan(angular radius) for a directional light's PCSS bulb radius.
+    return tuple(-center), tuple(color / color.max()), float(np.tan(radius))
 
 
 def cubemap(path, size=256, bounce=False):

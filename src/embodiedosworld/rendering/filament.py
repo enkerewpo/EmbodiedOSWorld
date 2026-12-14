@@ -8,7 +8,7 @@ from mujoco.rendering.filament.renderer import Renderer, View
 import numpy as np
 from PIL import Image
 
-from .ibl import cubemap
+from .ibl import cubemap, studio_key
 from . import contact, lightmap
 from .export import _round_mesh
 from .studio import LAMPS, PARK, SKY, STUDIO, SUN, detail, parts, real_room, modeled
@@ -389,8 +389,17 @@ class Filament:
                     add(rf.LightType.LIGHT_SPOT, 3600, [1., .70, .43],
                         [x, 1.225, floor+z], [0., .22, -.975], range=.86,
                         cutoff=69, softness=.68, cast_shadow=False, bulb_radius=.07)
+        bulb_radius = .025
+        if self.realistic and not self.room:
+            # The open workbench uses the bundled indoor panorama for gloss.
+            # Use its luminous softboxes for the key too, instead of adding
+            # the legacy warm sun and unrelated fill spots. One direct light
+            # and the same HDR fill avoid a new per-frame lighting pass.
+            direction, chromaticity, bulb_radius = studio_key(STUDIO)
+            sun = (88000, chromaticity)
+            lamps = ()
         add(rf.LightType.LIGHT_DIRECTIONAL, *sun,
-            [3., -1., floor+2.], direction, cast_shadow=True, bulb_radius=.025,
+            [3., -1., floor+2.], direction, cast_shadow=True, bulb_radius=bulb_radius,
             shadow_map_size=1024 if fast else 2048)
         for x, y, z in lamps:
             add(rf.LightType.LIGHT_SPOT, *spot,

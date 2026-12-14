@@ -205,14 +205,17 @@ class _Renderer:
                 logging.getLogger(__name__).warning("%s. Using classic RGB-D.", error)
         self.model = model
 
-    def render(self, sim, name, depth):
-        if not depth and self.filament is not None:
-            return self.filament.render(sim.data, name, getattr(sim, "liquid", None))
+    def _classic_scene(self, data, name):
         if self.classic is None:
             self.classic = _classic(self.model, *self.size)
             self.classic_info = _classic_info()
-        r = self.classic
-        r.update_scene(sim.data, camera=name)
+        self.classic.update_scene(data, camera=name)
+        return self.classic
+
+    def render(self, sim, name, depth):
+        if not depth and self.filament is not None:
+            return self.filament.render(sim.data, name, getattr(sim, "liquid", None))
+        r = self._classic_scene(sim.data, name)
         liquid = getattr(sim, "liquid", None)
         near = self.model.vis.map.znear*self.model.stat.extent if self.modeled else 0.
         if depth:
@@ -229,6 +232,29 @@ class _Renderer:
             _water_surface(r.render(), sim.data.camera(name), self.model.camera(name).fovy[0],
                            liquid.mesh(), near=near, rgb=rgb)
         return rgb
+
+    def render_rgbd(self, sim, name):
+        """Paired observation, reusing liquid first hits only for identical stock depth."""
+        liquid = getattr(sim, "liquid", None)
+        if self.filament is not None or not self.modeled or liquid is None:
+            return self.render(sim, name, False), self.render(sim, name, True)
+        r = self._classic_scene(sim.data, name)
+        r.disable_depth_rendering()
+        rgb = r.render()
+        r.enable_depth_rendering()
+        rgb_stock = r.render()
+        near = self.model.vis.map.znear*self.model.stat.extent
+        camera, fovy = sim.data.camera(name), self.model.camera(name).fovy[0]
+        mesh = liquid.mesh()
+        surface = _water_surface(rgb_stock, camera, fovy, mesh, near=near, rgb=rgb)
+        # Keep the independent depth draw: a driver can return different bits
+        # after a scene update. Reuse the CPU raster only if its inputs agree.
+        r = self._classic_scene(sim.data, name)
+        r.enable_depth_rendering()
+        stock = r.render()
+        if not np.array_equal(rgb_stock.view(np.uint32), stock.view(np.uint32)):
+            surface = _water_surface(stock, camera, fovy, mesh, near=near)
+        return rgb, surface
 
     def close(self):
         if self.classic is not None:
@@ -275,13 +301,20 @@ class Camera:
         base = _pose(self._sim.data.body(self._sim.robot.base))
         return np.linalg.inv(base) @ self.T_world_camera
 
-    def render(self, depth=False):
-        """The color picture, or the depth in meters along the optical axis."""
+    def _renderer(self):
         sim = self._sim
         if sim._renderer is None:
             classic = bool(getattr(sim, "domain", None) or getattr(sim, "camera_width", None))
             sim._renderer = _Renderer(sim.model, sim.data, classic, (self.width, self.height))
-        return sim._renderer.render(sim, self.name, depth)
+        return sim._renderer
+
+    def render(self, depth=False):
+        """The color picture, or the depth in meters along the optical axis."""
+        return self._renderer().render(self._sim, self.name, depth)
+
+    def render_rgbd(self):
+        """Paired RGB and axial depth from the same simulation state."""
+        return self._renderer().render_rgbd(self._sim, self.name)
 
     def render_profile(self):
         """Report the shared renderer after its first draw, without creating a GL context."""
@@ -303,4 +336,5 @@ class Camera:
 
     def capture(self):
         """Color, depth and calibration as a `Picture` in the world frame."""
-        return Picture(self.render(), self.render(depth=True), self.K.copy(), self.T_world_camera, "world")
+        rgb, depth = self.render_rgbd()
+        return Picture(rgb, depth, self.K.copy(), self.T_world_camera, "world")

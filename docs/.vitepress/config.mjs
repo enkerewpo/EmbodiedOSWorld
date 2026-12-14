@@ -20,7 +20,7 @@ const menu = [
     ['world', 'Simulated time', '仿真时间'], ['recording', 'Recordings', '记录']]],
   ['Guides', '指南', [
     ['author', 'Let a model build the test', '由模型构建测试'], ['agents', 'Connect a coding agent', '接入编程智能体'], ['agent-trials', 'Run agent trials', '运行智能体测试'],
-    ['robonix-services', 'Robonix services', 'Robonix 服务'], ['robonix', 'Robonix stows a bottle', 'Robonix 将瓶子放入冰箱'], ['motion', 'Script a robot', '用脚本控制机器人'],
+    ['robonix-services', 'Robonix services', 'Robonix 服务'], ['robonix-robots', 'Robonix robot setup', 'Robonix 本体配置'], ['robonix', 'Robonix stows a bottle', 'Robonix 将瓶子放入冰箱'], ['motion', 'Script a robot', '用脚本控制机器人'],
     ['showcase', 'Scripted demonstrations', '脚本演示'], ['liquid', 'Pour liquid', '倒液体'], ['rendering', 'Rendering', '渲染'],
     ['replay', 'Replay a recording', '回放记录'], ['data', 'Collect data', '采集数据'], ['training', 'Train a policy', '训练策略']]],
   ['Reference', '参考', [

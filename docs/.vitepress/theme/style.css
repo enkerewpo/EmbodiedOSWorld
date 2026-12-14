@@ -88,10 +88,17 @@ html { font-size: 103%; }
   color: #fff;
   background: #14110f;
 }
-.vp-doc .film video {
-  position: absolute; inset: 0; width: 100%; height: 100%;
-  object-fit: cover; border-radius: 0;
+/* A 24-pixel copy of the still picture fills the banner while the real one downloads. */
+.film .view {
+  position: absolute; inset: 0;
+  background: url(data:image/webp;base64,UklGRpYAAABXRUJQVlA4IIoAAAAQBACdASoYAA4APtFUo0uoJKMhsAgBABoJYwC7IA/CCpcNe4yBrY0QAAD+h/M17lK3+w/um/0is0JwVn23KZR/gv5dOdipwXsNoj8VHcdzFQeEF9z4RC5jB43f6R3R7xqCRb5S7Cv3HMWWn4Bcw5b0mTm/0hNNohOZq5GJe0SeyfJVBIdYRc2C9AA=) center / cover;
 }
+.vp-doc .film .view > * {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; border-radius: 0; background: none;
+}
+.film video { opacity: 0; transition: opacity .3s; }
+.film video.shown { opacity: 1; }
 .film .over {
   position: absolute; inset: 0; display: flex; align-items: center;
 }
@@ -155,7 +162,8 @@ html { font-size: 103%; }
 @media (max-width: 39.99rem) { .film .words { --gutter: 1.5rem; } }
 @media (max-width: 51rem) {
   .vp-doc .film { height: auto; margin-bottom: 1rem; }
-  .vp-doc .film video { position: static; height: 17rem; object-position: 72%; }
+  .film .view { position: relative; height: 17rem; background-position: 72%; }
+  .vp-doc .film .view > * { object-position: 72%; }
   .film .over {
     position: relative; margin-top: -5rem;
     background: linear-gradient(#14110f00, #14110f 5rem);
@@ -176,7 +184,7 @@ html { font-size: 103%; }
 .vp-doc .catalog > * { min-width: 0; margin: 0; }
 /* Pictures in one row share a width, so their edges line up. */
 .vp-doc table:has(td img) { display: table; width: 100%; table-layout: fixed; }
-.vp-doc video { display: block; width: 100%; height: auto; border-radius: .5rem; background: #000; }
+.vp-doc video { display: block; width: 100%; height: auto; border-radius: .5rem; background: var(--vp-c-bg-soft); }
 .vp-doc figure:not(.plate, .functions *) { margin: 1.5rem 0; }
 .vp-doc figcaption { margin-top: .45rem; font-size: .95rem; line-height: 1.45; color: var(--vp-c-text-2); }
 .replay { display: grid; grid-template-columns: 1.7fr 1fr; gap: 2rem; align-items: center; margin-top: 1.5rem; }

@@ -14,11 +14,13 @@ const file = ext => {
   return url
 }
 const video = ref()
+const still = ref(false)
+const shown = ref(false)
 let sight
 // Nothing is downloaded before the clip is on screen, and nothing moves for people who asked for that.
 onMounted(() => {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData) {
-    video.value.controls = true
+    still.value = true
     return
   }
   sight = new IntersectionObserver(([entry]) => {
@@ -31,9 +33,17 @@ onBeforeUnmount(() => sight?.disconnect())
 </script>
 
 <template>
-  <video ref="video" :src="file('mp4')" :poster="file('webp')" :aria-label="label" muted loop playsinline preload="none" :width="width" :height="height"></video>
+  <!-- A video is a black box until its first frame, so it stays invisible over the still picture until it moves. -->
+  <div class="clip">
+    <img :src="file('webp')" alt="" loading="lazy" decoding="async" :width="width" :height="height">
+    <video ref="video" :class="{ shown: shown || still }" :src="file('mp4')" :poster="still ? file('webp') : null" :controls="still" :aria-label="label"
+           muted loop playsinline preload="none" @timeupdate="shown = true"></video>
+  </div>
 </template>
 
 <style scoped>
-video { display: block; width: 100%; height: auto; margin: 0; background: var(--vp-c-bg-soft); }
+.clip { position: relative; }
+img { display: block; width: 100%; height: auto; margin: 0; background: var(--vp-c-bg-soft); }
+.clip video { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; background: none; opacity: 0; transition: opacity .25s; }
+.clip video.shown { opacity: 1; }
 </style>

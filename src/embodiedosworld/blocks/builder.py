@@ -6,7 +6,7 @@ import numpy as np
 
 from ..scenes.assembly import Assembly
 from ..scenes.materials import FINISH, MAPS
-from .devices import Belt, Button, Display, Joint, Motor, Sensor, Switch
+from .devices import Belt, Button, Display, Drink, Joint, Motor, Sensor, Switch
 from .store import load
 
 # Segments of a digit: middle, then clockwise from the top.
@@ -80,6 +80,22 @@ class Builder(Assembly):
         device = Belt(name, pitch, speed)
         self.devices.append(device)
         return child, device
+
+    def drink(self, name, xyz, finish, seconds, radius=.0262):
+        """What a spout at `xyz` fills a cup with in `seconds`. Returns the drink."""
+        name = self.rename(name)
+        # It waits inside the machine and then goes wherever the cup goes, so it belongs to the world.
+        at, holder, turn = np.subtract(xyz, self.origin), self.body, np.zeros(4)
+        while holder.name != "world":
+            mj.mju_rotVecQuat(turn[:3], at, holder.quat)
+            at, holder = holder.pos+turn[:3], holder.parent
+        body = self.spec.worldbody.add_body(name=name, pos=at, gravcomp=1)
+        body.add_freejoint(name=name)
+        surface = self._child(body, np.zeros(3))
+        surface.solid(finish, mj.mjtGeom.mjGEOM_CYLINDER, [radius, .0006, 0], contype=0, conaffinity=0, mass=1e-3)
+        device = Drink(name, radius, seconds)
+        self.devices.append(device)
+        return device
 
     def sensor(self, name, xyz, dims):
         """A box that notices robots and loose objects."""

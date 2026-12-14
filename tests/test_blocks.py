@@ -170,3 +170,25 @@ def test_one_object_of_a_model_beside_the_block(tmp_path):
     assert images[part.maps["color"]][0, 0].tolist() == [200, 30, 20]
     with pytest.raises(ValueError, match="no object named door. It has body, lid"):
         gltf.read("hatch.glb", files, "door")
+
+
+def test_coffee_fills_the_mug_and_stays_in_it():
+    scene = dict(schema="scene.v1", ground="paving", blocks=[
+        dict(block="counter", name="bar", at=[0, 3]), dict(block="coffee_machine", name="m", on="bar", at=[0, 0]),
+        dict(block="mug", name="mug", on="m:tray", at=[0, 0])])
+    with Simulation("tiago", scene=scene) as sim:
+        m, d = sim.model, sim.data
+        coffee, mug = d.body("m:coffee"), d.body("mug")
+        sim.step(500)
+        button = m.joint("m:brew").dofadr[0]
+        d.qfrc_applied[button] = 4
+        sim.step(160)
+        d.qfrc_applied[button] = 0
+        sim.step(3500)
+        low = coffee.xpos[2]-mug.xpos[2]
+        sim.step(6000)
+        full = coffee.xpos[2]-mug.xpos[2]
+        assert sim.blocks["m"].state == dict(coffee="ready", cups=1) and 0 < low < full-.02
+        d.qpos[m.jnt_qposadr[m.body("mug").jntadr[0]]] += .2
+        sim.step(300)
+        np.testing.assert_allclose(coffee.xpos-mug.xpos, [0, 0, full], atol=.004)

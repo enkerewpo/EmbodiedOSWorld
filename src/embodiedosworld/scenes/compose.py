@@ -36,19 +36,41 @@ def _liquid_options(liquid, particles=0):
     return liquid.copy()
 
 
-def _container(world, name, pos, color, fixed=False):
+def _lathe(radius, height, segments=96):
+    """Surface of a round vessel with a wall of 4 mm, a floor of 6 mm and a rounded rim."""
+    outer, arc = radius+.004, np.linspace(0, np.pi, 9)
+    profile = [(0, 0), (outer-.0015, 0), (outer-.0004, .0004), (outer, .0015),
+               *zip(radius+.002+.002*np.cos(arc), height-.002+.002*np.sin(arc)),
+               (radius, .009), (radius-.0009, .0069), (radius-.003, .006), (0, .006)]
+    turn = np.arange(segments)*2*np.pi/segments
+    rings = [np.column_stack((r*np.cos(turn), r*np.sin(turn), np.full(segments, z))) for r, z in profile[1:-1]]
+    points = np.vstack([[[0, 0, 0]], *rings, [[0, 0, .006]]])
+    here, beside = np.arange(segments), (np.arange(segments)+1) % segments
+    faces = [np.column_stack((np.zeros(segments, int), 1+beside, 1+here))]
+    for k in range(len(rings)-1):
+        a, b = 1+k*segments, 1+(k+1)*segments
+        faces += [np.column_stack((a+here, a+beside, b+beside)), np.column_stack((a+here, b+beside, b+here))]
+    last = 1+(len(rings)-1)*segments
+    faces.append(np.column_stack((last+here, last+beside, np.full(segments, len(points)-1))))
+    return points, np.vstack(faces)
+
+
+def _container(spec, name, pos, color, fixed=False):
     radius, height = _vessels[name]
-    b = world.add_body(name=name, pos=pos)
+    b = spec.worldbody.add_body(name=name, pos=pos)
     if not fixed:
         b.add_freejoint()
-    b.add_geom(type=_G.mjGEOM_CYLINDER, size=[radius+.004, .003, 0],
-               pos=[0, 0, .003], mass=.03, rgba=color, **_contact)
+    points, faces = _lathe(radius, height)
+    spec.add_mesh(name=name+"_shape", uservert=points.ravel(), userface=faces.ravel())
+    b.add_geom(type=_G.mjGEOM_MESH, meshname=name+"_shape", rgba=color, group=1, contype=0, conaffinity=0, mass=0)
+    # What the fingers touch is a ring of 16 flat plates, out of sight.
+    solid = dict(_contact, group=3, rgba=[0]*4)
+    b.add_geom(type=_G.mjGEOM_CYLINDER, size=[radius+.004, .003, 0], pos=[0, 0, .003], mass=.03, **solid)
     for t in np.arange(16) * np.pi / 8:
         b.add_geom(type=_G.mjGEOM_BOX, size=[.002, (radius+.004)*np.tan(np.pi/16),
                    (height-.006)/2], pos=[(radius+.002)*np.cos(t),
                    (radius+.002)*np.sin(t), (height+.006)/2],
-                   quat=[np.cos(t/2), 0, 0, np.sin(t/2)], mass=.003,
-                   rgba=color, **_contact)
+                   quat=[np.cos(t/2), 0, 0, np.sin(t/2)], mass=.003, **solid)
 
 
 def _fill(world, origin, count, r):
@@ -200,13 +222,13 @@ def _cubes(world, station):
         b.add_geom(type=_G.mjGEOM_BOX, size=[.024]*3, rgba=color, mass=.08, **_contact)
 
 
-def _task_objects(world, station, cups, fixed_bowl):
+def _task_objects(spec, station, cups, fixed_bowl):
     """What the built-in tasks need on the worktable."""
     if cups:
-        _container(world, "cup", station, [.9, .26, .09, 1])
-        _container(world, "bowl", station+[.02, .235, 0], _blue, fixed=fixed_bowl)
-        _container(world, "mug", station+[-.11, .11, 0], [.28, .65, .49, 1])
-    _cubes(world, station)
+        _container(spec, "cup", station, [.9, .26, .09, 1])
+        _container(spec, "bowl", station+[.02, .235, 0], _blue, fixed=fixed_bowl)
+        _container(spec, "mug", station+[-.11, .11, 0], [.28, .65, .49, 1])
+    _cubes(spec.worldbody, station)
 
 
 def _furnish(spec, station, floor, custom, scene, kitchen, legacy_objects):
@@ -253,7 +275,7 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False,
     if table:
         _table_legs(world, origin, floor)
     if table and not custom:
-        _task_objects(world, origin, cups=not furnished or legacy_objects, fixed_bowl=not (kitchen or scene))
+        _task_objects(spec, origin, cups=not furnished or legacy_objects, fixed_bowl=not (kitchen or scene))
     made = _furnish(spec, origin, floor, custom, scene, kitchen, legacy_objects)
     if blocks is not None:
         blocks += made
@@ -282,6 +304,7 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False,
         from .randomization import configure, calibrate
         configure(spec, origin, domain)
     model = spec.compile()
+    model.vis.map.znear = .02/model.stat.extent  # the wrist camera has to see its own fingers
     if domain:
         calibrate(model, domain)
     data = mj.MjData(model)

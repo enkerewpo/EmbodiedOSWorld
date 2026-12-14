@@ -1,0 +1,32 @@
+{
+  "schema": "episode.v1",
+  "instance": "scene/street",
+  "scene": "../../examples/street/scene.json",
+  "robot": "tiago",
+  "seed": 1,
+  "physics_hz": 1000,
+  "settle_ticks": 1000,
+  "end_tick": 3600000,
+  "decision_ticks": 50,
+  "camera_ticks": 100,
+  "video_ticks": 1000,
+  "trace_ticks": 20,
+  "task_ack_limit_ticks": 30000,
+  "events": [
+    {
+      "seq": 1,
+      "tick": 0,
+      "op": "add",
+      "task": "order",
+      "rev": 1,
+      "text": "Go to the third floor of the office."
+    }
+  ],
+  "checks": [
+    {
+      "for": "order@1",
+      "final": "../../examples/street/third_floor.bddl",
+      "hold_ticks": 200
+    }
+  ]
+}

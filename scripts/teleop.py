@@ -55,6 +55,7 @@ def run(address, gamepad):
     pg.init()
     pad = pg.joystick.Joystick(0) if gamepad else None
     window = pg.display.set_mode((1280, 520))
+    pg.display.set_caption("EmbodiedOSWorld")
     font = pg.font.Font(None, 24)
     clock = pg.time.Clock()
     replies = Queue()

@@ -8,6 +8,7 @@ An episode is the script of one test. It names the scene, the robot and how long
 | [`pour.json`](pour.json) | Panda pours water from a glass into a bowl |
 | [`scenes/apartment.json`](scenes/apartment.json) | Apartment: put the yellow cube into the blue bowl |
 | [`scenes/patio.json`](scenes/patio.json) | Patio: set the green mug beside the blue bowl |
+| [`scenes/street.json`](scenes/street.json) | TIAGo on the crosswalk, with an hour of simulated time to [drive it yourself](../docs/setup.md#watch-it-live) |
 | [`scenes/connected.json`](scenes/connected.json) | TIAGo carries a cube out to the patio and comes back |
 
 The important fields, in the order of the file:

@@ -59,6 +59,7 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--device", default="CPU", choices=["CUDA", "CPU"])
     parser.add_argument("--blender", default="blender")
+    parser.add_argument("--samples", type=int, default=384)
     parser.add_argument("--preview", action="store_true")
     args = parser.parse_args()
     robot, options = setup(args.key)
@@ -68,7 +69,7 @@ def main():
         name = "robot" if args.key in ROBOTS else "room"
         lightmap.generate(*parts(sim.model), sim.data, float(sim.model.geom("floor").pos[2]),
                            args.output, device=args.device, blender=args.blender,
-                           samples=2 if args.preview else 384, views={name: view},
+                           samples=2 if args.preview else args.samples, views={name: view},
                            exposure=EXPOSURE.get(args.key, 0.))
         (args.output / f"{name}.png").rename(args.output / f"{args.key}.png")
 

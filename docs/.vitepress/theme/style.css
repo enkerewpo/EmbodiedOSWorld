@@ -96,7 +96,7 @@ html { font-size: 103%; }
 .film video { opacity: 0; transition: opacity .3s; }
 .film video.shown { opacity: 1; }
 .film .over {
-  position: absolute; inset: 0; display: flex; align-items: center;
+  position: absolute; inset: 0; isolation: isolate; display: flex; align-items: center;
 }
 /* Film.vue sets how dark these shades are, from 0 to 1, by what the text is in front of. */
 @property --title { syntax: "<number>"; inherits: true; initial-value: 0; }
@@ -105,11 +105,16 @@ html { font-size: 103%; }
 @property --note { syntax: "<number>"; inherits: true; initial-value: 0; }
 .Layout:has(.film) { transition: --title .3s, --lead .3s, --bar .3s, --note .3s; }
 .film .over {
-  background: linear-gradient(90deg, rgb(11 9 8 / max(var(--title), var(--lead))) 48%, #0b090800 78%);
+  background: linear-gradient(90deg, rgb(11 9 8 / max(var(--title), var(--lead), .62)) 50%, #0b090800 82%);
+}
+/* Fine detail behind letters distracts even where it is dark, so the film is out of focus there. */
+.film .over::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  backdrop-filter: blur(14px); mask-image: linear-gradient(90deg, #000 50%, transparent 76%);
 }
 .film::before {
   content: ""; position: absolute; inset: 0 0 auto; z-index: 1; height: calc(var(--vp-nav-height) * 2.2);
-  background: linear-gradient(rgb(11 9 8 / var(--bar)) 45%, #0b090800); pointer-events: none;
+  background: linear-gradient(rgb(11 9 8 / max(var(--bar), .55)) 45%, #0b090800); pointer-events: none;
 }
 .film .words {
   /* Share the left edge of the page below, whose gutters VitePress sets. */
@@ -141,7 +146,7 @@ html { font-size: 103%; }
   width: 2.5rem; height: 2.5rem; display: grid; place-items: center;
   border-radius: 50%; background: #0b090880;
 }
-.film .shot span { padding: .35rem .8rem; border-radius: 2rem; background: rgb(11 9 8 / var(--note)); }
+.film .shot span { padding: .35rem .8rem; border-radius: 2rem; background: rgb(11 9 8 / max(var(--note), .6)); }
 .film .shot span:empty { display: none; }
 .film button:hover { background: #0b0908cc; }
 .film button svg { width: 1.25rem; fill: #fff; }
@@ -164,6 +169,7 @@ html { font-size: 103%; }
     position: relative; margin-top: -5rem;
     background: linear-gradient(#14110f00, #14110f 5rem);
   }
+  .film .over::before { content: none; }
   .film .words { padding-top: 3.2rem; padding-bottom: 4.4rem; }
   .vp-doc .film h1 + p { max-width: none; margin: .8rem 0 1.2rem; }
 }

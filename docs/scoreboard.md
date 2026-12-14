@@ -2,9 +2,9 @@
 
 Coding agents drive a robot through the same task twice. The first time everything goes as planned. The second time the order changes halfway and the world does not wait while the model thinks.
 
-<Board />
+<Board trials />
 
-Each mark opens its trial: what the agent said, every command it gave, and the score.
+The rate counts all trials of a system, and the line across its bar is the 95% interval. Each mark opens its trial: what the agent said, every command it gave, and the score.
 
 ## The tasks
 

@@ -1,70 +1,138 @@
 <script setup>
-import { useData } from 'vitepress'
+import { useData, withBase } from 'vitepress'
 import { data } from './results.data.mjs'
 
+defineProps({ trials: Boolean }) // also show a mark for every trial
 const zh = useData().lang.value.startsWith('zh')
 const t = (en, cn) => zh ? cn : en
 const repo = 'https://github.com/enkerewpo/EmbodiedOSWorld/blob/main/'
+const submit = withBase((zh ? '/zh' : '') + '/scoreboard.html#submit')
 const tasks = {
-  tidy: t('Two blocks into the basket', '将两块积木放入篮子'), drawer: t('Open the top drawer', '打开顶层抽屉'),
-  conveyor: t('Stop the conveyor in time', '及时停止传送带'), visit: t('From the street to the library café', '从街道到图书馆咖啡厅')
+  tidy: t('Tidy blocks', '收纳积木'), drawer: t('Open a drawer', '打开抽屉'),
+  conveyor: t('Stop a conveyor', '停止传送带'), visit: t('Street to café', '街道到咖啡厅')
 }
 const agents = { claude: 'Claude Code', opencode: 'OpenCode', codex: 'Codex' }
-const task = r => r.episode.split('.')[0]
+// claude-haiku-5-5 reads Claude Haiku 5.5
+const label = model => model.startsWith('claude-')
+  ? model.replace(/-(\d+)-(\d+)$/, ' $1.$2').split(/[- ]/).map(w => w[0].toUpperCase() + w.slice(1)).join(' ') : model
 const changed = r => r.clock === 'runs' || r.episode.endsWith('.changes')
 const won = list => list.filter(r => r.score.success).length
-const mean = (list, field) => {
-  const known = list.map(r => r[field]).filter(v => v != null)
-  return known.length ? known.reduce((a, b) => a + b) / known.length : null
+const mean = list => list.length ? list.reduce((a, b) => a + b) / list.length : null
+// The Wilson score interval, which also holds for few trials.
+const interval = (k, n, z = 1.96) => {
+  const p = k / n, mid = p + z * z / (2 * n), half = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
+  return [mid - half, mid + half].map(v => 100 * v / (1 + z * z / n))
 }
 const systems = Object.values(Object.groupBy(data, r => `${r.agent} ${r.model}`)).map(all => ({
-  agent: agents[all[0].agent] ?? all[0].agent, model: all[0].model, all,
-  people: new Set(all.map(r => r.by)).size,
-  sides: [all.filter(r => !changed(r)), all.filter(changed)], usd: mean(all, 'cost_usd')
-})).sort((a, b) => won(b.all) / b.all.length - won(a.all) / a.all.length)
-const cell = (system, name, side) => system.sides[side].filter(r => task(r) === name)
+  agent: agents[all[0].agent] ?? all[0].agent, model: label(all[0].model),
+  rate: 100 * won(all) / all.length, range: interval(won(all), all.length),
+  sides: [all.filter(r => !changed(r)), all.filter(changed)],
+  usd: mean(all.map(r => r.cost_usd).filter(v => v != null)), date: all.map(r => r.date).sort().at(-1)
+})).sort((a, b) => b.rate - a.rate)
+const rank = s => 1 + systems.filter(o => o.rate > s.rate).length
+const cell = (s, name, side) => s.sides[side].filter(r => r.episode.split('.')[0] === name)
+const about = r => `${r.score.success ? t('Done', '完成') : t('Failed', '失败')}, ${(r.end_tick / 1000).toFixed(0)} s, ` +
+  `${r.calls} ${t('commands', '条命令')}, @${r.by}`
 </script>
 
 <template>
-  <div v-for="s in systems" :key="s.agent + s.model" class="board">
-    <h3>{{ s.agent }} <span>{{ s.model }}</span></h3>
+  <div class="board">
     <table>
       <thead><tr>
-        <td></td><th scope="col">{{ t('As planned', '按计划执行') }}</th><th scope="col">{{ t('When plans change', '执行中变更') }}</th>
+        <th scope="col">#</th>
+        <th scope="col">{{ t('Model and agent', '模型与智能体') }}</th>
+        <th scope="col">{{ t('Success rate', '成功率') }}</th>
+        <th scope="col" class="n">{{ t('As planned', '按计划执行') }}</th>
+        <th scope="col" class="n">{{ t('Plans change', '执行中变更') }}</th>
+        <th scope="col" class="n more">{{ t('Cost per trial', '单次费用') }}</th>
+        <th scope="col" class="n more">{{ t('Date', '日期') }}</th>
       </tr></thead>
       <tbody>
-        <tr v-for="(title, name) in tasks" :key="name">
-          <th scope="row">{{ title }}</th>
-          <td v-for="side in [0, 1]" :key="side">
-            <a v-for="r in cell(s, name, side)" :key="r.file" :href="repo + r.file" :class="{ won: r.score.success }"
-               :title="`${(r.end_tick / 1000).toFixed(0)} s, ${r.calls} ${t('commands', '条命令')}, @${r.by}`">
-              {{ r.score.success ? t('done', '完成') : t('failed', '失败') }}</a>
-            <span v-if="!cell(s, name, side).length">–</span>
+        <tr v-for="s in systems" :key="s.agent + s.model">
+          <td>{{ rank(s) }}</td>
+          <th scope="row">{{ s.model }}<small>{{ s.agent }}</small></th>
+          <td class="rate">
+            <div>
+              <b>{{ s.rate.toFixed(0) }}%</b>
+              <span class="bar" :title="t('95% interval', '95% 置信区间') + ` ${s.range.map(v => v.toFixed(0)).join('–')}%`">
+                <i :style="{ width: s.rate + '%' }" /><u :style="{ left: s.range[0] + '%', right: 100 - s.range[1] + '%' }" />
+              </span>
+            </div>
           </td>
+          <td v-for="side in [0, 1]" :key="side" class="n">{{ won(s.sides[side]) }} / {{ s.sides[side].length }}</td>
+          <td class="n more">{{ s.usd == null ? '–' : `$${s.usd.toFixed(3)}` }}</td>
+          <td class="n more">{{ s.date }}</td>
+        </tr>
+        <tr class="open">
+          <td />
+          <th scope="row">{{ t('Your agent', '待提交') }}<small><a :href="submit">{{ t('Add a result', '提交成绩') }}</a></small></th>
+          <td class="rate"><div><b>–</b><span class="bar" /></div></td>
+          <td class="n">–</td><td class="n">–</td><td class="n more">–</td><td class="n more">–</td>
         </tr>
       </tbody>
-      <tfoot><tr>
-        <th scope="row">{{ t('Done', '完成') }}</th>
-        <td v-for="side in [0, 1]" :key="side"><b>{{ won(s.sides[side]) }}</b> / {{ s.sides[side].length }}</td>
-      </tr></tfoot>
     </table>
-    <p>
-      <template v-if="s.usd != null">{{ t(`USD ${s.usd.toFixed(3)} per trial`, `每次 ${s.usd.toFixed(3)} 美元`) }} · </template>
-      {{ t(`run by ${s.people} ${s.people > 1 ? 'people' : 'person'}`, `由 ${s.people} 人运行`) }}
-    </p>
+
+    <table v-if="trials" class="trials">
+      <caption>{{ t('Every trial', '全部试验') }}</caption>
+      <thead>
+        <tr><td /><th v-for="name in tasks" :key="name" scope="colgroup" colspan="2">{{ name }}</th></tr>
+        <tr><td /><template v-for="(_, name) in tasks" :key="name">
+          <th scope="col">{{ t('planned', '计划') }}</th><th scope="col">{{ t('changed', '变更') }}</th>
+        </template></tr>
+      </thead>
+      <tbody>
+        <tr v-for="s in systems" :key="s.agent + s.model">
+          <th scope="row">{{ s.model }}<small>{{ s.agent }}</small></th>
+          <template v-for="(_, name) in tasks" :key="name">
+            <td v-for="side in [0, 1]" :key="side">
+              <a v-for="r in cell(s, name, side)" :key="r.file" :href="repo + r.file" :class="{ won: r.score.success }"
+                 :title="about(r)" :aria-label="about(r)">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path :d="r.score.success ? 'M3.5 8.5l3 3 6-7' : 'M4.5 4.5l7 7m0-7l-7 7'" /></svg>
+              </a>
+            </td>
+          </template>
+        </tr>
+      </tbody>
+    </table>
   </div>
 </template>
 
 <style scoped>
-.vp-doc .board h3 { margin: 2rem 0 .6rem; }
-.board h3 span { font-weight: 400; color: var(--vp-c-text-2); }
-.vp-doc .board table { display: table; width: 100%; margin: 0; border-collapse: collapse; table-layout: fixed; }
+.board { container-type: inline-size; margin: 1.25rem 0; }
+.vp-doc .board table { display: table; width: 100%; margin: 0; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .vp-doc .board tr { border: 0; background: none; }
-.vp-doc .board :is(tbody, tfoot) tr { border-top: 1px solid var(--vp-c-divider); }
-.vp-doc .board :is(th, td) { padding: .75rem .4rem; border: 0; background: none; font-size: 1rem; color: var(--vp-c-text-1); }
-.vp-doc .board :is(tbody th, tfoot th, thead td) { width: 46%; padding-left: 0; text-align: left; font-weight: 500; }
-.vp-doc .board thead th { text-align: left; font-weight: 600; color: var(--vp-c-text-2); }
-.vp-doc .board td a { display: inline-block; margin: 0 .35rem .2rem 0; padding: .1rem .6rem; border: 1px solid var(--vp-c-divider); border-radius: 1rem; font-weight: 500; text-decoration: none; color: var(--vp-c-text-2); }
-.vp-doc .board td a.won { border-color: transparent; background: var(--vp-c-brand-soft); color: var(--vp-c-brand-1); }
-.vp-doc .board p { margin: .6rem 0 0; color: var(--vp-c-text-2); }
+.vp-doc .board tbody tr { border-top: 1px solid var(--vp-c-divider); }
+.vp-doc .board :is(th, td) { min-width: 0; padding: .8rem .7rem; border: 0; background: none; font-size: 1rem; text-align: left; color: var(--vp-c-text-1); }
+.vp-doc .board :is(th, td):first-child { padding-left: 0; }
+.vp-doc .board :is(th, td):last-child { padding-right: 0; }
+.vp-doc .board thead th { padding-block: .5rem; font-size: .9rem; font-weight: 500; color: var(--vp-c-text-2); }
+.vp-doc .board tbody th { font-weight: 600; }
+.vp-doc .board tbody td:first-child { width: 2rem; color: var(--vp-c-text-2); }
+.vp-doc .board .n { text-align: right; white-space: nowrap; }
+.board small { display: block; font-size: .9rem; font-weight: 400; color: var(--vp-c-text-2); }
+.vp-doc .board .open :is(th, td) { color: var(--vp-c-text-2); }
+.vp-doc .board .rate { width: 34%; }
+.board .rate div { display: flex; align-items: center; gap: .8rem; }
+.board .rate b { flex: 0 0 2.8rem; font-size: 1.15rem; }
+.board .bar { position: relative; flex: 1; height: .7rem; border-radius: .2rem; background: var(--vp-c-default-soft); }
+.board .bar i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--vp-c-brand-3); }
+.board .bar u { position: absolute; top: calc(50% - 1px); height: 2px; background: var(--vp-c-text-1); opacity: .7; }
+.board caption { margin: 2.2rem 0 .4rem; font-size: 1.15rem; font-weight: 600; text-align: left; }
+.vp-doc .board .trials :is(thead th, td) { padding-inline: .3rem; text-align: center; }
+.vp-doc .board .trials thead tr + tr th { padding-top: 0; font-size: .85rem; }
+.vp-doc .board .trials td a { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; margin: .1rem; border-radius: .35rem; background: var(--vp-c-default-soft); color: var(--vp-c-text-2); }
+.vp-doc .board .trials td a.won { background: var(--vp-c-brand-3); color: #fff; }
+.board svg { width: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@container (max-width: 44rem) {
+  .vp-doc .board .more { display: none; }
+  .vp-doc .board :is(th, td) { padding-inline: .4rem; }
+}
+@container (max-width: 30rem) {
+  .vp-doc .board table:not(.trials) .n { display: none; }
+  .vp-doc .board .rate { width: 48%; }
+  .vp-doc .board .trials thead tr + tr { display: none; }
+  .vp-doc .board .trials thead th { font-size: .8rem; line-height: 1.25; }
+  .vp-doc .board .trials :is(th, td) { padding-inline: .1rem; }
+  .vp-doc .board .trials td a { width: 1.4rem; height: 1.4rem; margin: 0; }
+}
 </style>

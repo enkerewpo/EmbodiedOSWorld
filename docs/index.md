@@ -16,11 +16,41 @@ Build streets and buildings from blocks that work. Let any agent drive a robot f
 
 </Film>
 
+## Scoreboard
+
+Coding agents drive a robot through four tasks, each in two versions: once as planned, and once with an order that changes while the world keeps moving.
+
+<Board />
+
+The line across a bar is the 95% interval, which is wide while there are few trials. Any agent and any model can take part, and every result is checked by replaying its commands.
+
+[All trials and tasks](scoreboard.md) · [Add a result](scoreboard.md#submit)
+
+## Scenes: design your own
+
+Every place on this page comes with the repository: the street with its office and café, the library, the factory floor, the homes, the garden and the kitchens. You can open each one right after cloning, and each is a starting point. Change it, take parts of it, or begin with an empty ground. A scene is a text file that puts streets, buildings, rooms, machines and objects together. You can write it yourself or tell your coding agent what you need.
+
+<div class="catalog">
+
+<Plate title="A street corner" clip="cross" alt="TIAGo crosses the street while the people's light is green" caption="Traffic lights, sidewalks, a ramp, a café and an office" link="/scenes.html#street-and-office" />
+
+<Plate title="A library on two stories" photo="library" alt="A red brick library beside a street, with steps and a ramp at the entrance" caption="Made from a list of rooms and doors, with an elevator, stairs and two entrances" link="/scenes.html#library" />
+
+<Plate title="A factory floor" clip="shop" alt="Blocks ride on a conveyor while TIAGo drives up to it" caption="A conveyor that carries things, shelves and workbenches" link="/blocks.html" />
+
+<Plate title="An apartment" clip="room" alt="Panda moves a block on a table in the living room" caption="Living room, hallway and study" link="/scenes.html#apartment" />
+
+<Plate title="From a room to the garden" clip="leave" alt="TIAGo drives through the open doorway with a block in its gripper" caption="A dining room that opens onto the patio" link="/scenes.html#indoors-to-outdoors" />
+
+<Plate title="A kitchen" photo="modeled" alt="Kitchen island, cabinets and open window" caption="Every door, drawer and appliance opens" link="/scenes.html#modeled-kitchen" />
+
+</div>
+
+[Build a scene from blocks](blocks.md) or [let a model build it](author.md).
+
 ## One world, from the street to the third floor
 
-<Plate photo="street" alt="An intersection with an office cut open to show its floors, a café, traffic lights, trees and a robot on the crosswalk" caption="Street, café and office are made of blocks and form one physical scene. The front of the office is left out for the picture" />
-
-TIAGo crosses the street, takes the ramp, passes the automatic door, calls the elevator with its finger and gets out on the third floor. A Unitree Go2 takes the stairs instead. Nothing is loaded on the way, and the robots never jump.
+TIAGo drives from the sidewalk to the third floor and calls the elevator with its finger. A Unitree Go2 takes the stairs instead. With an AgileX PiPER arm on its back, it fetches a parcel from the locker on the street and brings it up to a desk. Street, café and office form one physical scene. Nothing is loaded on the way, and the robots never jump.
 
 <div class="catalog">
 
@@ -30,35 +60,15 @@ TIAGo crosses the street, takes the ramp, passes the automatic door, calls the e
 
 <Plate title="Up in the elevator" clip="press" alt="TIAGo pressing the elevator button, which lights up" caption="A real press on a real button. It lights up and the car comes" link="/scenes.html#street-and-office" />
 
-<Plate title="Out on the third floor" clip="exit" alt="The elevator doors open and TIAGo drives out" caption="The elevator picks its stops and opens its doors by itself" link="/scenes.html#street-and-office" />
-
-<Plate title="Up the entrance steps" clip="steps" alt="A Go2 climbs the steps in front of the office" caption="A robot dog does not need the ramp" link="/robots.html#unitree-go2" />
-
 <Plate title="Up the stairs" clip="stairs" alt="A Go2 climbs a flight of stairs, seen from the side" caption="To the second floor and back down, on its own legs" link="/robots.html#unitree-go2" />
 
-</div>
-
-## A whole errand, on four legs
-
-A Unitree Go2 with an AgileX PiPER arm leaves a room on the third floor, fetches a parcel from the locker on the street and brings it up to a desk. The door, the buttons and the parcel move only because the robot touches them.
-
-<div class="catalog">
-
-<Plate title="It opens the door" clip="dog_door" alt="A Go2 with an arm pushes a door open by its lever" caption="The lever draws the bolt, the legs push" link="/robots.html#with-an-arm" />
-
 <Plate title="Types its box number" clip="dog_key" alt="The gripper presses key 15 on the parcel locker and box 15 opens" caption="Key 15 lights up and box 15 springs open" link="/robots.html#with-an-arm" />
-
-<Plate title="Takes the parcel" clip="dog_take" alt="The Go2 takes a parcel out of the open box" caption="Held by friction, 350 g" link="/robots.html#with-an-arm" />
-
-<Plate title="Keeps it on its back" clip="dog_stow" alt="The arm lays the parcel into the tray on the back of the Go2" caption="The hand is free again for the elevator" link="/robots.html#with-an-arm" />
-
-<Plate title="Picks the third floor" clip="dog_floor" alt="The Go2 presses the button for floor 3 in the elevator" caption="The lamps of both panels answer" link="/robots.html#with-an-arm" />
 
 <Plate title="Delivers" clip="dog_desk" alt="The Go2 stands the parcel on a desk" caption="On the desk after about 300 simulated seconds" link="/robots.html#with-an-arm" />
 
 </div>
 
-The program is [a short Python file](robots.md#with-an-arm). It also says what is still easier than in a real building.
+The errand of the Go2 is [a short Python file](robots.md#with-an-arm). It also says what is still easier than in a real building.
 
 ## Blocks that work
 
@@ -303,28 +313,6 @@ Eight robots: fixed arms, an arm on wheels, a robot dog and a robot dog with an 
 
 </div>
 
-## Scenes: design your own
-
-Every place on this page comes with the repository: the street with its office and café, the library, the factory floor, the homes, the garden and the kitchens. You can open each one right after cloning, and each is a starting point. Change it, take parts of it, or begin with an empty ground. A scene is a text file that puts streets, buildings, rooms, machines and objects together. You can write it yourself or tell your coding agent what you need.
-
-<div class="catalog">
-
-<Plate title="A street corner" clip="cross" alt="TIAGo crosses the street while the people's light is green" caption="Traffic lights, sidewalks, a ramp, a café and an office" link="/scenes.html#street-and-office" />
-
-<Plate title="A library on two stories" photo="library" alt="A red brick library beside a street, with steps and a ramp at the entrance" caption="Made from a list of rooms and doors, with an elevator, stairs and two entrances" link="/scenes.html#library" />
-
-<Plate title="A factory floor" clip="shop" alt="Blocks ride on a conveyor while TIAGo drives up to it" caption="A conveyor that carries things, shelves and workbenches" link="/blocks.html" />
-
-<Plate title="An apartment" clip="room" alt="Panda moves a block on a table in the living room" caption="Living room, hallway and study" link="/scenes.html#apartment" />
-
-<Plate title="From a room to the garden" clip="leave" alt="TIAGo drives through the open doorway with a block in its gripper" caption="A dining room that opens onto the patio" link="/scenes.html#indoors-to-outdoors" />
-
-<Plate title="A kitchen" photo="modeled" alt="Kitchen island, cabinets and open window" caption="Every door, drawer and appliance opens" link="/scenes.html#modeled-kitchen" />
-
-</div>
-
-[Build a scene from blocks](blocks.md) or [let a model build it](author.md).
-
 ## Tasks: write your own
 
 You decide what the robot should achieve, in any scene and with any robot. Write the result in BDDL and combine conditions as you like: where things are, what is open, what an elevator or a machine reports. The motion is up to the robot. These are examples.
@@ -341,7 +329,7 @@ You decide what the robot should achieve, in any scene and with any robot. Write
 
 <Plate title="Put a bottle in the fridge" clip="fridge" alt="Panda puts a bottle into the open refrigerator" caption="Bottle upright inside, door closed" link="/tasks.html" />
 
-<Plate title="Stack two cups" clip="stack" alt="UR5e sets one cup on top of another" caption="Both upright, both released" link="/tasks.html" />
+<Plate title="Bring up a parcel" clip="dog_take" alt="The Go2 takes a parcel out of the open box" caption="From the locker on the street to a desk on the third floor" link="/tasks.html" />
 
 </div>
 

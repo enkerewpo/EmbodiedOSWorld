@@ -15,7 +15,7 @@ docker build -f ros2/Dockerfile -t embodiedosworld-ros2 .
 **2. 启动测试。** TIAGo 位于图书馆大厅。
 
 ```sh
-EOW_RENDERER=classic uv run eow serve examples/ros2/library.episode.json out/library
+uv run eow serve examples/ros2/library.episode.json out/library
 ```
 
 **3. 启动桥接程序。** 待第一个终端打印 `Listening` 后，在第二个终端执行：
@@ -54,7 +54,7 @@ ros2 topic pub --rate 10 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.3}}"
 | `/imu/data` | `sensor_msgs/Imu` | 50 Hz |
 | `/gnss/fix`（仅限设置了地理位置的场景） | `sensor_msgs/NavSatFix` | 50 Hz，定位结果每秒更新 10 次 |
 | `/scan`，720 束，量程 12 m | `sensor_msgs/LaserScan` | 10 Hz |
-| `/points`，16 线，量程 40 m | `sensor_msgs/PointCloud2` | 10 Hz |
+| `/points`，16 线，量程 40 m，或 [Livox Mid-360](robonix-services.md#rtabmap) | `sensor_msgs/PointCloud2` | 10 Hz |
 | `/camera/<name>/color/image_raw` | `sensor_msgs/Image` | 5 Hz，桌面示例为 1 Hz |
 | `/camera/<name>/depth/image_raw`，单位为米 | `sensor_msgs/Image` | 同上 |
 | `/camera/<name>/color/camera_info` | `sensor_msgs/CameraInfo` | 随每帧图像发布 |

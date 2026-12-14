@@ -45,6 +45,14 @@ def serve(args):
     return server.run(args)
 
 
+def urdf(args):
+    from .simulation import Simulation
+    from .urdf import describe
+    args.output.mkdir(parents=True, exist_ok=True)
+    with Simulation(args.robot) as sim:
+        (args.output/"robot.urdf").write_text(describe(sim, args.output)[0]+"\n", encoding="utf-8")
+
+
 def quickstart(args):
     from . import quickstart as first
     return first.run(args.clock, args.kitchen, args.scene)
@@ -110,6 +118,10 @@ def _episode_commands(commands):
     server.add_argument("--privileged", action="store_true", help="include private poses and masks")
     server.add_argument("--source", choices=("os", "teleop"), default="os")
     server.set_defaults(run=serve)
+    robot = commands.add_parser("urdf", help="write a robot as URDF with its meshes, for viewers such as RViz")
+    robot.add_argument("robot", choices=ROBOTS)
+    robot.add_argument("output", type=Path, help="the folder for robot.urdf and the STL files")
+    robot.set_defaults(run=urdf)
 
 
 def main(argv=None):

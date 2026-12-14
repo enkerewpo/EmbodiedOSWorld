@@ -68,6 +68,7 @@ Everything in a terminal is a subcommand of `eow`, short for EmbodiedOSWorld.
 | `eow check`, `eow try`, `eow episode` | Checks a scene, tries a solution, writes a test file |
 | `eow mcp` | Offers a robot to an MCP client |
 | `eow serve` | Runs a test and waits for your system over gRPC |
+| `eow urdf` | Writes a robot as URDF with its meshes, for viewers such as RViz |
 | `eow tools`, `eow call` | Inside a trial, lists the robot's tools or uses one |
 
 ## What happens when you run something {#paths}

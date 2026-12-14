@@ -30,6 +30,7 @@ These print JSON. They exit with 0 when the result is good and with 1 when it is
 
 | Command | What it does |
 | --- | --- |
+| `eow urdf go2 FOLDER` | Writes a robot with its meshes as URDF |
 | `eow mcp --robot panda` | Simulates a robot and offers it to an MCP client |
 | `eow serve episode.json OUTPUT` | Runs a test and waits for your system over gRPC |
 | `eow tools`, `eow call TOOL '{…}'` | Inside a [trial](agents.md#trial), lists the robot's tools or uses one |

@@ -6,6 +6,7 @@ import numpy as np
 
 from .. import SCENES
 from ..scenes import files
+from ..sensors import LIDARS
 from .faults import FAULTS
 from ..predicates import Predicates, load_task
 from ..robots import ROBOTS
@@ -59,6 +60,8 @@ def validate_episode(cfg):
     _check_place(cfg)
     if cfg["schema"] != "episode.v1" or cfg["physics_hz"] != 1000:
         raise ValueError("Expected episode.v1 and the 1 ms controller")
+    if cfg.get("lidar", "16-ring") not in LIDARS:
+        raise ValueError(f"lidar is one of {', '.join(LIDARS)}")
     for key in ("end_tick", "decision_ticks", "camera_ticks", "video_ticks",
                 "trace_ticks", "settle_ticks", "task_ack_limit_ticks", "pose_ticks"):
         value = cfg.get(key, 1) if key == "pose_ticks" else cfg[key]

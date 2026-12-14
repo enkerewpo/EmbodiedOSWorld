@@ -4,6 +4,8 @@ The links are the bodies of the model, and the root is called base_link as in RE
 collide. A mesh becomes small boxes that follow its convex hull, so that the description is one text without other
 files. The boxes are a little larger than the robot, so a second text in the format SRDF of MoveIt names the links that
 never reach each other. A planner skips those pairs.
+
+`eow urdf <robot> <directory>` writes the same robot with its real meshes beside the text, for viewers such as RViz.
 """
 from itertools import combinations
 from xml.etree import ElementTree as ET
@@ -80,9 +82,20 @@ def _shapes(m, g):
     return [("box", dict(size=2*half), middle)]
 
 
+def _write_mesh(m, mesh, path):
+    """Binary STL: 80 bytes, the number of triangles, and 50 bytes for each."""
+    vertices = m.mesh_vert[m.mesh_vertadr[mesh]:][:m.mesh_vertnum[mesh]]
+    corners = vertices[m.mesh_face[m.mesh_faceadr[mesh]:][:m.mesh_facenum[mesh]]]
+    facets = np.zeros(len(corners), [("normal", "<3f4"), ("corners", "<(3,3)f4"), ("spare", "<u2")])
+    facets["normal"] = np.cross(corners[:, 1]-corners[:, 0], corners[:, 2]-corners[:, 0])
+    facets["normal"] /= np.maximum(np.linalg.norm(facets["normal"], axis=1, keepdims=True), 1e-12)
+    facets["corners"] = corners
+    path.write_bytes(bytes(80)+np.uint32(len(corners)).tobytes()+facets.tobytes())
+
+
 class _Writer:
-    def __init__(self, model, robot):
-        self.model, self.robot = model, robot
+    def __init__(self, model, robot, meshes=None):
+        self.model, self.robot, self.meshes = model, robot, meshes
         self.xml = ET.Element("robot", name="robot")
         self.root = model.body(robot.base).id
         self.joints = []  # names, in the order of the joint states
@@ -116,15 +129,29 @@ class _Writer:
                           ixy="0", ixz="0", iyz="0")
         first = m.body_geomadr[body]
         for g in range(first, first+m.body_geomnum[body]):
-            if not (m.geom_contype[g] or m.geom_conaffinity[g]):
+            collides = m.geom_contype[g] or m.geom_conaffinity[g]
+            material = m.geom_matid[g]
+            color = m.geom_rgba[g] if material < 0 else m.mat_rgba[material]
+            seen = color[3] > 0 and (collides or self.meshes)
+            if not (collides or seen):
                 continue
-            turned = _matrix(m.geom_quat[g])
-            for i, (shape, sizes, shift) in enumerate(_shapes(m, g)):
-                for tag in ("visual", "collision"):
+            shapes = _shapes(m, g)
+            for tag in ["visual"]*bool(seen)+["collision"]*bool(collides):
+                if tag == "visual" and self.meshes and m.geom_type[g] == mj.mjtGeom.mjGEOM_MESH:
+                    file = self.meshes/f"{self.name(body)}_{g-first}.stl"
+                    _write_mesh(m, m.geom_dataid[g], file)
+                    parts = [("mesh", dict(filename=file.resolve().as_uri()), np.zeros(3))]
+                else:
+                    parts = shapes
+                for i, (shape, sizes, shift) in enumerate(parts):
+                    turned = _matrix(m.geom_quat[g])
                     element = ET.SubElement(link, tag, name=f"{self.name(body)}_{g-first}_{i}_{tag}")
                     _origin(element, m.geom_pos[g]+turned @ shift, turned)
                     ET.SubElement(ET.SubElement(element, "geometry"), shape,
-                                  {k: _numbers(np.atleast_1d(v)) for k, v in sizes.items()})
+                                  {k: v if isinstance(v, str) else _numbers(np.atleast_1d(v)) for k, v in sizes.items()})
+                    if tag == "visual":
+                        ET.SubElement(ET.SubElement(element, "material", name=f"{self.name(body)}_{g-first}"),
+                                      "color", rgba=_numbers(color))
 
     def connect(self, body):
         """The joints between a body and its parent. A link sits at its joint, so an anchor elsewhere takes a step."""
@@ -184,10 +211,13 @@ def _reach(sim, writer, own):
     return ET.tostring(xml, encoding="unicode")
 
 
-def describe(sim):
-    """The URDF text, the names of its joints that move, and the SRDF text, which is empty without an arm."""
+def describe(sim, meshes=None):
+    """The URDF text, the names of its joints that move, and the SRDF text, which is empty without an arm.
+
+    With `meshes`, a directory, the robot looks as in the simulation, and its meshes are written there as STL files.
+    """
     m, robot = sim.model, sim.robot
-    writer = _Writer(m, robot)
+    writer = _Writer(m, robot, meshes)
     own = {writer.root}
     for body in range(writer.root, m.nbody):
         if body == writer.root or m.body_parentid[body] in own:

@@ -18,6 +18,7 @@ The important fields, in the order of the file:
 | `scene`, `robot` | Where the test happens and with which robot |
 | `end_tick` | Length of the test in milliseconds of simulated time |
 | `camera_ticks`, `pose_ticks` | Milliseconds between two pictures, and between two poses in the recording. A long test needs less space with a larger `pose_ticks`. Without it, every millisecond is stored |
+| `lidar` | The 3D lidar on a robot with a base: `16-ring`, the default, or `mid360` for the Livox Mid-360 |
 | `events` | What the user says, and which device fails, at which `tick` |
 | `checks` | The BDDL goal for each order. The goal must stay true for `hold_ticks` |
 

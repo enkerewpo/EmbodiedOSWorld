@@ -3,7 +3,9 @@ import mujoco as mj
 import numpy as np
 
 SCAN_BEAMS, SCAN_RANGE = 720, (.05, 12.)
-RINGS, RING_BEAMS, CLOUD_RANGE = np.deg2rad(np.linspace(-15, 15, 16)), 450, (.2, 40.)
+RINGS, RING_BEAMS = np.deg2rad(np.linspace(-15, 15, 16)), 450
+MID360_POINTS, MID360_ELEVATIONS = 20000, np.deg2rad([-7., 52.])  # in each sweep of 0.1 s
+MID360_STEPS = .7548776662466927, .5698402909980532  # of the R2 sequence, which fills a plane evenly
 
 
 def _rays(elevations, beams):
@@ -13,14 +15,27 @@ def _rays(elevations, beams):
     return np.column_stack((np.cos(up)*np.cos(around), np.cos(up)*np.sin(around), np.sin(up)))
 
 
-SCAN_RAYS, CLOUD_RAYS = _rays([0.], SCAN_BEAMS), _rays(RINGS, RING_BEAMS)
+SCAN_RAYS, RING_RAYS = _rays([0.], SCAN_BEAMS), _rays(RINGS, RING_BEAMS)
+
+
+def _mid360(sweep):
+    """The Livox Mid-360 looks in other directions in every sweep, so that its points fill the view with time. The real
+    one draws rosettes. This one spreads the directions evenly over the same view."""
+    i = np.arange(MID360_POINTS)+sweep*MID360_POINTS
+    around, share = (i*step % 1 for step in MID360_STEPS)
+    around, up = 2*np.pi*around-np.pi, MID360_ELEVATIONS[0]+share*np.ptp(MID360_ELEVATIONS)
+    return np.column_stack((np.cos(up)*np.cos(around), np.cos(up)*np.sin(around), np.sin(up)))
+
+
+# 3D lidars by name: their directions in each sweep, and their range in meters
+LIDARS = {"16-ring": (lambda sweep: RING_RAYS, (.2, 40.)), "mid360": (_mid360, (.1, 40.))}
 
 
 class Lidar:
     """Both lidars sit above the middle of the base. The robot casts a shadow in them and does not appear itself."""
 
-    def __init__(self, sim):
-        self._sim = sim
+    def __init__(self, sim, model="16-ring"):
+        self._sim, (self._directions, self._reach) = sim, LIDARS[model]
         self._body = sim.model.body(sim.robot.base).id
         self.mount = np.array([0., 0., sim.base.laser])
         # A scan for driving on floors is leveled if the body sways, as on legs.
@@ -45,9 +60,10 @@ class Lidar:
 
     def cloud(self):
         """Points in meters from the lidar, in the axes of the base."""
-        distance = self._cast(CLOUD_RAYS, False, CLOUD_RANGE)
+        rays = self._directions(round(self._sim.data.time*10))
+        distance = self._cast(rays, False, self._reach)
         seen = np.isfinite(distance)
-        return distance[seen, None]*CLOUD_RAYS[seen]
+        return distance[seen, None]*rays[seen]
 
 
 class Imu:

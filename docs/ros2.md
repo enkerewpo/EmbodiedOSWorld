@@ -15,7 +15,7 @@ docker build -f ros2/Dockerfile -t embodiedosworld-ros2 .
 **2. Start an episode.** TIAGo stands in the lobby of a library.
 
 ```sh
-EOW_RENDERER=classic uv run eow serve examples/ros2/library.episode.json out/library
+uv run eow serve examples/ros2/library.episode.json out/library
 ```
 
 **3. Start the bridge** in a second terminal, once the first one prints `Listening`.
@@ -54,7 +54,7 @@ Change `robot` and `scene` in a copy for your own. Go2 with or without its arm t
 | `/imu/data` | `sensor_msgs/Imu` | 50 Hz |
 | `/gnss/fix`, where the scene has a position on Earth | `sensor_msgs/NavSatFix` | 50 Hz, with a new position ten times a second |
 | `/scan`, 720 beams up to 12 m | `sensor_msgs/LaserScan` | 10 Hz |
-| `/points`, 16 rings up to 40 m | `sensor_msgs/PointCloud2` | 10 Hz |
+| `/points`, 16 rings up to 40 m, or a [Livox Mid-360](robonix-services.md#rtabmap) | `sensor_msgs/PointCloud2` | 10 Hz |
 | `/camera/<name>/color/image_raw` | `sensor_msgs/Image` | 5 Hz, 1 Hz at the table |
 | `/camera/<name>/depth/image_raw`, in meters | `sensor_msgs/Image` | the same |
 | `/camera/<name>/color/camera_info` | `sensor_msgs/CameraInfo` | with each picture |

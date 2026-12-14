@@ -1,0 +1,33 @@
+{
+  "schema": "episode.v1",
+  "instance": "scene/cafe",
+  "scene": "library.json",
+  "robot": "go2",
+  "seed": 1,
+  "physics_hz": 1000,
+  "settle_ticks": 1000,
+  "end_tick": 3600000,
+  "decision_ticks": 20,
+  "camera_ticks": 200,
+  "video_ticks": 200,
+  "trace_ticks": 100,
+  "pose_ticks": 40,
+  "task_ack_limit_ticks": 30000,
+  "events": [
+    {
+      "seq": 1,
+      "tick": 0,
+      "op": "add",
+      "task": "order",
+      "rev": 1,
+      "text": "Go to the cafe. You stand in the lobby of the library and look at its reception desk."
+    }
+  ],
+  "checks": [
+    {
+      "for": "order@1",
+      "final": "cafe.bddl",
+      "hold_ticks": 200
+    }
+  ]
+}

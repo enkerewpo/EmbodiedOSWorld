@@ -30,6 +30,7 @@
 
 | 命令 | 作用 |
 | --- | --- |
+| `eow urdf go2 FOLDER` | 将机器人及其网格模型导出为 URDF |
 | `eow mcp --robot panda` | 仿真一台机器人，并提供给 MCP 客户端 |
 | `eow serve episode.json OUTPUT` | 运行测试，并等待被测系统通过 gRPC 连接 |
 | `eow tools`、`eow call TOOL '{…}'` | 在[试验](agents.md#trial)中列出机器人的工具，或调用其中一个 |

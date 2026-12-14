@@ -61,13 +61,14 @@ class Hardware:
         self._q, self._v = [j.qposadr[0] for j in joints], [j.dofadr[0] for j in joints]
         self._start_z = sim.data.body(robot.base).xpos[2]
         self.extra, self._sweep = {}, 0
+        self._lidar = cfg.get("lidar", "16-ring")
 
     def send(self, names):
         """Add sensors that the client asked for."""
         sim = self.sim
         kinds = dict(joints=lambda: True, imu=lambda: sensors.Imu(sim))
         if sim.base:
-            lidar = sensors.Lidar(sim)
+            lidar = sensors.Lidar(sim, self._lidar)
             kinds.update(scan=lambda: lidar, points=lambda: lidar)
         cameras = {c.name: c for c in sim.cameras.values()}
         for name in names:

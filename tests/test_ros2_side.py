@@ -75,7 +75,12 @@ def test_lidars_measure_a_wall_and_the_inertial_unit_gravity():
         assert len(points) > 500
         low = points[points[:, 2] < -.2]
         assert len(low) and low[:, 2].mean() == pytest.approx(-sim.base.laser, abs=.03)  # the ground
+        mid360 = sensors.Lidar(sim, "mid360")
+        first = mid360.cloud()
+        up = np.arctan2(first[:, 2], np.linalg.norm(first[:, :2], axis=1))
+        assert len(first) > 500 and -7.01 < np.rad2deg(up).min() and np.rad2deg(up).max() < 52.01
         sim.step(1500)
+        assert not np.isin(mid360.cloud()[:, 0], first[:, 0]).any()  # other directions in every sweep
         quaternion, turning, force = sensors.Imu(sim).read()
         assert abs(turning).max() < .05 and force[2] == pytest.approx(9.81, abs=.2)
         assert abs(quaternion @ [np.cos(np.pi/4), 0, 0, np.sin(np.pi/4)]) > .999

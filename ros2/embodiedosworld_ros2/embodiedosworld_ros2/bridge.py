@@ -157,7 +157,7 @@ class Bridge(Node):
                 if image.valid:
                     name = image.calibration.name.replace("_camera", "")
                     color, depth, info = convert.pictures(taken, image)
-                    if f'"{info.header.frame_id}"' not in self.hello.urdf:
+                    if image.calibration.frame == "world" and not self.hello.profile.max_linear_m_s:  # base and world agree
                         self.moving.sendTransform(convert.camera_place(taken, image.calibration))
                     self.send(f"/camera/{name}/color/image_raw", Image, color)
                     self.send(f"/camera/{name}/depth/image_raw", Image, depth)

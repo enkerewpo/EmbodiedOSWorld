@@ -38,4 +38,6 @@ strong { font-size: 1.12rem; font-weight: 650; }
 .press { color: var(--vp-c-text-2); font-size: .95rem; }
 kbd { display: inline-block; margin-left: .25rem; padding: .05rem .6rem; border: 1px solid var(--vp-c-brand-1); border-radius: 999px; font: inherit; font-weight: 600; color: var(--vp-c-brand-1); }
 .functions p { grid-column: 1 / -1; margin: 0; line-height: 1.45; color: var(--vp-c-text-2); }
+/* Some of these clips are 16:9 and some are 3:2. */
+.functions :deep(:is(img, video)) { aspect-ratio: 3 / 2; object-fit: cover; }
 </style>

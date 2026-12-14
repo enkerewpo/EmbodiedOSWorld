@@ -110,9 +110,10 @@ class ArmDriver(Arm, Driver):
         if (points.ndim != 2 or points.shape != (len(times), len(low)) or not len(times)
                 or not (np.isfinite(points).all() and np.isfinite(times).all())
                 or times[0] < 0 or (np.diff(times) <= 0).any()
-                or (points < low).any() or (points > high).any()):
+                # A planner that read rounded limits may pass them by a hair.
+                or (points < low-1e-5).any() or (points > high+1e-5).any()):
             raise ValueError("Invalid trajectory")
-        return points, times
+        return np.clip(points, low, high), times
 
 
 class BaseDriver(Base, Driver):

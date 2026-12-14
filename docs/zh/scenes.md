@@ -60,6 +60,8 @@ On the third floor, 7.14 m above the street, after 175 simulated seconds
 uv run python examples/street/go2_stairs.py
 ```
 
+背上机械臂后，它还能[开门、取快递、乘电梯](robots.md#with-an-arm)。
+
 ### 卫星定位 {#satellite-positioning}
 
 在室外，机器人有带 RTK 的卫星定位。靠近建筑时定位变差，到门口就没有了，系统必须换一种方法确定自己的位置。[户外定位](positioning.md)给出了一次行驶的完整记录，并说明怎样在你自己的场景里启用。

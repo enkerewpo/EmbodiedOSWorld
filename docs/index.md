@@ -8,7 +8,7 @@ titleTemplate: false
 import { withBase } from 'vitepress'
 </script>
 
-<Film :shots="[[0, 'Street, café and office are one scene'], [2.9, 'Unitree Go2 takes the entrance steps'], [7.1, 'It climbs to the second floor'], [11.3, 'TIAGo follows the sidewalk'], [14.4, 'The automatic door lets it in'], [17.5, 'It calls the elevator with its finger'], [21.3, 'All of it is built from blocks'], [25.9, 'A locker door springs open'], [28.5, 'Robonix puts a bottle in the fridge'], [31.1, 'UR5e stacks two cups'], [33.37, 'Robonix pours water'], [35.77, 'TIAGo carries a block out to the patio']]">
+<Film :shots="[[0, 'Street, café and office are one scene'], [2.9, 'Unitree Go2 takes the entrance steps'], [7.1, 'With an arm on its back, it opens the office door'], [10.33, 'It presses 15 on the parcel locker'], [12.57, 'The parcel goes into the tray on its back'], [15.2, 'It picks the third floor in the elevator'], [17.1, 'And sets the parcel on the desk'], [21.1, 'TIAGo follows the sidewalk'], [24.2, 'It calls the elevator with its finger'], [28, 'All of it is built from blocks'], [32.6, 'Robonix puts a bottle in the fridge'], [35.2, 'UR5e stacks two cups'], [37.47, 'Robonix pours water']]">
 
 <p class="kind">A test environment for agentic operating systems for embodied AI</p>
 
@@ -41,6 +41,28 @@ TIAGo crosses the street, takes the ramp, passes the automatic door, calls the e
 <Plate title="Up the stairs" clip="stairs" alt="A Go2 climbs a flight of stairs, seen from the side" caption="To the second floor and back down, on its own legs" link="/robots.html#unitree-go2" />
 
 </div>
+
+## A whole errand, on four legs
+
+A Unitree Go2 with an AgileX PiPER arm leaves a room on the third floor, fetches a parcel from the locker on the street and brings it up to a desk. The door, the buttons and the parcel move only because the robot touches them.
+
+<div class="catalog">
+
+<Plate title="It opens the door" clip="dog_door" alt="A Go2 with an arm pushes a door open by its lever" caption="The lever draws the bolt, the legs push" link="/robots.html#with-an-arm" />
+
+<Plate title="Types its box number" clip="dog_key" alt="The gripper presses key 15 on the parcel locker and box 15 opens" caption="Key 15 lights up and box 15 springs open" link="/robots.html#with-an-arm" />
+
+<Plate title="Takes the parcel" clip="dog_take" alt="The Go2 takes a parcel out of the open box" caption="Held by friction, 350 g" link="/robots.html#with-an-arm" />
+
+<Plate title="Keeps it on its back" clip="dog_stow" alt="The arm lays the parcel into the tray on the back of the Go2" caption="The hand is free again for the elevator" link="/robots.html#with-an-arm" />
+
+<Plate title="Picks the third floor" clip="dog_floor" alt="The Go2 presses the button for floor 3 in the elevator" caption="The lamps of both panels answer" link="/robots.html#with-an-arm" />
+
+<Plate title="Delivers" clip="dog_desk" alt="The Go2 stands the parcel on a desk" caption="On the desk after about 300 simulated seconds" link="/robots.html#with-an-arm" />
+
+</div>
+
+The program is [a short Python file](robots.md#with-an-arm). It also says what is still easier than in a real building.
 
 ## Blocks that work
 
@@ -255,7 +277,7 @@ We found no other simulator that documents the first four together. A dash means
 
 ## Robots
 
-Seven robots: fixed arms, an arm on wheels and a robot dog. The six arms use the same interface, and your system reads their joints, cameras and limits when it connects. The Unitree Go2 climbs stairs and runs from Python for now.
+Seven robots: fixed arms, an arm on wheels and a robot dog. The six arms use the same interface, and your system reads their joints, cameras and limits when it connects. The Unitree Go2 climbs stairs, can carry an arm and runs from Python for now.
 
 <div class="catalog">
 

@@ -8,7 +8,7 @@ titleTemplate: false
 import { withBase } from 'vitepress'
 </script>
 
-<Film :shots="[[0, '街道、咖啡馆和办公楼是同一个场景'], [2.9, '宇树 Go2 走上门口的台阶'], [7.1, '爬上二楼'], [11.3, 'TIAGo 沿人行道前进'], [14.4, '自动门感应到它，自己打开'], [17.5, '用手指按电梯'], [21.3, '全部由积木搭成'], [25.9, '快递柜的门弹开'], [28.5, 'Robonix 把瓶子放进冰箱'], [31.1, 'UR5e 叠起两个杯子'], [33.37, 'Robonix 倒水'], [35.77, 'TIAGo 把方块送到露台']]">
+<Film :shots="[[0, '街道、咖啡馆和办公楼是同一个场景'], [2.9, '宇树 Go2 走上门口的台阶'], [7.1, '背上装了机械臂，它自己打开办公室的门'], [10.33, '在快递柜上按下 15 号'], [12.57, '把包裹放进背上的托盘'], [15.2, '在电梯里按三楼'], [17.1, '把包裹放到桌上'], [21.1, 'TIAGo 沿人行道前进'], [24.2, '用手指按电梯'], [28, '全部由积木搭成'], [32.6, 'Robonix 把瓶子放进冰箱'], [35.2, 'UR5e 叠起两个杯子'], [37.47, 'Robonix 倒水']]">
 
 <p class="kind">面向具身智能的智能体操作系统测试环境</p>
 
@@ -41,6 +41,28 @@ TIAGo 穿过街道，走上坡道，通过自动门，用手指按电梯，在�
 <Plate title="爬楼梯" clip="stairs" alt="从侧面看 Go2 爬楼梯" caption="靠自己的四条腿上到二楼，再走下来" link="/zh/robots.html#unitree-go2" />
 
 </div>
+
+## 机器狗跑完整趟差事 {#a-whole-errand-on-four-legs}
+
+背着松灵 PiPER 机械臂的宇树 Go2 从三楼的房间出发，到街边的快递柜取出包裹，再送上楼放到桌上。门、按钮和包裹都是被机器人碰到才会动。
+
+<div class="catalog">
+
+<Plate title="开门" clip="dog_door" alt="带机械臂的 Go2 压下把手，把门推开" caption="压下把手收回锁舌，再靠四条腿把门推开" link="/zh/robots.html#with-an-arm" />
+
+<Plate title="按下格口号" clip="dog_key" alt="夹爪按下快递柜的 15 号键，15 号格口弹开" caption="15 号键亮起，15 号格口弹开" link="/zh/robots.html#with-an-arm" />
+
+<Plate title="取出包裹" clip="dog_take" alt="Go2 从打开的格口取出包裹" caption="包裹重 350 g，全靠摩擦夹住" link="/zh/robots.html#with-an-arm" />
+
+<Plate title="放到背上" clip="dog_stow" alt="机械臂把包裹放进 Go2 背上的托盘" caption="腾出手来，好按电梯" link="/zh/robots.html#with-an-arm" />
+
+<Plate title="选三楼" clip="dog_floor" alt="Go2 在电梯里按下三楼按钮" caption="两块面板上的三楼灯同时亮起" link="/zh/robots.html#with-an-arm" />
+
+<Plate title="送到桌上" clip="dog_desk" alt="Go2 把包裹立在桌上" caption="全程约 300 仿真秒" link="/zh/robots.html#with-an-arm" />
+
+</div>
+
+整套动作由[一个简短的 Python 文件](robots.md#with-an-arm)完成。那一节也写明了哪些地方比真实楼宇容易。
 
 ## 能运转的积木 {#blocks-that-work}
 
@@ -255,7 +277,7 @@ BEHAVIOR-1K 和 Isaac Lab-Arena 没有 NVIDIA GPU 就无法运行，ManiSkill3 �
 
 ## 机器人 {#robots}
 
-目前有七种机器人：固定机械臂、带轮子的机械臂和机器狗。六种机械臂使用同一套接口，你的系统连接时会读到它们的关节、相机和各项限制。宇树 Go2 能上下楼梯，目前从 Python 使用。
+目前有七种机器人：固定机械臂、带轮子的机械臂和机器狗。六种机械臂使用同一套接口，你的系统连接时会读到它们的关节、相机和各项限制。宇树 Go2 能上下楼梯，也能背上机械臂，目前从 Python 使用。
 
 <div class="catalog">
 

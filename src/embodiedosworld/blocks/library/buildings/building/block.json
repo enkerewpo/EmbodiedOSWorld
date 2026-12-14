@@ -1,6 +1,6 @@
 {
   "schema": "block.v1",
-  "description": "Any building, described by the rooms and doors of every story. Walls, windows, steps and ramps follow from that. elevators and stairs are lists such as [{\"at\": [x, y], \"turn\": 0}] and join all stories. See docs/author.md",
+  "description": "Any building, described by the rooms and doors of every story. Walls, windows, steps and ramps follow from that. elevators, stairs and escalators are lists such as [{\"at\": [x, y], \"turn\": 0, \"stories\": [1, 2]}]. See docs/author.md",
   "author": "EmbodiedOSWorld",
   "license": "Apache-2.0",
   "files": [

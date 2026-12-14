@@ -261,32 +261,32 @@ def _story(ground, goals, found, start, z, number):
     colors[grid(cell[(bottom < z+1.1) & (top > z+1.)])] = ImageColor.getrgb(COLORS["wall"])
     scale = min(1400/floor.shape[0], 1000/floor.shape[1])
     size = tuple(round(v*scale) for v in floor.shape)
-    image = Image.new("RGB", (max(size[0]+70, 760), size[1]+110), "white")
-    image.paste(Image.fromarray(colors.transpose(1, 0, 2)[::-1]).resize(size, Image.Resampling.NEAREST), (50, 60))
+    image = Image.new("RGB", (max(size[0]+90, 1000), size[1]+150), "white")
+    image.paste(Image.fromarray(colors.transpose(1, 0, 2)[::-1]).resize(size, Image.Resampling.NEAREST), (70, 70))
     pen = ImageDraw.Draw(image)
 
     def at(x, y):
         u, v = (np.array([x, y])-ground.low)/CELL-low
-        return 50+u*scale, 60+size[1]-v*scale
+        return 70+u*scale, 70+size[1]-v*scale
 
-    pen.text((50, 28), f"Story {number}", anchor="lm", fill="black", font_size=26)
-    x = 180
+    pen.text((70, 34), f"Story {number}", anchor="lm", fill="black", font_size=34)
+    x = 220
     for key, text in (("wheels", "wheels and legs"), ("legs", "only legs"), ("none", "not reached"), ("wall", "solid")):
-        pen.rectangle([x, 18, x+22, 40], fill=COLORS[key])
-        pen.text((x+30, 29), text, anchor="lm", fill="black", font_size=16)
-        x += 60+pen.textlength(text, font_size=16)
+        pen.rectangle([x, 21, x+26, 47], fill=COLORS[key])
+        pen.text((x+36, 35), text, anchor="lm", fill="black", font_size=25)
+        x += 64+pen.textlength(text, font_size=25)
     for axis in (0, 1):
         first, last = ground.low[axis]+low[axis]*CELL, ground.low[axis]+high[axis]*CELL
         every = 2 if last-first < 30 else 5
         for v in range(every*int(np.ceil(first/every)), int(last)+1, every):
-            spot = (at(v, 0)[0], 60+size[1]+10) if axis == 0 else (44, at(0, v)[1])
-            pen.text(spot, str(v), anchor="mt" if axis == 0 else "rm", fill="#555555", font_size=15)
-    pen.text((50+size[0]/2, 60+size[1]+32), "meters", anchor="mt", fill="#555555", font_size=15)
+            spot = (at(v, 0)[0], 70+size[1]+10) if axis == 0 else (62, at(0, v)[1])
+            pen.text(spot, str(v), anchor="mt" if axis == 0 else "rm", fill="#555555", font_size=24)
+    pen.text((70+size[0]/2, 70+size[1]+42), "meters", anchor="mt", fill="#555555", font_size=24)
     for goal in goals:
-        pen.text(at(*goal.at[:2]), goal.name.split(":")[-1], anchor="mm", fill="black", font_size=19,
+        pen.text(at(*goal.at[:2]), goal.name.split(":")[-1], anchor="mm", fill="black", font_size=30,
                  stroke_width=3, stroke_fill="white")
     if start is not None:
         u, v = at(*start[:2])
         pen.ellipse([u-9, v-9, u+9, v+9], fill="#20614f", outline="white", width=2)
-        pen.text((u+14, v), "start", anchor="lm", fill="black", font_size=17, stroke_width=3, stroke_fill="white")
+        pen.text((u+14, v), "start", anchor="lm", fill="black", font_size=28, stroke_width=3, stroke_fill="white")
     return image

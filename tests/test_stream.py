@@ -28,6 +28,10 @@ def test_reference_trial(tmp_path):
     assert world.done.is_set() and world.error is None
     result = json.loads((output/"result.json").read_text(encoding="utf-8"))
     assert result["success"] and result["active"] == result["passed"] == 1
+    assert result["rendering"]["rgb"] in {"classic", "filament"}
+    assert result["rendering"]["depth"] == "classic"
+    manifest = json.loads((output/"manifest.json").read_text(encoding="utf-8"))
+    assert {"code/__init__.py", "code/robots/__init__.py", "inputs/episode.json"} <= manifest["sha256"].keys()
     assert result["events"][2]["held"] >= 200
     assert all(check["outcome"] for check in result["checks"])
     for name, digest in result["sha256"].items():

@@ -22,10 +22,10 @@ In realtime mode a slow plan has consequences. The cup may have moved, or the de
 
 ## When a run is INVALID
 
-A realtime run only means something if the simulator itself kept up. If the worker falls more than 100 ms behind, it marks the run `INVALID` instead of blaming your system. Look at `max_lag_s` and `max_frame_delay_s` in `result.json`. A machine that is too slow for realtime can still run lockstep.
+A realtime run only means something if the simulator itself kept up. If the worker exceeds the episode's lag limit (100 ms by default), it marks the run `INVALID` instead of blaming your system. Look at `max_lag_s` and `max_frame_delay_s` in `result.json`. The frame delay is measured at worker delivery, not at client receipt, and is not itself the validity threshold. A slow machine can run lockstep as a separate experiment, not as a realtime result.
 
 ## Starting again
 
-Each episode starts from the same settled scene. In the kitchens, the `seed` shifts the bottle by up to 5 mm. To compare two systems, give them the same episode file, robot, seed and clock.
+Each episode starts from the same settled scene. In the kitchens, the `seed` shifts the bottle by up to 5 mm. To compare two systems, give them the same episode file, robot, seed, clock and [camera profile](rendering.md#pin-a-camera-profile-for-research).
 
 The worker also checks the starting state. It refuses to run a task whose goal is already met.

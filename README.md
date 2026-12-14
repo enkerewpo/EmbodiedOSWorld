@@ -39,7 +39,7 @@ Claude Code, Codex, OpenCode and Robonix have driven robots in it. PhyAgentOS, O
 
 ## Quick start
 
-You need a computer with Windows, macOS or Ubuntu, and two free tools, [Git and uv](docs/setup.md). A graphics card or an AI account is not needed.
+Install [Git and uv](docs/setup.md) on Windows, macOS or Ubuntu. On Ubuntu also install `libosmesa6` for software rendering. On Windows you need working OpenGL; our [Windows CI setup](.github/actions/windows/action.yml) uses Mesa when there is no GPU. The first episode needs no model or API key.
 
 ```sh
 git clone https://github.com/enkerewpo/EmbodiedOSWorld.git
@@ -47,7 +47,9 @@ cd EmbodiedOSWorld
 ./quickstart
 ```
 
-The first run takes a few minutes, because it downloads Python packages and a robot arm. Then a short script plays one test. The arm is told to move a mug, then to lift the orange cup instead, and its camera goes dark for half a second. At the end you see `VALID — PASS` and the name of a folder. `observer.mp4` in that folder is the film. Then [watch the street live and drive the robot yourself](docs/setup.md#watch-it-live).
+Run the quick start from the checkout: it uses the episode and client shipped in this repository. The first run downloads Python packages, the Panda arm and a small kitchen. The script lifts the orange cup after the order changes. It knows the cup's location, so a wrist camera outage does not stop it.
+
+Look for `VALID — PASS` and the paths to `observer.mp4` and `result.json`. This checks installation and scoring, not whether a model understood the new order. Next, [run a client that deliberately fails](docs/connect.md) or [drive the robot yourself](docs/setup.md#watch-it-live).
 
 Next, put something of your own in place of the script.
 
@@ -73,7 +75,7 @@ Most robot simulators ask whether a policy reached the goal at the end. Embodied
 
 A dash means we found nothing about it in that project's code or documentation on December 13, 2026. [The full comparison](docs/comparison.md) covers more than 30 projects, from connected worlds to generated buildings and agents that drive robots, and says when another one is the better choice.
 
-Runs on Windows, macOS and Linux (x86 and Arm). [GitHub's standard machines](https://github.com/enkerewpo/EmbodiedOSWorld/actions/workflows/quickstart.yml), which have no graphics card, run the quick start on all four.
+The [quick start workflow](https://github.com/enkerewpo/EmbodiedOSWorld/actions/workflows/quickstart.yml) covers Windows, macOS and Linux (x86 and Arm). It tests the default lockstep episode, not a real-time frame rate. See [rendering options and measurements](docs/rendering.md).
 
 ## Cite EmbodiedOSWorld
 

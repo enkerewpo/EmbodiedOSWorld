@@ -200,7 +200,8 @@ class Filament:
         self.reflections = not (kitchen and fast)
         self.settings = _options(fast, self.room, kitchen, space)
         scene.configure_from_model(self.settings)
-        scene.set_msaa(1 if fast else 4)
+        self.msaa = 1 if fast else 4
+        scene.set_msaa(self.msaa)
         # Modeled rooms retain FXAA and quality 4x MSAA at output resolution.
         # Avoid a second 4x increase in pixel and readback cost from supersampling.
         self.scale = 1 if fast or kitchen else 2
@@ -233,6 +234,8 @@ class Filament:
             except ValueError as error:
                 logging.getLogger(__name__).warning("No picture of the sky, so an indoor one takes its place. %s", error)
         probe = sky
+        self.sky_name = sky.name
+        self.bake_key = None
         self.baked = False
         self.optics = None
         if self.room:
@@ -243,6 +246,7 @@ class Filament:
             lightmap.apply(draws, images, path, space=self.space)
             if path:
                 probe = path/"probe.hdr"
+                self.bake_key = path.name
                 self.baked = True
             if self.kitchen:
                 budget(draws, images, model, self.fast)

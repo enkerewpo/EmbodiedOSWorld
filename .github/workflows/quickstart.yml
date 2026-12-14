@@ -32,3 +32,12 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libosmesa6
       - name: Run the first episode without a GPU
         run: ./quickstart
+      - name: Install the command and use it in an empty folder
+        env:
+          MUJOCO_GL: ${{ runner.os == 'Linux' && 'osmesa' || 'cgl' }}
+        run: |
+          uv tool install "$GITHUB_WORKSPACE"
+          cd "$(mktemp -d)"
+          cp "$GITHUB_WORKSPACE/examples/town_library/scene.json" .
+          eow check scene.json --output out
+          test -s out/story_2.png

@@ -54,15 +54,18 @@ def spent(agent, stdout):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    # Split by hand, because Python 3.12.3, which Ubuntu has, reads a late "--" differently.
+    split = sys.argv.index("--") if "--" in sys.argv else len(sys.argv)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
+                                     usage="%(prog)s episode out --agent NAME --model NAME [options] [-- COMMAND ...]")
     parser.add_argument("episode", choices=sorted(p.stem for p in EPISODES.glob("*.json")))
     parser.add_argument("out", type=Path, help="a new folder")
     parser.add_argument("--agent", required=True)
     parser.add_argument("--model", required=True)
     parser.add_argument("--clock", choices=("waits", "runs"), default="waits", help="what the world does while the model thinks")
     parser.add_argument("--seconds", type=int, default=3600, help="longest real time")
-    parser.add_argument("own", nargs="*", metavar="-- COMMAND", help="the command of another agent")
-    args = parser.parse_args()
+    args = parser.parse_args(sys.argv[1:split])
+    own = sys.argv[split + 1:]
     args.out.mkdir(parents=True)
     os.environ["EOW_RENDERER"] = "classic"  # every agent sees the same pictures, whatever the computer
     path = EPISODES / f"{args.episode}.json"
@@ -78,7 +81,7 @@ def main():
             Local(("127.0.0.1", 0) if windows else str(Path(tmp)/"robot"), Robot) as robot:
         robot.worker = worker = EpisodeWorker(sim, episode, path.parent, args.clock)
         robot.timeout, robot.inspect_name, robot.observed = .1, None, None
-        line = ([part.replace("{prompt}", worker.prompt) for part in args.own] or
+        line = ([part.replace("{prompt}", worker.prompt) for part in own] or
                 command(args.agent, args.model, worker.prompt))
         line[0] = shutil.which(line[0]) or line[0]
         trial = "{}:{}".format(*robot.server_address) if windows else robot.server_address

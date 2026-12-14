@@ -52,6 +52,7 @@ class Bridge(Node):
         self.frame, self.tick, self.commands, self.receipts = None, 0, [], {}
         self.hello, self.finished, self.number = None, False, count(1)
         self.group, self.describer, self.out = ReentrantCallbackGroup(), None, {}
+        self.latched = QoSProfile(depth=10, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.moving, self.still = TransformBroadcaster(self), StaticTransformBroadcaster(self)
 
     # The stream
@@ -100,9 +101,8 @@ class Bridge(Node):
         profile = hello.profile
         self.describe(hello.urdf)
         self.arm = [j.name for j in profile.joints]
-        latched = QoSProfile(depth=10, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         for topic, kind, qos in (
-                ("/clock", Clock, 10), ("/joint_states", JointState, 10), ("/instruction", String, latched)):
+                ("/clock", Clock, 10), ("/joint_states", JointState, 10), ("/instruction", String, self.latched)):
             self.out[topic] = self.create_publisher(kind, topic, qos)
         if profile.max_linear_m_s:
             for topic, kind in (("/odom", Odometry), ("/scan", LaserScan), ("/points", PointCloud2), ("/imu/data", Imu)):
@@ -157,7 +157,7 @@ class Bridge(Node):
                     color, depth, info = convert.pictures(taken, image)
                     self.send(f"/camera/{name}/color/image_raw", Image, color)
                     self.send(f"/camera/{name}/depth/image_raw", Image, depth)
-                    self.send(f"/camera/{name}/color/camera_info", CameraInfo, info)
+                    self.send(f"/camera/{name}/color/camera_info", CameraInfo, info, self.latched)
         with self.changed:
             self.tick = tick
             if packet.HasField("sensors"):
@@ -165,9 +165,9 @@ class Bridge(Node):
             self.receipts.update({r.id: r for r in packet.receipts})
             self.changed.notify_all()
 
-    def send(self, topic, kind, message):
+    def send(self, topic, kind, message, qos=5):
         if topic not in self.out:
-            self.out[topic] = self.create_publisher(kind, topic, 5)
+            self.out[topic] = self.create_publisher(kind, topic, qos)
         self.out[topic].publish(message)
 
     def publish_base(self, now, seen):

@@ -48,7 +48,7 @@ def test_silent_faults_while_driving(tmp_path, monkeypatch, clock):
     monkeypatch.setenv("EOW_RENDERER", "classic")
     root = Path(__file__).parents[1]
     cfg = json.loads((root/"episodes/changes.json").read_text(encoding="utf-8"))
-    cfg.update(robot="tiago", end_tick=500, camera_ticks=100, checks=[
+    cfg.update(robot="tiago", end_tick=500, camera_ticks=100, pose_ticks=50, checks=[
         {"for": "A@1", "final": str(root/"tasks/move_mug.bddl")}])
     cfg["events"] = cfg["events"][:1] + [
         dict(tick=180, op="fault", until_tick=400, visibility="sensor_only", **fault) for fault in (
@@ -98,6 +98,9 @@ def test_silent_faults_while_driving(tmp_path, monkeypatch, clock):
         with np.load(tmp_path/f"trial/recording/frames/{i:06d}.npz") as sample:
             assert sample["wrist_valid"] and sample["wrist_rgb"].tobytes() == wrist[100][0]
             assert sample["wrist_depth"].tobytes() == wrist[100][1]
+    with gzip.open(tmp_path/"trial/poses.jsonl.gz") as track:  # at pose_ticks and video_ticks
+        assert [json.loads(row)["tick"] for row in track] == [
+            tick for tick in range(501) if tick % 50 == 0 or tick % cfg["video_ticks"] == 0]
 
 
 def test_a_robot_dog_passes_a_scored_task(tmp_path, monkeypatch):

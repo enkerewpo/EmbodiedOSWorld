@@ -270,7 +270,7 @@ We found no other simulator that documents the first four together. A dash means
 
 ## Robots
 
-Eight robots: fixed arms, an arm on wheels, a robot dog and a robot dog with an arm. The six arms use the same interface, and your system reads their joints, cameras and limits when it connects. The two dogs climb stairs and run from Python for now.
+Eight robots: fixed arms, an arm on wheels, a robot dog and a robot dog with an arm. All of them have [the same interface](hardware.md), so one program runs on each. Your system reads the joints, cameras and limits when it connects.
 
 <div class="catalog">
 

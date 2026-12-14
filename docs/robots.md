@@ -1,6 +1,6 @@
 # Robots
 
-EmbodiedOSWorld has eight robots: five fixed arms, a [mobile manipulator](#pal-tiago), a [robot dog](#unitree-go2) and a [robot dog with an arm](#with-an-arm). Your system controls the arms through the same [connection](connect.md) and receives what a real robot would report: joint positions, tool position, gripper width and camera images with depth.
+EmbodiedOSWorld has eight robots: five fixed arms, a [mobile manipulator](#pal-tiago), a [robot dog](#unitree-go2) and a [robot dog with an arm](#with-an-arm). Your program controls all of them through [one interface](hardware.md), and a system in another language through the same [connection](connect.md). Both receive what a real robot would report: joint positions, tool position, gripper width, odometry and camera images with depth.
 
 | Robot | Name in episodes | Joints | Gripper opening | Gets around |
 | --- | --- | ---: | ---: | --- |
@@ -10,8 +10,8 @@ EmbodiedOSWorld has eight robots: five fixed arms, a [mobile manipulator](#pal-t
 | Kinova Gen3 | `gen3` | 7 | 85.4 mm | No |
 | UFACTORY xArm7 | `xarm7` | 7 | 88.9 mm | No |
 | AgileX PiPER | `piper` | 6 | 70 mm | No |
-| Unitree Go2 | [from Python](#unitree-go2) for now | 12 | None | On legs: curbs, steps and stairs |
-| Unitree Go2 with AgileX PiPER | [from Python](#with-an-arm) for now | 12 + 6 | 70 mm | On legs, also through doors and in elevators |
+| Unitree Go2 | `go2` | 12 | None | On legs: curbs, steps and stairs |
+| Unitree Go2 with AgileX PiPER | `go2_piper` | 12 + 6 | 70 mm | On legs, also through doors and in elevators |
 
 ## Franka Panda
 
@@ -23,7 +23,7 @@ The default robot, and the one used in [your first episode](first-episode.md). I
 
 <Plate clip="table" alt="TIAGo lowers a block onto the garden table" caption="TIAGo sets a block on the garden table" />
 
-The only robot that drives. Use it for tasks that cross rooms, such as [carrying a cube outdoors](scenes.md#indoors-to-outdoors). Send the base a forward speed of up to 0.45 m/s and a turning speed of up to 1.5 rad/s. Odometry starts at zero where the robot first stands.
+It drives on wheels. Use it for tasks that cross rooms, such as [carrying a cube outdoors](scenes.md#indoors-to-outdoors). Send the base a forward speed of up to 0.45 m/s and a turning speed of up to 1.5 rad/s. Odometry starts at zero where the robot first stands.
 
 The wheels are simplified. The base follows the speed you ask for and does not slip.
 
@@ -60,12 +60,16 @@ A small six-joint arm. It stands on a riser and works closer to its base than th
 A robot dog that walks outdoors, over curbs and up stairs. You give it a speed forward, sideways and in turning, and it places its feet on the steps by itself. It also has a camera in its head.
 
 ```python
-from embodiedosworld.robots.go2 import Go2
+from embodiedosworld import Robot
 
-dog = Go2("examples/street/scene.json", x=0, y=6.5, yaw=1.57)
-dog.walk(0, 12.2)      # up the entrance steps and through the automatic door
-picture = dog.camera.capture()  # color and depth from the camera in its head
-dog.step(forward=.6)   # or 20 ms at a time, for your own controller
+# Start on the sidewalk, looking at the office.
+with Robot("go2", scene="examples/street/scene.json",
+           start=(0, 6.5, 1.57)) as robot:
+    robot.base.navigate(2.5, 0)
+    while robot.base.get_odometry()[0] < 5.7:
+        x, y, yaw = robot.base.get_odometry()
+        robot.base.move(.5, -1.5*yaw - .8*y)  # up the steps
+    picture = robot.head.capture()
 ```
 
 This climbs to the second floor and comes back down.
@@ -74,13 +78,13 @@ This climbs to the second floor and comes back down.
 uv run python examples/street/go2_stairs.py
 ```
 
-We trained this gait ourselves, on stairs of many sizes with steps of up to about 20 cm. [The weights](#gait-weights) come with the code. It reads the height of the ground around the dog from the simulator. A real robot would need a depth camera or a lidar for that. Walk at 0.3 to 0.8 m/s. The Go2 runs from Python for now. [Connecting it to episodes and gRPC](roadmap.md#help-wanted) is open.
+We trained this gait ourselves, on stairs of many sizes with steps of up to about 20 cm. [The weights](#gait-weights) come with the code. It reads the height of the ground around the dog from the simulator. A real robot would need a depth camera or a lidar for that. Walk at 0.3 to 0.8 m/s.
 
 ## Unitree Go2 with AgileX PiPER {#with-an-arm}
 
 <Plate clip="dog_errand" alt="A Go2 with an arm opens a door, walks down the stairs, takes a parcel out of a locker, rides the elevator and puts the parcel on a desk" caption="Parts of one run, at normal speed" />
 
-`Go2Piper` is a Go2 with an AgileX PiPER arm and a small tray on its back. It opens doors by the lever, presses buttons, rides the elevator and carries a small parcel.
+`go2_piper` is a Go2 with an AgileX PiPER arm and a small tray on its back. It opens doors by the lever, presses buttons, rides the elevator and carries a small parcel.
 
 ```sh
 uv run python examples/street/go2_delivery.py
@@ -115,7 +119,7 @@ Heavier arms are another matter. A 6-axis industrial arm such as the UR5e weighs
 
 ## Weights of the two gaits {#gait-weights}
 
-Both files are in the repository, so there is nothing more to download. `Go2` and `Go2Piper` load theirs by themselves.
+Both files are in the repository, so there is nothing more to download. Each robot loads its own.
 
 | Robot | Weights | Size |
 | --- | --- | ---: |
@@ -128,7 +132,7 @@ Each is a small network with three hidden layers. It turns what the robot senses
 
 Each image comes with depth in meters, the camera's intrinsics and its pose at the moment of capture. `Hello.profile` lists the cameras of the connected robot.
 
-TIAGo has a third camera in its head.
+TIAGo has a third camera in its head. The dogs also have one there.
 
 | External camera, third person | TIAGo wrist camera |
 | --- | --- |
@@ -148,9 +152,10 @@ Those two pictures use the real-time Filament renderer, which needs a GPU. On ot
 | Command | Unit and range |
 | --- | --- |
 | Joints | Radians in profile order, 0.01 to 4 rad/s |
-| Tool position | Meters and a unit quaternion (w, x, y, z) in the base frame. At most 2.5 m away, 0.01 to 1 m/s |
+| Tool position | Meters and a unit quaternion (w, x, y, z) in the base frame, 0.01 to 1 m/s |
 | Gripper | Opening in meters, up to 40 N per finger |
-| Base (TIAGo) | ±0.45 m/s forward, ±1.5 rad/s turning, positive to the left |
+| Base of TIAGo | ±0.45 m/s forward, ±1.5 rad/s turning, positive to the left |
+| Base of the dogs | ±0.8 m/s forward, ±1 rad/s turning. From Python also ±0.25 m/s sideways |
 
 The worker turns tool positions into joint motion and keeps the arm above the table and the floor. Stop TIAGo's base before moving the tool this way.
 
@@ -164,6 +169,7 @@ The tool point lies on the palm's z axis, near the place where the fingers meet 
 | `xarm7` | `xarm_gripper_base_link` | 159 mm |
 | `piper` | `link6` | 110 mm |
 | `tiago` | `arm_7_link` | 258 mm |
+| `go2_piper` | `arm_link6` | 136 mm |
 :::
 
 ## Model licenses

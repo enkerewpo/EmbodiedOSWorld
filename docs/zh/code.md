@@ -37,7 +37,7 @@ with Simulation("tiago", scene=scene) as sim:
     print(sim.data.body("basket.n.01_1").xpos)
 ```
 
-`sim.model` 和 `sim.data` 就是 MuJoCo 自己的对象，MuJoCo 能做的都可以做。`sim.arm`、`sim.gripper`、`sim.base` 和 `sim.camera` 的方法与 `Robot` 上的相同。
+`sim.model` 和 `sim.data` 就是 MuJoCo 自己的对象，MuJoCo 能做的都可以做。`sim.arm`、`sim.gripper`、`sim.base` 和 `sim.camera` 的方法与 `Robot` 上的相同，[每种机器人](hardware.md)都一样。
 
 ### Block {#block}
 
@@ -74,7 +74,7 @@ class Bell(Block):
 
 **检查一个场景。** `cli.py` 读取命令。`author/scene.py` 载入文件，`scenes/checks.py` 查找里面的错误，`scenes/files.py` 把每个积木放到位置上。`blocks/store.py` 找到积木并下载它的文件，积木的 `build` 再通过 `blocks/builder.py` 加入形状和电机。MuJoCo 编译整个模型。最后 `author/problems.py` 查找碰撞，`author/plan.py` 画出平面图。
 
-**程序移动机器人。** `robot.py` 把每次调用交给 `connect/tools.py`，由它检查参数并变成动作。`simulation.py` 每次把世界推进一毫秒，其间 `blocks/running.py` 运行每个积木的 `step`。在正式测试里，`robot.py` 通过 socket 发出同样的调用。
+**程序移动机器人。** `robot.py` 把每次调用交给 `connect/tools.py`，由它检查参数，再调用机器人的某个设备。`robots/` 里这个设备的驱动把调用变成电机命令。`simulation.py` 每次把世界推进一毫秒，其间 `blocks/running.py` 运行每个积木的 `step`。在正式测试里，`robot.py` 通过 socket 发出同样的调用。
 
 **测试一套系统。** `connect/server.py` 接受 gRPC 连接。`episodes/trial.py` 掌管时钟：发出传感器数据和指令，把收到的命令交给 `episodes/hardware.py`，并按 `episodes/faults.py` 制造故障。每过一毫秒，`episodes/episode.py` 就用 `predicates.py` 检查规则。`episodes/record.py` 写出视频和各种文件。
 
@@ -85,10 +85,11 @@ class Bell(Block):
 | 文件 | 用途 |
 | --- | --- |
 | `robot.py` | `Robot`，给程序和智能体用的库 |
+| `interfaces.py` | [机械臂、夹爪、底盘和相机能做什么](hardware.md)，对所有机器人都一样 |
 | `simulation.py` | `Simulation`，背后的整个世界 |
 | `camera.py` | 任何相机的彩色图和深度图，三种渲染器都从这里走 |
 | `predicates.py` | 读取 BDDL 目标，测量目标是否成立 |
-| `navigation.py` | 让 TIAGo 绕过障碍到达指定位置 |
+| `navigation.py` | 规划绕过障碍的路线 |
 | `gnss.py` | 卫星定位接收机 |
 | `cli.py` | `eow` 命令 |
 | `quickstart.py` | 第一次测试 |
@@ -134,8 +135,9 @@ class Bell(Block):
 
 | 文件 | 用途 |
 | --- | --- |
-| `__init__.py` | 每种机械臂和 TIAGo 各一条：模型文件、关节、夹爪、初始姿态 |
-| `grippers.py` | 安装夹爪 |
+| `__init__.py` | 每种机器人一条：模型文件、驱动、关节、初始姿态 |
+| `drivers.py` | 驱动机械臂、夹爪、轮子、头部和躯干 |
+| `grippers.py` | 组装模型：装上夹爪、电机和相机 |
 | `finishes.py`、`tiago_finishes.py` | 颜色和材质 |
 | `go2.py`、`go2_gait.npz` | 会走路的 Go2，以及训练好的步态 |
 | `go2_piper.py`、`go2_piper_skills.py`、`go2_piper_gait.npz` | 带机械臂的 Go2、它会做的动作和它的步态 |
@@ -155,7 +157,7 @@ class Bell(Block):
 | --- | --- |
 | `trial.py` | 主循环 |
 | `episode.py` | 读取测试文件并计分 |
-| `hardware.py` | 系统和世界的分界线，只有机器人可能知道的内容才能通过 |
+| `hardware.py` | gRPC 消息和机器人设备之间的分界线，只有机器人可能知道的内容才能通过 |
 | `faults.py` | 相机失灵、轮子延迟、卫星丢失 |
 | `instructions.py` | 指令的措辞 |
 | `realtime.py` | 时钟不停时拍摄图像 |
@@ -185,6 +187,6 @@ class Bell(Block):
 
 ## 谁依赖谁 {#what-depends-on-what}
 
-`blocks` 不知道机器人和测试的存在。`scenes` 把积木和机器人放进同一个模型，`simulation.py` 让它运行。`episodes` 加上指令、故障和评分。`connect` 是系统接入的入口。`predicates.py` 只读取，不修改。
+`blocks` 不知道机器人和测试的存在。`scenes` 把积木和机器人放进同一个模型，`simulation.py` 让它运行。`episodes` 加上指令、故障和评分。`connect` 是系统接入的入口。`robots` 以上的代码只知道[接口](hardware.md)，不知道是哪种机器人。`predicates.py` 只读取，不修改。
 
 所以，增加一个积木不用改别处，修改评分方式也不用碰任何积木。

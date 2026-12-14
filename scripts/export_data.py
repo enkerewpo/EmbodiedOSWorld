@@ -51,7 +51,7 @@ def recordings(source, success_only=False, failure_only=False):
     for file in sorted(Path(source).rglob("episode.json")):
         if "privileged" in file.parts:
             continue
-        meta = json.loads(file.read_text())
+        meta = json.loads(file.read_text(encoding="utf-8"))
         if (meta.get("schema") != "recording.v1" or (success_only and not meta["success"])
                 or (failure_only and meta["success"])):
             continue
@@ -160,7 +160,7 @@ def identical(actual, expected, label):
 def verify_originals(episodes, output):
     for i, ep in enumerate(episodes):
         folder = output / "originals" / f"{i:06d}"
-        if json.loads((folder / "metadata.json").read_text()) != ep.meta:
+        if json.loads((folder / "metadata.json").read_text(encoding="utf-8")) != ep.meta:
             raise ValueError(f"Metadata mismatch for episode {i}")
         with np.load(folder / "samples.npz", allow_pickle=False) as data:
             for name, values in ep.samples().items():

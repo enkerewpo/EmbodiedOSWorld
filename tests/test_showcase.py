@@ -27,7 +27,7 @@ def test_rim_clipping():
 @pytest.mark.parametrize("robot", ("panda", "tiago"))
 def test_glass_grasp(robot):
     if not (root() / "lightwheel").exists():
-        pytest.skip("Run scripts/fetch_kitchen.py --real for the showcase vessels")
+        pytest.skip("Run python -m embodiedosworld.downloads.fetch_kitchen --real for the showcase vessels")
     with Simulation(robot, kitchen="real") as sim:
         _SHOW["_camera"](sim, "pour", "external")
         sim.step(250)

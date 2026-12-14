@@ -21,7 +21,7 @@ def _scene_file(scene, directory=""):
 
 def load_episode(path, *, modeled=False, scene=None):
     """Apply worker overrides before recording the effective episode."""
-    cfg = json.loads(Path(path).read_text())
+    cfg = json.loads(Path(path).read_text(encoding="utf-8"))
     if "scene" in cfg:
         cfg["scene"] = _scene_file(cfg["scene"], Path(path).parent)
     cfg = validate_episode(cfg)

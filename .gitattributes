@@ -1,2 +1,5 @@
+# Recordings and downloads are compared by their bytes.
+* text=auto eol=lf
+*.cmd text eol=crlf
 # Archives, from which the command is installed, leave out the pictures and videos of the documentation.
 docs/media export-ignore

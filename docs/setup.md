@@ -1,8 +1,15 @@
 # Installation
 
-EmbodiedOSWorld runs on a Mac or on a computer with Ubuntu. You do not need a graphics card or an AI account. Installing it takes a few minutes and about 400 MB.
+EmbodiedOSWorld runs on Windows, macOS and Ubuntu. You do not need a graphics card or an AI account. Installing it takes a few minutes and about 400 MB.
 
 ## 1. Install the tools
+
+On **Windows**, open PowerShell and install Git and [uv](https://docs.astral.sh/uv/), which installs Python and the packages for you. Then open a new PowerShell window.
+
+```powershell
+winget install --id Git.Git -e
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
 
 On a **Mac** you only need Git. If you do not have it yet, this installs it.
 
@@ -17,7 +24,7 @@ sudo apt-get update
 sudo apt-get install -y git curl libosmesa6
 ```
 
-On both, install [uv](https://docs.astral.sh/uv/), which installs Python and the packages for you.
+On a Mac and on Ubuntu, install uv like this.
 
 ```sh
 curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -34,7 +41,7 @@ cd EmbodiedOSWorld
 
 The first run downloads the Panda arm and a small kitchen, checks their SHA-256 hashes and starts the episode. When you see `VALID — PASS`, the installation works. [The next page](first-episode.md) explains what you just ran.
 
-Run every later command from this directory.
+Run every later command from this directory. Where a page says `export NAME=value`, write `$env:NAME = "value"` in PowerShell.
 
 ## 3. Try a grasp, and a nicer kitchen {#more-examples}
 
@@ -42,8 +49,8 @@ The other robots, models and textures are downloaded when you first use them. To
 
 ```sh
 uv sync --locked
-uv run scripts/fetch_assets.py
-uv run scripts/fetch_kitchen.py
+uv run python -m embodiedosworld.downloads.fetch_assets
+uv run python -m embodiedosworld.downloads.fetch_kitchen
 ```
 
 Test a grasp. On Ubuntu, run `export MUJOCO_GL=osmesa` first.
@@ -58,8 +65,8 @@ The script saves four pictures in `out/panda/` and prints how far the cup was li
 The textured and modeled kitchens need larger downloads.
 
 ```sh
-uv run scripts/fetch_kitchen.py --real
-uv run scripts/fetch_render.py
+uv run python -m embodiedosworld.downloads.fetch_kitchen --real
+uv run python -m embodiedosworld.downloads.fetch_render
 ```
 
 Check them by letting TIAGo pick up a mug.

@@ -11,7 +11,7 @@ STORE = (_CHECKOUT if (_CHECKOUT/"pyproject.toml").exists() else CACHE)/"third_p
 
 
 def _run(script, *args, **env):
-    subprocess.run([sys.executable, str(Path(__file__).with_name(script)), *args], check=True, stdout=sys.stderr,
+    subprocess.run([sys.executable, "-m", f"{__name__}.{script}", *args], check=True, stdout=sys.stderr,
                    env={**os.environ, **env})
 
 
@@ -27,12 +27,12 @@ def robot_file(path):
             raise FileNotFoundError(f"{path} is not in {chosen}, the folder in EMBODIEDOSWORLD_ASSETS")
         if not attempt:
             print("Downloading the robots, 27 MB, once", file=sys.stderr, flush=True)
-            _run("fetch_assets.py")
+            _run("fetch_assets")
     raise FileNotFoundError(f"{path} is not in MuJoCo Menagerie")
 
 
 def kitchen_file(root, path):
     """A texture, or the folder of a model, of RoboCasa365 below `root`."""
     if not (root/path).exists():
-        _run("fetch_kitchen.py", "--only", path, EMBODIEDOSWORLD_KITCHEN=str(root))
+        _run("fetch_kitchen", "--only", path, EMBODIEDOSWORLD_KITCHEN=str(root))
     return root/path

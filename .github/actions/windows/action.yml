@@ -1,0 +1,23 @@
+name: Set up Windows
+description: Install uv, and Mesa in place of a graphics driver, because the runner has no GPU.
+runs:
+  using: composite
+  steps:
+    - shell: pwsh
+      env:
+        FILE: mesa3d-26.3.1-release-msvc.7z
+        SHA256: 64e84cf13d67dd354640bf443ed0445e6a83afd06a5729f0750b3744d633b3f1
+      run: |
+        irm https://astral.sh/uv/install.ps1 | iex
+        $env:PATH = "$HOME\.local\bin;$env:PATH"
+        "$HOME\.local\bin" >> $env:GITHUB_PATH
+        $mesa = "$env:RUNNER_TEMP\mesa"
+        curl.exe -fsSL --retry 5 -o "$mesa.7z" "https://github.com/pal1000/mesa-dist-win/releases/download/26.3.1/$env:FILE"
+        if ((Get-FileHash "$mesa.7z").Hash -ne $env:SHA256) { throw "Mesa has another SHA-256" }
+        7z x "$mesa.7z" "-o$mesa" x64 | Out-Null
+        uv sync --locked
+        # Windows looks for OpenGL beside the program first.
+        $python = uv run python -c "import os, sys; print(os.path.dirname(sys._base_executable))"
+        Copy-Item "$mesa\x64\opengl32.dll", "$mesa\x64\libgallium_wgl.dll" $python
+        # Mesa would pick the Direct3D device of the virtual machine, which crashes.
+        "MUJOCO_GL=wgl", "GALLIUM_DRIVER=llvmpipe" >> $env:GITHUB_ENV

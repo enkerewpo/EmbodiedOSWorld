@@ -146,7 +146,7 @@ def main():
     parser.add_argument("--record", action="store_true", help="Save viewable policy episodes")
     parser.add_argument("--privileged", action="store_true", help="Also record poses and masks")
     args = parser.parse_args()
-    train = [json.loads(p.read_text()) for p in (args.dataset / "originals").glob("*/metadata.json")]
+    train = [json.loads(p.read_text(encoding="utf-8")) for p in (args.dataset / "originals").glob("*/metadata.json")]
     seeds = range(args.seed, args.seed + args.count)
     if not train or any(r["robot"] != "panda" or r["task"] != "lift_cup" for r in train):
         parser.error("Expected a Panda lift_cup export including originals")
@@ -171,7 +171,7 @@ def main():
                          randomization.options(args), camera_width, kitchen == "modeled")
         if not result["verdict"]["success"]:
             failures[result["verdict"]["failure_category"]] += 1
-        (args.output / f"{seed}.json").write_text(json.dumps(result, allow_nan=False) + "\n")
+        (args.output / f"{seed}.json").write_text(json.dumps(result, allow_nan=False) + "\n", encoding="utf-8")
         passed += int(result["verdict"]["success"])
         print(seed, result["verdict"]["success"], flush=True)
     digest = sha256((args.checkpoint / "model.safetensors").read_bytes()).hexdigest()
@@ -180,7 +180,7 @@ def main():
                    failures=failures, wilson95=wilson(passed, len(seeds)),
                    jitter_mm=args.jitter_mm, train_seeds=sorted(r["seed"] for r in train),
                    seeds=list(seeds), successes=passed, attempts=len(seeds), rate=passed/len(seeds))
-    (args.output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    (args.output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary))
 
 

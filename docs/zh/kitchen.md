@@ -5,8 +5,8 @@
 该小型厨房设有冰箱、橱柜、两个抽屉、水槽，并配有一个密封的瓶子和一条布毛巾。[第一个测试](first-episode.md)使用该厨房。
 
 ```sh
-uv run scripts/fetch_assets.py
-uv run scripts/fetch_kitchen.py
+uv run python -m embodiedosworld.downloads.fetch_assets
+uv run python -m embodiedosworld.downloads.fetch_kitchen
 ```
 
 ```python
@@ -36,7 +36,7 @@ with Simulation("panda", kitchen=True) as sim:
 
 ## 署名与修改 {#attribution-and-modifications}
 
-[下载脚本](../../scripts/fetch_kitchen.py)按版本 `8471065f52d088a0070d310c0d6ed599d099089e` 校验文件长度和 SHA-256。如需替代默认目录 `third_party/kitchen`，应在运行上述两条命令和仿真时均设置 `EMBODIEDOSWORLD_KITCHEN`。缓存的文件保持不变，支持离线使用。
+[下载脚本](../../src/embodiedosworld/downloads/fetch_kitchen.py)按版本 `8471065f52d088a0070d310c0d6ed599d099089e` 校验文件长度和 SHA-256。如需替代默认目录 `third_party/kitchen`，应在运行上述两条命令和仿真时均设置 `EMBODIEDOSWORLD_KITCHEN`。缓存的文件保持不变，支持离线使用。
 
 RoboCasa 团队以 [CC BY 4.0 发布 RoboCasa365 素材](https://github.com/robocasa/robocasa/blob/8471065f52d088a0070d310c0d6ed599d099089e/README.md#license)，以 [MIT 发布代码](https://github.com/robocasa/robocasa/blob/8471065f52d088a0070d310c0d6ed599d099089e/LICENSE)。再次分发时，须保留团队署名、来源、[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，以及本页及后续的修改说明。完整条款见[许可文本](https://creativecommons.org/licenses/by/4.0/legalcode.en)。
 

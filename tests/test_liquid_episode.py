@@ -20,7 +20,7 @@ def test_pbf_config(tmp_path):
     assert cfg["kitchen"] == "real"
     path = tmp_path/"bad.json"
     for value in ({"particles": -1}, {"volume_ml": 0}, {"backend": "typo"}, {"unknown": 1}):
-        path.write_text(json.dumps(dict(cfg, liquid=value)))
+        path.write_text(json.dumps(dict(cfg, liquid=value)), encoding="utf-8")
         with pytest.raises(ValueError, match="liquid"):
             load_episode(path)
     with pytest.raises(ValueError, match="mutually exclusive"):
@@ -53,7 +53,7 @@ def test_recorded_liquid_stream(tmp_path):
                checks=[{"always": ["volume_at_least", "cup", 39]}],
                camera_ticks=20, video_ticks=20)
     episode = tmp_path/"liquid.json"
-    episode.write_text(json.dumps(cfg))
+    episode.write_text(json.dumps(cfg), encoding="utf-8")
     output = tmp_path/"trial"
     # Resolve the wheel executable directly, even on hosts with /usr/bin/ffmpeg.
     assert Path(imageio_ffmpeg.get_ffmpeg_exe()).exists()
@@ -65,8 +65,8 @@ def test_recorded_liquid_stream(tmp_path):
     finally:
         server.stop(5).wait()
     assert world.done.wait(5) and world.error is None
-    result = json.loads((output/"result.json").read_text())
+    result = json.loads((output/"result.json").read_text(encoding="utf-8"))
     assert result["success"] and result["volumes_ml"]["cup"] == 40.
     assert "liquid/000000020.npz" in result["sha256"]
-    assert json.loads((output/"volumes.json").read_text())["tick"] == [0, 20, 40]
+    assert json.loads((output/"volumes.json").read_text(encoding="utf-8"))["tick"] == [0, 20, 40]
     assert imageio_ffmpeg.count_frames_and_secs(str(output/"observer.mp4"))[0] == 2

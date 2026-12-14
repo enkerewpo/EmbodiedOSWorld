@@ -22,31 +22,19 @@ titleTemplate: false
 
 <Board />
 
-进度条上的横线表示 95% 置信区间，试验次数较少时区间较宽。任何智能体和模型均可参加，每份成绩均通过重放其命令进行核对。
+目前为首轮试跑，仅含四项任务，每种情形各运行一次，排名并非最终结果。进度条上的横线表示 95% 置信区间。任何智能体和模型均可参加，每份成绩均通过重放其命令进行核对。
 
 [全部试验与任务](scoreboard.md) · [提交成绩](scoreboard.md#submit)
 
-## 场景设计 {#scenes}
+## 测试能力 {#what-you-can-test-in-it}
 
-本页展示的所有场景均随仓库提供，包括街道及其办公楼和咖啡馆、图书馆、工厂车间、住宅、花园和厨房。克隆仓库后即可直接打开，并可作为起点进行修改、复用其中的部分内容，或从空白场地开始设计。场景由文本文件描述街道、楼宇、房间、机器和物品的组合，可自行编写，也可由编程智能体根据需求生成。
+<Features />
 
-<div class="catalog">
+## 工作原理 {#how-it-works}
 
-<Plate title="街角" clip="cross" alt="行人信号灯变绿后，TIAGo 通过斑马线" caption="红绿灯、人行道、坡道、咖啡馆和办公楼" link="/zh/scenes.html#street-and-office" />
+被测系统只能获得真实机器人可以感知的信息。物体的真实位置和评分仅由 EmbodiedOSWorld 掌握。
 
-<Plate title="两层图书馆" photo="library" alt="临街的红砖图书馆，入口设有台阶和坡道" caption="由房间和门的列表生成，设有电梯、楼梯和两个出入口" link="/zh/scenes.html#library" />
-
-<Plate title="工厂车间" clip="shop" alt="方块在传送带上移动，TIAGo 驶向传送带" caption="可运行的传送带、货架和工作台" link="/zh/blocks.html" />
-
-<Plate title="公寓" clip="room" alt="Panda 在客厅桌面移动方块" caption="客厅、走廊和书房" link="/zh/scenes.html#apartment" />
-
-<Plate title="室内至花园" clip="leave" alt="TIAGo 夹持方块通过敞开的门" caption="餐厅与露台直接相连" link="/zh/scenes.html#indoors-to-outdoors" />
-
-<Plate title="厨房" photo="modeled" alt="厨房中岛、橱柜和开启的窗" caption="柜门、抽屉和电器均可开启" link="/zh/scenes.html#modeled-kitchen" />
-
-</div>
-
-[使用积木构建场景](blocks.md)，或[由模型构建](author.md)。
+<Framework />
 
 ## 从街道到三楼的连续场景 {#one-world-from-the-street-to-the-third-floor}
 
@@ -131,16 +119,6 @@ class WallLamp(Block):
 <Functions />
 
 手机、家电、电梯、门和机器等带按钮的设备均可按此方式描述，[代码约 40 行](blocks.md#functions)。
-
-## 测试能力 {#what-you-can-test-in-it}
-
-<Features />
-
-## 工作原理 {#how-it-works}
-
-被测系统只能获得真实机器人可以感知的信息。物体的真实位置和评分仅由 EmbodiedOSWorld 掌握。
-
-<Framework />
 
 ## 指令变更与设备故障 {#orders-change-and-devices-fail}
 
@@ -260,7 +238,7 @@ Check the scene, solve the task once and show me the video.
 
 </div>
 
-GPU 为可选配置。作为对比，BEHAVIOR-1K 和 Isaac Lab-Arena 的运行依赖 NVIDIA GPU，ManiSkill3 的图像渲染依赖 GPU。[各场景的渲染速度](rendering.md#speed)列出了 Mac 与 NVIDIA 设备的实测数据。
+支持 Windows、macOS 和 Linux，GPU 为可选配置。作为对比，Isaac Sim 6.0 的最低配置为 [GeForce RTX 4080](comparison.md#where-it-runs)，ManiSkill3 的图像渲染依赖 GPU。[各场景的渲染速度](rendering.md#speed)列出了 Mac 与 NVIDIA 设备的实测数据。
 
 ## 与其他仿真器比较 {#beside-other-simulators}
 
@@ -313,6 +291,28 @@ GPU 为可选配置。作为对比，BEHAVIOR-1K 和 Isaac Lab-Arena 的运行�
 
 </div>
 
+## 场景设计 {#scenes}
+
+本页展示的所有场景均随仓库提供，包括街道及其办公楼和咖啡馆、图书馆、工厂车间、住宅、花园和厨房。克隆仓库后即可直接打开，并可作为起点进行修改、复用其中的部分内容，或从空白场地开始设计。场景由文本文件描述街道、楼宇、房间、机器和物品的组合，可自行编写，也可由编程智能体根据需求生成。
+
+<div class="catalog">
+
+<Plate title="街角" clip="cross" alt="行人信号灯变绿后，TIAGo 通过斑马线" caption="红绿灯、人行道、坡道、咖啡馆和办公楼" link="/zh/scenes.html#street-and-office" />
+
+<Plate title="两层图书馆" photo="library" alt="临街的红砖图书馆，入口设有台阶和坡道" caption="由房间和门的列表生成，设有电梯、楼梯和两个出入口" link="/zh/scenes.html#library" />
+
+<Plate title="工厂车间" clip="shop" alt="方块在传送带上移动，TIAGo 驶向传送带" caption="可运行的传送带、货架和工作台" link="/zh/blocks.html" />
+
+<Plate title="公寓" clip="room" alt="Panda 在客厅桌面移动方块" caption="客厅、走廊和书房" link="/zh/scenes.html#apartment" />
+
+<Plate title="室内至花园" clip="leave" alt="TIAGo 夹持方块通过敞开的门" caption="餐厅与露台直接相连" link="/zh/scenes.html#indoors-to-outdoors" />
+
+<Plate title="厨房" photo="modeled" alt="厨房中岛、橱柜和开启的窗" caption="柜门、抽屉和电器均可开启" link="/zh/scenes.html#modeled-kitchen" />
+
+</div>
+
+[使用积木构建场景](blocks.md)，或[由模型构建](author.md)。
+
 ## 任务设计 {#tasks}
 
 任务可在任意场景中使用任意机器人。目标用 BDDL 描述，条件可自由组合，例如物体的位置、门的开闭、电梯或机器的状态。实现方法由被测系统决定。以下为部分示例。
@@ -337,7 +337,7 @@ GPU 为可选配置。作为对比，BEHAVIOR-1K 和 Isaac Lab-Arena 的运行�
 
 ## 快速开始 {#start}
 
-支持 macOS 和 Ubuntu，无需 GPU 或 AI 服务账号。安装 [Git 和 uv](setup.md) 后，在终端运行以下命令：
+支持 Windows、macOS 和 Ubuntu，无需 GPU 或 AI 服务账号。安装 [Git 和 uv](setup.md) 后，在终端运行以下命令：
 
 ```sh
 git clone https://github.com/enkerewpo/EmbodiedOSWorld.git

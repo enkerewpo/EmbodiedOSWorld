@@ -26,7 +26,7 @@ def main():
         args.samples = environments.SAMPLES if args.scene else lightmap.SAMPLES
     views = {}
     if args.cameras:
-        cameras = json.loads(args.cameras.read_text())
+        cameras = json.loads(args.cameras.read_text(encoding="utf-8"))
         views = {k: cameras[k] for k in ("room", "robot", "table", "head_camera") if k in cameras}
         if args.kitchen == "modeled" or args.scene:
             for key in ("portrait", "external", "wrist"):

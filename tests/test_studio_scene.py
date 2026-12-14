@@ -121,7 +121,7 @@ def test_unbaked_daylight_keeps_source_texture(kitchen):
 
 def test_appliance_maps(kitchen):
     if not all((PARK.parent/f"Metal{k}_1K-JPG.zip").is_file() for k in ("009", "027")):
-        pytest.skip("Requires scripts/fetch_render.py")
+        pytest.skip("Requires python -m embodiedosworld.downloads.fetch_render")
     draws, images = parts(kitchen.model)
     detail(draws, images, kitchen.model)
     panels = [part for part in draws if part.name.endswith(" panel")]

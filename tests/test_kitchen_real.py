@@ -1,4 +1,4 @@
-"""Offline checks for python scripts/fetch_kitchen.py --real."""
+"""Offline checks for python -m embodiedosworld.downloads.fetch_kitchen --real."""
 import mujoco as mj
 import numpy as np
 import pytest
@@ -8,7 +8,7 @@ from embodiedosworld.scenes.compose import build
 
 pytestmark = pytest.mark.skipif(
     not (root() / "fixtures/fridges/Refrigerator032/model.xml").exists(),
-    reason="requires python scripts/fetch_kitchen.py --real")
+    reason="requires python -m embodiedosworld.downloads.fetch_kitchen --real")
 
 
 @pytest.mark.parametrize("name", ["panda", "tiago"])

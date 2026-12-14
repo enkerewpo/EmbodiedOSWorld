@@ -9,7 +9,7 @@
 | 角色 | 要求 |
 | --- | --- |
 | 控制端 | Bash、Python 3.11+、OpenSSH、已固定的主机密钥和免交互登录。将 `sshb` 放入 PATH。它须能运行由 stdin 或第二个参数传入的 Bash 脚本，并将 `SSH_SAFE_OPTS` 传给 SSH。 |
-| Worker | 专用的 Linux ARM64 代码目录，已安装项目依赖、机器人素材、贴图厨房（`scripts/fetch_kitchen.py --real`）、Docker，以及带 `50_mesa.json` 和 llvmpipe 的 Mesa EGL。 |
+| Worker | 专用的 Linux ARM64 代码目录，已安装项目依赖、机器人素材、贴图厨房（`python -m embodiedosworld.downloads.fetch_kitchen --real`）、Docker，以及带 `50_mesa.json` 和 llvmpipe 的 Mesa EGL。 |
 | 存储端 | 专用的本机回环 HTTP CONNECT 代理，出口位于新加坡。两个 SSH 会话均须支持 Unix socket 转发。 |
 
 在 worker 的代码根目录中使用 Go 1.26.10 构建。辅助程序在镜像之外运行。交叉编译时，设置 `GOOS=linux GOARCH=arm64 CGO_ENABLED=0`，并将二进制文件复制到 worker 上相同的相对路径。

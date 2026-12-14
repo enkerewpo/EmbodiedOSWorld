@@ -21,8 +21,8 @@ def test_verdict(tmp_path, capsys, invalid, success, status):
                   clock="realtime", events=[dict(task="A", rev=1, final=False, retired_by=2),
                                             dict(task="A", rev=2, final=success or bool(invalid))],
                   violations=[] if success or invalid else [dict(tick=601, forbid=["open", "drawer"])])
-    (tmp_path/"result.json").write_text(json.dumps(result))
-    (tmp_path/"commands.jsonl").write_text('{"receipt":{"id":"late","state":"expired"}}\n')
+    (tmp_path/"result.json").write_text(json.dumps(result), encoding="utf-8")
+    (tmp_path/"commands.jsonl").write_text('{"receipt":{"id":"late","state":"expired"}}\n', encoding="utf-8")
     assert report(tmp_path) == status
     text = capsys.readouterr().out
     assert text.startswith("INVALID" if invalid else "VALID")
@@ -94,7 +94,7 @@ def test_adapter_interrupts_inflight_work_and_acks_retries(monkeypatch):
 def test_asset_cache_verifies_each_file(tmp_path, monkeypatch):
     from hashlib import sha256
 
-    fetch = runpy.run_path(str(ROOT/"scripts/fetch_kitchen.py"))["fetch_files"]
+    fetch = runpy.run_module("embodiedosworld.downloads.fetch_kitchen")["fetch_files"]
     remote, cache = tmp_path/"source", tmp_path/"cache"
     remote.mkdir()
     (remote/"mesh").write_bytes(b"abc")

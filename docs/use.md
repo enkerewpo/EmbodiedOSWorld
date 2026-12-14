@@ -1,6 +1,6 @@
 # How to use it
 
-First see it run once. You need a Mac or a computer with Ubuntu, and [Git and uv](setup.md). A graphics card or an AI account is not needed.
+First see it run once. You need a computer with Windows, macOS or Ubuntu, and [Git and uv](setup.md). A graphics card or an AI account is not needed.
 
 ```sh
 git clone https://github.com/enkerewpo/EmbodiedOSWorld.git

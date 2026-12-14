@@ -23,14 +23,18 @@ const interval = (k, n, z = 1.96) => {
   const p = k / n, mid = p + z * z / (2 * n), half = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
   return [mid - half, mid + half].map(v => 100 * v / (1 + z * z / n))
 }
+const cell = (s, name, side) => s.sides[side].filter(r => r.episode.split('.')[0] === name)
 const systems = Object.values(Object.groupBy(data, r => `${r.agent} ${r.model}`)).map(all => ({
   agent: agents[all[0].agent] ?? all[0].agent, model: label(all[0].model),
-  rate: 100 * won(all) / all.length, range: interval(won(all), all.length),
+  range: interval(won(all), all.length),
   sides: [all.filter(r => !changed(r)), all.filter(changed)],
   usd: mean(all.map(r => r.cost_usd).filter(v => v != null)), date: all.map(r => r.date).sort().at(-1)
-})).sort((a, b) => b.rate - a.rate)
-const rank = s => 1 + systems.filter(o => o.rate > s.rate).length
-const cell = (s, name, side) => s.sides[side].filter(r => r.episode.split('.')[0] === name)
+})).map(s => {
+  // Every task counts the same, and only a system that tried all of them has a rate.
+  const cells = Object.keys(tasks).flatMap(name => [0, 1].map(side => cell(s, name, side)))
+  return { ...s, rate: cells.every(c => c.length) ? 100 * mean(cells.map(c => won(c) / c.length)) : null }
+}).sort((a, b) => (b.rate ?? -1) - (a.rate ?? -1))
+const rank = s => s.rate == null ? '–' : 1 + systems.filter(o => o.rate > s.rate).length
 const about = r => `${r.score.success ? t('Done', '完成') : t('Failed', '失败')}, ${(r.end_tick / 1000).toFixed(0)} s, ` +
   `${r.calls} ${t('commands', '条命令')}, @${r.by}`
 </script>
@@ -53,8 +57,9 @@ const about = r => `${r.score.success ? t('Done', '完成') : t('Failed', '失�
           <th scope="row">{{ s.model }}<small>{{ s.agent }}</small></th>
           <td class="rate">
             <div>
-              <b>{{ s.rate.toFixed(0) }}%</b>
-              <span class="bar" :title="t('95% interval', '95% 置信区间') + ` ${s.range.map(v => v.toFixed(0)).join('–')}%`">
+              <b>{{ s.rate == null ? '–' : `${s.rate.toFixed(0)}%` }}</b>
+              <span v-if="s.rate == null" class="bar" />
+              <span v-else class="bar" :title="t('95% interval', '95% 置信区间') + ` ${s.range.map(v => v.toFixed(0)).join('–')}%`">
                 <i :style="{ width: s.rate + '%' }" /><u :style="{ left: s.range[0] + '%', right: 100 - s.range[1] + '%' }" />
               </span>
             </div>

@@ -19,7 +19,7 @@ def test_revisions(tmp_path):
     cfg = load_episode(EPISODE)
     cfg["events"][2]["expected_rev"] = 2
     bad = tmp_path/"bad.json"
-    bad.write_text(json.dumps(cfg))
+    bad.write_text(json.dumps(cfg), encoding="utf-8")
     with pytest.raises(ValueError, match="transition"):
         load_episode(bad)
 
@@ -278,7 +278,7 @@ def test_no_preloaded_rule_state(tmp_path, field):
     cfg = load_episode(EPISODE)
     cfg["checks"][-1][field] = True
     path = tmp_path / "bad.json"
-    path.write_text(json.dumps(cfg))
+    path.write_text(json.dumps(cfg), encoding="utf-8")
     with pytest.raises(ValueError, match="rule state"):
         load_episode(path)
 
@@ -287,7 +287,7 @@ def test_unreachable_boundary(tmp_path):
     cfg = load_episode(EPISODE)
     cfg["events"][0]["tick"] = .5
     path = tmp_path / "bad.json"
-    path.write_text(json.dumps(cfg))
+    path.write_text(json.dumps(cfg), encoding="utf-8")
     with pytest.raises(ValueError, match="boundary"):
         load_episode(path)
 

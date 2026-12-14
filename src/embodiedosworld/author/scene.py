@@ -201,13 +201,15 @@ def episode(source, task, text, output, robot=None, seconds=60):
     """Write an episode.v1 file for your own system."""
     output = Path(output)
     here = output.resolve().parent
-    robot = _robot(json.loads(Path(source).read_text()), robot)
-    source, task = (Path(os.path.relpath(Path(p).resolve(), here)).as_posix() for p in (source, task))
+    robot = _robot(json.loads(Path(source).read_text(encoding="utf-8")), robot)
+    # Windows has no relative path from one drive to another.
+    source, task = (Path(os.path.relpath(p, here) if p.drive == here.drive else p).as_posix()
+                    for p in (Path(source).resolve(), Path(task).resolve()))
     ticks = round(1000*seconds)
     result = dict(schema="episode.v1", instance=f"{Path(source).stem}/{Path(task).stem}", scene=source,
                   robot=robot, seed=1, physics_hz=1000, settle_ticks=SETTLE, end_tick=ticks, decision_ticks=50,
                   camera_ticks=100, video_ticks=40, trace_ticks=20, task_ack_limit_ticks=500,
                   events=[dict(seq=1, tick=0, op="add", task="task", rev=1, text=text)],
                   checks=[{"for": "task@1", "final": task, "hold_ticks": HOLD}])
-    output.write_text(json.dumps(result, indent=2)+"\n")
+    output.write_text(json.dumps(result, indent=2)+"\n", encoding="utf-8")
     return dict(ok=True, episode=str(output))

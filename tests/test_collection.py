@@ -49,7 +49,7 @@ def test_collection_dispatch_and_fault(tmp_path, monkeypatch):
             rec.finish(checker.verdict())
         assert sim.before_step is None
         assert not (root / "privileged").exists()
-        meta = json.loads((root / "episode.json").read_text())
+        meta = json.loads((root / "episode.json").read_text(encoding="utf-8"))
         assert meta["frames"] == 7 and not meta["success"]
         assert meta["config_sha256"] == sha256(json.dumps(
             cfg, sort_keys=True, separators=(",", ":")).encode()).hexdigest()

@@ -28,7 +28,7 @@ with Simulation("panda") as sim:
 
 | `EOW_RENDERER` | 行为 |
 | --- | --- |
-| `auto`（默认） | 先在子进程中尝试 Filament，Linux 使用 Vulkan，macOS 使用 OpenGL。若不可用，则记录警告并使用经典 RGB-D。 |
+| `auto`（默认） | 先在子进程中尝试 Filament，Linux 和 Windows 使用 Vulkan，macOS 使用 OpenGL。若不可用，则记录警告并使用经典 RGB-D。 |
 | `filament` | RGB 必须使用 Filament，不可用时报错。 |
 | `classic` | RGB 和深度均使用经典 MuJoCo 渲染，不尝试 Filament。 |
 
@@ -86,7 +86,7 @@ EOW_RENDERER=filament uv run python scripts/measure_speed.py "Street and office"
 下载[贴图素材](kitchen-assets.md)，在 `PATH` 中安装 Blender 4.x，或将 `EOW_BLENDER_PYTHON` 设为带 `bpy` 的 Python。校验[可选贴图](#assets)，并预先计算 TIAGo 场景的光照。
 
 ```sh
-uv run scripts/fetch_render.py
+uv run python -m embodiedosworld.downloads.fetch_render
 uv run python -m scripts.bake_kitchen --robot tiago
 ```
 
@@ -104,7 +104,7 @@ uv run scripts/replay.py --cycles out/run --camera kitchen --stop 1 \
 该操作需要 Linux、Vulkan GPU 和 Blender 4.0.2。
 
 ```sh
-uv run scripts/fetch_render.py
+uv run python -m embodiedosworld.downloads.fetch_render
 export MUJOCO_GL=egl PYOPENGL_PLATFORM=egl
 export EGL_PLATFORM=surfaceless
 export EOW_RENDERER=filament EOW_RENDER_QUALITY=quality
@@ -117,7 +117,7 @@ done
 
 ## 素材 {#assets}
 
-自带的 [Brown Photostudio 02](https://polyhaven.com/a/brown_photostudio_02) 和 [Wood Table 001](https://polyhaven.com/a/wood_table_001) 贴图（1K，CC0）由 [Poly Haven](https://polyhaven.com/license) 提供。[下载脚本](../../scripts/fetch_render.py)按长度和 SHA-256 校验其余的 CC0 文件。
+自带的 [Brown Photostudio 02](https://polyhaven.com/a/brown_photostudio_02) 和 [Wood Table 001](https://polyhaven.com/a/wood_table_001) 贴图（1K，CC0）由 [Poly Haven](https://polyhaven.com/license) 提供。[下载脚本](../../src/embodiedosworld/downloads/fetch_render.py)按长度和 SHA-256 校验其余的 CC0 文件。
 
 | 素材 | 下载文件 | 用途 |
 | --- | --- | --- |

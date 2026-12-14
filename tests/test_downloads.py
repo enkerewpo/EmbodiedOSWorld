@@ -22,4 +22,4 @@ def test_a_missing_robot_is_downloaded_once(tmp_path, monkeypatch):
     monkeypatch.setattr("embodiedosworld.downloads._run", fetch)
     for _ in range(2):
         assert robot_file("arm/arm.xml").exists()
-    assert runs == ["fetch_assets.py"]
+    assert runs == ["fetch_assets"]

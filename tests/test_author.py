@@ -14,10 +14,10 @@ STUDIO = Path(__file__).parents[1]/"examples/studio"
 
 
 def write(tmp_path, change):
-    scene = json.loads((STUDIO/"scene.json").read_text())
+    scene = json.loads((STUDIO/"scene.json").read_text(encoding="utf-8"))
     change(scene)
     path = tmp_path/"scene.json"
-    path.write_text(json.dumps(scene))
+    path.write_text(json.dumps(scene), encoding="utf-8")
     return path
 
 
@@ -36,7 +36,7 @@ def test_example_is_clean_and_solvable():
 
 def test_doing_nothing_does_not_pass(tmp_path):
     idle = tmp_path/"idle.py"
-    idle.write_text("def solve(sim, where):\n    sim.step(100)\n")
+    idle.write_text("def solve(sim, where):\n    sim.step(100)\n", encoding="utf-8")
     result = author.attempt(STUDIO/"scene.json", STUDIO/"tidy.bddl", idle)
     assert not result["ok"] and not all(result["goal"].values())
 
@@ -58,13 +58,13 @@ def test_mistakes_are_named(tmp_path, change, message):
 
 
 def test_task_is_checked_against_the_scene(tmp_path):
-    text = (STUDIO/"tidy.bddl").read_text()
+    text = (STUDIO/"tidy.bddl").read_text(encoding="utf-8")
     met = tmp_path/"met.bddl"
-    met.write_text(text[:text.index("(:goal")]+"(:goal (ontop ?mug.n.04_1 ?table.n.02_1))\n)\n")
+    met.write_text(text[:text.index("(:goal")]+"(:goal (ontop ?mug.n.04_1 ?table.n.02_1))\n)\n", encoding="utf-8")
     problems = author.check(STUDIO/"scene.json", task=met)["problems"]
     assert any("already met" in p for p in problems), problems
     absent = tmp_path/"absent.bddl"
-    absent.write_text(text.replace("mug.n.04", "cup.n.01"))
+    absent.write_text(text.replace("mug.n.04", "cup.n.01"), encoding="utf-8")
     problems = author.check(STUDIO/"scene.json", task=absent)["problems"]
     assert any("cup.n.01_1 not in the scene" in p for p in problems), problems
 
@@ -74,17 +74,17 @@ def test_task_is_checked_against_the_scene(tmp_path):
 def test_objects_can_be_added_to_every_built_in_room(tmp_path, base, robot):
     path = tmp_path/"scene.json"
     path.write_text(json.dumps(dict(schema="scene.v1", base=base, blocks=[
-        dict(block="mug", name="mug.n.04_1", on="table.n.02_1", at=[0, -.05])])))
+        dict(block="mug", name="mug.n.04_1", on="table.n.02_1", at=[0, -.05])])), encoding="utf-8")
     report = author.check(path, robot)
     assert report["ok"], report
 
 
 def test_episode_carries_its_scene(tmp_path):
     output = STUDIO/"episode.json"
-    saved = output.read_text()
+    saved = output.read_text(encoding="utf-8")
     text = json.loads(saved)["events"][0]["text"]
     author.episode(STUDIO/"scene.json", STUDIO/"tidy.bddl", text, tmp_path/"episode.json")
-    assert load_episode(tmp_path/"episode.json")["scene"] == json.loads((STUDIO/"scene.json").read_text())
+    assert load_episode(tmp_path/"episode.json")["scene"] == json.loads((STUDIO/"scene.json").read_text(encoding="utf-8"))
     assert load_episode(output)["scene"]["schema"] == "scene.v1"
 
 
@@ -97,10 +97,10 @@ def test_command_prints_json():
 
 @pytest.mark.parametrize("page", ["index", "blocks", "author"])
 def test_scenes_in_the_documentation_work(tmp_path, page):
-    text = (STUDIO.parents[1]/"docs"/f"{page}.md").read_text()
+    text = (STUDIO.parents[1]/"docs"/f"{page}.md").read_text(encoding="utf-8")
     example = next(block for block in re.findall(r"```json\n(\{.*?)```", text, re.S) if '"blocks"' in block)
     path = tmp_path/"scene.json"
     path.write_text(json.dumps({"schema": "scene.v1", "ground": "paving"} | json.loads(example)
-                               if page == "index" else json.loads(example)))
+                               if page == "index" else json.loads(example)), encoding="utf-8")
     report = author.check(path)
     assert report["ok"], report

@@ -12,7 +12,7 @@ EmbodiedOSWorld 是面向具身智能的开源仿真器和测试环境，用于�
 | **任务** | 以 BDDL 编写目标和规则，每个仿真毫秒检查一次 |
 | **意外情况** | 指令变更或取消，相机、机械臂、夹爪、车轮、里程计和卫星定位出现故障 |
 | **导出格式** | LeRobot v3、RLDS/TFDS、robomimic HDF5 |
-| **运行平台** | Linux（x86 和 Arm）和 macOS，无需 GPU |
+| **运行平台** | Windows、macOS 和 Linux（x86 与 Arm），无需 GPU |
 | **许可证** | Apache-2.0 |
 
 ## 它是测试环境还是仿真器？

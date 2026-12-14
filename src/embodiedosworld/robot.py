@@ -8,12 +8,13 @@ import io
 import json
 import os
 import socket
+import sys
 
 import numpy as np
 
 from . import interfaces
 
-TRIAL = os.environ.get("EOW_TRIAL", "/bridge/robot")  # the socket of a running trial
+TRIAL = os.environ.get("EOW_TRIAL", "/bridge/robot")  # the socket of a running trial, host:port on Windows
 LONGEST_WAIT = 12000
 
 
@@ -52,11 +53,17 @@ class Picture:
         return rays*self.depth[..., None] @ self.T[:3, :3].T + self.T[:3, 3]
 
 
+def in_trial():
+    return os.path.exists(TRIAL) or sys.platform == "win32" and "EOW_TRIAL" in os.environ
+
+
 def request(method, params):
     """Ask the running trial, in the form that MCP defines."""
-    with socket.socket(socket.AF_UNIX) as trial:
+    # Python has no Unix sockets on Windows.
+    with socket.socket(socket.AF_INET if sys.platform == "win32" else socket.AF_UNIX) as trial:
         trial.settimeout(60)
-        trial.connect(TRIAL)
+        host, _, port = TRIAL.rpartition(":")
+        trial.connect((host, int(port)) if sys.platform == "win32" else TRIAL)
         trial.sendall(json.dumps([method, params]).encode()+b"\n")
         return json.loads(trial.makefile("rb").readline())
 
@@ -98,7 +105,7 @@ class Robot:
     """
 
     def __init__(self, name=None, **options):
-        if not name and not os.path.exists(TRIAL):
+        if not name and not in_trial():
             raise RobotError("No trial is running here. Name a robot to simulate one, such as Robot('panda')")
         self.simulation, self._ask = _simulate(name, options) if name else (None, _ask_trial)
         state = self.state()

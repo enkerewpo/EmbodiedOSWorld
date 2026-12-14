@@ -20,6 +20,7 @@ from embodiedosworld.simulation import Simulation
 with Simulation("panda") as sim:
     picture = sim.camera.capture()
     print(picture.rgb.shape, picture.depth.shape)
+    print(sim.camera.render_profile())
 ```
 
 ## Choose the real-time renderer
@@ -34,6 +35,38 @@ TIAGo also has `head_camera` in the SDK.
 | `auto` (default) | Try Filament in a child process first, with Vulkan on Linux and Windows and OpenGL on macOS. If that fails, log a warning and use classic RGB-D. |
 | `filament` | Require Filament for RGB. Fail if unavailable. |
 | `classic` | Use classic MuJoCo for RGB and depth without trying Filament. |
+
+### Pin a camera profile for research
+
+| RGB profile | How to select it | Trade-off |
+| --- | --- | --- |
+| Classic | `EOW_RENDERER=classic` | No Filament effects. On Linux, `MUJOCO_GL=osmesa` enables software drawing without a GPU. |
+| Filament fast | `EOW_RENDERER=filament EOW_RENDER_QUALITY=fast` | Native resolution, 1× MSAA, hard shadows. |
+| Filament quality | `EOW_RENDERER=filament EOW_RENDER_QUALITY=quality` | 4× MSAA and soft shadows. Native resolution in modeled rooms; otherwise 2× on each axis before downsampling. |
+
+`auto` checks availability, not speed. A nonempty domain override or an explicit
+`camera_width` selects Classic even if Filament was requested. The worker saves
+the resolved profile in `result.json` under `rendering`. For Filament, compare the
+sky filename, lighting cache key (`null` if unused) and native optics availability
+as well as the quality setting. These are configuration checks, not asset hashes
+or proof of identical pixels. Keep the same assets, camera cadence and clock;
+validate fixed poses across machines before combining results. If inputs must
+be byte-identical, compare recorded sensor packets in open-loop tests. A shared
+rendering host reduces variation for live policies but cannot guarantee identical
+inputs once their actions diverge.
+
+For a Linux CPU baseline, use `MUJOCO_GL=osmesa EOW_RENDERER=classic ./quickstart`.
+For a separate GPU track, pin Filament quality and verify that all machines can
+sustain it. The profile reports the Classic context when initialized, including
+for depth; `classic_device` is the OpenGL renderer string where available on EGL
+or OSMesa, **not** the Filament device. EGL can be software. Do not change
+resolution, quality or cadence mid-trial to compensate for slow hardware.
+
+| Check before pooling runs | Acceptance criterion |
+| --- | --- |
+| Replay fixed poses with all cameras | Same intrinsics, dimensions and ticks. Compare RGB and metric depth separately, including edges, using predeclared tolerances or exact hashes for strict replay. |
+| Repeat a scripted lockstep trial | Match event order and outcomes. Investigate diverging traces before claiming equivalence. |
+| Run the complete realtime trial | Report invalid runs separately and check frame delay against the policy budget, not just worker lag. |
 
 The first picture of a street takes a few seconds, because its textures move to the GPU. The picture of the sky, 6.5 MB, is downloaded once.
 
@@ -60,7 +93,8 @@ even for transparent surfaces. Older scenes show liquid in RGB alone.
 
 ## How fast it runs {#speed}
 
-Pictures per second, at 640 × 480 pixels and the `quality` setting.
+Warm external RGB pictures per second at 640 × 480 pixels (Filament: `quality`).
+This is not a full RGB-D episode rate.
 
 | Scene | Mac M3, Filament | Mac M3, classic | NVIDIA GB10, Filament |
 | --- | --- | --- | --- |
@@ -81,6 +115,13 @@ Measure your own computer. The scenes download their models the first time.
 EOW_RENDERER=filament uv run python scripts/measure_speed.py
 EOW_RENDERER=filament uv run python scripts/measure_speed.py "Street and office"
 ```
+
+To include RGB and depth for the default cameras (external plus wrist or
+head where present), add `--rgbd`, e.g. `uv run python scripts/measure_speed.py --rgbd Tabletop`.
+The script reports the first set separately, then measures 60 sets with one
+physics step each. The p95 is the 57th shortest interval. This serial test
+omits transport, video encoding and client work. Check a [realtime episode](world.md)
+on the same machine before relying on a deadline.
 
 Scenes with many parts, such as the street and the library, are faster with Filament. Small rooms are faster with the classic renderer. If drawing is too slow, set `EOW_RENDER_QUALITY=fast` or ask for fewer pictures.
 
@@ -113,7 +154,9 @@ The first uncached quality draw tries a CPU bake (32 samples, seed 23).
 Set `EOW_LIGHT_CACHE` to override `third_party/kitchen/render/lighting/`.
 Static layout, materials, sampling and lighting determine the key.
 `EOW_AUTO_BAKE=0` reuses existing bakes only. Missing bakes fall back to
-outdoor lighting, missing HDR to the bundled panorama. Rendering never downloads.
+outdoor lighting. A missing park HDR may trigger a download to the block cache.
+That copy can supply the sky, but the bake needs the render asset in place.
+If the download fails, the bundled panorama substitutes for the park.
 Supported Cycles builds accept `--device CUDA`, `OPTIX`, `HIP` or `METAL`.
 
 Render one frame of a recording with [offline replay](replay.md).

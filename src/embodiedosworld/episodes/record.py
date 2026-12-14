@@ -24,6 +24,23 @@ def _digest(path):
         return digest.hexdigest()
 
 
+def _input_hashes(package, episode, cfg, start):
+    """Address inputs by role and relative path, never by basename alone."""
+    code = [*package.rglob("*.py"), *package.rglob("*.cpp"), package/"connect/world.proto"]
+    files = {f"code/{p.relative_to(package).as_posix()}": p for p in code}
+    episode = Path(episode)
+    files["inputs/episode.json"] = episode
+    for index, rule in enumerate(cfg["checks"]):
+        if "final" in rule:
+            path = episode.parent/rule["final"]
+            files[f"inputs/goals/{index}/{path.name}"] = path
+    lock = package.parents[1]/"uv.lock"
+    if lock.is_file():
+        files["uv.lock"] = lock
+    files["start.npy"] = start
+    return {name: _digest(path) for name, path in sorted(files.items())}
+
+
 def _save(path, payload):
     path.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 
@@ -121,17 +138,12 @@ class Recorder(ShowcaseRecorder):
         self.trace, self.ticks, self.logs, self.volumes = [], [], {}, []
         np.save(self.root/"start.npy", state)
         package = Path(__file__).parents[1]
-        files = [*package.rglob("*.py"), *package.rglob("*.cpp"), package/"connect/world.proto", Path(episode)]
-        files.extend(Path(episode).parent/c["final"] for c in cfg["checks"] if "final" in c)
-        lock = package.parents[1]/"uv.lock"
-        if lock.is_file():
-            files.append(lock)
         binary = np.empty(mj.mj_sizeModel(sim.model), dtype=np.uint8)
         mj.mj_saveModel(sim.model, None, binary)
         _save(self.root/"manifest.json", dict(
             episode=cfg, epoch=epoch, hello=MessageToDict(hello),
             mujoco=mj.__version__, model_sha256=sha256(binary).hexdigest(),
-            sha256={p.name: _digest(p) for p in [*files, self.root/"start.npy"]}))
+            sha256=_input_hashes(package, episode, cfg, self.root/"start.npy")))
 
     def __enter__(self):
         super().__enter__()
@@ -197,6 +209,8 @@ class Recorder(ShowcaseRecorder):
             self.drain_video()
 
     def finish(self, verdict):
+        if self.sim._renderer is not None:
+            verdict["rendering"] = self.camera.render_profile()
         if self.collection:
             self.collection.finish(verdict.copy())
         self._finalize()

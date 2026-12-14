@@ -52,6 +52,16 @@ def test_classic_depth_parity():
             assert rgb.dtype == np.uint8 and rgb.shape == (480, 640, 3)
             assert np.ptp(rgb) > 0 and depth.dtype == np.float32
             np.testing.assert_array_equal(depth, reference[cam.name])
+            profile = cam.render_profile()
+            assert (profile["width"], profile["height"], profile["depth"]) == (640, 480, "classic")
+            assert "classic_context" in profile and "classic_device" in profile
+            if sim._renderer.filament is not None:
+                assert profile["rgb"] == "filament"
+                assert profile["quality"] == os.getenv("EOW_RENDER_QUALITY", "quality")
+                assert profile["msaa"] == (1 if profile["quality"] == "fast" else 4)
+            else:
+                assert profile["rgb"] == "classic"
+            json.dumps(profile)
             images.append(rgb)
         assert not np.shares_memory(images[0], images[-1])
         if os.environ.get("EOW_RENDERER") == "filament":
@@ -68,8 +78,15 @@ def test_auto_fallback(monkeypatch, caplog):
     sim = _scene()
     monkeypatch.setenv("EOW_RENDERER", "auto")
     monkeypatch.setattr(camera, "_filament_error", lambda: "no device")
+    cam = Camera(sim, "external")
+    with pytest.raises(RuntimeError, match="Render a frame"):
+        cam.render_profile()
     with closing(camera._Renderer(sim.model, sim.data)) as renderer:
+        sim._renderer = renderer
         assert renderer.filament is None
+        monkeypatch.setenv("EOW_RENDERER", "filament")
+        assert cam.render_profile() == dict(requested="auto", classic_only=False, rgb="classic",
+                                            width=640, height=480, depth="classic")
     assert "no device" in caplog.text and "classic" in caplog.text
     monkeypatch.setenv("EOW_RENDERER", "filament")
     with pytest.raises(RuntimeError, match="no device"):

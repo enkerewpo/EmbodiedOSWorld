@@ -32,4 +32,6 @@ If a run failed, note the tick of the violation. Then look for the same tick in 
 | `scene.gltf`, `scene.bin`, `poses.jsonl.gz` | Shapes and movement for [replay](replay.md) |
 | `volumes.json`, `liquid/` | Water amounts and surfaces, when there is [liquid](liquid.md) |
 
+The gRPC worker records the effective renderer in `result.json` under `rendering`. Keep the renderer and observation settings pinned for a comparison; a renderer name is not proof of pixel equality. Input digests in `manifest.json` use namespaced keys (`code/`, `inputs/`); older recordings used basenames.
+
 To save camera images for training, add `--record-fps 10` to the worker. `--privileged` also saves true object positions and segmentation masks. Your system sees neither. [Collect data](data.md) covers both.

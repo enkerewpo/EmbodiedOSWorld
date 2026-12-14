@@ -20,6 +20,7 @@ from embodiedosworld.simulation import Simulation
 with Simulation("panda") as sim:
     picture = sim.camera.capture()
     print(picture.rgb.shape, picture.depth.shape)
+    print(sim.camera.render_profile())
 ```
 
 ## 选择实时渲染器 {#choose-the-real-time-renderer}
@@ -31,6 +32,24 @@ with Simulation("panda") as sim:
 | `auto`（默认） | 先在子进程中尝试 Filament，Linux 和 Windows 使用 Vulkan，macOS 使用 OpenGL。若不可用，则记录警告并使用经典 RGB-D。 |
 | `filament` | RGB 必须使用 Filament，不可用时报错。 |
 | `classic` | RGB 和深度均使用经典 MuJoCo 渲染，不尝试 Filament。 |
+
+### 科研比较时固定相机档位 {#pin-a-camera-profile-for-research}
+
+| RGB 档位 | 设置 | 特点 |
+| --- | --- | --- |
+| Classic | `EOW_RENDERER=classic` | 不启用 Filament 特效。Linux 下可用 `MUJOCO_GL=osmesa` 进行无 GPU 软件渲染。 |
+| Filament 快速 | `EOW_RENDERER=filament EOW_RENDER_QUALITY=fast` | 原始分辨率、1× MSAA、硬阴影。 |
+| Filament 高质量 | `EOW_RENDERER=filament EOW_RENDER_QUALITY=quality` | 4× MSAA、软阴影。建模房间使用原始分辨率，其他场景先按宽高各 2 倍绘制再降采样。 |
+
+`auto` 检查可用性，不测速度。若传入非空 `domain` 或显式指定 `camera_width`，即使请求 Filament 也会用 Classic。worker 将实际配置写入 `result.json` 的 `rendering` 字段。使用 Filament 时，除画质外还需核对天空文件名、光照缓存键（未使用时为 `null`）和原生光学特效是否可用。这些信息不等于素材哈希，也不能证明逐像素一致。应固定素材、相机采样频率和时钟模式，用相同位姿跨机器验证后再合并结果。若要求输入逐字节一致，可在开环测试中回放同一份传感器数据。在线策略共用一台渲染主机可减少差异，但动作分叉后不能保证观测相同。
+
+Linux 无 GPU 基线可用 `MUJOCO_GL=osmesa EOW_RENDERER=classic ./quickstart`。GPU 组单独固定 Filament 高质量档，并验证每台机器都能达到时限。初始化 Classic 后会记录其上下文（包括用于深度图时）。`classic_device` 在 EGL 或 OSMesa 下尽可能记录 OpenGL 渲染器名称，并非 Filament 的设备。EGL 也可能使用软件渲染。不要为迁就慢机器而在测试中途改变分辨率、画质或采样频率。
+
+| 合并结果前的检查 | 验收条件 |
+| --- | --- |
+| 固定位姿回放全部相机 | 内参、分辨率和采样 tick 相同。分别按事先设定的容差比较 RGB 与米制深度，包括边缘；要求完全相同则核对哈希。 |
+| 重复运行脚本锁步测试 | 事件顺序和结果相同。若轨迹有差异，先查明原因再判断能否比较。 |
+| 运行完整实时测试 | 单列无效次数。除 worker 落后时间外，还要核对帧延迟是否满足策略时限。 |
 
 街景的第一张图像需要几秒，因为贴图需先传输到 GPU。天空图像大小为 6.5 MB，仅下载一次。
 
@@ -51,7 +70,7 @@ EOW_RENDERER=filament uv run pytest -q tests/test_render.py
 
 ## 运行速度 {#speed}
 
-下表为在 640 × 480 像素、`quality` 设置下每秒生成的图像数。
+下表为预热后单个外部相机每秒生成的 640 × 480 RGB 图像数（Filament 档位为 `quality`），并非完整 RGB-D 测试的帧率。
 
 | 场景 | Mac M3，Filament | Mac M3，Classic | NVIDIA GB10，Filament |
 | --- | --- | --- | --- |
@@ -73,6 +92,8 @@ EOW_RENDERER=filament uv run python scripts/measure_speed.py
 EOW_RENDERER=filament uv run python scripts/measure_speed.py "Street and office"
 ```
 
+加上 `--rgbd` 可测默认相机组合（外部相机，以及可用的腕部或头部相机）的彩色和深度图，例如 `uv run python scripts/measure_speed.py --rgbd Tabletop`。脚本单列首组耗时，再测 60 组，每组包含一步物理仿真。p95 为耗时从短到长的第 57 组。该串行测试不包含传输、视频编码和客户端开销，能否满足时限仍须在同一台机器上运行[实时测试](world.md)。
+
 部件较多的场景（如街道和图书馆）使用 Filament 更快，小型房间使用 Classic 渲染器更快。绘制过慢时，可设置 `EOW_RENDER_QUALITY=fast`，或减少请求的图像数。
 
 ## 厨房光照 {#kitchen-lighting}
@@ -90,7 +111,7 @@ uv run python -m embodiedosworld.downloads.fetch_render
 uv run python -m scripts.bake_kitchen --robot tiago
 ```
 
-首次以 quality 预设绘制且无缓存时，会尝试在 CPU 上烘焙（32 个采样，种子 23）。设置 `EOW_LIGHT_CACHE` 可替换默认目录 `third_party/kitchen/render/lighting/`。缓存键由静态布局、材质、采样和光照决定。`EOW_AUTO_BAKE=0` 仅复用已有的烘焙结果。缺少烘焙结果时改用室外光照，缺少 HDR 时改用自带的全景图。渲染过程从不下载文件。受支持的 Cycles 版本可使用 `--device CUDA`、`OPTIX`、`HIP` 或 `METAL`。
+首次以 quality 预设绘制且无缓存时，会尝试在 CPU 上烘焙（32 个采样，种子 23）。设置 `EOW_LIGHT_CACHE` 可替换默认目录 `third_party/kitchen/render/lighting/`。缓存键由静态布局、材质、采样和光照决定。`EOW_AUTO_BAKE=0` 仅复用已有的烘焙结果。缺少烘焙结果时改用室外光照，缺少公园 HDR 时可能下载到积木缓存中。这份副本可用于绘制天空，但烘焙仍需要渲染素材目录中的文件。下载失败时改用自带的全景图。受支持的 Cycles 版本可使用 `--device CUDA`、`OPTIX`、`HIP` 或 `METAL`。
 
 使用[离线回放](replay.md)渲染记录中的一帧：
 

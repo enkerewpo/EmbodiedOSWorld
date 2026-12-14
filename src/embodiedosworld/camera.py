@@ -29,6 +29,24 @@ def _classic(model, width=640, height=480):
         return _software_renderer(model, width, height)
 
 
+def _classic_info():
+    """Record the GL provider once, while the newly created Classic context is current."""
+    from mujoco.rendering.classic import gl_context
+    context = getattr(gl_context, "GLContext", None)
+    provider = context.__module__.split(".")[-1] if context else None
+    device = None
+    if provider in ("egl", "osmesa"):
+        # These two contexts already depend on PyOpenGL. EGL alone does not imply a GPU.
+        try:
+            from OpenGL import GL
+            name = GL.glGetString(GL.GL_RENDERER)
+            if name:
+                device = name.decode("utf-8", errors="replace")
+        except Exception:
+            logging.getLogger(__name__).debug("GL renderer query unavailable", exc_info=True)
+    return dict(classic_context=provider, classic_device=device)
+
+
 def _software_renderer(model, width, height):
     # CGL can lack a WindowServer connection in a headless macOS session.
     import ctypes as ct
@@ -161,10 +179,13 @@ class _Renderer:
         from .rendering.studio import modeled
         self.modeled = modeled(model)
         self.size = size
-        mode = "classic" if classic else os.environ.get("EOW_RENDERER", "auto")
+        self.requested = os.environ.get("EOW_RENDERER", "auto")
+        self.classic_only = classic
+        mode = "classic" if classic else self.requested
         if mode not in ("auto", "filament", "classic"):
             raise ValueError("EOW_RENDERER must be auto, filament or classic")
         self.classic = self.filament = None
+        self.classic_info = {}
         if mode != "classic":
             error = ("On a Mac, Filament needs the main thread" if _would_hang() else _filament_error())
             if not error:
@@ -186,6 +207,7 @@ class _Renderer:
             return self.filament.render(sim.data, name, getattr(sim, "liquid", None))
         if self.classic is None:
             self.classic = _classic(self.model, *self.size)
+            self.classic_info = _classic_info()
         r = self.classic
         r.update_scene(sim.data, camera=name)
         liquid = getattr(sim, "liquid", None)
@@ -257,6 +279,24 @@ class Camera:
             classic = bool(getattr(sim, "domain", None) or getattr(sim, "camera_width", None))
             sim._renderer = _Renderer(sim.model, sim.data, classic, (self.width, self.height))
         return sim._renderer.render(sim, self.name, depth)
+
+    def render_profile(self):
+        """Report the shared renderer after its first draw, without creating a GL context."""
+        renderer = self._sim._renderer
+        if renderer is None:
+            raise RuntimeError("Render a frame before requesting its profile")
+        filament = renderer.filament
+        profile = dict(requested=renderer.requested, classic_only=renderer.classic_only,
+                       rgb="classic" if filament is None else "filament",
+                       width=self.width, height=self.height, depth="classic", **renderer.classic_info)
+        if renderer.modeled and getattr(self._sim, "liquid", None) is not None:
+            profile["depth"] = "classic+liquid"
+        if filament is not None:
+            profile.update(api=BACKEND, quality="fast" if filament.fast else "quality",
+                           msaa=filament.msaa, scale=filament.scale, sky=filament.sky_name,
+                           bake_key=filament.bake_key,
+                           optics=bool(filament.optics and filament.optics.lib))
+        return profile
 
     def capture(self):
         """Color, depth and calibration as a `Picture` in the world frame."""

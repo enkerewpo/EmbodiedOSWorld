@@ -8,7 +8,7 @@ from PIL import Image
 
 from embodiedosworld.robots import ROBOTS
 from embodiedosworld.scenes.compose import particle_counts
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 
 def _save(sim, folder, stage):

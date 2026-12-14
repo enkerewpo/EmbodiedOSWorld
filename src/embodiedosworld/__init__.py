@@ -16,6 +16,6 @@ def __getattr__(name):
         from . import robot
         return getattr(robot, name)
     if name == "Simulation":
-        from .sdk import Simulation
+        from .simulation import Simulation
         return Simulation
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

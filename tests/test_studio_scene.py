@@ -7,7 +7,7 @@ from embodiedosworld.rendering.contact import Contacts
 from embodiedosworld.scenes.kitchen_assets import root
 from embodiedosworld.rendering.lightmap import SIZE, cache_path, receivers
 from embodiedosworld.rendering.studio import PARK, detail, parts
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 
 @pytest.fixture

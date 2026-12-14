@@ -6,7 +6,7 @@ import numpy as np
 
 from ..scenes.assembly import Assembly
 from ..scenes.materials import FINISH, MAPS
-from .devices import Belt, Button, Display, Motor, Sensor, Switch
+from .devices import Belt, Button, Display, Joint, Motor, Sensor, Switch
 from .store import load
 
 # Segments of a digit: middle, then clockwise from the top.
@@ -53,6 +53,13 @@ class Builder(Assembly):
         a.set_to_position(kp=stiffness or 60*force, dampratio=1)
         a.forcelimited, a.forcerange = True, [-force, force]
         device = Motor(name, speed, acceleration, start)
+        self.devices.append(device)
+        return child, device
+
+    def joint(self, name, xyz, axis, limit, slide=False):
+        """A part that a hand moves, which turns in radians or slides in meters. Returns (part, joint)."""
+        child = self.part(name, xyz, axis, limit, slide)
+        device = Joint(child.body.name, limit)
         self.devices.append(device)
         return child, device
 
@@ -133,12 +140,15 @@ class Builder(Assembly):
             faces += [(i, i+4, j+4), (i, j+4, j)]
         self.mesh(name, corners, faces, [(0, 1), (1, 1), (1, 0), (0, 0)]*2)
 
-    def scan(self, files, path, xyz=(0, 0, 0), scale=1., turn=0.):
-        """A model from a glTF file named in block.json. It does not collide, see `collide`."""
+    def scan(self, files, path, xyz=(0, 0, 0), scale=1., turn=0., only=None):
+        """A model from a glTF file in `self.files`, with its textures. It does not collide, see `collide`.
+
+        `only` takes one object of the file by its name, for a lid or a door that goes onto a moving part.
+        """
         from ..scenes import gltf
         yaw = np.deg2rad(turn)
-        for index, (key, p, n, uv, f) in enumerate(gltf.read(path, tuple(sorted(files.items())))):
-            name = f"scan_{path}_{index}_{scale}"
+        for index, (key, p, n, uv, f) in enumerate(gltf.read(path, tuple(sorted(files.items())), only)):
+            name = f"scan_{path}_{only}_{index}_{scale}"
             if self.spec.mesh(name) is None:
                 self.spec.add_mesh(name=name, uservert=(scale*p).ravel(), usernormal=n.ravel(), usertexcoord=uv.ravel(),
                                    userface=f.ravel(), maxhullvert=32, inertia=mj.mjtMeshInertia.mjMESH_INERTIA_CONVEX)

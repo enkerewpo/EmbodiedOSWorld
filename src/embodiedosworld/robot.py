@@ -25,20 +25,29 @@ class NewMessage(Exception):
 
 @dataclass(frozen=True)
 class Picture:
-    """Color and depth from one moment, with the calibration that belongs to them."""
+    """Color and depth from one moment, with the calibration that belongs to them.
+
+    `T` is the pose of the camera in `frame`: "base" if a `Robot` took the picture, "world" if a `Simulation` did.
+    """
     rgb: np.ndarray
     depth: np.ndarray  # meters along the optical axis, 0 where nothing was measured
     K: np.ndarray
-    T_base_camera: np.ndarray
+    T: np.ndarray
     frame: str
-    tick: int
+    tick: int = 0
 
     def point(self, u, v):
-        """Position in the robot's base frame of the pixel in column u and row v, or None without depth."""
+        """Position in `frame` of the pixel in column u and row v, ready for `move_tcp`. None without depth."""
         z = self.depth[v, u]
         if not z:
             return None
-        return self.T_base_camera[:3, :3] @ np.linalg.solve(self.K, [u, v, 1])*z + self.T_base_camera[:3, 3]
+        return self.T[:3, :3] @ np.linalg.solve(self.K, [u, v, 1])*z + self.T[:3, 3]
+
+    def points(self):
+        """Position of every pixel in `frame`, as an array of height x width x 3."""
+        v, u = np.indices(self.depth.shape)
+        rays = np.stack(((u-self.K[0, 2])/self.K[0, 0], (v-self.K[1, 2])/self.K[1, 1], np.ones(u.shape)), axis=-1)
+        return rays*self.depth[..., None] @ self.T[:3, :3].T + self.T[:3, 3]
 
 
 def request(method, params):
@@ -56,7 +65,7 @@ def _ask_trial(name, args):
     value = json.loads(text["text"])
     if reply.get("isError"):
         raise RobotError(value)
-    if name != "camera":
+    if name != "capture":
         return value
     from PIL import Image
     rgb, mm = (np.asarray(Image.open(io.BytesIO(base64.b64decode(image["data"])))) for image in images[:2])
@@ -65,8 +74,8 @@ def _ask_trial(name, args):
 
 
 def _simulate(name, options):
-    from .robot_tools import RobotTools
-    from .sdk import Simulation
+    from .connect.tools import RobotTools
+    from .simulation import Simulation
     sim = Simulation(name, **options)
     tools = RobotTools(sim, name)
 
@@ -81,8 +90,8 @@ def _simulate(name, options):
 class Robot:
     """`Robot("panda")` starts a simulation of your own. `Robot()` takes the robot of the trial around you.
 
-    Further options, such as `scene="my-scene.json"`, go to `Simulation`. Positions are in the base frame,
-    in meters, and quaternions are scalar first. Every call takes 100 ms of simulated time.
+    Further options, such as `scene="my-scene.json"`, go to `Simulation`. Positions are meters in the base frame
+    of the robot, see docs/coordinates.md, and quaternions are scalar first. Every call takes 100 ms of simulated time.
     """
 
     def __init__(self, name=None, **options):
@@ -153,6 +162,7 @@ class Arm(Device):
         self._wxyz = wxyz
 
     def get_joint_positions(self):
+        """Radians, from the base to the hand."""
         return np.array(self._robot.state()["position_rad"])
 
     def get_tcp_pose(self):
@@ -161,15 +171,16 @@ class Arm(Device):
         return np.array(state["xyz_m"]), np.array(state["wxyz"])
 
     def move_joints(self, q, speed=1., blocking=True):
+        """Move every joint to an angle in radians. `speed` is that of the fastest joint."""
         self._wxyz = None
-        self._move(blocking, "joints", position_rad=[float(x) for x in q], speed_rad_s=speed)
+        self._move(blocking, "move_joints", position_rad=[float(x) for x in q], speed_rad_s=speed)
 
     def move_tcp(self, position, quaternion=None, speed=.2, blocking=True):
         """Move the fingertips in a straight line. Without a quaternion the hand keeps its direction."""
         if quaternion is None:
             quaternion = self._wxyz if self._wxyz is not None else self._robot.state()["wxyz"]
         self._wxyz = [float(x) for x in quaternion]
-        self._move(blocking, "tcp", xyz_m=[float(x) for x in position], wxyz=self._wxyz, speed_m_s=speed)
+        self._move(blocking, "move_tcp", xyz_m=[float(x) for x in position], wxyz=self._wxyz, speed_m_s=speed)
 
 
 class Gripper(Device):
@@ -178,13 +189,15 @@ class Gripper(Device):
         self.max_width = max_width
 
     def get_width(self):
+        """Opening between the fingers in meters."""
         return self._robot.state()["width_m"]
 
     def set_width(self, width, force=14):
         """Start to open or close, without waiting."""
-        self._robot.call("gripper", width_m=width, force_n=force)
+        self._robot.call("set_gripper", width_m=width, force_n=force)
 
     def open(self):
+        """Open all the way and wait."""
         self.set_width(self.max_width)
         self.wait()
 
@@ -199,12 +212,13 @@ class Camera:
         self._robot, self.name = robot, name
 
     def capture(self):
-        return self._robot.call("camera", name_of_camera=self.name)
+        """A `Picture` in the base frame."""
+        return self._robot.call("capture", camera=self.name)
 
 
 class Base(Device):
     def __init__(self, robot):
-        super().__init__(robot, "navigate")
+        super().__init__(robot, "base")
 
     def get_odometry(self):
         """(x, y, yaw) since the start."""
@@ -221,7 +235,8 @@ class Head(Device, Camera):
         Camera.__init__(self, robot, name)
 
     def turn(self, pan, tilt, blocking=True):
-        self._move(blocking, "head", pan_rad=pan, tilt_rad=tilt)
+        """Look to the left and up with positive angles, in radians."""
+        self._move(blocking, "turn_head", pan_rad=pan, tilt_rad=tilt)
 
 
 class Torso(Device):
@@ -229,4 +244,5 @@ class Torso(Device):
         super().__init__(robot, "torso")
 
     def move(self, height, blocking=True):
-        self._move(blocking, "torso", height_m=height)
+        """Raise or lower the body, in meters."""
+        self._move(blocking, "move_torso", height_m=height)

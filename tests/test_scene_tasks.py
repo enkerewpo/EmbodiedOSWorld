@@ -2,7 +2,7 @@
 import pytest
 
 from embodiedosworld.episodes.episode import load_episode, scene_options
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 from scripts.check_scenes import CONTROLS, EPISODES, run
 
 

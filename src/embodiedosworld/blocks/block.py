@@ -13,7 +13,7 @@ class Block:
     main = None           # The part that a task means when it names the whole block, such as the body of a fridge.
     clearance = False     # Its moving parts keep clear of each other, so they may push against everything.
     origin = (0, 0, 0)    # The point that a robot is told when it asks where the block is.
-    files = {}            # Large files named in block.json: path to the downloaded copy.
+    files = {}            # Models and pictures, beside block.py or downloaded: path to the file on this computer.
 
     def __init__(self, **options):
         for key, value in options.items():

@@ -16,3 +16,13 @@ def test_go2_climbs_over_a_flight_of_stairs_on_its_own_legs():
     # No jumps: the base never moves faster than 3 m/s.
     assert np.linalg.norm(np.diff(path, axis=0), axis=1).max() < .003
     assert not dog.data.warning.number.any()
+
+
+def test_go2_sees_with_the_same_camera_as_the_other_robots():
+    dog = Go2(dict(schema="scene.v1", ground="paving", blocks=[dict(block="trash_can", name="can", at=[2, 0])]))
+    dog.step(forward=0)
+    picture = dog.camera.capture()
+    assert picture.rgb.shape == (480, 640, 3) and picture.frame == "world"
+    # The middle of the can is straight ahead. Its front is about 2 m from the origin.
+    x, y, z = picture.point(320, 240)
+    assert 1.6 < x < 2.1 and abs(y) < .05 and 0 < z < 1

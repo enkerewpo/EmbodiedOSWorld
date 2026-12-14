@@ -1,0 +1,11 @@
+{
+  "schema": "scene.v1",
+  "room": {"x": [-2.2, 2.2], "y": [-2.2, 2.2], "floor": "wood", "windows": ["west", "south"]},
+  "camera": {"eye": [-0.9, -1.75, 1.75], "target": [0.95, 0.1, 0.85], "fov": 50},
+  "blocks": [
+    {"block": "../blocks/drawer_cabinet", "name": "cabinet", "at": [1.35, 0], "turn": -90, "parts": {"drawer_1": "drawer.n.01_1"}},
+    {"block": "small_plant", "on": "cabinet:counter", "at": [-0.32, 0]},
+    {"block": "book", "on": "cabinet:counter", "at": [0.2, 0]},
+    {"block": "bowl", "on": "cabinet:shelf", "at": [-0.2, 0]}
+  ]
+}

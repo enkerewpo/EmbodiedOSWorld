@@ -7,11 +7,12 @@ ROOT = Path(__file__).resolve().parent
 
 
 # All of the package that an agent gets. The simulator and the tasks stay outside.
-LIBRARY = [ROOT.parent / "src" / "embodiedosworld" / name for name in ("__init__.py", "robot.py")]
+PACKAGE = ROOT.parent / "src" / "embodiedosworld"
+LIBRARY = [PACKAGE / name for name in ("__init__.py", "robot.py", "connect/__init__.py", "connect/mcp.py")]
 
 
 def inputs(agent):
-    files = [ROOT / name for name in ("Dockerfile", "build.py", "launch.py", "robot.py")] + LIBRARY
+    files = [ROOT / name for name in ("Dockerfile", "build.py", "launch.py")] + LIBRARY
     if agent == "script":
         files.append(ROOT / "script.py")
     return {str(path.relative_to(ROOT.parent)): hashlib.sha256(path.read_bytes()).hexdigest() for path in files}

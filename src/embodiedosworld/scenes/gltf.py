@@ -1,5 +1,6 @@
 """Read the triangles and materials of a glTF 2.0 file. Positions come out in meters, Z up."""
 from functools import lru_cache
+import io
 import json
 from pathlib import Path
 import struct
@@ -25,8 +26,11 @@ def _matrix(node):
 
 
 @lru_cache(maxsize=64)
-def read(path, files):
-    """List of (material key, positions, normals, texture coordinates, triangles)."""
+def read(path, files, only=None):
+    """List of (material key, positions, normals, texture coordinates, triangles).
+
+    `only` is the name of one object in the file. It stays where it is in the whole model.
+    """
     files = dict(files)
     raw = Path(files[path]).read_bytes()
     chunk = None
@@ -40,7 +44,10 @@ def read(path, files):
     here = Path(path).parent
 
     def beside(uri):
-        return files[(here/uri).as_posix()]
+        name = (here/uri).as_posix()
+        if name not in files:
+            raise ValueError(f"{path} needs {name}, which is neither beside block.py nor listed in block.json")
+        return files[name]
 
     buffers = [Path(beside(b["uri"])).read_bytes() if "uri" in b else chunk for b in doc["buffers"]]
 
@@ -57,14 +64,19 @@ def read(path, files):
     def image(slot):
         if slot is None:
             return None
-        return str(beside(doc["images"][doc["textures"][slot["index"]]["source"]]["uri"]))
+        source = doc["images"][doc["textures"][slot["index"]]["source"]]
+        if "uri" in source:
+            return str(beside(source["uri"]))
+        view = doc["bufferViews"][source["bufferView"]]  # A .glb has its pictures inside.
+        start = view.get("byteOffset", 0)
+        return io.BytesIO(buffers[view["buffer"]][start:start+view["byteLength"]])
 
     stem, out = Path(path).stem, []
 
-    def visit(index, frame):
+    def visit(index, frame, wanted):
         node = doc["nodes"][index]
-        frame = frame @ _matrix(node)
-        for part in doc["meshes"][node["mesh"]]["primitives"] if "mesh" in node else ():
+        frame, wanted = frame @ _matrix(node), wanted or node.get("name") == only
+        for part in doc["meshes"][node["mesh"]]["primitives"] if wanted and "mesh" in node else ():
             number = part.get("material", -1)
             look = doc["materials"][number] if number >= 0 else {}
             surface = look.get("pbrMetallicRoughness", {})
@@ -90,10 +102,13 @@ def read(path, files):
             up = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]])  # glTF is Y up and faces +z.
             out.append((key, (p @ up).astype("f4"), (n @ up).astype("f4"), uv, f.astype("i4")))
         for child in node.get("children", ()):
-            visit(child, frame)
+            visit(child, frame, wanted)
 
     for index in doc["scenes"][doc.get("scene", 0)]["nodes"]:
-        visit(index, np.eye(4))
+        visit(index, np.eye(4), only is None)
+    if not out:
+        names = ", ".join(node["name"] for node in doc["nodes"] if "name" in node)
+        raise ValueError(f"{path} has no object named {only}. It has {names}")
     return out
 
 

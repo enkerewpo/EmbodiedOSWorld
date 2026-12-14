@@ -7,7 +7,7 @@ import mujoco as mj
 import numpy as np
 
 from embodiedosworld.episodes.episode import Checker
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 _TASKS = Path(__file__).resolve().parents[1] / "tasks"
 _SOURCE = {"pick": "mug", "pour": "glass", "stack": "cup"}

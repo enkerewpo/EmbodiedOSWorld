@@ -8,7 +8,7 @@ import pytest
 
 from embodiedosworld.scenes.kitchen_assets import root
 from embodiedosworld.predicates import Predicates, load_task
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 _PATH = Path(__file__).resolve().parents[1]
 _SHOW = runpy.run_path(str(_PATH / "scripts" / "showcase.py"))

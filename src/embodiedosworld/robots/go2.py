@@ -9,6 +9,7 @@ import mujoco as mj
 import numpy as np
 
 from .. import blocks
+from ..camera import Camera
 from ..downloads import robot_file
 from ..scenes import files
 
@@ -28,7 +29,10 @@ def wrap(angle):
 
 
 class Go2:
-    """A scene with a Go2 in it. Only the twelve joint torques move the robot."""
+    """A scene with a Go2 in it. Only the twelve joint torques move the robot.
+
+    `camera.capture()`, `walk` and `face` work in the world frame, like those of `Simulation`.
+    """
     gait, stiffness = "go2_gait.npz", 35.
 
     def __init__(self, scene, x=0., y=0., yaw=0.):
@@ -58,6 +62,7 @@ class Go2:
         self.action, self.stride = np.zeros(12), 0.
         self.unseen = -1  # a body that does not count as ground, such as one in the gripper
         self.on_step = self._renderer = None
+        self.camera = Camera(self, "front")  # in the head
 
     def robot(self):
         return mj.MjSpec.from_file(str(robot_file("unitree_go2/go2.xml")))
@@ -73,13 +78,6 @@ class Go2:
     def yaw(self):
         w, x, y, z = self.data.qpos[3:7]
         return np.arctan2(2*(w*z+x*y), 1-2*(y*y+z*z))
-
-    def picture(self, width=640, height=480):
-        """What the camera in the head sees, as an RGB image."""
-        if self._renderer is None or (self._renderer.width, self._renderer.height) != (width, height):
-            self._renderer = mj.Renderer(self.model, height, width)
-        self._renderer.update_scene(self.data, "front")
-        return self._renderer.render()
 
     def ground(self):
         """How far the ground lies below the robot at the points in GROUND, read from the simulator, not a sensor."""
@@ -119,6 +117,7 @@ class Go2:
             raise RuntimeError(f"The robot fell over at {d.qpos[:3].round(2)}")
 
     def face(self, yaw):
+        """Turn on the spot until it looks along `yaw`, in radians from +x."""
         for _ in range(500):
             if abs(error := wrap(yaw-self.yaw)) < .1:
                 return

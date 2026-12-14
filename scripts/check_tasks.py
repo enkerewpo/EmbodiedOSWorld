@@ -12,14 +12,14 @@ import imageio_ffmpeg
 import mujoco as mj
 import numpy as np
 
-from embodiedosworld import world_pb2 as pb
+from embodiedosworld.connect import world_pb2 as pb
 from embodiedosworld.camera import Camera
 from embodiedosworld.episodes.episode import Checker, load_episode, modeled_episode, scene_options, validate_episode
 from embodiedosworld.episodes.instructions import CANCEL_DRAWER, REPLACE_MUG, TASK_TEXT
 from embodiedosworld.episodes.hardware import Hardware
 from embodiedosworld.episodes.record import settle
 from embodiedosworld.scenes.compose import particle_counts
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 import reference_table
 import showcase

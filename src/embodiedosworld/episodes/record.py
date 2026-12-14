@@ -121,7 +121,7 @@ class Recorder(ShowcaseRecorder):
         self.trace, self.ticks, self.logs, self.volumes = [], [], {}, []
         np.save(self.root/"start.npy", state)
         package = Path(__file__).parents[1]
-        files = [*package.rglob("*.py"), *package.rglob("*.cpp"), package/"world.proto", Path(episode)]
+        files = [*package.rglob("*.py"), *package.rglob("*.cpp"), package/"connect/world.proto", Path(episode)]
         files.extend(Path(episode).parent/c["final"] for c in cfg["checks"] if "final" in c)
         lock = package.parents[1]/"uv.lock"
         if lock.is_file():

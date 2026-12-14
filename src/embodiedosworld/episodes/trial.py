@@ -8,7 +8,7 @@ import time
 
 from google.protobuf.json_format import MessageToDict
 
-from .. import world_pb2 as pb
+from ..connect import world_pb2 as pb
 from . import realtime
 from .hardware import PROTOCOL
 

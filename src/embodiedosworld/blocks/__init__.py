@@ -7,6 +7,6 @@ from .block import COLORS, Block
 from .builder import place
 from .devices import Belt, Button
 from .running import Running
-from .store import add, catalog, kinds, load, manifest
+from .store import LIMIT, add, catalog, kinds, load, manifest
 
-__all__ = ["COLORS", "Belt", "Block", "Button", "Running", "add", "catalog", "kinds", "load", "manifest", "place"]
+__all__ = ["COLORS", "LIMIT", "Belt", "Block", "Button", "Running", "add", "catalog", "kinds", "load", "manifest", "place"]

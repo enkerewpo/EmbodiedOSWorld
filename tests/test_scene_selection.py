@@ -5,12 +5,12 @@ import sys
 
 import pytest
 
-from embodiedosworld import SCENES, cli
+from embodiedosworld import SCENES, cli, quickstart
 from embodiedosworld.episodes.episode import Checker, load_episode, scene_options, validate_episode
 from embodiedosworld.episodes.record import settle
 from embodiedosworld.scenes.compose import particle_counts
-from embodiedosworld.sdk import Simulation
-from embodiedosworld.server import World
+from embodiedosworld.simulation import Simulation
+from embodiedosworld.connect.server import World
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,10 +21,10 @@ CHANGES = ROOT / "episodes/changes.json"
 def test_quickstart_scene(monkeypatch, scene):
     monkeypatch.chdir(ROOT)
     monkeypatch.setattr(sys, "argv", ["eow", "quickstart", "--scene", scene])
-    monkeypatch.setattr(cli, "preflight", lambda: None)
+    monkeypatch.setattr(quickstart, "preflight", lambda: None)
     calls = []
-    monkeypatch.setattr(cli.subprocess, "run", lambda cmd, **kw: calls.append(cmd[1:]))
-    monkeypatch.setattr(cli, "trial", lambda clock, *, scene: calls.append((clock, scene)))
+    monkeypatch.setattr(quickstart.subprocess, "run", lambda cmd, **kw: calls.append(cmd[1:]))
+    monkeypatch.setattr(quickstart, "trial", lambda clock, *, scene: calls.append((clock, scene)))
     cli.main()
     assert calls == [["scripts/fetch_panda.py"], ("lockstep", scene)]
 

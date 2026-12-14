@@ -9,7 +9,7 @@ import subprocess
 import sys
 import threading
 
-MCP = ["/usr/local/bin/robot", "mcp"]
+MCP = ["/usr/local/bin/eow", "mcp"]
 API = "http://127.0.0.1:8172"
 
 
@@ -40,16 +40,16 @@ def command(agent, model, prompt):
         os.environ.update(ANTHROPIC_BASE_URL=API, ANTHROPIC_DEFAULT_HAIKU_MODEL=model,
                           CLAUDE_CODE_MAX_OUTPUT_TOKENS="2048", MAX_THINKING_TOKENS="0",
                           CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1")
-        config = {"mcpServers": {"robot": {"command": MCP[0], "args": MCP[1:]}}}
+        config = {"mcpServers": {"embodiedosworld": {"command": MCP[0], "args": MCP[1:]}}}
         return ["claude", "-p", "--verbose", "--output-format", "stream-json",
                 "--model", model, "--strict-mcp-config", "--mcp-config", json.dumps(config),
-                "--permission-mode", "dontAsk", "--allowedTools", "mcp__robot,Bash,Read,Write,Edit",
+                "--permission-mode", "dontAsk", "--allowedTools", "mcp__embodiedosworld,Bash,Read,Write,Edit",
                 "--tools", "Bash,Read,Write,Edit", "--no-session-persistence", "--max-budget-usd", "1", "--", prompt]
     if agent == "opencode":
         config = {"enabled_providers": ["anthropic"], "autoupdate": False,
                   "provider": {"anthropic": {"options": {"baseURL": API + "/v1"}}},
-                  "mcp": {"robot": {"type": "local", "command": MCP}},
-                  "permission": {"*": "deny", "robot_*": "allow", "bash": "allow", "read": "allow", "edit": "allow"}}
+                  "mcp": {"embodiedosworld": {"type": "local", "command": MCP}},
+                  "permission": {"*": "deny", "embodiedosworld_*": "allow", "bash": "allow", "read": "allow", "edit": "allow"}}
         os.environ.update(OPENCODE_CONFIG_CONTENT=json.dumps(config),
                           OPENCODE_DISABLE_MODELS_FETCH="true", OPENCODE_DISABLE_AUTOUPDATE="true")
         return ["opencode", "run", "--format", "json",
@@ -64,7 +64,7 @@ name = "Trial"
 base_url = "{API}/v1"
 env_key = "CODEX_API_KEY"
 wire_api = "responses"
-[mcp_servers.robot]
+[mcp_servers.embodiedosworld]
 default_tools_approval_mode = "approve"
 command = "{MCP[0]}"
 args = ["mcp"]

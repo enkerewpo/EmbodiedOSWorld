@@ -4,7 +4,7 @@ import sys
 
 import grpc
 
-from embodiedosworld import world_pb2 as pb, world_pb2_grpc as rpc
+from embodiedosworld.connect import world_pb2 as pb, world_pb2_grpc as rpc
 
 # Known cup axis and table height in each robot's initial base frame.
 STATIONS = {"panda": (.46, 0, .05), "tiago": (.57, -.2, .55)}

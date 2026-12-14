@@ -9,8 +9,8 @@ import pytest
 
 from embodiedosworld.episodes.episode import load_episode
 from embodiedosworld.predicates import Predicates
-from embodiedosworld.sdk import Simulation
-from embodiedosworld.server import World, serve
+from embodiedosworld.simulation import Simulation
+from embodiedosworld.connect.server import World, serve
 
 _ROOT = Path(__file__).parents[1]
 

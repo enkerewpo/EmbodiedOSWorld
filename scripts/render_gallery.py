@@ -8,7 +8,7 @@ from embodiedosworld import SCENES
 from embodiedosworld.rendering import lightmap
 from embodiedosworld.rendering.studio import parts
 from embodiedosworld.robots import ROBOTS
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 
 VIEWS = ["apartment-hall", "apartment-study", "connected-garden"]

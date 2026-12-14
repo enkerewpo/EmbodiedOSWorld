@@ -58,7 +58,7 @@ def call(name, **args):
     result = rpc("tools/call", name=name, arguments=args)
     assert not result.get("isError"), name
     data, *images = result["content"]
-    if name == "camera":
+    if name == "capture":
         assert len(images) == 3
         for block, bits in zip(images, [8, 16, 8]):
             png = base64.b64decode(block["data"])
@@ -84,31 +84,31 @@ def exercise(prompt):
     rpc("initialize", protocolVersion="2025-06-18", capabilities={}, clientInfo={"name":"test","version":"1"})
     child.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
     tools = rpc("tools/list")
-    assert tools == json.loads(subprocess.check_output(["robot", "list"]))
+    assert tools == json.loads(subprocess.check_output(["eow", "tools"]))
     for name in ("truth", "evaluator", "reset"):
         check(name, rpc("tools/call", name=name, arguments={})["isError"])
     assert call("inbox") == prompt.split("\n\n")[-1]
     call("ack")
     state = call("state")
     for camera in ["external", "wrist"] + (["head"] if "head_rad" in state else []):
-        frame = call("camera", name_of_camera=camera)
-        query = dict(name_of_camera=camera, frame_tick=frame["frame_tick"], u=320, v=240)
+        frame = call("capture", camera=camera)
+        query = dict(camera=camera, frame_tick=frame["frame_tick"], u=320, v=240)
         point = call("depth_point", **query)
         assert point["frame"] == frame["frame"]
-        cli = json.loads(subprocess.check_output(["robot", "depth_point", json.dumps(query)]))
+        cli = json.loads(subprocess.check_output(["eow", "call", "depth_point", json.dumps(query)]))
         assert point == json.loads(cli["content"][0]["text"])
     if "head_rad" in state:
-        call("head", pan_rad=.08, tilt_rad=-.1)
-        call("torso", height_m=.16)
+        call("turn_head", pan_rad=.08, tilt_rad=-.1)
+        call("move_torso", height_m=.16)
         call("navigate", x_m=.03, y_m=0, yaw_rad=.1)
         for _ in range(15):
-            if call("status")["navigate"]["status"] == "reached":
+            if call("status")["base"]["status"] == "reached":
                 break
         else:
             raise RuntimeError("navigation did not converge")
     q = state["position_rad"]
     q[0] += .25
-    call("joints", position_rad=q, speed_rad_s=.5)
+    call("move_joints", position_rad=q, speed_rad_s=.5)
     for _ in range(25):
         message = call("inbox")
         if not message:
@@ -116,7 +116,7 @@ def exercise(prompt):
         call("ack")
         if "Cancel" in message:
             call("stop")
-            call("gripper", width_m=state["max_width_m"], force_n=15)
+            call("set_gripper", width_m=state["max_width_m"], force_n=15)
             call("status")
             return
         if "mug" in message:
@@ -124,13 +124,13 @@ def exercise(prompt):
             state = call("state")
             xyz = state["xyz_m"]
             xyz[2] += .01
-            call("tcp", xyz_m=xyz, wxyz=state["wxyz"], speed_m_s=.1)
-            call("gripper", width_m=.025, force_n=12)
+            call("move_tcp", xyz_m=xyz, wxyz=state["wxyz"], speed_m_s=.1)
+            call("set_gripper", width_m=.025, force_n=12)
     raise RuntimeError("incomplete interaction")
 
 
 seq = 0
-with subprocess.Popen(["robot", "mcp"], text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as child:
+with subprocess.Popen(["eow", "mcp"], text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as child:
     try:
         exercise(sys.argv[1])
     finally:

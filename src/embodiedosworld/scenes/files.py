@@ -27,14 +27,18 @@ def engine_name(name):
     return _SCENE.get(name, name)
 
 
+def parse(path):
+    """Read a scene file. A block given as a path counts from the folder of that file."""
+    scene = json.loads(Path(path).read_text())
+    for entry in scene.get("blocks", []) if isinstance(scene, dict) else []:
+        if isinstance(entry, dict) and "/" in str(entry.get("block")):
+            entry["block"] = str((Path(path).parent/entry["block"]).resolve())
+    return scene
+
+
 def read(source):
     """Accept a path or an already parsed scene and return a checked copy."""
-    scene = json.loads(json.dumps(source) if isinstance(source, dict) else Path(source).read_text())
-    if not isinstance(source, dict) and isinstance(scene, dict):
-        for entry in scene.get("blocks", []):
-            # A name stays a name. A path counts from the folder of the scene file.
-            if isinstance(entry, dict) and "/" in str(entry.get("block")):
-                entry["block"] = str((Path(source).parent/entry["block"]).resolve())
+    scene = json.loads(json.dumps(source)) if isinstance(source, dict) else parse(source)
     from .checks import validate
     problems = validate(scene)
     if problems:

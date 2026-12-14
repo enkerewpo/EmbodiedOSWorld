@@ -1,0 +1,59 @@
+"""The robot's tools over MCP, or one at a time in a shell. `eow mcp`, `eow tools` and `eow call` end up here.
+
+In a trial the agent has this file and robot.py, not the simulator, so nothing else of the package is imported.
+"""
+import json
+import os
+import sys
+
+from ..robot import TRIAL, request
+
+VERSIONS = ("2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25")
+USAGE = "eow mcp | eow tools | eow call TOOL ['{\"argument\": value}']"
+
+
+def reply(message, ask):
+    """The answer to one JSON-RPC message, or None. `ask` takes the MCP method and its parameters."""
+    if "id" not in message:
+        return None
+    method, params = message["method"], message.get("params", {})
+    answer = {"jsonrpc": "2.0", "id": message["id"]}
+    if method == "initialize":
+        version = params.get("protocolVersion")
+        answer["result"] = dict(protocolVersion=version if version in VERSIONS else VERSIONS[2],
+                                capabilities={"tools": {}},
+                                serverInfo={"name": "embodiedosworld", "version": "1.0.0"})
+    elif method == "ping":
+        answer["result"] = {}
+    elif method in ("tools/list", "tools/call"):
+        answer["result"] = ask(method, params)
+    else:
+        answer["error"] = {"code": -32601, "message": "Method not found"}
+    return answer
+
+
+def serve(ask=request, output=sys.stdout):
+    """Answer an MCP client on standard input until it hangs up."""
+    for line in sys.stdin:
+        try:
+            answer = reply(json.loads(line), ask)
+        except (ValueError, KeyError, TypeError, AttributeError, OSError):
+            answer = {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid request"}}
+        if answer:
+            print(json.dumps(answer), file=output, flush=True)
+
+
+def main(args=None):
+    """The command as it works inside a trial."""
+    args = sys.argv[1:] if args is None else args
+    if args not in (["mcp"], ["tools"]) and not (args[:1] == ["call"] and len(args) in (2, 3)):
+        sys.exit(USAGE)
+    if not os.path.exists(TRIAL):
+        sys.exit("No trial is running here. `eow mcp --robot panda` starts a simulation of your own")
+    if args == ["mcp"]:
+        return serve()
+    if args == ["tools"]:
+        return print(json.dumps(request("tools/list", {})))
+    result = request("tools/call", dict(name=args[1], arguments=json.loads(args[2]) if args[2:] else {}))
+    print(json.dumps(result))
+    sys.exit(int(result.get("isError", False)))

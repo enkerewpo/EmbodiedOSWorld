@@ -10,7 +10,7 @@ from embodiedosworld.scenes.environments import layout
 from embodiedosworld.episodes.episode import Checker, load_episode, scene_options
 from embodiedosworld.episodes.record import ShowcaseRecorder, settle
 from embodiedosworld.robots import ROBOTS
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 if __package__:
     from . import reference_table

@@ -20,8 +20,9 @@ import egress
 import relay
 import run
 import worker
-from embodiedosworld import navigation, robot_tools
-from embodiedosworld.sdk import Simulation
+from embodiedosworld import navigation
+from embodiedosworld.robot import Picture
+from embodiedosworld.simulation import Simulation
 sys.path.pop(0)
 
 
@@ -243,15 +244,15 @@ def test_text_only_no_timer():
         w = worker.Worker(sim, "panda")
 
         def call(name, **kwargs):
-            return w.dispatch("tools/call", {"name": name, "arguments": kwargs})
+            return w.answer("tools/call", {"name": name, "arguments": kwargs})
 
         assert call("ack")["isError"]
         assert json.loads(call("inbox")["content"][0]["text"]) == worker.TEXT[0]
         assert not call("ack").get("isError")
         assert call("truth")["isError"] and call("reset")["isError"]
         assert call("inbox", seq=3)["isError"]
-        assert call("gripper", width_m=-1, force_n=1)["isError"]
-        assert call("joints", position_rad=[0]*7, speed_rad_s=float("nan"))["isError"]
+        assert call("set_gripper", width_m=-1, force_n=1)["isError"]
+        assert call("move_joints", position_rad=[0]*7, speed_rad_s=float("nan"))["isError"]
         w.advance(600)
         assert json.loads(call("inbox")["content"][0]["text"]) is None
         result = w.finish()
@@ -264,10 +265,10 @@ def test_no_adapter_stop():
         w = worker.Worker(sim, "panda")
         q = w.state()["position_rad"]
         q[0] += .4
-        w.dispatch("tools/call", dict(name="joints", arguments=dict(position_rad=q, speed_rad_s=.5)))
+        w.answer("tools/call", dict(name="move_joints", arguments=dict(position_rad=q, speed_rad_s=.5)))
         assert w.messages == [1, 2]
         assert w.jobs["arm"]["status"] == "running" and w.transitions == []
-        w.dispatch("tools/call", {"name": "stop"})
+        w.answer("tools/call", {"name": "stop"})
         assert w.jobs["arm"]["status"] == "stopped"
 
 
@@ -667,27 +668,26 @@ def test_reconcile_auxiliary_and_reasoning():
     ("tiago", "wrist"), ("tiago", "head"),
 ])
 def test_calibrated_pixel(monkeypatch, robot, camera):
-    from embodiedosworld.camera import point_cloud
     from PIL import Image
     import base64
-    depth = np.full((480, 640), 1.2344)
-    depth[0, :4] = [0, float("nan"), float("inf"), 1000]
-    depth[20, 40] = .4128
-    monkeypatch.setattr(robot_tools.Camera, "capture", lambda cam:
-                        (np.zeros((480, 640, 3), dtype=np.uint8), depth, cam.K, cam.T_world_camera))
+    axial = np.full((480, 640), 1.2344)
+    axial[0, :4] = [0, float("nan"), float("inf"), 1000]
+    axial[20, 40] = .4128
+    monkeypatch.setattr("embodiedosworld.connect.tools.Camera.render", lambda cam, depth=False:
+                        axial if depth else np.zeros((480, 640, 3), dtype=np.uint8))
     with Simulation(robot, kitchen="real") as sim:
         w = worker.Worker(sim, robot)
         def call(name, **params):
-            args = dict(name_of_camera=camera, **params)
-            return w.dispatch("tools/call", dict(name=name, arguments=args))
+            args = dict(camera=camera, **params)
+            return w.answer("tools/call", dict(name=name, arguments=args))
 
         def point(u, v, tick=0):
             return call("depth_point", frame_tick=tick, u=u, v=v)
 
         assert point(40, 20)["isError"] and w.tick == 0
-        header, rgb, raw, preview = call("camera")["content"]
+        header, rgb, raw, preview = call("capture")["content"]
         meta = json.loads(header["text"])
-        assert meta["frame"] == sim.robot.base
+        assert meta["frame"] == "base"
         def decode(block):
             return np.asarray(Image.open(io.BytesIO(base64.b64decode(block["data"]))))
         mm = decode(raw)
@@ -696,14 +696,14 @@ def test_calibrated_pixel(monkeypatch, robot, camera):
         assert color.shape == (532, 640, 3) and not color[0, 0].any()
         assert np.array_equal(color[20, 40], color[490, 40])
         assert np.array_equal(color[100, 50], color[490, 600])
-        expected = point_cloud(mm.astype(float)/1000, np.array(meta["K"]), np.array(meta["T_base_camera"]))
-        depth[:] = .9
+        expected = Picture(None, mm/1000, np.array(meta["K"]), np.array(meta["T_base_camera"]), "base").points()
+        axial[:] = .9
         result = json.loads(point(40, 20)["content"][0]["text"])
         assert result["depth_m"] == .413 and np.allclose(result["xyz_m"], expected[20, 40])
         assert json.loads(point(0, 0)["content"][0]["text"])["xyz_m"] is None
         for u, v in [(0, 480), (-1, 0), (640, 0), (False, 1), (1.5, 0)]:
             assert point(u, v)["isError"]
-        call("camera")
+        call("capture")
         assert point(40, 20)["isError"]
 
 
@@ -743,20 +743,20 @@ def test_wait(robot):
         w = worker.Worker(sim, robot)
 
         def call(name, **args):
-            result = w.dispatch("tools/call", dict(name=name, arguments=args))
+            result = w.answer("tools/call", dict(name=name, arguments=args))
             assert not result.get("isError")
             return json.loads(result["content"][0]["text"])
 
-        assert w.dispatch("tools/call", dict(name="wait", arguments=dict(device="arm", timeout_ms=10)))["isError"]
+        assert w.answer("tools/call", dict(name="wait", arguments=dict(device="arm", timeout_ms=10)))["isError"]
         assert w.tick == 0
         call("inbox")
         call("ack")
         q = w.state()["position_rad"]
         q[0] += .25
-        call("joints", position_rad=q, speed_rad_s=.5)
+        call("move_joints", position_rad=q, speed_rad_s=.5)
         start = w.tick
         for duration in (20000, worker.END + 1, 0, 1.5, True):
-            error = w.dispatch("tools/call", dict(name="wait", arguments=dict(device="arm", timeout_ms=duration)))
+            error = w.answer("tools/call", dict(name="wait", arguments=dict(device="arm", timeout_ms=duration)))
             assert error["isError"]
             message = error["content"][0]["text"]
             assert "timeout_ms" in message and "12000" in message
@@ -773,15 +773,15 @@ def test_wait(robot):
         result = call("wait", device="arm", timeout_ms=100)
         assert result["reason"] == "terminal" and result["elapsed_ms"] == 0
         assert result["status"] == call("status")["arm"]["status"] == "stopped"
-        call("gripper", width_m=.025, force_n=12)
+        call("set_gripper", width_m=.025, force_n=12)
         assert call("wait", device="gripper", timeout_ms=500)["reason"] == "inbox"
         assert call("inbox") == worker.TEXT[2]
         call("ack")
-        call("joints", position_rad=q, speed_rad_s=.01)
+        call("move_joints", position_rad=q, speed_rad_s=.01)
         w.tick = worker.END - 6
         result = call("wait", device="arm", timeout_ms=200)
         assert w.tick == worker.END and result["elapsed_ms"] == 6 and result["reason"] == "timeout"
-        assert w.dispatch("tools/call", dict(name="state"))["isError"]
+        assert w.answer("tools/call", dict(name="state"))["isError"]
 
 
 def test_wait_wakes_at_exact_issue_and_terminal_ticks():
@@ -791,9 +791,9 @@ def test_wait_wakes_at_exact_issue_and_terminal_ticks():
         w.call("ack", {})
         q = w.state()["position_rad"]
         q[0] += .25
-        w.call("joints", dict(position_rad=q, speed_rad_s=.5))
+        w.call("move_joints", dict(position_rad=q, speed_rad_s=.5))
         def wait():
-            result = w.dispatch("tools/call", dict(name="wait", arguments=dict(device="arm", timeout_ms=3000)))
+            result = w.answer("tools/call", dict(name="wait", arguments=dict(device="arm", timeout_ms=3000)))
             return json.loads(result["content"][0]["text"])
         wake = wait()
         assert wake["reason"] == "inbox" and wake["elapsed_ms"] == w.tick == w.triggers[-1]["tick"] > 0

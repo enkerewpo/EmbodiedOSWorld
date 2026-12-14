@@ -6,7 +6,7 @@ import pytest
 from embodiedosworld.scenes import files
 from embodiedosworld.episodes.episode import load_episode
 from embodiedosworld.episodes.hardware import Hardware
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 EPISODE = Path(__file__).parents[1]/"episodes/changes.json"
 SCENE = dict(schema="scene.v1", ground="paving", gnss=dict(latitude=51.4779, longitude=0., altitude=46.),

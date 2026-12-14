@@ -10,7 +10,7 @@ from embodiedosworld.episodes.collection import Collection
 from embodiedosworld.scenes import randomization
 from embodiedosworld.episodes.episode import modeled_episode, scene_options
 from embodiedosworld.episodes.record import settle
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 
 INSTRUCTIONS = {

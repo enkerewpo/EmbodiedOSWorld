@@ -137,19 +137,19 @@ def scripted_reply(data, inbox, index):
     if index < 3:
         return prefix + ("inbox", "ack", "state")[index], {}
     if index == 3:
-        return prefix+"camera", dict(name_of_camera="external")
+        return prefix+"capture", dict(camera="external")
     if index == 4:
         frame = re.search(r'frame_tick"\s*:\s*(\d+)', history)
         if not frame:
             return None, {}
-        return prefix+"depth_point", dict(name_of_camera="external", frame_tick=int(frame[1]), u=320, v=240)
+        return prefix+"depth_point", dict(camera="external", frame_tick=int(frame[1]), u=320, v=240)
     if index == 5:
         observed = re.search(r'position_rad"\s*:\s*(\[[0-9.e+, -]+\])', history)
         if not observed:
             return None, {}
         q = json.loads(observed[1])
         q[0] += .25
-        return prefix+"joints", dict(position_rad=q, speed_rad_s=.5)
+        return prefix+"move_joints", dict(position_rad=q, speed_rad_s=.5)
     if index in (6, 11, 16):
         return prefix+"wait", dict(device="arm" if index == 6 else "gripper", timeout_ms=2000)
     if index in (7, 12):
@@ -157,7 +157,7 @@ def scripted_reply(data, inbox, index):
     if "Pick up the red mug" not in history:
         return None, {}
     if index == 10:
-        return prefix+"gripper", dict(width_m=.025, force_n=12)
+        return prefix+"set_gripper", dict(width_m=.025, force_n=12)
     if index >= 13 and "Cancel that" not in history:
         return None, {}
     if index in (8, 13):
@@ -166,7 +166,7 @@ def scripted_reply(data, inbox, index):
         return prefix+"stop", {}
     if index == 15:
         aperture = re.search(r'max_width_m"\s*:\s*([.0-9]+)', history)
-        return prefix+"gripper", dict(width_m=float(aperture[1]), force_n=15)
+        return prefix+"set_gripper", dict(width_m=float(aperture[1]), force_n=15)
     if index == 17:
         return prefix+"status", {}
     return None, {}

@@ -29,6 +29,24 @@ class Button(_Device):
         self.pressed = self.down and not before
 
 
+class Joint(_Device):
+    """A drawer, door or lid that a hand moves. While `locked`, a closed one stays shut."""
+
+    def __init__(self, name, limit):
+        self.name, self.limit, self.locked = name, limit, False
+
+    def bind(self, model, data):
+        super().bind(model, data)
+        self._range = model.joint(self.name).range
+
+    @property
+    def position(self):
+        return self.data.qpos[self.q]
+
+    def update(self):
+        self._range[1] = 1e-3 if self.locked else self.limit
+
+
 class Switch(_Device):
     """A part that is either in sight or hidden. It moves, so every renderer and recording shows it."""
 

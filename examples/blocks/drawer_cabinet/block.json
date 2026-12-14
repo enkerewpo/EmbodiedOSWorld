@@ -1,0 +1,35 @@
+{
+  "schema": "block.v1",
+  "description": "tall cabinet with four drawers that a hand pulls open",
+  "author": "EmbodiedOSWorld",
+  "license": "Apache-2.0",
+  "parts": {"drawer_1": "top drawer", "drawer_2": "second drawer", "drawer_3": "third drawer", "drawer_4": "bottom drawer"},
+  "properties": {
+    "drawer_1": {"enum": ["open", "closed"]},
+    "drawer_2": {"enum": ["open", "closed"]},
+    "drawer_3": {"enum": ["open", "closed"]},
+    "drawer_4": {"enum": ["open", "closed"]}
+  },
+  "files": [
+    {"path": "drawer_cabinet.gltf",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/drawer_cabinet/drawer_cabinet_1k.gltf",
+     "sha256": "899581e6a041644139a138f909c6ba001684cc55b5d1702e08f01094e20d0617",
+     "license": "CC0-1.0", "author": "Poly Haven"},
+    {"path": "textures/drawer_cabinet_arm_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/drawer_cabinet/drawer_cabinet_arm_1k.jpg",
+     "sha256": "8f8eefaaadcee247204c5658c2f4d9cac598222336918b01eb48e4190317788c",
+     "license": "CC0-1.0", "author": "Poly Haven"},
+    {"path": "textures/drawer_cabinet_nor_gl_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/drawer_cabinet/drawer_cabinet_nor_gl_1k.jpg",
+     "sha256": "26d0904ad341353e095ef619d157a5f416be014500475976f1144827cc849faa",
+     "license": "CC0-1.0", "author": "Poly Haven"},
+    {"path": "textures/drawer_cabinet_diff_1k.jpg",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/drawer_cabinet/drawer_cabinet_diff_1k.jpg",
+     "sha256": "0fe270409b54a5609662dda14afaa94af4bd3267dcd83dd824e05fa880d96efb",
+     "license": "CC0-1.0", "author": "Poly Haven"},
+    {"path": "drawer_cabinet.bin",
+     "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/drawer_cabinet/drawer_cabinet.bin",
+     "sha256": "3460b9fe00ffbe779b7f7f2de3b159c214cfec275c06194add0eebd951ee14e9",
+     "license": "CC0-1.0", "author": "Poly Haven"}
+  ]
+}

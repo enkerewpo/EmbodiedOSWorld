@@ -5,15 +5,16 @@ import mujoco as mj
 import numpy as np
 from PIL import Image
 
-from ..blocks import Button, load, manifest
+from ..blocks import LIMIT, Button, load, manifest
+from ..blocks.devices import Joint
 from ..camera import Camera
-from ..sdk import Simulation
+from ..simulation import Simulation
 from .problems import outer_points
 from .scene import SETTLE
 
 
 def block(kind, output=None, options=None):
-    """Build one block alone, press its buttons as block.json says and take pictures."""
+    """Build one block alone, press its buttons as block.json says, pull its doors and take pictures."""
     made = load(kind)(**(options or {}))
     depth = made.size[1]
     away = depth/2+max(1.2, depth/2)
@@ -30,8 +31,13 @@ def block(kind, output=None, options=None):
         sim.step(SETTLE)
         buttons = {x.name[3:]: x for x in sim.blocks["it"].devices if isinstance(x, Button)}
         problems += _hidden(sim, buttons)
+        pulled = {x.name[3:]: _opens(sim, x) for x in sim.blocks["it"].devices if isinstance(x, Joint)}
+        problems += [f"{name}: a hand cannot open it" for name, opens in pulled.items() if not opens]
         more, notes = _actions(sim, buttons, manifest(kind))
         problems += more
+        notes += [f"{name}: a hand opens it" for name, opens in pulled.items() if opens]
+        notes += [f"list {name} under 'files' before you share the block, it is larger than 1 MB"
+                  for name, path in made.files.items() if Path(kind)/name == path and path.stat().st_size > LIMIT]
         if sim.data.warning.number.any():
             problems.append("the simulation became unstable")
     pictures = _pictures(simulate, center, reach, Path(output)) if output is not None else []
@@ -92,6 +98,18 @@ def _actions(sim, buttons, sheet):
     if buttons and not sheet.get("actions"):
         notes.append(f"block.json describes none of the buttons: {', '.join(sorted(buttons))}")
     return problems, notes
+
+
+def _opens(sim, joint):
+    """Pull with the force of one hand for three seconds, then push the part back."""
+    force = sim.data.qfrc_applied
+    force[joint.v] = 30
+    sim.step(3000)
+    reached = joint.position
+    force[joint.v] = -30
+    sim.step(3000)
+    force[joint.v] = 0
+    return reached > .9*joint.limit
 
 
 def _pictures(simulate, center, reach, output):

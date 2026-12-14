@@ -7,7 +7,7 @@ from embodiedosworld import SCENES
 from embodiedosworld.rendering import lightmap
 from embodiedosworld.scenes import environments
 from embodiedosworld.rendering.studio import parts
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 
 def main():

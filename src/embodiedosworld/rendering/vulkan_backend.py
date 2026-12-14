@@ -85,6 +85,15 @@ def _load_native():
     return lib, shader, sha256(libfile.read_bytes()).hexdigest()
 
 
+def _reject_explicit_ray_emulation():
+    # Mesa documents emulate_rt (radv_emulate_rt in drirc). Reject both
+    # current and historical environment flags before an ICD is loaded.
+    for key in ("RADV_EXPERIMENTAL", "RADV_PERFTEST"):
+        flags = os.environ.get(key, "").lower().split(",")
+        if "emulate_rt" in (flag.strip() for flag in flags):
+            raise RuntimeError(f"Hardware Vulkan ray queries cannot use {key}=emulate_rt")
+
+
 def _hardware_index():
     value = os.environ.get("EOW_VULKAN_RT_DEVICE")
     if value is None:
@@ -130,6 +139,7 @@ class VulkanRenderer:
         self._clip = float(model.vis.map.znear * model.stat.extent), float(model.vis.map.zfar * model.stat.extent)
         if not np.isfinite(self._clip).all() or not 0 < self._clip[0] < self._clip[1]:
             raise ValueError("Invalid Vulkan camera clipping planes")
+        _reject_explicit_ray_emulation()
         self._lib, spv, self._native_hash = _load_native()
         self._shader_hash = sha256(spv.read_bytes()).hexdigest()
         self._scene = scene = RigidScene(model, data)

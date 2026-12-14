@@ -7,10 +7,10 @@ This file is for coding agents. It covers how to create a new scene and task in 
 In a checkout of the repository, run `uv sync` and put `uv run eow` in front of all commands below. In any other folder, install the command once and write `eow`.
 
 ```sh
-uv tool install git+https://github.com/enkerewpo/EmbodiedOSWorld
+uv tool install https://github.com/enkerewpo/EmbodiedOSWorld/archive/main.tar.gz
 ```
 
-Without `uv`, get it first from <https://docs.astral.sh/uv/>. Python programs that import the library then start with `uv run --with git+https://github.com/enkerewpo/EmbodiedOSWorld`.
+Without `uv`, get it first from <https://docs.astral.sh/uv/>. Python programs that import the library then start with `uv run --with https://github.com/enkerewpo/EmbodiedOSWorld/archive/main.tar.gz`.
 
 On Linux without a screen or a GPU, run `sudo apt-get install -y libosmesa6` and set `MUJOCO_GL=osmesa`.
 

@@ -1,0 +1,2 @@
+# Archives, from which the command is installed, leave out the pictures and videos of the documentation.
+docs/media export-ignore

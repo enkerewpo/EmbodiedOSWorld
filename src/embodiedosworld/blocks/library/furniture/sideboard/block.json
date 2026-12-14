@@ -1,0 +1,12 @@
+{
+  "schema": "block.v1",
+  "description": "Sideboard with two drawers, a pair of doors and a plant on top",
+  "author": "EmbodiedOSWorld",
+  "license": "Apache-2.0",
+  "parts": {
+    "drawer_top": "drawer, opens by sliding",
+    "drawer_bottom": "drawer, opens by sliding",
+    "cabinet_left": "door, opens on a hinge",
+    "cabinet_right": "door, opens on a hinge"
+  }
+}

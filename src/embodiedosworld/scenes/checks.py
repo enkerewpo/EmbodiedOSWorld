@@ -3,11 +3,8 @@ import re
 
 import numpy as np
 
-from .. import blocks
-from .files import (BASES, COLORS, FLOORS, FURNITURE, GROUNDS, ITEMS, SIDES, TAKEN, block_name, numbers,
-                    surfaces_of)
-
-_PLACED = ("asset", "name", "at", "turn", "on")
+from ..blocks import manifest
+from .files import BASES, FLOORS, GROUNDS, SIDES, TAKEN, block_name, engine_name, make, numbers, surfaces_of
 
 
 def validate(scene):
@@ -22,8 +19,7 @@ def validate(scene):
     # Names and surfaces make sense only if the blocks do.
     if not check.problems:
         check.names()
-        check.furniture()
-        check.objects()
+        check.places()
         check.locations()
         check.camera()
     return check.problems
@@ -53,8 +49,7 @@ class Check:
 
     def top(self):
         scene = self.scene
-        self.keys("scene", scene, ("schema", "base", "room", "ground", "blocks", "furniture", "objects",
-                                   "locations", "camera", "gnss"))
+        self.keys("scene", scene, ("schema", "base", "room", "ground", "blocks", "locations", "camera", "gnss"))
         if scene.get("schema") != "scene.v1":
             self.say("scene: set \"schema\" to \"scene.v1\"")
         if sum(key in scene for key in ("base", "room", "ground")) != 1:
@@ -92,81 +87,54 @@ class Check:
             self.say("room: the door and a window are in the same wall")
 
     def blocks(self):
-        for where, entry in self.entries("blocks", ("block", "at", "turn", "on", "name", "options", "parts"),
+        for where, entry in self.entries("blocks", ("block", "name", "at", "turn", "on", "options", "parts"),
                                          ("block", "at")):
             try:
-                blocks.load(entry["block"])(**entry.get("options", {}))
+                make(entry)
+                known = manifest(entry["block"]).get("parts", {})
             except Exception as exc:
                 self.say(f"{where}: {exc}")
+                continue
+            for part in entry.get("parts", {}).keys() - known.keys():
+                self.say(f"{where}: {entry['block']} has no part '{part}'. Parts are {', '.join(known) or 'none'}")
+            turn = entry.get("turn", 0)
             if not numbers(entry["at"], 2) and not numbers(entry["at"], 3):
                 self.say(f"{where}: 'at' is [x, y] or [x, y, z] in meters")
-        labels = [block_name(self.scene, i) for i in range(len(self.scene.get("blocks", [])))]
-        for label in sorted({x for x in labels if labels.count(x) > 1}):
-            self.say(f"blocks: the name {label} is used twice")
+            if type(turn) not in (int, float) or not np.isfinite(turn):
+                self.say(f"{where}: 'turn' is in degrees")
 
     def names(self):
-        """Collect what is taken already, and name the parts of blocks."""
+        """Every name may occur once. Names for BDDL look like cup.n.01_1."""
         base = self.scene.get("base")
-        self.surfaces = surfaces_of(self.scene)
-        self.taken = set(surfaces_of({"base": base})) | TAKEN.get(base, set()) | {"agent.n.01_1"}
+        self.taken = {engine_name(name) for name in
+                      {*surfaces_of({"base": base}), *TAKEN.get(base, ()), "agent.n.01_1"}}
         for i, entry in enumerate(self.scene.get("blocks", [])):
-            for name in entry.get("parts", {}).values():
+            for name in (block_name(self.scene, i), *entry.get("parts", {}).values()):
                 self.claim(f"blocks[{i}]", name)
-            if "on" in entry and entry["on"] not in self.surfaces:
-                self.say(f"blocks[{i}]: nothing can stand on '{entry['on']}'")
 
     def claim(self, where, name):
-        if not isinstance(name, str) or not re.fullmatch(r"[a-z][a-z_]*\.n\.\d\d_\d+", name):
+        if not isinstance(name, str) or ".n." in name and not re.fullmatch(r"[a-z][a-z_]*\.n\.\d\d_\d+", name):
             self.say(f"{where}: name '{name}' must look like cup.n.01_1")
-        elif name in self.taken:
+        elif engine_name(name) in self.taken:
             self.say(f"{where}: the name {name} is already taken")
-        self.taken.add(name)
+        else:
+            self.taken.add(engine_name(name))
 
-    def place(self, where, entry, assets, flat):
-        """Whether an asset is known and has a place to stand. Only furniture may stand flat on the floor."""
-        at, turn = entry["at"], entry.get("turn", 0)
-        if entry["asset"] not in assets:
-            self.say(f"{where}: unknown asset '{entry['asset']}'. Use {', '.join(assets)}")
-            return False
-        if (not (numbers(at, 2) or numbers(at, 3) and "on" not in entry)
-                or type(turn) not in (int, float) or not np.isfinite(turn)):
-            self.say(f"{where}: 'at' is [x, y] in meters and 'turn' is degrees")
-            return False
-        if "on" not in entry:
-            return flat
-        surface = self.surfaces.get(entry["on"])
-        if surface is None:
-            known = ", ".join(sorted(self.surfaces)) or "none"
-            self.say(f"{where}: nothing can stand on '{entry['on']}'. Surfaces are {known}")
-            return False
-        *_, width, depth = surface
-        if abs(at[0]) > width/2+1e-9 or abs(at[1]) > depth/2+1e-9:
-            self.say(f"{where}: at {at} is off {entry['on']}, which is {width:.2f} by {depth:.2f} m "
-                     "around its center")
-        return True
-
-    def furniture(self):
-        for where, entry in self.entries("furniture", (*_PLACED, "parts"), ("asset", "at")):
-            if "name" in entry:
-                self.claim(where, entry["name"])
-            if not self.place(where, entry, FURNITURE, True):
+    def places(self):
+        """What stands on something must fit on it."""
+        surfaces = surfaces_of(self.scene)
+        for i, entry in enumerate(self.scene.get("blocks", [])):
+            if "on" not in entry:
                 continue
-            parts = FURNITURE[entry["asset"]].parts
-            for part, name in entry.get("parts", {}).items():
-                if part not in parts:
-                    self.say(f"{where}: {entry['asset']} has no part '{part}'. "
-                             f"Parts are {', '.join(parts) or 'none'}")
-                self.claim(f"{where} {part}", name)
-
-    def objects(self):
-        for where, entry in self.entries("objects", (*_PLACED, "color"), ("asset", "name", "on", "at")):
-            self.claim(where, entry["name"])
-            if not self.place(where, entry, ITEMS, False) or "color" not in entry:
+            if entry["on"] not in surfaces:
+                self.say(f"blocks[{i}]: nothing can stand on '{entry['on']}'. "
+                         f"Surfaces are {', '.join(sorted(surfaces)) or 'none'}")
                 continue
-            if not ITEMS[entry["asset"]].color:
-                self.say(f"{where}: {entry['asset']} has a fixed color")
-            elif entry["color"] not in COLORS:
-                self.say(f"{where}: unknown color. Use {', '.join(COLORS)}")
+            x, y, *_ = entry["at"]
+            *_, width, depth = surfaces[entry["on"]]
+            if abs(x) > width/2+1e-9 or abs(y) > depth/2+1e-9:
+                self.say(f"blocks[{i}]: at [{x}, {y}] is off {entry['on']}, which is {width:.2f} by {depth:.2f} m "
+                         "around its center")
 
     def locations(self):
         for where, entry in self.entries("locations", ("name", "at", "size"), ("name", "at", "size")):

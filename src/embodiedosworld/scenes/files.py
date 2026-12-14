@@ -1,6 +1,4 @@
 """Scenes described by a scene.v1 JSON file. See docs/author.md for the format."""
-from collections.abc import Callable
-from dataclasses import dataclass, field
 from itertools import count
 import json
 from pathlib import Path
@@ -9,207 +7,13 @@ import mujoco as mj
 import numpy as np
 
 from .. import SCENES, blocks
-from .joinery import Assembly, microwave, oven, refrigeration
-from .furniture import model, planter, proxy
+from .assembly import Assembly
 
 _G = mj.mjtGeom
 BASES = (*SCENES, "kitchen")
 GROUNDS = {"grass": "grass", "paving": "floor", "asphalt": "asphalt", "concrete": "concrete"}
 FLOORS = {"wood": "parquet", "tile": "stone", "paving": "floor"}
 SIDES = {"east": (1, 0), "west": (-1, 0), "north": (0, 1), "south": (0, -1)}
-COLORS = {"red": (.62, .07, .05), "orange": (.85, .31, .05), "yellow": (.82, .56, .05),
-          "green": (.13, .36, .13), "teal": (.07, .33, .36), "blue": (.07, .20, .52),
-          "white": (.78, .76, .70), "black": (.03, .03, .035), "brown": (.30, .15, .07)}
-
-
-@dataclass(frozen=True)
-class Surface:
-    """A place to put objects, in the frame of the asset. Meters."""
-    x: float
-    y: float
-    z: float
-    width: float
-    depth: float
-
-
-@dataclass(frozen=True)
-class Furniture:
-    text: str
-    size: tuple[float, float, float]  # width, depth, height
-    build: Callable
-    surface: Surface | None = None
-    parts: dict = field(default_factory=dict)  # part: (what it is, Surface or None)
-    main: str | None = None  # The part that carries the name of the whole piece.
-    origin: tuple[float, float, float] = (0, 0, 0)
-
-
-@dataclass(frozen=True)
-class Item:
-    text: str
-    size: tuple[float, float, float]
-    color: bool = False
-
-
-def _dining_table(a):
-    model(a, "dining_table", (0, 0, 0), .88)
-    proxy(a, (0, 0, .671), (1.80, 1.01, .09))
-    for x in (-.75, .75):
-        for y in (-.40, .40):
-            proxy(a, (x, y, .313), (.085, .085, .626))
-
-
-def _coffee_table(a):
-    model(a, "modern_coffee_table_01", (0, 0, 0), yaw=np.pi/2)
-    proxy(a, (0, 0, .366), (1.20, .60, .048))
-    for x in (-.52, .52):
-        for y in (-.23, .23):
-            proxy(a, (x, y, .171), (.055, .055, .342))
-
-
-def _side_table(a):
-    a.disc("iron", 0, 0, 0, .012, .17)
-    a.disc("iron", 0, 0, .012, .51, .018)
-    a.disc("oak", 0, 0, .522, .028, .24)
-
-
-def _desk(a):
-    a.box("oak", (0, 0, .74), (1.40, .70, .044))
-    for x in (-.62, .62):
-        a.box("iron", (x, 0, .359), (.056, .56, .718))
-
-
-def _bench_top(a):
-    """A run of lower cabinets under a stone countertop. The fronts are fixed."""
-    a.box("iron", (0, .02, .05), (1.56, .52, .10))
-    a.box("oak", (0, .01, .484), (1.60, .56, .768))
-    for x in (-.60, -.20, .20, .60):
-        a.box("paint", (x, -.28, .484), (.392, .02, .75))
-        a.handle(x, -.29, .78, .168)
-    a.box("stone", (0, 0, .884), (1.64, .64, .032))
-
-
-def _shelf(a):
-    for x in (-.45, .45):
-        a.box("oak", (x, 0, .70), (.03, .32, 1.40))
-    a.box("board", (0, .15, .70), (.87, .02, 1.40))
-    for name, z in (("shelf_low", .30), ("shelf_middle", .74), ("shelf_high", 1.18)):
-        a.part(name, (0, 0, z)).box("oak", (0, -.01, z-.015), (.87, .30, .03))
-
-
-def _bookcase(a):
-    from .environments import _books
-    model(a, "wooden_bookshelf_worn", (0, 0, 0))
-    proxy(a, (0, 0, 1.03), (1.36, .56, 2.06))
-    for j, z in enumerate((.38, .67, .948, 1.278, 1.68)):
-        _books(a, -.51+.17*(j % 3), -.08, z, 5+j)
-
-
-def _sofa(a):
-    model(a, "sofa_02", (0, 0, 0), 1.14)
-    proxy(a, (0, 0, .218), (2.06, .90, .436))
-    proxy(a, (0, .34, .62), (2.06, .19, .368))
-
-
-def _armchair(a):
-    model(a, "modern_arm_chair_01", (0, 0, 0))
-    proxy(a, (0, 0, .39), (.80, .91, .78))
-
-
-def _dining_chair(a):
-    from .environments import _chair
-    _chair(a, 0, 0)
-
-
-def _garden_table(a):
-    model(a, "outdoor_table_chair_set_01", (0, 0, 0))
-    proxy(a, (0, 0, .70), (.59, .59, .052))
-    proxy(a, (0, 0, .337), (.40, .40, .674))
-
-
-def _garden_bench(a):
-    from .environments import _bench
-    _bench(a, 0, 0)
-
-
-def _drawers(a):
-    from .environments import _sideboard
-    _sideboard(a, 0, -.25)
-
-
-def _planter_box(a):
-    model(a, "planter_box_01", (0, 0, 0))
-    proxy(a, (0, 0, .20), (.90, .40, .40))
-    for j in range(3):
-        model(a, "potted_plant_02", (-.28+.28*j, 0, .364), .52, j*1.7, leaves=True)
-
-
-def _rug(a):
-    a.box("rug", (0, 0, .002), (2.20, 1.63, .004), contype=0, conaffinity=0)
-
-
-_TRAY = ("drawer, opens by sliding", Surface(-.455, -.02, .512, .40, .30))
-FURNITURE = {
-    "dining_table": Furniture("Wooden dining table", (1.99, 1.23, .77), _dining_table,
-                              Surface(0, 0, .717, 1.70, .90)),
-    "coffee_table": Furniture("Low wooden table", (1.20, .60, .39), _coffee_table,
-                              Surface(0, 0, .391, 1.10, .50)),
-    "side_table": Furniture("Small round table", (.48, .48, .55), _side_table,
-                            Surface(0, 0, .551, .32, .32)),
-    "desk": Furniture("Desk with an oak top", (1.40, .70, .76), _desk,
-                      Surface(0, 0, .763, 1.32, .62)),
-    "counter": Furniture("Kitchen countertop on fixed cabinets", (1.64, .64, .90), _bench_top,
-                         Surface(0, 0, .901, 1.56, .56)),
-    "open_shelf": Furniture("Open shelf with three boards", (.93, .32, 1.40), _shelf,
-                            parts={"shelf_low": ("board 0.30 m up", Surface(0, -.01, .301, .80, .22)),
-                                   "shelf_middle": ("board 0.74 m up", Surface(0, -.01, .741, .80, .22)),
-                                   "shelf_high": ("board 1.18 m up", Surface(0, -.01, 1.181, .80, .22))}),
-    "sideboard": Furniture("Sideboard with two drawers, a pair of doors and a plant on top",
-                           (1.60, .60, .81), _drawers, Surface(-.20, 0, .807, 1.10, .42),
-                           parts={"drawer_top": _TRAY,
-                                  "drawer_bottom": (_TRAY[0], Surface(-.455, -.02, .222, .40, .30)),
-                                  "cabinet_left": ("door, opens on a hinge", None),
-                                  "cabinet_right": ("door, opens on a hinge", None)}),
-    "fridge": Furniture("Refrigerator in an oak surround", (.84, .75, 2.35), refrigeration,
-                        Surface(0, -.07, 1.127, .56, .36), main="fridge", origin=(-.82, 1.17, 0),
-                        parts={"fridge_door": ("door, opens on a hinge", None),
-                               "freezer": ("drawer, opens by sliding", None)}),
-    "oven": Furniture("Range with an oven below", (.66, .77, .91), oven,
-                      Surface(0, -.02, .903, .50, .46), main="stove", origin=(-1.597, 1.16, 0),
-                      parts={"stove_door": ("door, opens downward", None)}),
-    "microwave": Furniture("Microwave, can stand on a countertop", (.72, .51, .39), microwave,
-                           Surface(-.07, 0, .041, .36, .22), main="microwave",
-                           origin=(.76, 1.28, 1.458),
-                           parts={"microwave_door": ("door, opens on a hinge", None)}),
-    "bookcase": Furniture("Tall bookcase full of books", (1.38, .58, 2.06), _bookcase),
-    "sofa": Furniture("Two-seat sofa", (2.06, .94, .81), _sofa, Surface(0, -.15, .437, 1.50, .45)),
-    "armchair": Furniture("Upholstered armchair", (.82, .98, 1.02), _armchair),
-    "dining_chair": Furniture("Leather dining chair", (.44, .58, .97), _dining_chair,
-                              Surface(0, -.03, .481, .34, .30)),
-    "garden_table": Furniture("Garden table with folding chairs", (.70, .70, .73), _garden_table,
-                              Surface(0, 0, .727, .50, .50)),
-    "garden_bench": Furniture("Painted wooden bench", (1.23, .53, .94), _garden_bench,
-                              Surface(0, -.05, .461, 1.10, .34)),
-    "plant": Furniture("Tall potted plant", (.60, .60, 1.35),
-                       lambda a: planter(a, 0, 0, 0, 1., 1)),
-    "small_plant": Furniture("Small potted plant, can stand on a table", (.35, .33, .42),
-                             lambda a: planter(a, 0, 0, 0, .50)),
-    "planter_box": Furniture("Long wooden planter", (.92, .42, .80), _planter_box),
-    "rug": Furniture("Woven rug", (2.20, 1.63, .004), _rug),
-}
-ITEMS = {
-    "cup": Item("Cup without a handle", (.06, .06, .082), True),
-    "mug": Item("Red mug with a handle", (.064, .10, .075)),
-    "glass": Item("Drinking glass", (.06, .06, .082)),
-    "bowl": Item("Wide shallow bowl", (.184, .184, .055)),
-    "bottle": Item("Tall water bottle", (.064, .064, .185)),
-    "small_bottle": Item("Short water bottle", (.064, .064, .165)),
-    "block": Item("Wooden cube", (.048, .048, .048), True),
-    "book": Item("Hardback book, lying flat", (.15, .21, .028), True),
-    "plate": Item("Flat plate", (.20, .20, .014), True),
-    "basket": Item("Open wooden box", (.30, .22, .09)),
-    "parcel": Item("Narrow cardboard parcel of 350 g, standing upright", (.06, .12, .18)),
-}
-_KINDS = {"small_bottle": "bottle2"}
 # Names that a built-in room already uses for its own furniture.
 TAKEN = {"kitchen": {"cabinet.n.01_1", "door.n.01_1"},
          **{scene: {"cabinet.n.01_1"} for scene in SCENES}}
@@ -254,30 +58,29 @@ def surfaces_of(scene, station=(.505, 0, .83)):
         out["electric_refrigerator.n.01_1"] = (-.82, 1.10, 1.127, 0., .56, .36)
     if "ground" in scene:
         del out["table.n.02_1"]
-    for i, entry in enumerate(scene.get("blocks", [])):
-        x, y, z, yaw = pose(entry, out)
-        label, parts = block_name(scene, i), entry.get("parts", {})
-        c, s = np.cos(yaw), np.sin(yaw)
-        for name, (u, v, w, *size) in blocks.load(entry["block"])(**entry.get("options", {})).places().items():
-            spot = (x+c*u-s*v, y+s*u+c*v, z+w, yaw, *size)
-            out[f"{label}:{name}"] = spot
-            if name in parts:
-                out[parts[name]] = spot
-    for entry in scene.get("furniture", []):
-        asset = FURNITURE.get(entry.get("asset"))
-        at = entry.get("at")
-        if (asset is None or not (numbers(at, 2) or numbers(at, 3))
-                or type(entry.get("turn", 0)) not in (int, float)):
-            continue
-        x, y, z, yaw = pose(entry, out)
-        named = [(entry.get("name"), asset.surface)]
-        named += [(name, asset.parts[part][1]) for part, name in entry.get("parts", {}).items()
-                  if part in asset.parts]
-        for name, s in named:
-            if name and s:
-                c, d = np.cos(yaw), np.sin(yaw)
-                out[name] = (x+c*s.x-d*s.y, y+d*s.x+c*s.y, z+s.z, yaw, s.width, s.depth)
+    waiting = list(enumerate(scene.get("blocks", [])))
+    while ready := [(i, entry) for i, entry in waiting if entry.get("on") is None or entry["on"] in out]:
+        for i, entry in ready:
+            _add_places(out, block_name(scene, i), entry)
+        waiting = [item for item in waiting if item not in ready]
     return out
+
+
+def _add_places(out, label, entry):
+    x, y, z, yaw = pose(entry, out)
+    c, s = np.cos(yaw), np.sin(yaw)
+    for name, (u, v, w, *size) in make(entry).places().items():
+        spot = (x+c*u-s*v, y+s*u+c*v, z+w, yaw, *size)
+        out[f"{label}:{name}"] = spot
+        if name == "top":
+            out[label] = spot
+        if name in entry.get("parts", {}):
+            out[entry["parts"][name]] = spot
+
+
+def make(entry):
+    """The block that one entry of a scene file asks for."""
+    return blocks.load(entry["block"])(**entry.get("options", {}))
 
 
 def pose(entry, surfaces):
@@ -360,55 +163,8 @@ def _room(a, room):
                         zaxis=[-u, -v, -.42])
 
 
-def _item(spec, entry, name, xyz, yaw):
-    from .kitchen_assets import add_object
-    kind, color = entry["asset"], COLORS.get(entry.get("color"))
-    width, depth, height = ITEMS[kind].size
-    if kind in ("cup", "mug", "glass", "bowl", "bottle", "small_bottle"):
-        body = add_object(spec, _KINDS.get(kind, kind), name, xyz, color=color)
-    else:
-        contact = dict(solref=[.004, 1], solimp=[.95, .99, .001, .5, 2])
-        body = spec.worldbody.add_body(name=name, pos=xyz)
-        body.add_freejoint()
-
-        def box(pos, dims, rgb, mass):
-            body.add_geom(type=_G.mjGEOM_BOX, pos=pos, size=np.array(dims)/2, rgba=[*rgb, 1],
-                          mass=mass, **contact)
-
-        if kind == "block":
-            # The origin is the center, as for the cubes of the built-in rooms.
-            body.pos = np.add(xyz, [0, 0, height/2])
-            box([0, 0, 0], ITEMS[kind].size, color or COLORS["yellow"], .08)
-        elif kind == "book":
-            box([0, 0, height/2], (width-.006, depth-.006, height-.006), (.80, .77, .68), .25)
-            for z in (.0015, height-.0015):
-                box([0, 0, z], (width, depth, .003), color or COLORS["blue"], .03)
-            box([-width/2+.0015, 0, height/2], (.003, depth, height-.006), color or COLORS["blue"], .01)
-        elif kind == "plate":
-            body.add_geom(type=_G.mjGEOM_CYLINDER, pos=[0, 0, .004], size=[.062, .004, 0],
-                          rgba=[*(color or COLORS["white"]), 1], mass=.15, **contact)
-            body.add_geom(type=_G.mjGEOM_CYLINDER, pos=[0, 0, .011], size=[.10, .003, 0],
-                          rgba=[*(color or COLORS["white"]), 1], mass=.15, **contact)
-        elif kind == "parcel":
-            box([0, 0, height/2], ITEMS[kind].size, (.46, .29, .15), .35)
-            body.geoms[0].friction[0] = .6
-            # Tape around it and a label on one side.
-            free = dict(type=_G.mjGEOM_BOX, contype=0, conaffinity=0, mass=0)
-            body.add_geom(pos=[0, 0, height/2], size=[.011, depth/2+.0004, height/2+.0004], rgba=[.60, .43, .25, 1], **free)
-            body.add_geom(pos=[-width/2, 0, .115], size=[.0005, .042, .030], rgba=[.80, .79, .75, 1], **free)
-        elif kind == "basket":
-            oak = (.45, .242, .103)
-            box([0, 0, .005], (width, depth, .010), oak, .30)
-            for s in (-1, 1):
-                box([s*(width/2-.005), 0, .05], (.010, depth, .08), oak, .08)
-                box([0, s*(depth/2-.005), .05], (width-.020, .010, .08), oak, .10)
-            body.add_site(name=name+"_inside", type=_G.mjGEOM_BOX, pos=[0, 0, .05], rgba=[0]*4,
-                          size=[width/2-.010, depth/2-.010, .04])
-    body.quat = [np.cos(yaw/2), 0, 0, np.sin(yaw/2)]
-
-
 def build(spec, scene, floor, origin):
-    """Add the room, the furniture and the objects around the robot and its table."""
+    """Add the room and the blocks around the robot and its table."""
     scene = read(scene)
     base = scene.get("base")
     from . import joinery, environments
@@ -446,14 +202,9 @@ def build(spec, scene, floor, origin):
     made = []
     for i, entry in enumerate(scene.get("blocks", [])):
         x, y, z, yaw = pose(entry, surfaces)
-        made.append(blocks.place(
-            spec, blocks.load(entry["block"])(**entry.get("options", {})), block_name(scene, i), (x, y, z+floor), yaw,
-            a.serial, {part: engine_name(name) for part, name in entry.get("parts", {}).items()}))
-    for i, entry in enumerate(scene.get("furniture", [])):
-        _furniture(a, i, entry, pose(entry, surfaces))
-    for entry in scene.get("objects", []):
-        x, y, z, yaw = pose(entry, surfaces)
-        _item(spec, entry, engine_name(entry["name"]), [x, y, z+floor], yaw)
+        parts = {part: engine_name(name) for part, name in entry.get("parts", {}).items()}
+        made.append(blocks.place(spec, make(entry), engine_name(block_name(scene, i)), (x, y, z+floor), yaw,
+                                 a.serial, parts))
     for entry in scene.get("locations", []):
         x, y, *up = entry["at"]
         spec.worldbody.add_site(name=engine_name(entry["name"]), type=_G.mjGEOM_BOX, rgba=[0]*4,
@@ -471,19 +222,6 @@ def block_name(scene, index):
     return entry.get("name", f"{Path(str(entry.get('block'))).stem}_{index}")
 
 
-def _furniture(a, index, entry, where):
-    asset = FURNITURE[entry["asset"]]
-    x, y, z, yaw = where
-    name = engine_name(entry.get("name", f"{entry['asset']}_{index}"))
-    names = {part: engine_name(label) for part, label in entry.get("parts", {}).items()}
-    if asset.main:
-        names[asset.main] = name
-    body = a.body.add_body(name=name+"_case" if asset.main else name, pos=(x, y, z)-a.origin,
-                           quat=[np.cos(yaw/2), 0, 0, np.sin(yaw/2)])
-    asset.build(Assembly(a.spec, body, asset.origin, a.serial,
-                         lambda part: names.get(part, f"{name}:{part}")))
-
-
 def instances(scene, sim):
     """BDDL instance to engine name for everything a task can mention in this scene."""
     from ..predicates import _SCENE
@@ -491,11 +229,12 @@ def instances(scene, sim):
     present = {m.body(i).name for i in range(m.nbody)} | {m.geom(i).name for i in range(m.ngeom)}
     present |= {m.site(i).name for i in range(m.nsite)} | {"agent"}
     out = {key: value for key, value in _SCENE.items() if value in present}
-    for entry in [*scene.get("furniture", []), *scene.get("objects", []), *scene.get("locations", []),
-                  *scene.get("blocks", [])]:
-        for name in [entry.get("name"), *entry.get("parts", {}).values()]:
-            if name:
-                out[name] = engine_name(name)
-    for block in sim.blocks.parts.values():
-        out |= {name: name for name in (block.path, *(f"{block.path}:{place}" for place in block.places()))}
+    for i, entry in enumerate(scene.get("blocks", [])):
+        for name in (block_name(scene, i), *entry.get("parts", {}).values()):
+            out[name] = engine_name(name)
+    out |= {entry["name"]: engine_name(entry["name"]) for entry in scene.get("locations", [])}
+    given = {value: key for key, value in out.items()}
+    for path, block in sim.blocks.parts.items():
+        name = given.get(path, path)
+        out |= {name: path, **{f"{name}:{place}": f"{path}:{place}" for place in block.places()}}
     return out

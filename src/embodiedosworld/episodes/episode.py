@@ -53,13 +53,22 @@ def scene_options(cfg):
                 legacy_objects=cfg.get("legacy_objects", False))
 
 
-def _validate_rule(rule):
-    if {"previous", "outcome", "tick"} & rule.keys():
-        raise ValueError("Unexpected runtime rule state in check")
-
-
 def validate_episode(cfg):
     """Validate an episode and order its events in place."""
+    _check_place(cfg)
+    if cfg["schema"] != "episode.v1" or cfg["physics_hz"] != 1000:
+        raise ValueError("Expected episode.v1 and the 1 ms controller")
+    for key in ("end_tick", "decision_ticks", "camera_ticks", "video_ticks",
+                "trace_ticks", "settle_ticks", "task_ack_limit_ticks"):
+        if type(cfg[key]) is not int or cfg[key] <= 0:
+            raise ValueError(key)
+    ids, goals = _check_events(cfg)
+    _check_rules(cfg["checks"], ids, goals)
+    return cfg
+
+
+def _check_place(cfg):
+    """The scene or the kitchen, and what stands in it."""
     own = isinstance(cfg.get("scene"), dict)
     if "scene" in cfg:
         if own:
@@ -82,12 +91,10 @@ def validate_episode(cfg):
         raise ValueError("legacy_objects is a boolean override for the modeled kitchen")
     if cfg.get("kitchen") in ("real", "modeled") and not legacy and cfg.get("particles"):
         raise ValueError("Use liquid in the real kitchen")
-    if cfg["schema"] != "episode.v1" or cfg["physics_hz"] != 1000:
-        raise ValueError("Expected episode.v1 and the 1 ms controller")
-    for key in ("end_tick", "decision_ticks", "camera_ticks", "video_ticks",
-                "trace_ticks", "settle_ticks", "task_ack_limit_ticks"):
-        if type(cfg[key]) is not int or cfg[key] <= 0:
-            raise ValueError(key)
+
+
+def _check_events(cfg):
+    """Order the events. Returns their IDs and the goals that they set, as task@revision."""
     revisions, ids, goals = {}, set(), set()
     for e in cfg["events"]:
         if type(e["tick"]) is not int or type(e["seq"]) is not int:
@@ -97,31 +104,43 @@ def validate_episode(cfg):
         if e["seq"] in ids or e["seq"] <= 0 or not 0 <= e["tick"] < cfg["end_tick"]:
             raise ValueError("Duplicate ID or invalid event boundary")
         ids.add(e["seq"])
-        op = e["op"]
-        if op == "fault":
-            if (type(e["until_tick"]) is not int or
-                    not e["tick"] < e["until_tick"] <= cfg["end_tick"]):
-                raise ValueError("Invalid fault interval")
-            fault = FAULTS.get(e["mode"])
-            if (fault is None or e["device"] not in fault.devices or not fault.valid(e)
-                    or (e["device"] in ("base", "odometry") and cfg["robot"] != "tiago")
-                    or (e["device"] == "gnss" and not (own and "gnss" in cfg["scene"]))):
-                raise ValueError("Unsupported fault")
+        if e["op"] == "fault":
+            _check_fault(e, cfg)
             continue
-        task = e["task"]
-        if op == "add":
+        task, old = e["task"], revisions.get(e["task"])
+        if e["op"] == "add":
             valid = task not in revisions and e["rev"] == 1
         else:
-            old = revisions.get(task)
-            valid = (op in ("replace", "cancel") and old is not None
+            valid = (e["op"] in ("replace", "cancel") and old is not None
                      and old == e["expected_rev"] and e["rev"] == old + 1)
         if not valid:
             raise ValueError(f"Invalid transition for {task}")
-        revisions[task] = None if op == "cancel" else e["rev"]
-        if op != "cancel":
+        revisions[task] = None if e["op"] == "cancel" else e["rev"]
+        if e["op"] != "cancel":
             goals.add(f"{task}@{e['rev']}")
-    for c in cfg["checks"]:
-        _validate_rule(c)
+    return ids, goals
+
+
+def _check_fault(e, cfg):
+    if type(e["until_tick"]) is not int or not e["tick"] < e["until_tick"] <= cfg["end_tick"]:
+        raise ValueError("Invalid fault interval")
+    fault = FAULTS.get(e["mode"])
+    scene = cfg.get("scene")
+    if (fault is None or e["device"] not in fault.devices or not fault.valid(e)
+            or (e["device"] in ("base", "odometry") and cfg["robot"] != "tiago")
+            or (e["device"] == "gnss" and not (isinstance(scene, dict) and "gnss" in scene))):
+        raise ValueError("Unsupported fault")
+
+
+def _check_unused(rule):
+    if {"previous", "outcome", "tick"} & rule.keys():
+        raise ValueError("Unexpected runtime rule state in check")
+
+
+def _check_rules(rules, ids, goals):
+    """Every goal needs one rule that judges it. The other rules refer to an event."""
+    for c in rules:
+        _check_unused(c)
         if "final" in c:
             hold = c.get("hold_ticks", 1)
             if c["for"] not in goals or type(hold) is not int or hold < 1:
@@ -134,7 +153,6 @@ def validate_episode(cfg):
                 raise ValueError("Invalid cleanup window")
     if goals:
         raise ValueError(f"Missing goals for {sorted(goals)}")
-    return cfg
 
 
 class LiftHistory:
@@ -229,7 +247,7 @@ class Checker:
         self.goals, self.rules = {}, []
         self.outcomes, self.active, self.violations = {}, {}, []
         for c in cfg["checks"]:
-            _validate_rule(c)
+            _check_unused(c)
             if "final" in c:
                 goal = load_task(Path(directory)/c["final"], c.get("bindings"))
                 if not all(goal.checks(self.state, initial=True).values()) or goal(self.state):

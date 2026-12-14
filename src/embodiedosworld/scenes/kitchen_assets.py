@@ -67,11 +67,20 @@ _VESSELS = {
 }
 
 
-def add_object(spec, kind, name, pos, *, color=None):
-    """Add a free vessel with a bottom-center frame and a named cylindrical interior."""
-    path, radius, height, half_width, half_height = _VESSELS[kind]
+def add_object(spec, kind, name, pos):
+    """Add a free vessel to a built-in kitchen."""
     body = spec.worldbody.add_body(name=name, pos=pos)
     body.add_freejoint()
+    # The second cup of the kitchens is teal.
+    return vessel(spec, body, kind, (.08, .42, .51) if name == "cup2" else None)
+
+
+def vessel(spec, body, kind, color=None):
+    """Shape a body as a cup, mug, glass, bowl or bottle. It stands on its origin."""
+    path, radius, height, half_width, half_height = _VESSELS[kind]
+    name = body.name
+    if not (root()/path).is_dir():
+        raise FileNotFoundError(f"The model of the {kind} is missing. Run scripts/fetch_kitchen.py --real")
     outer = radius + .004
     scale = outer / half_width
     offset = [0, 0, height/2]
@@ -88,8 +97,6 @@ def add_object(spec, kind, name, pos, *, color=None):
             return [.68, .90, .98, .32]
         if color is not None and material.startswith("Paint"):
             return [*color, 1]
-        if name == "cup2" and material.startswith("Paint"):
-            return [.08, .42, .51, 1]
         return rgba
 
     obj, visual = _visuals(spec, body, root()/path, [scale, scale, height/(2*half_height)],

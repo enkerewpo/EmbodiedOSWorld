@@ -27,7 +27,7 @@ def scene():
     options = {block["name"]: block.setdefault("options", {}) for block in scene["blocks"] if "name" in block}
     options["office"].update(closed=["lab"], low_panel=True)
     options["locker"].update(hold=25)
-    scene["objects"] = [dict(asset="parcel", name=PARCEL, on="locker:box_15", at=[0, -.15])]
+    scene["blocks"].append(dict(block="parcel", name=PARCEL, on="locker:box_15", at=[0, -.15]))
     return scene
 
 

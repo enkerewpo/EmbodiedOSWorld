@@ -2,7 +2,7 @@
 import numpy as np
 from PIL import Image
 
-from ..scenes.joinery import FINISH, MAPS
+from ..scenes.materials import FINISH, MAPS
 from .studio import ASSETS
 
 # Higher daylight angle through the east sash. At the sill this reaches

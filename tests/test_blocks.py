@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from embodiedosworld import author, blocks
+from embodiedosworld.blocks import store
 from embodiedosworld.predicates import Predicates
 from embodiedosworld.sdk import Simulation
 
@@ -23,8 +24,9 @@ def test_block_does_what_its_sheet_says(kind):
 
 def test_blocks_here_are_text_and_their_files_are_free():
     allowed = {"CC0-1.0", "CC-BY-4.0", "Apache-2.0", "MIT", "BSD-3-Clause"}
+    for folder in store.LIBRARY.glob("*/*/"):
+        assert {p.name for p in folder.iterdir()} - {"__pycache__"} == {"block.json", "block.py"}
     for kind in blocks.kinds():
-        assert {p.name for p in (blocks.HERE/kind).iterdir()} - {"__pycache__"} == {"block.json", "block.py"}
         assert {f["license"] for f in blocks.manifest(kind).get("files", [])} <= allowed
 
 
@@ -68,23 +70,23 @@ def test_large_file_with_another_checksum_is_refused(tmp_path, monkeypatch):
         def __exit__(self, *_): pass
         def read(self): return b"changed"
 
-    monkeypatch.setattr(blocks, "CACHE", tmp_path)
-    monkeypatch.setattr(blocks.urllib.request, "urlopen", lambda *_, **__: Response())
+    monkeypatch.setattr(store, "CACHE", tmp_path)
+    monkeypatch.setattr(store.urllib.request, "urlopen", lambda *_, **__: Response())
     with pytest.raises(ValueError, match="SHA-256"):
-        blocks.fetch(dict(path="a.glb", url="https://example.com/a.glb", sha256="0"*64))
+        store.fetch(dict(path="a.glb", url="https://example.com/a.glb", sha256="0"*64))
     assert not list(tmp_path.rglob("*.glb"))
 
 
 def test_copy_replaces_a_dead_address(tmp_path, monkeypatch):
     def urlopen(request, timeout):
-        if not request.full_url.startswith(blocks.MIRROR):
+        if not request.full_url.startswith(store.MIRROR):
             raise OSError("gone")
         return io.BytesIO(b"model")
 
-    monkeypatch.setattr(blocks, "CACHE", tmp_path)
-    monkeypatch.setattr(blocks.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(store, "CACHE", tmp_path)
+    monkeypatch.setattr(store.urllib.request, "urlopen", urlopen)
     entry = dict(path="a.glb", url="https://example.com/a.glb", sha256=hashlib.sha256(b"model").hexdigest())
-    assert blocks.fetch(entry).read_bytes() == b"model"
+    assert store.fetch(entry).read_bytes() == b"model"
 
 
 @pytest.mark.parametrize("address", ["github.com/a/b/phone", "http://example.com/a@v1", "github.com/a/b/../c@v1"])

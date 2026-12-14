@@ -6,8 +6,9 @@ import numpy as np
 
 from .. import SCENES
 from ..robots import finishes
+from .assembly import Assembly
 from .furniture import material, model, planter, proxy
-from .joinery import Assembly, doors
+from .joinery import doors
 
 # Aim the afternoon sun through the picture window, across the countertop.
 SUN = (-.91, .40, -.59)
@@ -42,7 +43,7 @@ def _camera(a, name, eye, target, fovy):
                       xyaxes=np.r_[right, np.cross(right, forward)])
 
 
-def _sideboard(a, x, y):
+def sideboard(a, x, y):
     """Front faces south. Independent sliding trays and a pair of doors."""
     for dx in (-.72, .72):
         for dy in (.065, .435):
@@ -96,7 +97,7 @@ def build(spec, scene, floor):
                                 ("indoors", 0, 1.3, 1.)):
             a.body.add_site(name=name, type=mj.mjtGeom.mjGEOM_BOX, pos=[0, y, floor+1],
                             size=[dx, dy, 1.1], rgba=[0]*4)
-    _sideboard(a, 2.12, 1.15)
+    sideboard(a, 2.12, 1.15)
     if scene != "patio":
         _interior(a, scene)
     if scene != "apartment":
@@ -167,7 +168,7 @@ def _yard(a, scene):
               contype=0, conaffinity=0)
     if start < 0:
         paving("floor", 2.40, 2., start, 1.85)
-        _bench(a, -2.21, 1.32)
+        bench(a, -2.21, 1.32)
     _terrace(a, scene)
     for sign in (-1, 1):
         x = sign*3.445
@@ -198,7 +199,7 @@ def _yard(a, scene):
         _camera(a, "approach", (-.64, 3.78, 1.03), (.02, 1.80, .81), 48)
 
 
-def _books(a, x, y, z, n):
+def books(a, x, y, z, n):
     for i in range(n):
         h = .19 + .018*((i*13) % 5)
         a.box(("iron", "linen", "clay", "paint", "oak")[i % 5],
@@ -225,13 +226,13 @@ def _study(a):
     a.box("smoke", (1.26, 6.377, 1.12), (.67, .006, .39))
     a.box("chalk", (1.26, 6.06, .772), (.41, .14, .02))
     planter(a, .48, 6.34, .762, .45)
-    _books(a, 1.88, 6.4, .762, 6)
-    _chair(a, 1.26, 5.34, np.pi)
+    books(a, 1.88, 6.4, .762, 6)
+    chair(a, 1.26, 5.34, np.pi)
     for x in (-2.48, -1.04):
         model(a, "wooden_bookshelf_worn", (x, 6.46, 0))
         proxy(a, (x, 6.46, 1.03), (1.36, .56, 2.06))
         for j, z in enumerate((.38, .67, .948, 1.278, 1.68)):
-            _books(a, x-.51+.17*(j % 3), 6.38, z, 5+j)
+            books(a, x-.51+.17*(j % 3), 6.38, z, 5+j)
     planter(a, -1.38, 6.46, 2.064, .48)
     _camera(a, "study", (.05, 3.77, 1.32), (.05, 6.38, 1.19), 65)
     _camera(a, "hall", (-3.04, 2.45, 1.46), (.9, 2.72, 1.12), 62)
@@ -261,7 +262,7 @@ def _lounge(a):
         a.box(finish, (-1.94, .02, .410+j*.032), (.30-.02*j, .21, .032))
     planter(a, -2.55, .08, .394, .36)
     _cloth(a, -2.24, .07, .394)
-    _books(a, 1.55, 1.40, .806, 7)
+    books(a, 1.55, 1.40, .806, 7)
     model(a, "modern_arm_chair_01", (2.55, -.69, 0), yaw=-1.90)
     proxy(a, (2.55, -.69, .39), (.91, .80, .78))
     planter(a, 2.96, -2.18, 0, 1., 1)
@@ -275,7 +276,7 @@ def _cloth(a, x, y, z):
         a.mesh("dishcloth", *_shell(data["dishcloth"] + [x-1.69, y-.976, z-.90]))
 
 
-def _chair(a, x, y, yaw=0.):
+def chair(a, x, y, yaw=0.):
     model(a, "dining_chair_02", (x, y, 0), yaw=yaw)
     proxy(a, (x, y, .24), (.42, .49, .48))
     proxy(a, (x, y+.222*np.cos(yaw), .72), (.42, .05, .48))
@@ -288,8 +289,8 @@ def _dining(a):
         for y in (-.21, .59):
             proxy(a, (x, y, .313), (.085, .085, .626))
     for x in (-2.59, -1.69):
-        _chair(a, x, 1.04)
-        _chair(a, x, -.66, np.pi)
+        chair(a, x, 1.04)
+        chair(a, x, -.66, np.pi)
     planter(a, -1.70, .11, .718, .48)
     # Reuse the three kitchen scans on a serving board between the place settings.
     from .pantry import breakfast
@@ -303,7 +304,7 @@ def _dining(a):
     model(a, "wooden_bookshelf_worn", (1.13, -2.29, 0), yaw=np.pi)
     proxy(a, (1.13, -2.29, 1.03), (1.36, .56, 2.06))
     planter(a, 2.79, -.46, 0, 1., 1)
-    _books(a, 1.55, 1.40, .806, 7)
+    books(a, 1.55, 1.40, .806, 7)
 
 
 def _picture_window(a):
@@ -329,7 +330,7 @@ def _picture_window(a):
         model(a, "potted_plant_02", (4.51, -1.93+1.02*i, -.04), 2.4, i*2.41, leaves=True)
 
 
-def _bench(a, x, y):
+def bench(a, x, y):
     model(a, "painted_wooden_bench", (x, y, 0), 1.06)
     proxy(a, (x, y, .23), (1.23, .50, .46))
     proxy(a, (x, y+.19, .68), (1.23, .077, .44))
@@ -337,7 +338,7 @@ def _bench(a, x, y):
 
 def _terrace(a, scene):
     x = -.18 if scene == "connected" else -2.29
-    _bench(a, x, 5.50)
+    bench(a, x, 5.50)
     # A second work surface with a matching slatted trestle frame.
     # The low garden table has one continuous contact surface below the slats.
     for leg in (x-.71, x+.71):

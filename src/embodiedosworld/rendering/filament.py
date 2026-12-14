@@ -140,7 +140,7 @@ def budget(draws, images, model, fast):
                 part.mesh = p[keep], n[keep], uv[keep], inv.ravel()[f]
         # Eight glaze shades instead of a draw call per hand-set tile.
         if "/fixture:chalk:" in part.name:
-            from ..scenes.joinery import FINISH
+            from ..scenes.materials import FINISH
             white = FINISH["chalk"][0]
             gain = round(part.color[0]/white[0]*50)/50
             part.color = (*[c*gain for c in white], 1.)

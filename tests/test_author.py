@@ -8,7 +8,6 @@ import pytest
 from embodiedosworld import author
 from embodiedosworld.scenes import files
 from embodiedosworld.episodes.episode import load_episode
-from embodiedosworld.sdk import Simulation
 
 STUDIO = Path(__file__).parents[1]/"examples/studio"
 
@@ -19,6 +18,10 @@ def write(tmp_path, change):
     path = tmp_path/"scene.json"
     path.write_text(json.dumps(scene))
     return path
+
+
+def entry(scene, name):
+    return next(e for e in scene["blocks"] if e.get("name") == name)
 
 
 def test_example_is_clean_and_solvable():
@@ -38,12 +41,14 @@ def test_doing_nothing_does_not_pass(tmp_path):
 
 
 @pytest.mark.parametrize("change, message", [
-    (lambda s: s["furniture"][1].update(at=[1.5, -2.5]), "sofa.n.01_1 overlaps a wall"),
-    (lambda s: s["furniture"][1].update(asset="couch"), "unknown asset 'couch'"),
-    (lambda s: s["objects"][0].update(at=[1, 0]), "is off table.n.02_1"),
-    (lambda s: s["objects"][0].update(on="sofa.n.01_9"), "nothing can stand on 'sofa.n.01_9'"),
-    (lambda s: s["objects"][1].update(name="block.n.01_1"), "already taken"),
-    (lambda s: s["objects"][1].update(at=[.05, -.22]), "start inside each other"),
+    (lambda s: entry(s, "sofa.n.01_1").update(at=[1.5, -2.5]), "sofa.n.01_1 overlaps a wall"),
+    (lambda s: entry(s, "sofa.n.01_1").update(block="couch"), "unknown block 'couch'"),
+    (lambda s: entry(s, "sofa.n.01_1").update(parts={"drawer": "cabinet.n.01_7"}), "sofa has no part 'drawer'"),
+    (lambda s: entry(s, "block.n.01_1").update(at=[1, 0]), "is off table.n.02_1"),
+    (lambda s: entry(s, "block.n.01_1").update(on="sofa.n.01_9"), "nothing can stand on 'sofa.n.01_9'"),
+    (lambda s: entry(s, "block.n.01_1").update(options={"color": "pink"}), "unknown color 'pink'"),
+    (lambda s: entry(s, "block.n.01_2").update(name="block.n.01_1"), "already taken"),
+    (lambda s: entry(s, "block.n.01_2").update(at=[.05, -.22]), "start inside each other"),
 ])
 def test_mistakes_are_named(tmp_path, change, message):
     report = author.check(write(tmp_path, change))
@@ -67,20 +72,10 @@ def test_task_is_checked_against_the_scene(tmp_path):
 @pytest.mark.parametrize("robot", ["panda", "tiago"])
 def test_objects_can_be_added_to_every_built_in_room(tmp_path, base, robot):
     path = tmp_path/"scene.json"
-    path.write_text(json.dumps(dict(schema="scene.v1", base=base, objects=[
-        dict(asset="mug", name="mug.n.04_1", on="table.n.02_1", at=[0, -.05])])))
+    path.write_text(json.dumps(dict(schema="scene.v1", base=base, blocks=[
+        dict(block="mug", name="mug.n.04_1", on="table.n.02_1", at=[0, -.05])])))
     report = author.check(path, robot)
     assert report["ok"], report
-
-
-def test_every_asset_builds():
-    for name in files.FURNITURE:
-        scene = dict(schema="scene.v1", room=dict(x=[-4, 4], y=[-4, 4]), furniture=[dict(asset=name, at=[2.5, 2])])
-        Simulation("panda", scene=scene).close()
-    for name in files.ITEMS:
-        scene = dict(schema="scene.v1", room=dict(x=[-4, 4], y=[-4, 4]),
-                     objects=[dict(asset=name, name="thing.n.01_1", on="table.n.02_1", at=[0, 0])])
-        Simulation("panda", scene=scene).close()
 
 
 def test_episode_carries_its_scene(tmp_path):
@@ -95,4 +90,5 @@ def test_episode_carries_its_scene(tmp_path):
 def test_command_prints_json():
     out = subprocess.run([sys.executable, "-m", "embodiedosworld.author", "assets"],
                          capture_output=True, text=True, check=True).stdout
-    assert set(json.loads(out)["objects"]) == set(files.ITEMS)
+    listed = json.loads(out)["blocks"]
+    assert {"elevator", "sofa", "mug"} <= {name for category in listed.values() for name in category}

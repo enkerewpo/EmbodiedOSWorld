@@ -149,7 +149,7 @@ def test_realtime_snapshot_matches_synchronous_rgbd(monkeypatch):
     sim.camera, sim.wrist = (Camera(sim, name) for name in ("external", "wrist"))
     try:
         reference = {c.name: (c.render(), c.render(depth=True)) for c in (sim.camera, sim.wrist)}
-        with realtime.Capture(sim) as capture:
+        with realtime.Capture(sim, (sim.camera, sim.wrist)) as capture:
             capture.start(sim.data, reference)
             # Advancing physics before readback must not change the captured scene.
             sim.data.qpos[0] += .1

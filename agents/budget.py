@@ -61,9 +61,10 @@ def miss_cost(data, tokens):
 
 
 class Budget:
-    def __init__(self, file, agent):
+    def __init__(self, file, agent, run=None, total=TOTAL):
+        """The cups trial runs each agent once, in order. Runs with a name may come in any order, but only once."""
         fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        self.file, self.agent = file, agent
+        self.file, self.agent, self.limit = file, agent, total
         file.seek(0)
         lines = file.readlines()
         rows = [json.loads(line) for line in lines]
@@ -101,15 +102,18 @@ class Budget:
                 offset = i + 1
         if pending:
             raise RuntimeError("Unresolved reservation")
-        previous = [r["agent"] for r in rows[offset:] if r["event"] == "start"]
-        if (previous + [agent] != list(ORDER[:len(previous)+1])
+        started = [r for r in rows[offset:] if r["event"] == "start"]
+        previous = [r["agent"] for r in started]
+        repeated = run in [r.get("run") for r in started] if run else (
+            previous + [agent] != list(ORDER[:len(previous)+1]))
+        if (repeated
                 or (len(rows) > offset and rows[-1]["event"] != "complete")):
             raise RuntimeError("Duplicate, out-of-order or interrupted batch")
         self.trial_held = 0
         self.spent = self.calls = 0
         self.pending = None
         self.seen = {}
-        self.record("start", prior_nusd=self.total, held_nusd=self.held, trial_cap_nusd=TRIAL, total_cap_nusd=TOTAL)
+        self.record("start", prior_nusd=self.total, held_nusd=self.held, trial_cap_nusd=TRIAL, total_cap_nusd=total, run=run)
 
     def record(self, event, **fields):
         self.file.write(json.dumps(dict(event=event, agent=self.agent, **fields)) + "\n")
@@ -133,7 +137,7 @@ class Budget:
                      prior_total_nusd=self.total, held_nusd=self.held, trial_held_nusd=self.trial_held)
         if digest in self.seen:
             entry["same_body_as"] = self.seen[digest]
-        if self.spent + self.trial_held + amount > TRIAL or self.total + self.held + amount > TOTAL:
+        if self.spent + self.trial_held + amount > TRIAL or self.total + self.held + amount > self.limit:
             entry["error"] = "trial cap" if self.spent + self.trial_held + amount > TRIAL else "total cap"
             return False
         self.calls += 1
@@ -164,6 +168,6 @@ class Budget:
         self.record("charge", request=self.calls, charge_nusd=amount,
                     trial_nusd=self.spent, total_nusd=self.total)
         if (amount > self.pending or usage["output_tokens"] > MAX_OUTPUT
-                or self.spent + self.trial_held > TRIAL or self.total + self.held > TOTAL):
+                or self.spent + self.trial_held > TRIAL or self.total + self.held > self.limit):
             raise ValueError("Usage exceeded reservation")
         self.pending = None

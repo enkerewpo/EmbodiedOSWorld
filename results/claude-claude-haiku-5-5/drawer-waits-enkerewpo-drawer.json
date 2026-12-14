@@ -1,0 +1,1212 @@
+{
+ "schema": "result.v1",
+ "episode": "drawer",
+ "clock": "waits",
+ "agent": "claude",
+ "agent_version": "2.1.332",
+ "model": "claude-haiku-5-5",
+ "by": "enkerewpo",
+ "date": "2026-12-14",
+ "isolated": true,
+ "requests": 61,
+ "tokens": 2439133,
+ "cost_usd": 0.047741015,
+ "wall_s": 438.4,
+ "end_tick": 55720,
+ "stopped": null,
+ "claim": null,
+ "score": {
+  "success": false,
+  "goals": [
+   0,
+   1
+  ],
+  "undelivered": 0,
+  "confirmed_s": [
+   0.2
+  ]
+ },
+ "said": [
+  {
+   "kind": "says",
+   "text": "The top drawer is not open. I could not get the gripper to the handle, so the task is unfinished.\n\n**What I established**\n- The top drawer handle is a horizontal bar at about (0.88, -0.09, 1.03) m in the base frame, from the head camera depth at the time of the last capture.\n- I raised the torso to 0.35 m and opened the gripper to 0.09 m.\n- Pose moves toward the handle fail at about x ≈ 0.7–0.8 m, with the arm at z ≈ 0.97–1.03 m, for both gripper orientations I tried. The failures are reported as \"unreachable or obstructed\", so I could not tell reach limits from collisions.\n- Base forward motion became nearly blocked after about 0.2 m of travel. The base yaw also drifted to about 0.2 rad. Backward motion was free. The base is probably touching something, but I did not identify what.\n\n**What's stuck**\nThe handle sits about 0.1 m beyond where the arm can reach from the current base position, and the base cannot advance further. Getting closer needs either a different base approach, or a different arm posture with more forward reach. I did not find one.\n\n**Current state**\nThe arm is back at its home joint configuration with the wrist rotated 90°, the torso is at 0.35 m, the head is tilted down 0.5 rad, and the base is at odometry ≈ (0.20, -0.07, 0.23 rad). The gripper is open.\n\n**Next steps if this is retried**\n1. Reposition the base more carefully, checking yaw and contact, so the handle is within the arm's reach.\n2. Try a grasp from below the bar, or a hook grasp, since the top handle sits only about 0.04 m below the cabinet top.\n\nNo inbox messages arrived during the run."
+  }
+ ],
+ "calls": [
+  {
+   "tick": 0,
+   "name": "inbox",
+   "arguments": {}
+  },
+  {
+   "tick": 100,
+   "name": "state",
+   "arguments": {}
+  },
+  {
+   "tick": 200,
+   "name": "ack",
+   "arguments": {}
+  },
+  {
+   "tick": 300,
+   "name": "capture",
+   "arguments": {
+    "camera": "head"
+   }
+  },
+  {
+   "tick": 400,
+   "name": "depth_point",
+   "arguments": {
+    "camera": "head",
+    "frame_tick": 300,
+    "u": 320,
+    "v": 362
+   }
+  },
+  {
+   "tick": 500,
+   "name": "depth_point",
+   "arguments": {
+    "camera": "head",
+    "frame_tick": 300,
+    "u": 320,
+    "v": 330
+   }
+  },
+  {
+   "tick": 600,
+   "name": "depth_point",
+   "arguments": {
+    "camera": "head",
+    "frame_tick": 300,
+    "u": 320,
+    "v": 390
+   }
+  },
+  {
+   "tick": 700,
+   "name": "move_torso",
+   "arguments": {
+    "height_m": 0.35
+   }
+  },
+  {
+   "tick": 800,
+   "name": "set_gripper",
+   "arguments": {
+    "width_m": 0.09,
+    "force_n": 20
+   }
+  },
+  {
+   "tick": 900,
+   "name": "wait",
+   "arguments": {
+    "device": "torso",
+    "timeout_ms": 8000
+   }
+  },
+  {
+   "tick": 1530,
+   "name": "state",
+   "arguments": {}
+  },
+  {
+   "tick": 1630,
+   "name": "move_tcp",
+   "arguments": {
+    "xyz_m": [
+     0.95,
+     0,
+     1
+    ],
+    "wxyz": [
+     0,
+     1,
+     0,
+     0
+    ],
+    "speed_m_s": 0.1
+   }
+  },
+  {
+   "tick": 1630,
+   "name": "wait",
+   "arguments": {
+    "device": "arm",
+    "timeout_ms": 12000
+   }
+  },
+  {
+   "tick": 1630,
+   "name": "move_tcp",
+   "arguments": {
+    "xyz_m": [
+     0.75,
+     0,
+     0.98
+    ],
+    "wxyz": [
+     0,
+     1,
+     0,
+     0
+    ],
+    "speed_m_s": 0.1
+   }
+  },
+  {
+   "tick": 1730,
+   "name": "wait",
+   "arguments": {
+    "device": "arm",
+    "timeout_ms": 12000
+   }
+  },
+  {
+   "tick": 5550,
+   "name": "move_tcp",
+   "arguments": {
+    "xyz_m": [
+     0.92,
+     0,
+     0.98
+    ],
+    "wxyz": [
+     0,
+     1,
+     0,
+     0
+    ],
+    "speed_m_s": 0.05
+   }
+  },
+  {
+   "tick": 5550,
+   "name": "wait",
+   "arguments": {
+    "device": "arm",
+    "timeout_ms": 12000
+   }
+  },
+  {
+   "tick": 5550,
+   "name": "move_base",
+   "arguments": {
+    "linear_m_s": 0.2,
+    "angular_rad_s": 0,
+    "sideways_m_s": 0,
+    "seconds": 1
+   }
+  },
+  {
+   "tick": 5650,
+   "name": "wait",
+   "arguments": {
+    "device": "base",
+    "timeout_ms": 3000
+   }
+  },
+  {
+   "tick": 6550,
+   "name": "state",
+   "arguments": {}
+  },
+  {
+   "tick": 6650,
+   "name": "capture",
+   "arguments": {
+    "camera": "head"
+   }
+  },
+  {
+   "tick": 6750,
+   "name": "move_tcp",
+   "arguments": {
+    "xyz_m": [
+     0.45,
+     -0.25,
+     1.2
+    ],
+    "wxyz": [
+     0,
+     1,
+     0,
+     0
+    ],
+    "speed_m_s": 0.1
+   }
+  },
+  {
+   "tick": 6750,
+   "name": "wait",
+   "arguments": {
+    "device": "arm",
+    "timeout_ms": 12000
+   }
+  },
+  {
+   "tick": 6750,
+   "name": "move_tcp",
+   "arguments": {
+    "xyz_m": [
+     0.5,
+     -0.2,
+     1.1
+    ],
+    "wxyz": [
+     0,
+     1,
+     0,
+     0
+    ],
+    "speed_m_s": 0.1
+   }
+  },
+  {
+   "tick": 6750,
+   "name": "wait",
+   "arguments": {
+    "device": "arm",
+    "timeout_ms": 12000
+   }
+  },
+  {
+   "tick": 6750,
+   "name": "move_joints",
+   "arguments": {
+    "position_rad": [
+     0.5475,
+     0.973,
+     -0.9823,
+     1.7541,
+     1.0162,
+     -1.0952,
+     0.1446
+    ],
+    "speed_rad_s": 0.5
+   }
+  },
+  {
+   "tick": 6850,
+   "name": "wait",
+   "arguments": {
+    "device": "arm",
+    "timeout_ms": 12000
+   }
+  },
+  {
+   "tick": 8980,
+   "name": "capture",
+   "arguments": {
+    "camera": "head"
+   }
+  },
+  {
+   "tick": 9080,
+   "name": "turn_head",
+   "arguments": {
+    "pan_rad": 0,
+    "tilt_rad": -0.5
+   }
+  },
+  {
+   "tick": 9180,
+   "name": "wait",
+   "arguments": {
+    "device": "head",
+    "timeout_ms": 4000
+   }
+  },
+  {
+   "tick": 9340,
+   "name": "capture",
+   "arguments": {
+    "camera": "head"
+   }
+  },
+  {
+   "tick": 9440,
+   "name": "depth_point",
+   "arguments": {
+    "camera": "head",
+    "frame_tick": 9340,
+    "u": 330,
+    "v": 220
+   }
+  },
+  {
+   "tick": 9540,
+   "name": "depth_point",
+   "arguments": {
+    "camera": "head",
+    "frame_tick": 9340,
+    "u": 330,
+    "v": 190
+   }
+  },
+  {
+   "tick": 9640,
+   "name": "depth_point",
+   "arguments": {
+    "camera": "head",
+    "frame_tick": 9340,
+    "u": 330,
+    "v": 250
+   }
+  },
+  {
+   "tick": 9740,
+   "name": "move_tcp",
+   "arguments": {
+    "xyz_m": [
+     0.8,
+     -0.01,
+     1.03
+    ],
+    "wxyz": [
+     0,
+     1,
+     0,
+     0
+    ],
+    "speed_m_s": 0.1
+   }
+  },
+  {
+   "tick": 9740,
+   "name": "wait",
+   "arguments": {
+    "device": "arm",
+    "timeout_ms": 12000
+   }
+  },
+  {
+   "tick": 9740,
+   "name": "state",
+   "arguments": {}
+  },
+  {
+   "tick": 9840,
+   "name": "move_tcp",
+   "arguments": {
+    "xyz_m": [
+     0.65,
+     0,
+     1
+    ],
+    "wxyz": [
+     0,
+     1,
+     0,
+     0
+    ],
+    "speed_m_s": 0.1
+   }
+  },
+  {
+   "tick": 9940,
+   "name": "wait",
+   "arguments": {
+    "device": "arm",
+    "timeout_ms": 12000
+   }
+  },
+  {
+   "tick": 13010,
+   "name": "move_tcp",
+   "arguments": {
+    "xyz_m": [
+     0.8,
+     -0.01,
+     1.03
+    ],
+    "wxyz": [
+     0,
+     1,
+     0,
+     0
+    ],
+    "speed_m_s": 0.05
+   }
+  },
+  {
+   "tick": 13010,
+   "name": "wait",
+   "arguments": {
+    "device": "arm",
+    "timeout_ms": 12000
+   }
+  },
+  {
+   "tick": 13010,
+   "name": "move_base",
+   "arguments": {
+    "linear_m_s": 0.1,
+    "angular_rad_s": 0,
+    "sideways_m_s": 0,
+    "seconds": 1
+   }
+  },
+  {
+   "tick": 13110,
+   "name": "wait",
+   "arguments": {
+    "device": "base",
+    "timeout_ms": 3000
+   }
+  },
+  {
+   "tick": 14010,
+   "name": "capture",
+   "arguments": {
+    "camera": "head"
+   }
+  },
+  {
+   "tick": 14110,
+   "name": "state",
+   "arguments": {}
+  },
+  {
+   "tick": 14210,
+   "name": "depth_point",
+   "arguments": {
+    "camera": "head",
+    "frame_tick": 14010,
+    "u": 360,
+    "v": 327
+   }
+  },
+  {
+   "tick": 14310,
+   "name": "depth_point",
+   "arguments": {
+    "camera": "head",
+    "frame_tick": 14010,
+    "u": 340,
+    "v": 412
+   }
+  },
+  {
+   "tick": 14410,
+   "name": "move_joints",
+   "arguments": {
+    "position_rad": [
+     0.5475,
+     0.973,
+     -0.9823,
+     1.7541,
+     1.0162,
+     -1.0952,
+     0.1446
+    ],
+    "speed_rad_s": 0.5
+   }
+  },
+  {
+   "tick": 14510,
+   "name": "wait",
+   "arguments": {
+    "device": "arm",
+    "timeout_ms": 12000
+   }
+  },
+  {
+   "tick": 15680,
+   "name": "capture",
+   "arguments": {
+    "camera": "head"
+   }
+  },
+  {
+   "tick": 15780,
+   "name": "depth_point",
+   "arguments": {
+    "camera": "head",
+    "frame_tick": 15680,
+    "u": 360,
+    "v": 218
+   }
+  },
+  {
+   "tick": 15880,
+   "name": "depth_point",
+   "arguments": {
+    "camera": "head",
+    "frame_tick": 15680,
+    "u": 360,
+    "v": 190
+   }
+  },
+  {
+   "tick": 15980,
+   "name": "move_base",
+   "arguments": {
+    "linear_m_s": 0,
+    "angular_rad_s": -0.5,
+    "sideways_m_s": 0,
+    "seconds": 0.15
+   }
+  },
+  {
+   "tick": 16080,
+   "name": "wait",
+   "arguments": {
+    "device": "base",
+    "timeout_ms": 3000
+   }
+  },
+  {
+   "tick": 16130,
+   "name": "state",
+   "arguments": {}
+  },
+  {
+   "tick": 16230,
+   "name": "move_base",
+   "arguments": {
+    "linear_m_s": 0.1,
+    "angular_rad_s": 0,
+    "sideways_m_s": 0,
+    "seconds": 1.5
+   }
+  },
+  {
+   "tick": 16330,
+   "name": "wait",
+   "arguments": {
+    "device": "base",
+    "timeout_ms": 4000
+   }
+  },
+  {
+   "tick": 17730,
+   "name": "capture",
+   "arguments": {
+    "camera": "head"
+   }
+  },
+  {
+   "tick": 17830,
+   "name": "depth_point",
+   "arguments": {
+    "camera": "head",
+    "frame_tick": 17730,
+    "u": 355,
+    "v": 222
+   }
+  },
+  {
+   "tick": 17930,
+   "name": "state",
+   "arguments": {}
+  },
+  {
+   "tick": 18030,
+   "name": "navigate",
+   "arguments": {
+    "x_m": 0.33,
+    "y_m": -0.04,
+    "yaw_rad": 0.092
+   }
+  },
+  {
+   "tick": 18130,
+   "name": "wait",
+   "arguments": {
+    "device": "base",
+    "timeout_ms": 10000
+   }
+  },
+  {
+   "tick": 18130,
+   "name": "status",
+   "arguments": {}
+  },
+  {
+   "tick": 18230,
+   "name": "move_base",
+   "arguments": {
+    "linear_m_s": 0.05,
+    "angular_rad_s": 0,
+    "sideways_m_s": 0,
+    "seconds": 1.5
+   }
+  },
+  {
+   "tick": 18330,
+   "name": "wait",
+   "arguments": {
+    "device": "base",
+    "timeout_ms": 4000
+   }
+  },
+  {
+   "tick": 19730,
+   "name": "state",
+   "arguments": {}
+  },
+  {
+   "tick": 19830,
+   "name": "move_tcp",
+   "arguments": {
+    "xyz_m": [
+     0.72,
+     -0.05,
+     1.03
+    ],
+    "wxyz": [
+     0,
+     1,
+     0,
+     0
+    ],
+    "speed_m_s": 0.05
+   }
+  },
+  {
+   "tick": 19830,
+   "name": "wait",
+   "arguments": {
+    "device": "arm",
+    "timeout_ms": 12000
+   }
+  },
+  {
+   "tick": 19830,
+   "name": "move_tcp",
+   "arguments": {
+    "xyz_m": [
+     0.62,
+     -0.05,
+     1.03
+    ],
+    "wxyz": [
+     0,
+     1,
+     0,
+     0
+    ],
+    "speed_m_s": 0.05
+   }
+  },
+  {
+   "tick": 19930,
+   "name": "wait",
+   "arguments": {
+    "device": "arm",
+    "timeout_ms": 12000
+   }
+  },
+  {
+   "tick": 25210,
+   "name": "move_tcp",
+   "arguments": {
+    "xyz_m": [
+     0.69,
+     -0.05,
+     1.03
+    ],
+    "wxyz": [
+     0,
+     1,
+     0,
+     0
+    ],
+    "speed_m_s": 0.05
+   }
+  },
+  {
+   "tick": 25310,
+   "name": "wait",
+   "arguments": {
+    "device": "arm",
+    "timeout_ms": 12000
+   }
+  },
+  {
+   "tick": 27040,
+   "name": "capture",
+   "arguments": {
+    "camera": "head"
+   }
+  },
+  {
+   "tick": 27140,
+   "name": "move_tcp",
+   "arguments": {
+    "xyz_m": [
+     0.8,
+     -0.05,
+     1.03
+    ],
+    "wxyz": [
+     0,
+     1,
+     0,
+     0
+    ],
+    "speed_m_s": 0.03
+   }
+  },
+  {
+   "tick": 27140,
+   "name": "wait",
+   "arguments": {
+    "device": "arm",
+    "timeout_ms": 12000
+   }
+  },
+  {
+   "tick": 27140,
+   "name": "move_joints",
+   "arguments": {
+    "position_rad": [
+     0.5475,
+     0.973,
+     -0.9823,
+     1.7541,
+     1.0162,
+     -1.0952,
+     1.715
+    ],
+    "speed_rad_s": 0.5
+   }
+  },
+  {
+   "tick": 27240,
+   "name": "wait",
+   "arguments": {
+    "device": "arm",
+    "timeout_ms": 12000
+   }
+  },
+  {
+   "tick": 31830,
+   "name": "state",
+   "arguments": {}
+  },
+  {
+   "tick": 31930,
+   "name": "move_tcp",
+   "arguments": {
+    "xyz_m": [
+     0.7,
+     -0.05,
+     1.03
+    ],
+    "wxyz": [
+     0,
+     0.7071,
+     -0.7071,
+     0
+    ],
+    "speed_m_s": 0.05
+   }
+  },
+  {
+   "tick": 31930,
+   "name": "wait",
+   "arguments": {
+    "device": "arm",
+    "timeout_ms": 12000
+   }
+  },
+  {
+   "tick": 31930,
+   "name": "move_tcp",
+   "arguments": {
+    "xyz_m": [
+     0.7,
+     -0.05,
+     1
+    ],
+    "wxyz": [
+     0,
+     0.7071,
+     -0.7071,
+     0
+    ],
+    "speed_m_s": 0.05
+   }
+  },
+  {
+   "tick": 32030,
+   "name": "wait",
+   "arguments": {
+    "device": "arm",
+    "timeout_ms": 12000
+   }
+  },
+  {
+   "tick": 37740,
+   "name": "move_tcp",
+   "arguments": {
+    "xyz_m": [
+     0.8,
+     -0.05,
+     1
+    ],
+    "wxyz": [
+     0,
+     0.7071,
+     -0.7071,
+     0
+    ],
+    "speed_m_s": 0.03
+   }
+  },
+  {
+   "tick": 37740,
+   "name": "wait",
+   "arguments": {
+    "device": "arm",
+    "timeout_ms": 12000
+   }
+  },
+  {
+   "tick": 37740,
+   "name": "capture",
+   "arguments": {
+    "camera": "head"
+   }
+  },
+  {
+   "tick": 37840,
+   "name": "move_joints",
+   "arguments": {
+    "position_rad": [
+     0.5475,
+     0.973,
+     -0.9823,
+     1.2,
+     1.0162,
+     -1.0952,
+     1.715
+    ],
+    "speed_rad_s": 0.3
+   }
+  },
+  {
+   "tick": 37940,
+   "name": "wait",
+   "arguments": {
+    "device": "arm",
+    "timeout_ms": 12000
+   }
+  },
+  {
+   "tick": 40070,
+   "name": "state",
+   "arguments": {}
+  },
+  {
+   "tick": 40170,
+   "name": "move_joints",
+   "arguments": {
+    "position_rad": [
+     0.5475,
+     0.6,
+     -0.9823,
+     1.7541,
+     1.0162,
+     -1.0952,
+     1.715
+    ],
+    "speed_rad_s": 0.3
+   }
+  },
+  {
+   "tick": 40270,
+   "name": "wait",
+   "arguments": {
+    "device": "arm",
+    "timeout_ms": 12000
+   }
+  },
+  {
+   "tick": 42740,
+   "name": "state",
+   "arguments": {}
+  },
+  {
+   "tick": 42840,
+   "name": "move_joints",
+   "arguments": {
+    "position_rad": [
+     0.5475,
+     0.973,
+     -0.9823,
+     1.7541,
+     1.0162,
+     -1.0952,
+     1.715
+    ],
+    "speed_rad_s": 0.5
+   }
+  },
+  {
+   "tick": 42940,
+   "name": "wait",
+   "arguments": {
+    "device": "arm",
+    "timeout_ms": 12000
+   }
+  },
+  {
+   "tick": 43870,
+   "name": "move_base",
+   "arguments": {
+    "linear_m_s": -0.1,
+    "angular_rad_s": 0,
+    "sideways_m_s": 0,
+    "seconds": 1
+   }
+  },
+  {
+   "tick": 43970,
+   "name": "wait",
+   "arguments": {
+    "device": "base",
+    "timeout_ms": 3000
+   }
+  },
+  {
+   "tick": 44870,
+   "name": "state",
+   "arguments": {}
+  },
+  {
+   "tick": 44970,
+   "name": "move_base",
+   "arguments": {
+    "linear_m_s": 0.1,
+    "angular_rad_s": 0,
+    "sideways_m_s": 0,
+    "seconds": 0.5
+   }
+  },
+  {
+   "tick": 45070,
+   "name": "wait",
+   "arguments": {
+    "device": "base",
+    "timeout_ms": 3000
+   }
+  },
+  {
+   "tick": 45470,
+   "name": "state",
+   "arguments": {}
+  },
+  {
+   "tick": 45570,
+   "name": "move_base",
+   "arguments": {
+    "linear_m_s": 0.1,
+    "angular_rad_s": 0,
+    "sideways_m_s": 0,
+    "seconds": 1
+   }
+  },
+  {
+   "tick": 45670,
+   "name": "wait",
+   "arguments": {
+    "device": "base",
+    "timeout_ms": 3000
+   }
+  },
+  {
+   "tick": 46570,
+   "name": "state",
+   "arguments": {}
+  },
+  {
+   "tick": 46670,
+   "name": "capture",
+   "arguments": {
+    "camera": "head"
+   }
+  },
+  {
+   "tick": 46770,
+   "name": "depth_point",
+   "arguments": {
+    "camera": "head",
+    "frame_tick": 46670,
+    "u": 390,
+    "v": 226
+   }
+  },
+  {
+   "tick": 46870,
+   "name": "depth_point",
+   "arguments": {
+    "camera": "head",
+    "frame_tick": 46670,
+    "u": 390,
+    "v": 200
+   }
+  },
+  {
+   "tick": 46970,
+   "name": "move_tcp",
+   "arguments": {
+    "xyz_m": [
+     0.7,
+     -0.09,
+     1
+    ],
+    "wxyz": [
+     0,
+     0.7071,
+     -0.7071,
+     0
+    ],
+    "speed_m_s": 0.05
+   }
+  },
+  {
+   "tick": 47070,
+   "name": "wait",
+   "arguments": {
+    "device": "arm",
+    "timeout_ms": 12000
+   }
+  },
+  {
+   "tick": 52100,
+   "name": "move_tcp",
+   "arguments": {
+    "xyz_m": [
+     0.8,
+     -0.09,
+     1
+    ],
+    "wxyz": [
+     0,
+     0.7071,
+     -0.7071,
+     0
+    ],
+    "speed_m_s": 0.03
+   }
+  },
+  {
+   "tick": 52100,
+   "name": "wait",
+   "arguments": {
+    "device": "arm",
+    "timeout_ms": 12000
+   }
+  },
+  {
+   "tick": 52100,
+   "name": "move_tcp",
+   "arguments": {
+    "xyz_m": [
+     0.72,
+     -0.09,
+     0.97
+    ],
+    "wxyz": [
+     0,
+     0.7071,
+     -0.7071,
+     0
+    ],
+    "speed_m_s": 0.05
+   }
+  },
+  {
+   "tick": 52200,
+   "name": "wait",
+   "arguments": {
+    "device": "arm",
+    "timeout_ms": 12000
+   }
+  },
+  {
+   "tick": 52930,
+   "name": "move_tcp",
+   "arguments": {
+    "xyz_m": [
+     0.82,
+     -0.09,
+     0.97
+    ],
+    "wxyz": [
+     0,
+     0.7071,
+     -0.7071,
+     0
+    ],
+    "speed_m_s": 0.03
+   }
+  },
+  {
+   "tick": 52930,
+   "name": "wait",
+   "arguments": {
+    "device": "arm",
+    "timeout_ms": 12000
+   }
+  },
+  {
+   "tick": 52930,
+   "name": "move_joints",
+   "arguments": {
+    "position_rad": [
+     0.5475,
+     0.973,
+     -0.9823,
+     1.7541,
+     1.0162,
+     -1.0952,
+     1.715
+    ],
+    "speed_rad_s": 0.5
+   }
+  },
+  {
+   "tick": 53030,
+   "name": "wait",
+   "arguments": {
+    "device": "arm",
+    "timeout_ms": 12000
+   }
+  },
+  {
+   "tick": 54520,
+   "name": "move_base",
+   "arguments": {
+    "linear_m_s": 0.1,
+    "angular_rad_s": 0,
+    "sideways_m_s": 0,
+    "seconds": 1
+   }
+  },
+  {
+   "tick": 54620,
+   "name": "wait",
+   "arguments": {
+    "device": "base",
+    "timeout_ms": 3000
+   }
+  },
+  {
+   "tick": 55520,
+   "name": "state",
+   "arguments": {}
+  },
+  {
+   "tick": 55620,
+   "name": "inbox",
+   "arguments": {}
+  }
+ ]
+}

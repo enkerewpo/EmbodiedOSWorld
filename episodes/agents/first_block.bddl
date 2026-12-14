@@ -1,0 +1,23 @@
+(define (problem first_block-0)
+    (:domain embodiedosworld)
+    (:objects
+        block.n.01_1 block.n.01_2 - block.n.01
+        basket.n.01_1 - basket.n.01
+        mug.n.04_1 - mug.n.04
+        table.n.02_1 - table.n.02
+        agent.n.01_1 - agent.n.01
+    )
+    (:init
+        (ontop block.n.01_1 table.n.02_1)
+        (ontop block.n.01_2 table.n.02_1)
+        (ontop basket.n.01_1 table.n.02_1)
+        (ontop mug.n.04_1 table.n.02_1)
+    )
+    (:goal
+        (and
+            (inside ?block.n.01_2 ?basket.n.01_1)
+            (not (touching ?agent.n.01_1 ?block.n.01_2))
+            (ontop ?mug.n.04_1 ?table.n.02_1)
+        )
+    )
+)

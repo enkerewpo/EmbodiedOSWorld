@@ -1,6 +1,6 @@
 # Run agent trials
 
-This page runs the [coding agent trial](agents.md#trial) with Claude Code, OpenCode and Codex. Start with scripted replies, which cost nothing. Trials with a real model need an API key and spend money.
+This page runs the [coding agent trial](agents.md#trial) with Claude Code, OpenCode and Codex in a closed container, with a spending limit. To try an agent on your own computer and [add it to the scoreboard](scoreboard.md#submit), one command is enough. Start here with scripted replies, which cost nothing. Trials with a real model need an API key and spend money.
 
 ## Run with scripted replies
 
@@ -124,6 +124,17 @@ Each read-only container runs as UID 65534 with loopback only, a read-only
 socket mount, bounded temporary storage, two CPUs, 3 GiB RAM and 192 PIDs.
 The worker keeps assets, scoring and source outside. Isolation relies on
 the trusted host and shared kernel.
+
+### Run the tasks of the scoreboard {#episodes}
+
+`--episode` takes a file from [`episodes/agents`](../episodes/agents) instead of the trial with the cups. With `--clock runs` the simulation moves on while the model thinks. `--total-usd` is the limit for all trials in the same batch directory, and each trial needs a new name.
+
+```bash
+trial claude panda  out/board/tidy          --live --total-usd 2 --episode episodes/agents/tidy.json
+trial claude tiago  out/board/visit.changes --live --total-usd 2 --episode episodes/agents/visit.changes.json --clock runs
+```
+
+`python agents/results.py pack` turns the directory into [a file that anybody can check](scoreboard.md#check).
 
 ## Add another agent
 

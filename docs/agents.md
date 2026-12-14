@@ -79,16 +79,17 @@ The robot is a Python library. A program can take a picture, work with the pixel
 
 ```python
 import numpy as np
+from PIL import Image
 
 from embodiedosworld import Robot
 
 
 def find(picture, color):
     """Middle of a block's top face, and its height."""
-    total = picture.rgb.sum(axis=2, keepdims=True).clip(1)
-    share = np.divide(color, sum(color))
-    error = abs(picture.rgb / total - share)
-    rows, columns = np.nonzero(error.max(axis=2) < .06)
+    image = Image.fromarray(picture.rgb).convert("HSV")
+    hue, strength, light = np.moveaxis(np.int16(image), 2, 0)
+    near = abs((hue - color + 128) % 256 - 128) < 8
+    rows, columns = np.nonzero(near & (strength > 130) & (light > 70))
     points = np.array([picture.point(u, v)
                        for u, v in zip(columns, rows)])
     low, high = points[:, 2].min(), points[:, 2].max()
@@ -97,7 +98,7 @@ def find(picture, color):
     return middle, high - low
 
 
-YELLOW, RED = (225, 160, 20), (170, 20, 40)
+YELLOW, RED = 32, 248  # hue, from 0 to 255
 
 with Robot("panda") as robot:
     robot.gripper.open()

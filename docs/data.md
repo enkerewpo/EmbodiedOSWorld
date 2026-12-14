@@ -28,7 +28,7 @@ The data goes to `out/trial/recording/`. Recording does not change what your cli
 
 ## Drive the robot yourself
 
-Start a worker with a long lockstep episode and `--source teleop`, which labels the data as human control. Then run this client.
+Start a worker with a long lockstep episode, such as [the street corner](setup.md#watch-it-live), and `--source teleop`, which labels the data as human control. Then run this client.
 
 ```sh
 uv run --with pygame-ce scripts/teleop.py

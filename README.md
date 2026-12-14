@@ -10,7 +10,7 @@ EmbodiedOSWorld is an open-source simulator and benchmark environment for embodi
 
 <p align="center"><img src="docs/media/moves.webp" width="860" alt="Unitree Go2 climbs the entrance steps, opens a door with an arm on its back and sets a parcel on a desk; TIAGo presses the elevator button"></p>
 
-- **The scenes and tasks are yours.** Design any place, choose the robot and write down the result you want. The streets, rooms and tasks that come with it are [examples](docs/tasks.md) to copy from.
+- **The scenes and tasks are yours.** Design any place, choose the robot and write down the result you want. The street with its office, the library, the factory floor, the homes and the kitchens in the pictures all [come with the repository](docs/scenes.md), as starting points to change or copy from.
 - **Build with [blocks](docs/blocks.md).** Everything in a scene is a block: cups and bottles, tables and chairs, elevators, traffic lights, conveyors, whole buildings. A block joins the shape of a thing, its materials, its moving parts and the program that runs it. Write them into a short text file, or [bring your own 3D model](docs/models.md) and give it parts that move. No 3D editor and no huge download.
 - **One world, indoors and outdoors.** [TIAGo](docs/scenes.md#street-and-office) crosses the street, takes the ramp, passes the automatic door, calls the elevator with its finger and gets out on the third floor, in one physical scene. A [Unitree Go2](docs/robots.md#unitree-go2) takes the stairs, and with an arm on its back it [fetches a parcel](docs/robots.md#with-an-arm).
 - **[Satellite positioning](docs/positioning.md) with RTK**, which gets worse beside the buildings and ends at the door.
@@ -47,7 +47,7 @@ cd EmbodiedOSWorld
 ./quickstart
 ```
 
-The first run takes a few minutes, because it downloads Python packages and a robot arm. Then a short script plays one test. The arm is told to move a mug, then to lift the orange cup instead, and its camera goes dark for half a second. At the end you see `VALID — PASS` and the name of a folder. `observer.mp4` in that folder is the film.
+The first run takes a few minutes, because it downloads Python packages and a robot arm. Then a short script plays one test. The arm is told to move a mug, then to lift the orange cup instead, and its camera goes dark for half a second. At the end you see `VALID — PASS` and the name of a folder. `observer.mp4` in that folder is the film. Then [watch the street live and drive the robot yourself](docs/setup.md#watch-it-live).
 
 Next, put something of your own in place of the script.
 

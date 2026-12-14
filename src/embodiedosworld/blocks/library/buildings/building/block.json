@@ -63,18 +63,6 @@
     {"path": "large_floor_tiles_02/nor_gl.jpg",
      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/large_floor_tiles_02/large_floor_tiles_02_nor_gl_1k.jpg",
      "sha256": "80eed7cdd3eedaf0e348f0388eb47bed183b025165433ba0eef2bf2bd2546e47",
-     "license": "CC0-1.0", "author": "Poly Haven"},
-    {"path": "wood_floor_deck/Diffuse.jpg",
-     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor_deck/wood_floor_deck_diff_1k.jpg",
-     "sha256": "1f2c623e87b0ee905f6f4ec8664dd19b4b135207c96e86198ff2919770b47166",
-     "license": "CC0-1.0", "author": "Poly Haven"},
-    {"path": "wood_floor_deck/Rough.jpg",
-     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor_deck/wood_floor_deck_rough_1k.jpg",
-     "sha256": "5754d2c2a91a288bb257e0fa8c697d97b48472c9fb77c4c7f0ffcc302f3f60a2",
-     "license": "CC0-1.0", "author": "Poly Haven"},
-    {"path": "wood_floor_deck/nor_gl.jpg",
-     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor_deck/wood_floor_deck_nor_gl_1k.jpg",
-     "sha256": "2fa427b9196099c0ff72d1a1ab472e2a79ca2a76906a5c46d134f8a86e086d23",
      "license": "CC0-1.0", "author": "Poly Haven"}
   ]
 }

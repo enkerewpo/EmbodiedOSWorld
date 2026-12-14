@@ -1,6 +1,6 @@
 # 机器人
 
-EmbodiedOSWorld 有七种机器人：五种固定机械臂、一种[移动操作机器人](#pal-tiago)和一只[机器狗](#unitree-go2)。你的系统用同一种[连接方式](connect.md)控制这些机械臂，收到的也是真实机器人会报告的数据：关节位置、工具位置、夹爪宽度和带深度的相机图像。
+EmbodiedOSWorld 有八种机器人：五种固定机械臂、一种[移动操作机器人](#pal-tiago)、一只[机器狗](#unitree-go2)和一只[带机械臂的机器狗](#with-an-arm)。你的系统用同一种[连接方式](connect.md)控制这些机械臂，收到的也是真实机器人会报告的数据：关节位置、工具位置、夹爪宽度和带深度的相机图像。
 
 | 机器人 | 测试文件中的名称 | 关节数 | 夹爪开口 | 能否移动 |
 | --- | --- | ---: | ---: | --- |
@@ -11,6 +11,7 @@ EmbodiedOSWorld 有七种机器人：五种固定机械臂、一种[移动操作
 | UFACTORY xArm7 | `xarm7` | 7 | 88.9 mm | 不能 |
 | AgileX PiPER | `piper` | 6 | 70 mm | 不能 |
 | 宇树 Go2 | 目前[从 Python 使用](#unitree-go2) | 12 | 无 | 用腿：路沿、台阶、楼梯 |
+| 宇树 Go2 + AgileX PiPER | 目前[从 Python 使用](#with-an-arm) | 12 + 6 | 70 mm | 用腿，还能开门、乘电梯 |
 
 ## Franka Panda {#franka-panda}
 
@@ -73,9 +74,9 @@ dog.step(forward=.6)    # 也可以每次走 20 ms，接你自己的控制器
 uv run python examples/street/go2_stairs.py
 ```
 
-这套步态是我们自己训练的，练习用的楼梯尺寸各不相同，每级最高约 20 cm。权重随代码一起提供。它从仿真器读取狗周围地面的高度，真实机器人要用深度相机或激光雷达才能得到这个信息。请用 0.3 到 0.8 m/s 的速度走。Go2 目前从 Python 使用，[接入测试文件和 gRPC](roadmap.md#help-wanted) 还有待完成。
+这套步态是我们自己训练的，练习用的楼梯尺寸各不相同，每级最高约 20 cm。[权重](#gait-weights)随代码一起提供。它从仿真器读取狗周围地面的高度，真实机器人要用深度相机或激光雷达才能得到这个信息。请用 0.3 到 0.8 m/s 的速度走。Go2 目前从 Python 使用，[接入测试文件和 gRPC](roadmap.md#help-wanted) 还有待完成。
 
-### 带机械臂 {#with-an-arm}
+## 宇树 Go2 + AgileX PiPER {#with-an-arm}
 
 <Plate clip="dog_errand" alt="带机械臂的 Go2 开门、下楼、从快递柜取出包裹、乘电梯，把包裹放到桌上" caption="同一次运行的几个片段，正常速度" />
 
@@ -94,7 +95,18 @@ uv run python examples/street/go2_delivery.py
 - 电梯里多了一块面板，按钮高 1.0 m。无障碍规范为方便轮椅使用者，限制了电梯按钮的高度，美国的上限是 1.22 m。候梯厅的按钮仍是平常的 1.12 m。
 - 快递柜的格口保持打开 25 秒，默认是 10 秒。
 
-带机械臂的步态是单独训练的。[`go2_piper_skills.py`](../../src/embodiedosworld/robots/go2_piper_skills.py) 里是各个单步动作，可以用在你自己的场景里。
+[`go2_piper_skills.py`](../../src/embodiedosworld/robots/go2_piper_skills.py) 里是各个单步动作，可以用在你自己的场景里。
+
+## 步态权重 {#gait-weights}
+
+两个权重文件都在代码仓库里，不用另外下载，`Go2` 和 `Go2Piper` 会自动加载各自的文件。
+
+| 机器人 | 权重文件 | 大小 |
+| --- | --- | ---: |
+| Go2 | [`go2_gait.npz`](https://github.com/enkerewpo/EmbodiedOSWorld/blob/main/src/embodiedosworld/robots/go2_gait.npz) | 249 KB |
+| Go2 + PiPER | [`go2_piper_gait.npz`](https://github.com/enkerewpo/EmbodiedOSWorld/blob/main/src/embodiedosworld/robots/go2_piper_gait.npz) | 256 KB |
+
+每个文件是一个有三个隐藏层的小网络，每秒 50 次把机器人感知到的数据变成 12 个腿部关节的目标位置，用 NumPy 就能运行。机械臂会改变重心，所以带机械臂的步态是单独训练的。机械臂本身不用训练出的网络，动作由程序计算得出。
 
 ## 相机返回什么 {#what-the-cameras-return}
 
@@ -140,4 +152,4 @@ worker 把工具位置换算成关节运动，并让机械臂保持在桌面和�
 
 ## 模型许可证 {#model-licenses}
 
-七种机器人的模型都来自 Google DeepMind 维护的 [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie)。[`fetch_assets.py`](../../scripts/fetch_assets.py) 下载每种机器人的模型和许可证文件。我们添加了控制器、相机和表面细节，并修改了 TIAGo 的底盘和手指接触。全部关节限位和初始姿态见 [`robots.py`](../../src/embodiedosworld/robots/__init__.py)。
+这些机器人的模型都来自 Google DeepMind 维护的 [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie)。[`fetch_assets.py`](../../scripts/fetch_assets.py) 下载每种机器人的模型和许可证文件。我们添加了控制器、相机和表面细节，并修改了 TIAGo 的底盘和手指接触。全部关节限位和初始姿态见 [`robots.py`](../../src/embodiedosworld/robots/__init__.py)。

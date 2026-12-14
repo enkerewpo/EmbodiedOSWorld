@@ -18,7 +18,7 @@ EmbodiedOSWorld is an open-source simulator and benchmark environment for embodi
 - **Agents build the tests.** Ask a coding agent for [a room, a task](docs/author.md) or a new block. A check presses the buttons and reports mistakes in plain words.
 - **Things go wrong on cue.** [Orders change](docs/events.md), and cameras, arm, gripper, wheels, odometry and satellites fail, while the world keeps moving.
 - **The score comes from what happened.** BDDL goals are checked at every simulated millisecond.
-- **[Seven robots](docs/robots.md).** Franka Panda, UR5e, Kinova Gen3, xArm7, AgileX PiPER, the mobile manipulator PAL TIAGo and the robot dog Unitree Go2.
+- **[Eight robots](docs/robots.md).** Franka Panda, UR5e, Kinova Gen3, xArm7, AgileX PiPER, the mobile manipulator PAL TIAGo and the robot dog Unitree Go2, alone or with a PiPER arm on its back. The trained gaits of both dogs come with the code.
 - **Any system can connect.** Coding agents, agentic operating systems, large models, and navigation and manipulation policies, through [a Python library](docs/agents.md#write-a-program), MCP, a shell or gRPC.
 
 <p align="center"><img src="docs/media/gallery/blocks.jpg" width="860" alt="Thirty-three blocks, each on its own plinth, and one empty plinth for yours"></p>

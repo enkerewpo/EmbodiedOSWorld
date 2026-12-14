@@ -18,7 +18,7 @@ EmbodiedOSWorld 是开源的具身智能仿真器和评测环境（benchmark）�
 - **测试由智能体搭建。** 让编程智能体做[一个房间、一项任务](docs/zh/author.md)或一个新积木，检查程序会按下按钮，用日常语言指出问题。
 - **按时出意外。** [指令会变](docs/zh/events.md)，相机、机械臂、夹爪、轮子、里程计和卫星定位会出故障，世界不会停下来等。
 - **评分看真实结果。** 仿真的每一毫秒都检查 BDDL 目标。
-- **[七种机器人](docs/zh/robots.md)。** Franka Panda、UR5e、Kinova Gen3、xArm7、AgileX PiPER，移动操作机器人 PAL TIAGo，以及机器狗宇树 Go2。
+- **[八种机器人](docs/zh/robots.md)。** Franka Panda、UR5e、Kinova Gen3、xArm7、AgileX PiPER，移动操作机器人 PAL TIAGo，以及机器狗宇树 Go2 和背着 PiPER 机械臂的 Go2。两种机器狗的步态权重都在代码仓库里。
 - **任何系统都能接入。** 编程智能体、智能体操作系统、大模型、导航和操作策略，可以写程序导入 [Python 库](docs/zh/agents.md#write-a-program)，也可以用 MCP、shell 或 gRPC。
 
 <p align="center"><img src="docs/media/gallery/blocks.jpg" width="860" alt="33 个积木各放在一个底座上，还有一个空底座留给你"></p>

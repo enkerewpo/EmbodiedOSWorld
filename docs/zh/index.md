@@ -273,7 +273,7 @@ BEHAVIOR-1K 和 Isaac Lab-Arena 没有 NVIDIA GPU 就无法运行，ManiSkill3 �
 
 ## 机器人 {#robots}
 
-目前有七种机器人：固定机械臂、带轮子的机械臂和机器狗。六种机械臂使用同一套接口，你的系统连接时会读到它们的关节、相机和各项限制。宇树 Go2 能上下楼梯，也能背上机械臂，目前从 Python 使用。
+目前有八种机器人：固定机械臂、带轮子的机械臂、机器狗和带机械臂的机器狗。六种机械臂使用同一套接口，你的系统连接时会读到它们的关节、相机和各项限制。两种机器狗都能上下楼梯，目前从 Python 使用。
 
 <div class="catalog">
 
@@ -290,6 +290,8 @@ BEHAVIOR-1K 和 Isaac Lab-Arena 没有 NVIDIA GPU 就无法运行，ManiSkill3 �
 <Plate title="AgileX PiPER" photo="piper" alt="垫座上的 PiPER，旁边是杯子" caption="6 个关节，70 mm 夹爪" link="/zh/robots.html#agilex-piper" />
 
 <Plate title="宇树 Go2" clip="climb" alt="Go2 走下写字楼的楼梯" caption="四条腿，带一个相机，能上下楼梯" link="/zh/robots.html#unitree-go2" />
+
+<Plate title="宇树 Go2 + PiPER" clip="dog_door" alt="背着机械臂的 Go2 压下把手，把门推开" caption="18 个关节，70 mm 夹爪，背上有托盘" link="/zh/robots.html#with-an-arm" />
 
 </div>
 

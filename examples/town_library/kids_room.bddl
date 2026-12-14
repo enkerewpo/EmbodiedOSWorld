@@ -1,0 +1,16 @@
+; Go from the street to the kids' room on the second floor of the library.
+(define (problem kids_room-0)
+    (:domain embodiedosworld)
+    (:objects
+        agent.n.01_1 - agent.n.01
+        library:kids_room - location.n.01
+    )
+    (:init
+        (not (in_region agent.n.01_1 library:kids_room))
+    )
+    (:goal
+        (and
+            (in_region ?agent.n.01_1 ?library:kids_room)
+        )
+    )
+)

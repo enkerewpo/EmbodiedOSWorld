@@ -12,8 +12,7 @@ Run [the first episode](first-episode.md) once so that the files are downloaded.
 
 ```sh
 export EOW_RENDERER=classic
-uv run python -m embodiedosworld.server \
-  episodes/changes.json out/my-first-run
+uv run eow serve episodes/changes.json out/my-first-run
 ```
 
 **Terminal B** starts the example client once the worker prints `Listening`.
@@ -53,16 +52,18 @@ A system in Python can import the [robot library](agents.md#write-a-program). Fo
 
 ```json
 "mcp_servers": [{
-  "name": "robot", "transport": "stdio",
-  "command": "/usr/local/bin/robot", "args": ["mcp"]
+  "name": "embodiedosworld", "transport": "stdio",
+  "command": "uv", "args": ["--directory", "/path/to/EmbodiedOSWorld",
+    "run", "eow", "mcp", "--robot", "panda"]
 }]
 ```
 
 **PhyAgentOS**, under `tools` in its configuration:
 
 ```json
-"mcpServers": {"robot": {
-  "command": "/usr/local/bin/robot", "args": ["mcp"]
+"mcpServers": {"embodiedosworld": {
+  "command": "uv", "args": ["--directory", "/path/to/EmbodiedOSWorld",
+    "run", "eow", "mcp", "--robot", "panda"]
 }}
 ```
 
@@ -70,18 +71,17 @@ A system in Python can import the [robot library](agents.md#write-a-program). Fo
 
 ```yaml
 mcp_servers:
-  - name: robot
+  - name: embodiedosworld
     transport: stdio
-    command: /usr/local/bin/robot
-    args: [mcp]
+    command: uv
+    args: [--directory, /path/to/EmbodiedOSWorld,
+           run, eow, mcp, --robot, panda]
 ```
-
-On December 13, 2026 we connected the MCP client from each project, unmodified and without a model. Each one listed the 11 Panda tools and read the user's order. The clients of OM1 and InsightOS also read the joint angles and moved the gripper. That shows the connection works. It does not show how well these systems do a task.
 
 [Robonix](robonix.md) takes another route. Its model writes Python that calls the cameras and the arm.
 
 ## Keep the test fair
 
-Give your system only the address and the [message definitions](../src/embodiedosworld/world.proto). The task files, true object positions and scores stay with the worker. A system that can read them is no longer being tested.
+Give your system only the address and the [message definitions](../src/embodiedosworld/connect/world.proto). The task files, true object positions and scores stay with the worker. A system that can read them is no longer being tested.
 
 The connection is not encrypted and is meant for one machine. To test a system that you do not trust, run it in a container without access to the worker's files. The [coding agent guide](agents.md) includes one.

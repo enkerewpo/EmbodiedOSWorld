@@ -1,0 +1,190 @@
+# The code and its interfaces
+
+This page is a map: which interface is meant for you, what happens behind it, and what every folder and file is for.
+
+## Which interface is yours {#interfaces}
+
+| You want to | Use | It can see | Positions are in |
+| --- | --- | --- | --- |
+| Write a program or an agent that controls a robot | [`Robot`](agents.md#write-a-program) in Python | What a real robot can: cameras, joints, messages | Robot base |
+| Give a robot to an agent that already runs | [MCP tools](agents.md#register-the-tools), `eow mcp` | The same | Robot base |
+| Connect a complete system in any language | [gRPC](interface.md), `eow serve` | The same, as a stream | Robot base |
+| Write a test, a demonstration or training code | [`Simulation`](motion.md) in Python | Everything, also the true position of each object | World |
+| Make something that stands in the world | [`Block`](inside-a-block.md) in Python | Its own buttons, motors and sensors | The block |
+
+`Robot`, the MCP tools and the shell are one set of functions. `robot.arm.move_tcp(…)`, the MCP tool `move_tcp` and `eow call move_tcp …` do the same thing. Give a system under test only these or gRPC. `Simulation` would show it the answers.
+
+### Robot
+
+```python
+from embodiedosworld import Robot
+
+with Robot("panda") as robot:
+    picture = robot.camera.capture()      # .rgb .depth .K .T
+    robot.arm.move_tcp(picture.point(350, 341) + [0, 0, .1])
+    robot.gripper.close()
+```
+
+### Simulation
+
+```python
+from embodiedosworld import Simulation
+
+scene = "examples/studio/scene.json"
+with Simulation("tiago", scene=scene) as sim:
+    sim.step(500)                          # milliseconds
+    # the true position
+    print(sim.data.body("basket.n.01_1").xpos)
+```
+
+`sim.model` and `sim.data` are the ordinary MuJoCo objects, so everything MuJoCo can do is available. `sim.arm`, `sim.gripper`, `sim.base` and `sim.camera` have the same methods as on `Robot`.
+
+### Block
+
+```python
+from embodiedosworld.blocks import Block
+
+class Bell(Block):
+    size = (.2, .1, 1.2)
+    def build(self, a):                    # once: what it is made of
+        a.box("steel", (0, .01, .6), (.2, .08, 1.2))
+        self.key = a.button("ring", (0, -.03, 1.1))
+    def step(self):                        # every millisecond: what it does
+        self.key.light.on = self.key.down
+        self.state = {"bell": "ringing" if self.key.down else "quiet"}
+```
+
+[Use your own model and textures](models.md) and [How a block works](inside-a-block.md) continue from here. The [Python API](api.md) lists every method.
+
+## One command
+
+Everything in a terminal is a subcommand of `eow`, short for EmbodiedOSWorld.
+
+| Command | What it does |
+| --- | --- |
+| `eow quickstart` | Downloads what is missing and runs a first episode |
+| `eow assets` | Lists rooms, grounds and blocks |
+| `eow block`, `eow add` | Checks a block, installs one from GitHub |
+| `eow check`, `eow try`, `eow episode` | Checks a scene, tries a solution, writes a test file |
+| `eow mcp` | Offers a robot to an MCP client |
+| `eow serve` | Runs a test and waits for your system over gRPC |
+| `eow tools`, `eow call` | Inside a trial, lists the robot's tools or uses one |
+
+## What happens when you run something {#paths}
+
+**You check a scene.** `cli.py` reads the command. `author/scene.py` loads the file, `scenes/checks.py` looks for mistakes in it, and `scenes/files.py` puts each block in its place. `blocks/store.py` finds the block and downloads its files, and its `build` adds shapes and motors through `blocks/builder.py`. MuJoCo compiles the result. `author/problems.py` looks for collisions, and `author/plan.py` draws the floor plan.
+
+**A program moves a robot.** `robot.py` sends each call to `connect/tools.py`, which checks it and turns it into a motion. `simulation.py` moves the world on by one millisecond at a time, and `blocks/running.py` runs the `step` of every block in between. In a trial `robot.py` sends the same call through a socket instead.
+
+**A system is tested.** `connect/server.py` accepts the gRPC connection. `episodes/trial.py` runs the clock: it sends sensor data and orders, hands commands to `episodes/hardware.py` and causes faults from `episodes/faults.py`. `episodes/episode.py` checks the rules after each millisecond with `predicates.py`, and `episodes/record.py` writes the video and the files.
+
+## Every file {#files}
+
+### `src/embodiedosworld`, the package
+
+| File | What it is for |
+| --- | --- |
+| `robot.py` | `Robot`, the library for programs and agents |
+| `simulation.py` | `Simulation`, the whole world behind it |
+| `camera.py` | Color and depth from any camera, with any renderer |
+| `predicates.py` | Reads BDDL goals and measures whether they are true |
+| `navigation.py` | Drives TIAGo around obstacles to a place |
+| `gnss.py` | The satellite receiver |
+| `cli.py` | The `eow` command |
+| `quickstart.py` | The first episode |
+| `downloads.py` | Fetches robots and kitchen models when they are needed |
+| `domain_embodiedosworld.bddl` | The conditions that a BDDL goal may use |
+
+### `connect/`, how systems reach the robot
+
+| File | What it is for |
+| --- | --- |
+| `tools.py` | The robot's functions, with their limits. `Robot`, MCP and the shell all end up here |
+| `mcp.py` | Speaks MCP |
+| `depth.py` | Turns depth into a picture that a model can read |
+| `server.py` | Speaks gRPC |
+| `world.proto` | The gRPC messages. `world_pb2.py` and `world_pb2_grpc.py` are generated from it |
+
+### `blocks/`, what everything is made of
+
+| File | What it is for |
+| --- | --- |
+| `block.py` | The class that every block inherits from |
+| `builder.py` | The `a` in `build(self, a)`: models, materials, motors, buttons, screens |
+| `shapes.py` | Details that several blocks share, such as window frames |
+| `devices.py` | What `step` reads and sets: joint, button, motor, light, display, belt, sensor |
+| `running.py` | Calls every `step` once per millisecond |
+| `store.py` | Finds blocks by name, installs them and downloads their files |
+| `library/` | 63 blocks, sorted into `buildings`, `street`, `furniture`, `objects`, `devices` and `industry` |
+
+### `scenes/`, places
+
+| File | What it is for |
+| --- | --- |
+| `files.py`, `checks.py` | Read a scene file, and explain what is wrong with it |
+| `compose.py` | Joins robot, stand, table and place into one MuJoCo model |
+| `assembly.py`, `materials.py` | Basic shapes, and the finishes such as `oak` and `steel` |
+| `gltf.py` | Reads 3D models and their textures |
+| `environments.py`, `furniture.py` | Apartment, patio and the house with a garden |
+| `joinery.py`, `garden.py`, `pantry.py`, `pastry.py`, `cloth.py` | The modeled kitchen: cabinets, view, food and towels |
+| `kitchen.py`, `kitchen_assets.py`, `appliances.py` | The two kitchens with RoboCasa models |
+| `randomization.py` | Random variations for training |
+
+### `robots/`, the robots
+
+| File | What it is for |
+| --- | --- |
+| `__init__.py` | One entry for each arm and TIAGo: model file, joints, gripper, start pose |
+| `grippers.py` | Attaches the grippers |
+| `finishes.py`, `tiago_finishes.py` | Colors and materials |
+| `go2.py`, `go2_gait.npz` | The walking Go2 and its trained gait |
+| `go2_piper.py`, `go2_piper_skills.py`, `go2_piper_gait.npz` | Go2 with an arm, what it can do, and its gait |
+
+### `author/`, the checks
+
+| File | What it is for |
+| --- | --- |
+| `scene.py` | `eow check`, `eow try` and `eow episode` |
+| `block.py` | `eow block`: builds a block alone and presses its buttons |
+| `problems.py` | Finds things inside each other and doors that cannot open |
+| `plan.py` | Draws the floor plan |
+
+### `episodes/`, a scored test
+
+| File | What it is for |
+| --- | --- |
+| `trial.py` | The main loop |
+| `episode.py` | Reads the episode file and keeps score |
+| `hardware.py` | The border between system and world. Only what a robot could know gets through |
+| `faults.py` | Broken cameras, late wheels and lost satellites |
+| `instructions.py` | The wording of the orders |
+| `realtime.py` | Takes pictures while the clock keeps running |
+| `record.py`, `verdict.py` | Files, video and the readable result |
+| `collection.py` | Recordings for training |
+
+### `rendering/`, pictures
+
+| File | What it is for |
+| --- | --- |
+| `filament.py`, `studio.py`, `optics.py`, `contact.py`, `ibl.py` | Real-time pictures: scene, materials, glass, contact shadows, light from the sky |
+| `lightmap.py`, `cycles_room.py`, `blender_joinery.py`, `patina.py` | Light and pictures calculated with Blender |
+| `export.py` | Writes a recording as glTF |
+
+`liquid/` simulates and draws water. `render_assets/` holds small pictures and models that come with the code.
+
+### Beside the package
+
+| Folder | What is in it |
+| --- | --- |
+| [`examples/`](../examples) | Start here. Blocks, scenes with tasks and solutions, a program and a small gRPC client |
+| [`episodes/`](../episodes), [`tasks/`](../tasks) | The built-in tests, and their goals in BDDL |
+| [`agents/`](../agents) | Runs a coding agent in a container without network access. `run.py` is the main file, and [Run agent trials](agent-trials.md) explains the rest |
+| [`scripts/`](../scripts) | Tools you run by hand: downloads, demonstrations, training and rendering. The package never imports them |
+| [`tests/`](../tests) | One file per topic. Run them with `uv run pytest` |
+| [`docs/`](../docs) | This site |
+
+## What depends on what
+
+`blocks` knows nothing about robots or tests. `scenes` puts blocks and a robot into one model, and `simulation.py` runs it. `episodes` adds orders, faults and scoring. `connect` is the way in for a system. `predicates.py` only reads.
+
+So you can add a block without touching anything else, and change how a test is scored without touching a block.

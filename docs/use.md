@@ -16,13 +16,13 @@ Then pick what you want to do. Robots, models and textures are downloaded when y
 | --- | --- | --- |
 | [Test my agent or operating system](#test-a-system) | Connect it over MCP, a shell, Python or gRPC | An hour |
 | [Build a place](#build-a-place) | Describe it to a coding agent, or write 10 lines of JSON | Minutes |
-| [Make a new device or building](#make-a-block) | Copy a block and change it | An evening |
+| [Make a new device or building](#make-a-block) | Copy a block and change it, or [start from a 3D model](models.md) | An evening |
 | [Test a navigation or manipulation model](#test-a-policy) | Send speeds or gripper poses from your model | An hour |
 | [Collect training data](#collect-data) | Run scripted demonstrations | Minutes |
 
 ## Test a system {#test-a-system}
 
-**A coding agent** such as Claude Code or Codex writes a program that imports the robot. It can also use the robot as MCP tools or shell commands.
+**A coding agent** such as Claude Code or Codex writes a program that imports the robot. It can also use the robot as MCP tools.
 
 ```python
 from embodiedosworld import Robot
@@ -32,7 +32,11 @@ picture = robot.camera.capture()
 robot.arm.move_tcp(picture.point(350, 341) + [0, 0, .10])
 ```
 
-[Connect a coding agent](agents.md) sets this up in a container. A trial costs what your model provider charges.
+```sh
+claude mcp add embodiedosworld -- uv run eow mcp --robot panda
+```
+
+[Connect a coding agent](agents.md) has both ways, and a scored trial in a container.
 
 **An operating system or your own program** connects through one gRPC interface, in any language. Start from the [smallest client](../examples/minimal_os/client.py), then read [Connect your system](connect.md).
 
@@ -62,8 +66,7 @@ Or write the scene yourself.
 ```
 
 ```sh
-uv run python -m embodiedosworld.author \
-  check my-scene.json --output out/my-scene
+uv run eow check my-scene.json --output out/my-scene
 ```
 
 The check names everything that overlaps or cannot open, and saves pictures. [Blocks](blocks.md) covers streets and buildings, and [Let a model build the test](author.md) covers rooms and tasks.
@@ -73,11 +76,10 @@ The check names everything that overlaps or cannot open, and saves pictures. [Bl
 A phone, a till, a machine tool: anything with a shape and buttons. Copy the [wall lamp](../examples/blocks/wall_lamp), change its two files and check it.
 
 ```sh
-uv run python -m embodiedosworld.author \
-  block examples/blocks/wall_lamp --output out/wall_lamp
+uv run eow block examples/blocks/wall_lamp --output out/wall_lamp
 ```
 
-The check presses each button and looks whether the promised thing happens. Then [share it](contribute.md).
+The check presses each button and looks whether the promised thing happens. [Use your own model and textures](models.md) shows how a model from Blender gets buttons and moving parts. Then [share it](contribute.md).
 
 ## Test a policy {#test-a-policy}
 
@@ -89,7 +91,7 @@ The check presses each button and looks whether the promised thing happens. Then
 The Python side is short. A policy runs inside this loop.
 
 ```python
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 with Simulation("tiago", scene="examples/street/scene.json") as sim:
     for _ in range(100):
@@ -106,7 +108,7 @@ from embodiedosworld.robots.go2 import Go2
 
 dog = Go2("examples/street/scene.json", x=0, y=6.5, yaw=1.57)
 for _ in range(100):
-    picture = dog.picture()
+    picture = dog.camera.capture()
     # your model decides here
     dog.step(forward=.6)
 ```

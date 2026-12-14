@@ -21,8 +21,7 @@ uv run scripts/view_data.py out/review
 启动 worker 时加上 `--record-fps`，再在第二个终端启动[你的客户端](connect.md)。
 
 ```sh
-uv run python -m embodiedosworld.server \
-  episodes/changes.json out/trial --record-fps 10
+uv run eow serve episodes/changes.json out/trial --record-fps 10
 ```
 
 数据写到 `out/trial/recording/`。录制不会改变客户端收到的内容。尽量使用锁步模式，因为保存大量图像可能太慢，跟不上实时。

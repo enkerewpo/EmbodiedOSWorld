@@ -64,7 +64,7 @@ Things that work report their state, so a task can ask for that too. This is the
 Try it with its solution:
 
 ```sh
-uv run python -m embodiedosworld.author try examples/factory/scene.json examples/factory/stop_line.bddl examples/factory/stop_line.py
+uv run eow try examples/factory/scene.json examples/factory/stop_line.bddl examples/factory/stop_line.py
 ```
 
 Conditions combine with `and`, `or`, `not` and quantifiers. The [predicate list](predicates.md) explains what `open`, `ontop` or `upright` measure in millimeters and degrees.
@@ -73,7 +73,7 @@ You can check a goal from Python. The drawer starts closed, so this prints `Fals
 
 ```python
 from embodiedosworld.predicates import Predicates, load_task
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 with Simulation("panda", kitchen=True, particles=8) as sim:
     sim.step(400)
@@ -97,7 +97,9 @@ The episode file links each instruction to a goal and can add rules that must ho
 | `forbid` | Must not become true after an event | Do not open the drawer after it was canceled. |
 | `require` | Must become true before a deadline | Close the drawer within 200 ms. |
 
-Saying that a task is finished earns nothing. Only the state of the room counts. [Recordings](recording.md) shows where to find the reason for a failure, and [Is the scoring right?](known-answers.md) shows how we test the checks themselves.
+Saying that a task is finished earns nothing. Only the state of the room counts. [Recordings](recording.md) shows where to find the reason for a failure.
+
+The scoring itself is tested with scripted robots that do a task right, and others that make one deliberate mistake, such as spilling briefly. Run them with `uv run scripts/check_tasks.py`.
 
 ::: details Credits and BDDL license
 `move_mug`, `stow_bottle` and `pour_water` adapt relations from the BEHAVIOR activities `setting_the_table`, `putting_food_in_fridge` and `pouring_water_in_a_glass`. The layouts and thresholds are ours.

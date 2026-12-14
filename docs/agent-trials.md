@@ -1,6 +1,6 @@
 # Run agent trials
 
-This page repeats the [coding agent trial](agents.md#trial) with Claude Code, OpenCode and Codex. Start with scripted replies, which cost nothing. Trials with a real model need an API key and spend money.
+This page runs the [coding agent trial](agents.md#trial) with Claude Code, OpenCode and Codex. Start with scripted replies, which cost nothing. Trials with a real model need an API key and spend money.
 
 ## Run with scripted replies
 
@@ -65,13 +65,7 @@ for subject in claude opencode codex; do
 done
 ```
 
-Verify the matrix and questions from the worker root. The budget cases
-check their own refusal messages during execution.
-
-```bash
-python3 scripts/verify_agents.py out/agents/fixtures \
-  --questions out/agents/questions
-```
+Each directory gets its own `run.json` and `verdict.json`.
 
 ## How time is counted
 
@@ -84,8 +78,7 @@ or canceled.
 
 The worker continues to 12 s after early exit. Reaching 12 s during
 interaction yields a timeout that can count as a valid failure. The separate
-wall watchdog defaults to one hour. See [trial results](agent-measurements.md)
-for the difference between cleanup and task completion.
+wall watchdog defaults to one hour.
 
 ## Run with a real model
 
@@ -134,4 +127,6 @@ the trusted host and shared kernel.
 
 ## Add another agent
 
-Pin its [container image](../agents/build.py), configure the [launcher](../agents/launch.py) and support its API in the [relay](../agents/relay.py). The [robot adapter](../agents/robot.py) needs access to the worker's socket.
+Pin its [container image](../agents/build.py), configure the [launcher](../agents/launch.py) and support its API in the [relay](../agents/relay.py). In the container, [`eow mcp`](../src/embodiedosworld/connect/mcp.py) and the Python library need access to the worker's socket.
+
+`uv run pytest tests/test_agents.py` tests the adapter without Docker, SSH or a model key.

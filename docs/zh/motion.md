@@ -9,8 +9,7 @@ Python API 让仿真器在你自己的程序里运行，适合快速试一个动
 下面的程序把 Panda 的手移到杯子处，合上夹爪，提起 10 cm。然后拍一张图像，把深度换算成三维点。
 
 ```python
-from embodiedosworld.camera import point_cloud
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 with Simulation("panda", kitchen=True) as sim:
     sim.step(400)  # let everything settle
@@ -21,16 +20,15 @@ with Simulation("panda", kitchen=True) as sim:
     sim.gripper.close()
     sim.arm.move_tcp([x, y, z + .146], rotation)
 
-    rgb, depth, K, pose = sim.camera.capture()
-    points = point_cloud(depth, K, pose)
+    points = sim.camera.capture().points()  # one per pixel
 ```
 
-位置是世界坐标系中的坐标，单位为米。旋转用四元数表示，标量在前。`move_tcp` 在机械臂到位后返回。如果想让程序立即往下执行，传入 `blocking=False`，再调用 `sim.step()` 推进时间。
+位置是[世界坐标系](coordinates.md#world)中的坐标，单位为米。旋转用四元数表示，标量在前。不写旋转，手的方向就保持不变。`move_tcp` 在机械臂到位后返回。如果想让程序立即往下执行，传入 `blocking=False`，再调用 `sim.step()` 推进时间。
 
 ## 把夹爪张开一部分 {#open-the-gripper-part-of-the-way}
 
 ```python
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 with Simulation("ur5e") as sim:
     hand = sim.gripper
@@ -45,7 +43,7 @@ with Simulation("ur5e") as sim:
 ## 驾驶 TIAGo {#drive-tiago}
 
 ```python
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 with Simulation("tiago", kitchen=True) as sim:
     sim.base.set_velocity(.1, 0.)  # forward m/s, turn rad/s
@@ -59,7 +57,7 @@ with Simulation("tiago", kitchen=True) as sim:
 
 ## 测试全部六种机械臂 {#test-all-six-arms}
 
-你可以运行全部六种机械臂，也可以用 `--robot` 指定一种[机器人](robots.md)，例如 `uv run scripts/demo.py --robot ur5e`。在终端里查看提起的高度和最后放置的误差。
+你可以运行全部六种机械臂，也可以用 `--robot` 指定一种[机器人](robots.md)，例如 `uv run scripts/demo.py --robot ur5e`。
 
 ```sh
 uv run pytest -q tests/test_embodiedosworld.py tests/test_robots.py
@@ -73,5 +71,5 @@ uv run scripts/demo.py --pour
 
 [Menagerie 的单臂 TIAGo](https://github.com/google-deepmind/mujoco_menagerie/blob/526cc497b73413ecd990200b926be9357c6e6b26/pal_tiago/tiago.xml) 模型有两个驱动轮、若干脚轮和一个激光雷达。外观近似 PAL 官方资料中的[头部](https://docs.pal-robotics.com/tiago-dual/_images/Head_parts.png)、[机械臂](https://github.com/pal-robotics/tiago_robot/blob/234b653b2a063e89bcdf7c9b2c419272531eab5a/tiago_description/urdf/arm/arm.urdf.xacro#L56-L182)和[升降躯干](https://docs.pal-robotics.com/tiago-dual/_images/Torso_lifter.png)。
 
-TIAGo 启动时躯干高度为 0.15 m，指杆和指垫使用各自的碰撞盒。[表面贴图](../../src/embodiedosworld/robots/tiago_finishes.py)在 Filament 和 Cycles 中共用一套 UV。深色窗口只是装饰。Classic 渲染器使用纯色。见[复位测量](early-measurements.md#robot-checks)。
+TIAGo 启动时躯干高度为 0.15 m，指杆和指垫使用各自的碰撞盒。[表面贴图](../../src/embodiedosworld/robots/tiago_finishes.py)在 Filament 和 Cycles 中共用一套 UV。深色窗口只是装饰。Classic 渲染器使用纯色。
 :::

@@ -142,7 +142,7 @@ uv run python examples/street/go2_stairs.py
 
 ```python
 from embodiedosworld.camera import Camera
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 with Simulation("tiago", scene="apartment") as sim:
     sim.step(250)
@@ -155,8 +155,6 @@ with Simulation("tiago", scene="apartment") as sim:
 uv run scripts/fetch_assets.py
 uv run python -m scripts.check_scenes --output out/scene-tasks
 ```
-
-运行速度见[渲染速度](scene-measurements.md#lockstep)。
 
 ## 素材和许可证 {#assets-and-licenses}
 

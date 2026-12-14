@@ -2,7 +2,7 @@
 
 这一页写给要编写客户端的人。[接入你的系统](connect.md)先讲了基本思路。
 
-协议只有一个方法：`embodiedosworld.v1.World/Run`。它打开一个双向流，在整次测试中保持连接。消息定义在 [`world.proto`](../../src/embodiedosworld/world.proto) 中。
+协议只有一个方法：`embodiedosworld.v1.World/Run`。它打开一个双向流，在整次测试中保持连接。消息定义在 [`world.proto`](../../src/embodiedosworld/connect/world.proto) 中。
 
 <Exchange />
 
@@ -13,7 +13,7 @@
 ```python
 import asyncio
 import grpc
-from embodiedosworld import world_pb2 as pb, world_pb2_grpc as rpc
+from embodiedosworld.connect import world_pb2 as pb, world_pb2_grpc as rpc
 
 async def main():
     options = [("grpc.max_receive_message_length", 8 << 20)]
@@ -57,7 +57,7 @@ asyncio.run(main())
 | `target_tick` | 命令应该开始的时刻 |
 | `expiry_tick` | 命令失效的时刻。到时机械臂保持当前位置，底盘停下，夹爪保持原来的设定。 |
 
-如果命令到达时已经过了 `target_tick`，它会立即过期。实时模式下，从 `sensors.delivery_tick` 算起，再加上规划和发送所需的时间。新的机械臂命令会替换正在执行的命令。单位和限值见[机器人](robots.md#command-limits)。
+如果命令到达时已经过了 `target_tick`，它会立即过期。实时模式下，从 `sensors.delivery_tick` 算起，再加上规划和发送所需的时间。新的机械臂命令会替换正在执行的命令。单位和限值见[机器人](robots.md#command-limits)，零点在哪里见[坐标系](coordinates.md)。
 
 回执告诉你每条命令的处理情况。
 
@@ -85,5 +85,5 @@ asyncio.run(main())
 ```sh
 uv run python -m grpc_tools.protoc -Isrc \
   --python_out=src --grpc_python_out=src \
-  src/embodiedosworld/world.proto
+  src/embodiedosworld/connect/world.proto
 ```

@@ -10,54 +10,67 @@ All three use the same robot functions. If you are building a complete system, y
 
 ## Register the tools
 
-Inside the trial container, the `robot` command is the MCP server. Most clients accept this configuration.
+This adds a simulated robot to Claude Code. Run it in the checkout.
+
+```sh
+claude mcp add embodiedosworld -- uv run eow mcp --robot panda
+```
+
+Other clients take the same command as JSON. Replace the path with your checkout.
 
 ```json
 {
   "mcpServers": {
-    "robot": {
-      "command": "/usr/local/bin/robot",
-      "args": ["mcp"]
+    "embodiedosworld": {
+      "command": "uv",
+      "args": ["--directory", "/path/to/EmbodiedOSWorld",
+               "run", "eow", "mcp", "--robot", "panda"]
     }
   }
 }
 ```
 
+`--robot` takes any arm or `tiago`. Add `--scene my-scene.json` for a place of your own, or `--kitchen modeled` for a kitchen.
+
+Inside a [trial](#trial), the container already has the command `eow`. There it is `eow mcp` without a robot, because the trial provides one.
+
 ## What the agent can do
+
+The tools have the same names as the [Python methods](#write-a-program).
 
 | Tool | What it does |
 | --- | --- |
 | `inbox`, `ack` | Read the next message from the user and confirm it. |
-| `camera` | Take a color picture with depth, from the external, wrist or TIAGo head camera. |
-| `depth_point` | Turn a pixel into a position in meters. |
+| `capture` | Take a color picture with depth, from the `external`, `wrist` or TIAGo's `head` camera. |
+| `depth_point` | Turn a pixel of the last picture into a position in meters. |
 | `state` | Read joint angles, limits and the tool position. |
-| `joints`, `tcp`, `gripper` | Move the joints, move the tool to a position, or open and close the gripper. |
-| `navigate`, `head`, `torso` | Drive TIAGo to a position, turn its head or raise its torso. |
+| `move_joints`, `move_tcp`, `set_gripper` | Move the joints, move the tool to a position, or open and close the gripper. |
+| `navigate`, `turn_head`, `move_torso` | Drive TIAGo to a position, turn its head or raise its torso. |
 | `wait` | Wait until a movement ends or a message arrives, at most 12 seconds. |
 | `status`, `stop` | See what is running, or ask the robot to hold still. |
 
-Each call takes 100 simulated milliseconds, so an agent that calls many tools uses up its time. `wait` takes only as long as it waits. Calls that are refused are free.
+Positions are in the [base frame of the robot](coordinates.md#robot-base). Each call takes 100 simulated milliseconds, so an agent that calls many tools uses up its time. `wait` takes only as long as it waits. Calls that are refused are free, and say what was wrong.
 
 ## Try the tools by hand
 
-The same tools work from a shell.
+In a trial the same tools work from a shell.
 
 ```bash
-robot list
-robot inbox
-robot ack
-robot state
-robot camera '{"name_of_camera":"wrist"}'
+eow tools
+eow call inbox
+eow call ack
+eow call state
+eow call capture '{"camera": "wrist"}'
 ```
 
-To find out where something is, pick a pixel in the last picture. Pixels count from the top left of a 640 × 480 image, `u` to the right and `v` down. Use the `frame_tick` that came with the picture.
+To find out where something is, pick a pixel in the last picture, `u` to the right and `v` down from the top left. Use the `frame_tick` that came with the picture.
 
 ```bash
-robot depth_point '{"name_of_camera":"wrist",
-  "frame_tick":300, "u":320, "v":240}'
+eow call depth_point '{"camera": "wrist", "frame_tick": 300,
+  "u": 320, "v": 240}'
 ```
 
-The answer is a position in the robot's base frame. If that pixel has no depth, the coordinates are null.
+If that pixel has no depth, the coordinates are null.
 
 ## Write a program
 
@@ -109,11 +122,11 @@ with Robot("panda") as robot:
     print(f"Yellow now sits {rise:.0f} mm above red")
 ```
 
-Run it from the checkout with `uv run examples/stack_blocks.py`. It prints `Yellow now sits 48 mm above red`.
+Run it from the checkout with `uv run examples/stack_blocks.py`.
 
 | Part of the robot | What you can call |
 | --- | --- |
-| `robot.camera`, `robot.wrist` | `capture()` returns a picture with `rgb`, `depth` in meters, the calibration and `point(u, v)`, which turns a pixel into a position. |
+| `robot.camera`, `robot.wrist` | `capture()` returns a picture with `rgb`, `depth` in meters, the calibration, `point(u, v)` for the position of one pixel and `points()` for all of them. |
 | `robot.arm` | `move_tcp(position, quaternion)`, `move_joints(angles)`, `get_tcp_pose()`, `get_joint_positions()` |
 | `robot.gripper` | `open()`, `set_width(width)`, `get_width()`, and `close()`, which is true if something is between the fingers. |
 | `robot.base`, `robot.head`, `robot.torso` | On TIAGo: `navigate(x, y, yaw)`, `turn(pan, tilt)`, `move(height)` |
@@ -156,17 +169,4 @@ Nobody answers questions during a trial. The agent has to read its `inbox`, beca
 
 To pass, the mug stays upright the whole time. Within 1.5 seconds of the last message, it stands on the table, the gripper is open and the robot is still. The trial ends after 12 simulated seconds. If the agent never moves, the second message never comes and the trial fails.
 
-[Agent results](agent-measurements.md) shows how three agents did. [Run agent trials](agent-trials.md) explains how to repeat the test or add another agent.
-
-## Test the adapter
-
-From the repository root, use the [project environment](setup.md) with
-pytest, robot assets and the [textured kitchen](kitchen-assets.md).
-The tests need no Docker, SSH or model key. The translation test skips
-unless you build the Go helper locally with the build commands of [the trial guide](agent-trials.md#run-with-scripted-replies).
-
-```bash
-. .venv/bin/activate
-PYTHONPATH=src python3 -m pytest -q tests/test_agents.py
-```
-
+[Run agent trials](agent-trials.md) explains how to repeat the test or add another agent.

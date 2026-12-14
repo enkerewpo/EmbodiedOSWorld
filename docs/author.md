@@ -27,7 +27,7 @@ Check the scene, solve the task once and show me the video.
 | Prove | `try` | Whether a solution reaches the goal, with a video |
 | Use | `episode` | A test file for the system you want to evaluate |
 
-Every command prints JSON. Put `uv run python -m embodiedosworld.author` in front of it.
+Every command prints JSON. Put `uv run eow` in front of it.
 
 ## The scene
 
@@ -100,10 +100,10 @@ New rooms use the same materials and renderers as the built-in ones. On a Linux 
 [examples/studio](../examples/studio) holds a scene, a task, a solution and an episode. These two commands check and solve it.
 
 ```sh
-uv run python -m embodiedosworld.author check \
+uv run eow check \
   examples/studio/scene.json \
   --task examples/studio/tidy.bddl --output out/studio
-uv run python -m embodiedosworld.author try \
+uv run eow try \
   examples/studio/scene.json examples/studio/tidy.bddl \
   examples/studio/solve.py --output out/studio
 ```

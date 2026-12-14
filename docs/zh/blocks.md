@@ -40,7 +40,7 @@
 | 设备 | `coffee_machine` · `washing_machine` · `vending_machine` · `parcel_locker` · `access_gate` · `workstation` |
 | 工业 | `conveyor` · `pallet_rack` |
 
-运行 `uv run python -m embodiedosworld.author assets`，会列出每个积木的选项、大小、状态，以及各个按钮的作用。
+运行 `uv run eow assets`，会列出每个积木的选项、大小、状态，以及各个按钮的作用。
 
 ## 写一个积木 {#write-a-block}
 
@@ -98,7 +98,8 @@ class WallLamp(Block):
 | `box`、`disc`、`rod`、`oval`、`wall` | 实心形状，可选一种表面材质。`wall` 会留出门窗的开口 |
 | `finish` | 你自己的材质，可以用一种颜色，也可以用照片提供颜色、凹凸和粗糙度 |
 | `picture` | 贴在表面上的图片：标签、菜单或亮着的屏幕 |
-| `scan` | 来自 glTF 文件的模型，连同材质 |
+| `scan` | 来自 glTF 文件的模型，连同贴图，也可以只取其中一个物体 |
+| `joint` | 用手移动的部件，例如抽屉、门、盖子 |
 | `motor` | 向目标位置滑动或转动的部件，有最高速度和最大力 |
 | `belt` | 会带着上面的东西一起移动的表面 |
 | `button` | 装在弹簧上的按钮，要用手指按下 |
@@ -128,8 +129,7 @@ self.shown.show(self.chosen)    # the screen shows the number
 ### 检查 {#check-it}
 
 ```sh
-uv run python -m embodiedosworld.author \
-  block examples/blocks/wall_lamp --output out/wall_lamp
+uv run eow block examples/blocks/wall_lamp --output out/wall_lamp
 ```
 
 检查程序会搭出这个积木，把它的大小和状态与说明表对照，确认没有按钮被挡住，用 4 N 的力按下每个按钮，等待说明的结果出现，并从三个方向保存图片。
@@ -143,8 +143,7 @@ floor_3: sends the car to floor 3 (16.4 s)
 ## 使用别人的积木 {#use-somebody-else-s-block}
 
 ```sh
-uv run python -m embodiedosworld.author \
-  add github.com/someone/their-blocks/revolving_door@v1.0
+uv run eow add github.com/someone/their-blocks/revolving_door@v1.0
 ```
 
 然后在场景里写 `"block": "revolving_door"`。积木里有会在你电脑上运行的 Python 代码，所以先读一遍。场景文件自己不会安装任何积木。
@@ -153,7 +152,9 @@ uv run python -m embodiedosworld.author \
 
 ## 模型和贴图放在哪里 {#large-files}
 
-git 里只放文本。积木用地址、校验和与许可证登记它的模型和贴图。这些文件可以放在 GitHub release、Hugging Face，或 Poly Haven 这样的素材库里。场景第一次用到某个文件时才下载，只下载一次；校验和不符就拒绝使用。
+制作期间，把它们放在 `block.py` 旁边。具体步骤见[使用自己的模型和贴图](models.md)。
+
+git 里只放文本。分享出来的积木用地址、校验和与许可证登记它的模型和贴图。这些文件可以放在 GitHub release、Hugging Face，或 Poly Haven 这样的素材库里。场景第一次用到某个文件时才下载，只下载一次；校验和不符就拒绝使用。
 
 ```json
 "files": [

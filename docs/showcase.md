@@ -71,11 +71,11 @@ uv run scripts/replay.py --cycles "$run" --camera external \
   --start "$sample" --stop "$((sample + 1))" --samples 32
 ```
 
-## Grasp and pour measurements
+## More values in `result.json`
 
 `result.json` also contains these values. They do not affect the result.
 
-| Field | Measurement |
+| Field | Meaning |
 | --- | --- |
 | `max_finger_overlap_mm` | Maximum finger penetration into the object across ticks, zero if none |
 | `min_glass_clearance_mm` | Minimum visual separation bound across pour ticks with overlapping finger and glass heights |

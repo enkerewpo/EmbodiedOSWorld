@@ -72,16 +72,9 @@ unset DISPLAY WAYLAND_DISPLAY EOW_BLENDER_PYTHON
 export MUJOCO_GL=egl EGL_PLATFORM=surfaceless
 export EOW_RENDERER=filament EOW_RENDER_QUALITY=quality
 uv run python -m scripts.bake_kitchen --kitchen modeled --robot tiago
-EOW_AUTO_BAKE=0 uv run python -m scripts.render_check out/modeled/live \
-  --kitchen modeled --frames 40 --no-rates
-uv run python -m scripts.bake_kitchen --kitchen modeled --robot tiago \
-  --samples 96 \
-  --cameras out/modeled/live/tiago/cameras.json --output out/modeled/raw
-uv run python -m scripts.denoise_kitchen "$OIDN_LIBRARY" out/modeled/raw \
-  out/modeled/cycles
 ```
 
-Check `baked` in the saved timings. Both presets reuse static diffuse light,
+Both presets reuse static diffuse light,
 ambient occlusion and a reflection probe. Doors cast moving shadows but
 leave the probe unchanged. Quality uses native resolution, 4× MSAA, FXAA,
 refraction and a 2048-pixel sun shadow. Fast retains FXAA and a 1024-pixel
@@ -98,23 +91,3 @@ and [Food Apple 01](https://polyhaven.com/a/food_apple_01)
 
 Record an [HD demonstration](showcase.md) with
 `python scripts/showcase.py --robot panda --task pick --kitchen modeled --hd --output out/pick`.
-See [timings and image quality](scene-measurements.md#modeled-kitchen).
-
-## Validation
-
-```sh
-uv run pytest
-uv run python scripts/check_tasks.py --no-video --output out/modeled/known
-uv run python scripts/check_tasks.py --kitchen modeled --no-video \
-  --output out/modeled/known-modeled
-uv run python -m scripts.check_modeled_depth out/modeled/audit-quality
-uv run python -m scripts.check_modeled_depth out/modeled/audit-fast --fast
-```
-
-Both task matrices use the same thresholds. Drawer and refrigerator tests
-reposition fixtures for reach. TIAGo stow also controls the torso directly.
-
-Depth checks compare public arrays with classic depth, rays and triangles
-every 11 pixels from the near plane. They cover translated head views and
-open joints, excluding robot and movable tabletop pixels. Use JSON float
-errors for analysis. Millimeter PNGs saturate at 65.535 m.

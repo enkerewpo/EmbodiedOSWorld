@@ -15,11 +15,11 @@ There are three ways to draw a scene. They differ in speed and realism, and you 
 From Python, take a picture like this.
 
 ```python
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 with Simulation("panda") as sim:
-    rgb, depth, K, pose = sim.camera.capture()
-    print(rgb.shape, depth.shape)
+    picture = sim.camera.capture()
+    print(picture.rgb.shape, picture.depth.shape)
 ```
 
 ## Choose the real-time renderer
@@ -64,9 +64,9 @@ This affects RGB alone and can break at silhouettes.
 `EOW_RENDER_QUALITY=fast` keeps outdoor HDR, ACES, FXAA and a 1024-pixel
 sun shadow. It skips this kitchen's bake, finish maps, contact shading,
 refraction and supersampling. Both [modeled presets](modeled-kitchen.md#render)
-use a bake. See [frame and bake times](scene-measurements.md#textured-kitchen).
+use a bake.
 
-## Bake and verify
+## Bake the light
 
 Fetch the [textured assets](kitchen-assets.md) and install Blender 4.x
 on `PATH` or set `EOW_BLENDER_PYTHON` to Python with `bpy`.
@@ -84,28 +84,7 @@ Static layout, materials, sampling and lighting determine the key.
 outdoor lighting, missing HDR to the bundled panorama. Rendering never downloads.
 Supported Cycles builds accept `--device CUDA`, `OPTIX`, `HIP` or `METAL`.
 
-Audit materials across six robots, verify depth against classic captures,
-render matched Cycles views and time physics with the episode camera schedule.
-
-```sh
-for robot in panda tiago ur5e gen3 xarm7 piper; do
-  uv run python -m scripts.bake_kitchen --robot "$robot"
-done
-mkdir -p out
-uv run python -m scripts.render_audit out/materials.csv
-EOW_RENDERER=filament uv run python -m scripts.render_check \
-  out/check/after --robots tiago
-uv run python -m scripts.bake_kitchen \
-  --cameras out/check/after/tiago/cameras.json \
-  --samples 64 --output out/check/cycles
-EOW_RENDERER=filament uv run python -m scripts.render_rates \
-  episodes/pour.json out/rates.json
-```
-
-The schedule excludes recording, RPC and policy execution.
-With a prior capture in `out/check/before`, run
-`uv run python -m scripts.render_compare out/check` to compare poses,
-depth hashes and images. Render one kitchen frame with [offline replay](replay.md).
+Render one frame of a recording with [offline replay](replay.md).
 
 ```sh
 uv run scripts/replay.py --cycles out/run --camera kitchen --stop 1 \
@@ -114,7 +93,7 @@ uv run scripts/replay.py --cycles out/run --camera kitchen --stop 1 \
 
 ## Bake the apartment, patio and connected scenes
 
-This needs Linux, a Vulkan GPU and Blender 4.0.2. Set `GPU_UUID` to the GPU to use. `render_scenes` saves pictures from every camera. With `--clip` it films TIAGo crossing the doorway.
+This needs Linux, a Vulkan GPU and Blender 4.0.2.
 
 ```sh
 uv run scripts/fetch_render.py
@@ -123,11 +102,7 @@ export EGL_PLATFORM=surfaceless
 export EOW_RENDERER=filament EOW_RENDER_QUALITY=quality
 for scene in apartment patio connected; do
   uv run python -m scripts.bake_kitchen --scene "$scene"
-  uv run python -m scripts.render_scenes out/photos \
-    --scene "$scene" --uuid "$GPU_UUID"
 done
-uv run python -m scripts.render_scenes out/photos \
-  --scene connected --clip --uuid "$GPU_UUID"
 ```
 
 The pictures of robots and scenes on this site are Cycles renders. Make one yourself with `uv run python scripts/render_gallery.py apartment out/gallery --device CUDA`.

@@ -27,7 +27,7 @@ Check the scene, solve the task once and show me the video.
 | 验证 | `try` | 解法是否达成目标，附视频 |
 | 使用 | `episode` | 用来评测你的系统的测试文件 |
 
-每条命令都输出 JSON。使用时在命令前加上 `uv run python -m embodiedosworld.author`。
+每条命令都输出 JSON。使用时在命令前加上 `uv run eow`。
 
 ## 场景 {#the-scene}
 
@@ -100,10 +100,10 @@ def solve(sim, where):
 [examples/studio](../../examples/studio) 包含场景、任务、解法和测试文件各一个。下面两条命令先检查场景，再求解任务。
 
 ```sh
-uv run python -m embodiedosworld.author check \
+uv run eow check \
   examples/studio/scene.json \
   --task examples/studio/tidy.bddl --output out/studio
-uv run python -m embodiedosworld.author try \
+uv run eow try \
   examples/studio/scene.json examples/studio/tidy.bddl \
   examples/studio/solve.py --output out/studio
 ```

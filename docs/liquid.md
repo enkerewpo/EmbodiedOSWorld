@@ -5,7 +5,7 @@ Water is simulated as particles that push on cups and can spill. On a CPU this n
 This fills the cup with 80 mL and shows where the water is.
 
 ```python
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 water = {"particles": 512, "volume_ml": 80, "backend": "cpu"}
 with Simulation(liquid=water) as sim:

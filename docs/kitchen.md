@@ -11,7 +11,7 @@ uv run scripts/fetch_kitchen.py
 
 ```python
 from embodiedosworld.camera import Camera
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 with Simulation("panda", kitchen=True) as sim:
     sim.step(500)
@@ -36,7 +36,7 @@ All joints start closed at zero and open with positive travel.
 
 Drawer sites move with their trays. `fridge_inside` spans all shelves,
 so check contact separately. The faucet has no supply. Fixed arms have limited
-reach. See [joint tests](../tests/test_kitchen.py) and [measurements](scene-measurements.md#compact-kitchen).
+reach.
 
 ## Attribution and modifications
 

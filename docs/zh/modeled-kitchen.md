@@ -54,32 +54,10 @@ unset DISPLAY WAYLAND_DISPLAY EOW_BLENDER_PYTHON
 export MUJOCO_GL=egl EGL_PLATFORM=surfaceless
 export EOW_RENDERER=filament EOW_RENDER_QUALITY=quality
 uv run python -m scripts.bake_kitchen --kitchen modeled --robot tiago
-EOW_AUTO_BAKE=0 uv run python -m scripts.render_check out/modeled/live \
-  --kitchen modeled --frames 40 --no-rates
-uv run python -m scripts.bake_kitchen --kitchen modeled --robot tiago \
-  --samples 96 \
-  --cameras out/modeled/live/tiago/cameras.json --output out/modeled/raw
-uv run python -m scripts.denoise_kitchen "$OIDN_LIBRARY" out/modeled/raw \
-  out/modeled/cycles
 ```
 
-在保存的计时结果中查看 `baked`。两种预设都复用静态漫反射光、环境光遮蔽和一个反射探针。门能投下移动的阴影，但不会改变反射探针。quality 预设使用原生分辨率、4× MSAA、FXAA、折射和 2048 像素的太阳阴影。fast 预设保留 FXAA，使用 1024 像素的太阳阴影和较小的纹理。Cycles 使用 AgX，片门高度为 24 mm。SDK 相机保持各自的针孔标定。
+两种预设都复用静态漫反射光、环境光遮蔽和一个反射探针。门能投下移动的阴影，但不会改变反射探针。quality 预设使用原生分辨率、4× MSAA、FXAA、折射和 2048 像素的太阳阴影。fast 预设保留 FXAA，使用 1024 像素的太阳阴影和较小的纹理。Cycles 使用 AgX，片门高度为 24 mm。SDK 相机保持各自的针孔标定。
 
 [表面贴图](../../src/embodiedosworld/rendering/patina.py)使用固定的种子。[食品素材](../../src/embodiedosworld/render_assets/pantry)改自 Poly Haven 的 [Croissant](https://polyhaven.com/a/croissant)、[Lemon](https://polyhaven.com/a/lemon) 和 [Food Apple 01](https://polyhaven.com/a/food_apple_01)（[CC0](https://polyhaven.com/license)），改为 Z 轴朝上，使用 MuJoCo 法线和 512 像素的 JPEG 贴图。另见[木材和天空](rendering.md#assets)以及 [RoboCasa 署名](kitchen-assets.md)。
 
-录制[高清演示](showcase.md)，使用 `python scripts/showcase.py --robot panda --task pick --kitchen modeled --hd --output out/pick`。耗时和画质见[测量结果](scene-measurements.md#modeled-kitchen)。
-
-## 验证 {#validation}
-
-```sh
-uv run pytest
-uv run python scripts/check_tasks.py --no-video --output out/modeled/known
-uv run python scripts/check_tasks.py --kitchen modeled --no-video \
-  --output out/modeled/known-modeled
-uv run python -m scripts.check_modeled_depth out/modeled/audit-quality
-uv run python -m scripts.check_modeled_depth out/modeled/audit-fast --fast
-```
-
-两组任务使用相同的阈值。抽屉和冰箱测试会调整这些设施的位置，让机器人够得到。TIAGo 放瓶子时还会直接控制躯干。
-
-深度检查从近裁剪面开始，每隔 11 个像素，把对外提供的深度数组与经典渲染器的深度、射线和三角形进行比较。检查覆盖平移后的头部视角和打开的关节，不包括机器人和桌上可移动物体的像素。分析时使用 JSON 中的浮点误差。以毫米为单位的 PNG 在 65.535 m 处饱和。
+录制[高清演示](showcase.md)，使用 `python scripts/showcase.py --robot panda --task pick --kitchen modeled --hd --output out/pick`。

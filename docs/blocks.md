@@ -40,7 +40,7 @@ Put blocks into a scene file and you have a kitchen table, a street or an office
 | Devices | `coffee_machine` · `washing_machine` · `vending_machine` · `parcel_locker` · `access_gate` · `workstation` |
 | Industry | `conveyor` · `pallet_rack` |
 
-`uv run python -m embodiedosworld.author assets` prints every block with its options, its size, its state and what its buttons do.
+`uv run eow assets` prints every block with its options, its size, its state and what its buttons do.
 
 ## Write a block
 
@@ -98,7 +98,8 @@ class WallLamp(Block):
 | `box`, `disc`, `rod`, `oval`, `wall` | Solid shapes in one of the finishes. `wall` leaves openings for doors and windows |
 | `finish` | A material of your own, from a color or from photographs for color, relief and roughness |
 | `picture` | An image on a surface: a label, a menu or a lit screen |
-| `scan` | A model from a glTF file, with its materials |
+| `scan` | A model from a glTF file with its textures, or one object of it |
+| `joint` | A part that a hand moves, such as a drawer, a door or a lid |
 | `motor` | A part that slides or turns to a target, with a top speed and a top force |
 | `belt` | A surface that carries what lies on it |
 | `button` | A button on a spring that a finger has to push |
@@ -128,8 +129,7 @@ The robot presses the real button with its finger. Nothing happens if it misses,
 ### Check it
 
 ```sh
-uv run python -m embodiedosworld.author \
-  block examples/blocks/wall_lamp --output out/wall_lamp
+uv run eow block examples/blocks/wall_lamp --output out/wall_lamp
 ```
 
 The check builds the block, compares its size and state with the sheet, makes sure that no button is hidden, presses every button with 4 N and waits for the promised result. It saves pictures from three sides.
@@ -143,8 +143,7 @@ Ask a coding agent to do all of this. [AGENTS.md](../AGENTS.md#blocks) tells it 
 ## Use somebody else's block
 
 ```sh
-uv run python -m embodiedosworld.author \
-  add github.com/someone/their-blocks/revolving_door@v1.0
+uv run eow add github.com/someone/their-blocks/revolving_door@v1.0
 ```
 
 Then write `"block": "revolving_door"` in a scene. A block contains Python that runs on your computer, so read it first. A scene file never installs a block by itself.
@@ -153,7 +152,9 @@ A block that is still in progress needs no installation. Give its folder, counte
 
 ## Where models and textures live {#large-files}
 
-Git holds only text. A block lists its models and textures by address, checksum and license. They can be in a GitHub release, on Hugging Face or in a library such as Poly Haven. Each is downloaded once, when a scene first needs it, and refused if the checksum differs.
+While you work, put them beside `block.py`. [Use your own model and textures](models.md) goes through it step by step.
+
+In git there is only text. A block that you share lists its models and textures by address, checksum and license. They can be in a GitHub release, on Hugging Face or in a library such as Poly Haven. Each is downloaded once, when a scene first needs it, and refused if the checksum differs.
 
 ```json
 "files": [

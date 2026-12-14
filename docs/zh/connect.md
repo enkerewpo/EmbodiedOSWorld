@@ -12,8 +12,7 @@
 
 ```sh
 export EOW_RENDERER=classic
-uv run python -m embodiedosworld.server \
-  episodes/changes.json out/my-first-run
+uv run eow serve episodes/changes.json out/my-first-run
 ```
 
 worker 打印 `Listening` 后，在**终端 B** 启动示例客户端。
@@ -53,16 +52,18 @@ worker 先发消息，介绍机器人。之后它每发一次传感器数据，�
 
 ```json
 "mcp_servers": [{
-  "name": "robot", "transport": "stdio",
-  "command": "/usr/local/bin/robot", "args": ["mcp"]
+  "name": "embodiedosworld", "transport": "stdio",
+  "command": "uv", "args": ["--directory", "/path/to/EmbodiedOSWorld",
+    "run", "eow", "mcp", "--robot", "panda"]
 }]
 ```
 
 **PhyAgentOS**，写在配置的 `tools` 下：
 
 ```json
-"mcpServers": {"robot": {
-  "command": "/usr/local/bin/robot", "args": ["mcp"]
+"mcpServers": {"embodiedosworld": {
+  "command": "uv", "args": ["--directory", "/path/to/EmbodiedOSWorld",
+    "run", "eow", "mcp", "--robot", "panda"]
 }}
 ```
 
@@ -70,18 +71,17 @@ worker 先发消息，介绍机器人。之后它每发一次传感器数据，�
 
 ```yaml
 mcp_servers:
-  - name: robot
+  - name: embodiedosworld
     transport: stdio
-    command: /usr/local/bin/robot
-    args: [mcp]
+    command: uv
+    args: [--directory, /path/to/EmbodiedOSWorld,
+           run, eow, mcp, --robot, panda]
 ```
-
-2026 年 12 月 13 日，我们逐个接入了这三个项目的 MCP 客户端，代码未作修改，也没有使用模型。三个客户端都列出了 Panda 的 11 个工具，并读到了用户的指令。OM1 和 InsightOS 的客户端还读取了关节角度，并移动了夹爪。这说明连接可用，不说明这些系统完成任务的水平。
 
 [Robonix](robonix.md) 采用另一种方式：由模型编写 Python，调用相机和机械臂。
 
 ## 保证测试公平 {#keep-the-test-fair}
 
-只把地址和[消息定义](../../src/embodiedosworld/world.proto)交给你的系统。任务文件、物体的真实位置和评分都留在 worker 一侧。如果系统能读到这些内容，测试就失去了意义。
+只把地址和[消息定义](../../src/embodiedosworld/connect/world.proto)交给你的系统。任务文件、物体的真实位置和评分都留在 worker 一侧。如果系统能读到这些内容，测试就失去了意义。
 
 这条连接没有加密，只适合在一台机器内使用。如果要测试不可信的系统，把它放进无法访问 worker 文件的容器里运行。[编程智能体指南](agents.md)提供了这样一个容器。

@@ -64,11 +64,11 @@ from embodiedosworld.robots.go2 import Go2
 
 dog = Go2("examples/street/scene.json", x=0, y=6.5, yaw=1.57)
 dog.walk(0, 12.2)      # 上门口的台阶，穿过自动门
-image = dog.picture()  # 头部相机的 RGB 图像
+picture = dog.camera.capture()  # 头部相机的彩色图和深度图
 dog.step(forward=.6)    # 也可以每次走 20 ms，接你自己的控制器
 ```
 
-下面的命令让它上到二楼再下来。在门前随机选 30 个起点，朝向也随机，它每次都走完全程，用时约 110 仿真秒。
+下面的命令让它上到二楼再下来。
 
 ```sh
 uv run python examples/street/go2_stairs.py
@@ -86,7 +86,7 @@ uv run python examples/street/go2_stairs.py
 uv run python examples/street/go2_delivery.py
 ```
 
-在这个例子里，它从三楼的房间出发，走楼梯下楼，到街边的快递柜取出包裹，再乘电梯上楼，把包裹放到桌上。全程约 300 仿真秒。我们跑了 50 次，它每次都完成了。起点在同一处的前后左右 30 cm、朝向 23 度以内随机选取，场景的其余部分相同。
+在这个例子里，它从三楼的房间出发，走楼梯下楼，到街边的快递柜取出包裹，再乘电梯上楼，把包裹放到桌上。全程约 300 仿真秒。
 
 所有动作都靠接触和摩擦完成，关节范围和力矩都不超过两家厂商给出的限值。有几处比真实楼宇容易：
 
@@ -101,16 +101,7 @@ uv run python examples/street/go2_delivery.py
 
 按重量算，背得动。机械臂、安装座、托盘和包裹一共 5.4 kg。宇树给出的 [Go2](https://www.unitree.com/go2) 负载，X 和 EDU 约 8 kg，AIR 约 7 kg。有研究把同一款机械臂装在相近的 Go1 EDU 上（[HANDO](https://arxiv.org/abs/2510.09221)）。我们没有找到恰好这两款在真机上组合的报告。
 
-我们在背上逐步加重，每次都跑完整个送包裹任务，再把膝关节力矩与 45.4 N·m 的上限比较。
-
-| 背上的重量 | 完成任务 | 膝关节最大力矩 |
-| --- | :---: | ---: |
-| 5.4 kg，即演示中的配置 | 是 | 36.2 N·m |
-| 7.4 kg | 是 | 36.4 N·m |
-| 8.4 kg | 是 | 40.7 N·m |
-| 9.4 kg | 是 | 43.9 N·m |
-
-背 5.4 kg 时膝关节还有余量，背 9.4 kg 时几乎没有了。大腿电机在楼梯上会短暂达到 23.7 N·m 的上限，不加重时也一样。
+仿真里，背上再加 4 kg，它仍然能完成送包裹的任务，但膝关节已经接近力矩上限。
 
 要装到真机上，还要考虑仿真没有包含的几件事：
 

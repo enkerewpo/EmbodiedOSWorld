@@ -11,7 +11,7 @@ from PIL import Image
 from .ibl import cubemap
 from . import contact, lightmap
 from .export import _round_mesh
-from .studio import LAMPS, PARK, STUDIO, SUN, detail, parts, real_room, modeled
+from .studio import LAMPS, PARK, SKY, STUDIO, SUN, detail, parts, real_room, modeled
 
 _PF = rf.PixelFormat
 
@@ -42,9 +42,9 @@ def _upload(ctx, mesh, gpu=None):
     return gpu
 
 
-def _texture(ctx, kind, pixels):
+def _texture(ctx, kind, pixels, bounce=False):
     if kind == "ibl":
-        raw = cubemap(pixels, size=512 if pixels == PARK else 256)
+        raw = cubemap(pixels, size=256 if pixels == STUDIO else 512, bounce=bounce)
         cfg = rf.TextureConfig(
             width=len(raw),
             height=0,
@@ -182,7 +182,9 @@ def _read_daylight(renderer, view, buffer, before_retry=None):
 class Filament:
     def __init__(self, model, data, width=640, height=480):
         self.model = model
-        ctx = rf.Context(rf.ContextConfig(graphics_api=rf.GraphicsApi.GRAPHICS_API_VULKAN))
+        from ..camera import BACKEND
+        api = getattr(rf.GraphicsApi, "GRAPHICS_API_" + BACKEND.upper())
+        ctx = rf.Context(rf.ContextConfig(graphics_api=api))
         self.renderer = Renderer(ctx)
         scene = self.renderer.scene("lab")
         preset = os.environ.get("EOW_RENDER_QUALITY", "quality")
@@ -211,7 +213,7 @@ class Filament:
         self.fixed = []
         draws, images = parts(model)
         draws, sky, probe = self._bake(model, data, draws, images)
-        self.textures = {"ibl": _texture(ctx, "ibl", probe)}
+        self.textures = {"ibl": _texture(ctx, "ibl", probe, bounce=self.room and not self.baked)}
         if self.room:
             self.textures["sky"] = (self.textures["ibl"] if sky == probe
                                     else _texture(ctx, "ibl", sky))
@@ -223,11 +225,13 @@ class Filament:
 
     def _bake(self, model, data, draws, images):
         """Apply baked light where there is some, and reduce the parts to what the preset can afford."""
-        sky = PARK if self.room and PARK.is_file() else STUDIO
-        if self.room and sky == STUDIO:
-            logging.getLogger(__name__).warning(
-                "No kitchen HDR. Using studio lighting without the bake. "
-                "Run python scripts/fetch_render.py to install kitchen lighting and finishes.")
+        sky = STUDIO
+        if self.room:
+            from ..blocks.store import fetch
+            try:
+                sky = PARK if PARK.is_file() else fetch(SKY)
+            except ValueError as error:
+                logging.getLogger(__name__).warning("No picture of the sky, so an indoor one takes its place. %s", error)
         probe = sky
         self.baked = False
         self.optics = None
@@ -469,7 +473,7 @@ class Filament:
         mat = data.cam_xmat[i].reshape(3, 3)
         extent = self.model.stat.extent
         near = self.model.vis.map.znear * extent
-        far = min(14., self.model.vis.map.zfar * extent) if self.room else self.model.vis.map.zfar * extent
+        far = self.model.vis.map.zfar * extent
         top = near * np.tan(np.deg2rad(self.model.cam_fovy[i]) / 2)
         cam = rf.Camera(
             pos=data.cam_xpos[i],

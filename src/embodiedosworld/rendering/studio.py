@@ -16,6 +16,8 @@ from .export import _appearance, _box, _geometry, _pixels, _round_mesh, _texture
 ASSETS = Path(__file__).parents[1]/"render_assets"
 PARK = root() / "render" / "rooitou_park_2k.hdr"
 STUDIO = ASSETS / "brown_photostudio_02_1k.hdr"
+SKY = dict(path=PARK.name, url="https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/rooitou_park_2k.hdr",
+           sha256="9543b866207bd3d0fbe825c7fda2f72f8b70fa9e73ab287036f0dd92debbb51b")
 PANEL = (.097, .184, .16, 1)
 TRIM = (.155, .255, .226, 1)
 SUN = (-1., .36, -.47)
@@ -90,7 +92,7 @@ def parts(m):
     from ..scenes.environments import layout
     custom = modeled(m)
     space = layout(m)
-    images, draws = {}, []
+    images, draws, meshes = {}, [], {}
     for i in range(m.ngeom):
         if not visible.geomgroup[m.geom_group[i]]:
             continue
@@ -106,7 +108,10 @@ def parts(m):
         color, rough, metal = _finish(body, name, color, rough, metal)
         label = m.geom(i).name or (m.mesh(m.geom_dataid[i]).name
                                   if m.geom_type[i] == mj.mjtGeom.mjGEOM_MESH else name)
-        part = Part(f"{body}/{label or i}", _mesh(m, i), color, rough, metal,
+        shape = (m.geom_dataid[i], m.geom_matid[i]) if m.geom_dataid[i] >= 0 else i
+        if shape not in meshes:
+            meshes[shape] = _mesh(m, i)
+        part = Part(f"{body}/{label or i}", meshes[shape], color, rough, metal,
                     geom=i, static=m.body_weldid[m.geom_bodyid[i]] == 0)
         tex = _texture_id(m, i)
         if tex >= 0:

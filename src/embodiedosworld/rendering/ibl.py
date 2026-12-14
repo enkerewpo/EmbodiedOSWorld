@@ -31,7 +31,7 @@ def _radiance(path):
     return np.ldexp(raw[:, :3].transpose(0, 2, 1).astype("f"), raw[:, 3, :, None].astype(int) - 136)
 
 
-def cubemap(path, size=256):
+def cubemap(path, size=256, bounce=False):
     # A direct sun is a separate light. Bound radiance before RGBA16F conversion.
     hdr = np.minimum(_radiance(path), 256.)
     h, w, _ = hdr.shape
@@ -64,6 +64,9 @@ def cubemap(path, size=256):
         0.9375 * (x * x - y * y),
     )
     weights = np.sin(phi)
+    if bounce:  # Ceilings are lit by the sunny floor below them, not by the meadow in the picture.
+        above = y > 0
+        hdr[~above] = 5*np.average(hdr[above], axis=0, weights=weights[above]).mean()*np.array([1.04, 1., .94])
     coeff = [np.einsum("ij,ijk->k", b * weights, hdr) / weights.sum() for b in basis]
     text = " ".join(f"{c:.7g}" for rgb in coeff for c in rgb)
     sh = b"sh\0" + text.encode() + b" " + b"\0"

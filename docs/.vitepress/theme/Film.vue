@@ -7,7 +7,9 @@ const props = defineProps({ shots: { type: Array, required: true } })
 const zh = useData().lang.value.startsWith('zh')
 const film = ref()
 const video = ref()
+const still = ref()
 const source = ref()
+const shown = ref(false)
 const playing = ref(false)
 const time = ref(0)
 const shot = computed(() => props.shots.findLast(([start]) => time.value >= start)?.[1])
@@ -20,11 +22,11 @@ const WORDS = {
   '--bar': ['.VPNavBar.top :is(.title, .VPNavBarMenuLink, .DocSearch-Button, .VPNavBarHamburger)', 4.5],
   '--note': ['.film .shot span', 4.5]
 }
-let picture, still, sight
+let picture, sight
 function shade() {
   const v = video.value, box = v?.getBoundingClientRect()
   if (!box || box.bottom < 0) return
-  const frame = v.readyState < 2 ? still : v
+  const frame = shown.value ? v : still.value
   const wide = frame.videoWidth ?? frame.naturalWidth, high = frame.videoHeight ?? frame.naturalHeight
   if (!wide) return
   picture ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true })
@@ -61,6 +63,7 @@ function shade() {
 }
 function tick() {
   time.value = video.value.currentTime
+  shown.value = true
   shade()
 }
 // The page shows the still picture first and fetches the film once everything else is in.
@@ -88,9 +91,7 @@ function start() {
   sight.observe(film.value)
 }
 onMounted(() => {
-  still = new Image()
-  still.onload = shade
-  still.src = poster
+  shade()
   addEventListener('resize', shade)
   document.readyState === 'complete' ? start() : addEventListener('load', start, { once: true })
 })
@@ -106,8 +107,12 @@ function toggle() {
 
 <template>
   <section ref="film" class="film">
-    <video ref="video" :src="source" :poster="poster" muted loop playsinline preload="auto" tabindex="-1" aria-hidden="true"
-           @play="playing = true" @pause="playing = false" @timeupdate="tick" @loadeddata="shade"></video>
+    <!-- A video is a black box until its first frame, so it stays invisible over the still picture until it moves. -->
+    <div class="view">
+      <img ref="still" :src="poster" alt="" fetchpriority="high" @load="shade">
+      <video ref="video" :class="{ shown }" :src="source" muted loop playsinline preload="auto" tabindex="-1" aria-hidden="true"
+             @play="playing = true" @pause="playing = false" @timeupdate="tick"></video>
+    </div>
     <div class="over"><div class="words"><slot /></div></div>
     <p class="shot">
       <span>{{ shot }}</span>

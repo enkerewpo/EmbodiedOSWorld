@@ -52,7 +52,7 @@ def probe():
                          "libOSMesa.so.8" if os.environ["MUJOCO_GL"] == "osmesa" else "libGL.so.1")
         gl.glGetString.restype = ctypes.c_char_p
         driver = gl.glGetString(0x1F01)  # GL_RENDERER
-        mode = "Filament/Vulkan" if sim._renderer.filament else "classic"
+        mode = "Filament" if sim._renderer.filament else "classic"
         print(f"{mode} RGB, {os.environ['MUJOCO_GL']} depth, {driver.decode() if driver else 'unknown GL device'}")
     finally:
         if sim._renderer:

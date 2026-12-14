@@ -4,16 +4,25 @@ import logging
 import os
 import subprocess
 import sys
+import threading
 
 import mujoco as mj
 import numpy as np
 
 from .robot import Picture
 
+# macOS has no Vulkan. Its OpenGL runs on Metal.
+BACKEND = "opengl" if sys.platform == "darwin" else "vulkan"
+
+
+def _room(model):
+    """Space for every geom and the cloth. The default of 10000 leaves things out of a large street."""
+    return 10000 + model.ngeom
+
 
 def _classic(model, width=640, height=480):
     try:
-        return mj.Renderer(model, height=height, width=width)
+        return mj.Renderer(model, height=height, width=width, max_geom=_room(model))
     except RuntimeError:
         if sys.platform != "darwin":
             raise
@@ -37,21 +46,45 @@ def _software_renderer(model, width, height):
             cgl.CGLCreateContext(self._pix, 0, ct.byref(self._context))
 
     with patch.object(gl_context, "GLContext", SoftwareContext):
-        return mj.Renderer(model, height=height, width=width)
+        return mj.Renderer(model, height=height, width=width, max_geom=_room(model))
+
+
+_main_helps = threading.Event()
+
+
+def wait(done):
+    """Wait on the main thread while another one draws. On a Mac, only the main thread can create a surface to draw on."""
+    if sys.platform != "darwin":
+        done.wait()
+        return
+    from ctypes import CDLL, c_bool, c_double, c_void_p
+    system = CDLL("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
+    system.CFRunLoopRunInMode.argtypes = c_void_p, c_double, c_bool
+    mode = c_void_p.in_dll(system, "kCFRunLoopDefaultMode")
+    _main_helps.set()
+    try:
+        while not done.wait(.005):
+            system.CFRunLoopRunInMode(mode, .05, False)
+    finally:
+        _main_helps.clear()
+
+
+def _would_hang():
+    return (sys.platform == "darwin" and not _main_helps.is_set()
+            and threading.current_thread() is not threading.main_thread())
 
 
 @cache
-def _vulkan_error():
+def _filament_error():
     """A failed native driver initialization can abort instead of raising."""
-    if sys.platform != "linux":
-        return f"Filament Vulkan is disabled on {sys.platform}"
     probe = """
 import mujoco as mj
 from mujoco import mjrf as rf
-ctx = rf.Context(rf.ContextConfig(graphics_api=rf.GraphicsApi.GRAPHICS_API_VULKAN))
+from embodiedosworld.camera import BACKEND
+ctx = rf.Context(rf.ContextConfig(graphics_api=getattr(rf.GraphicsApi, 'GRAPHICS_API_' + BACKEND.upper())))
 info = mj.MjrRendererInfo()
 ctx.get_renderer_info(info)
-assert info.backend == 'vulkan', info.backend
+assert info.backend == BACKEND, info.backend
 """
     try:
         result = subprocess.run([sys.executable, "-c", probe], capture_output=True,
@@ -59,7 +92,7 @@ assert info.backend == 'vulkan', info.backend
     except (OSError, subprocess.TimeoutExpired) as error:
         return str(error)
     if result.returncode:
-        return f"Vulkan probe exited {result.returncode} {result.stderr.strip()[-300:]}"
+        return f"{BACKEND} probe exited {result.returncode} {result.stderr.strip()[-300:]}"
     return None
 
 
@@ -133,7 +166,7 @@ class _Renderer:
             raise ValueError("EOW_RENDERER must be auto, filament or classic")
         self.classic = self.filament = None
         if mode != "classic":
-            error = _vulkan_error()
+            error = ("On a Mac, Filament needs the main thread" if _would_hang() else _filament_error())
             if not error:
                 try:
                     from .rendering.filament import Filament

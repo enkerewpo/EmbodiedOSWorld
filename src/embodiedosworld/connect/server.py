@@ -8,6 +8,7 @@ import traceback
 
 import grpc
 
+from ..camera import wait
 from ..episodes import realtime
 from ..episodes.collection import Collection
 from ..episodes.episode import Checker, load_episode, scene_options
@@ -92,7 +93,7 @@ def run(args):
     server, port = serve(world, f"127.0.0.1:{args.port}")
     print(f"Listening on 127.0.0.1:{port}", flush=True)
     try:
-        world.done.wait()
+        wait(world.done)
     finally:
         server.stop(5).wait()
     return 2 if world.error else report(world.output)

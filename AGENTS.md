@@ -63,11 +63,12 @@ robot.arm.move_tcp(position + [0, 0, .10])
 Everything in a scene is a block. Many also work: doors, elevators, traffic lights, machines, whole buildings. `assets` lists their state and buttons. [Build with blocks](docs/blocks.md) is the full guide, and [How a block works](docs/inside-a-block.md) explains coordinates, materials and functions.
 
 - `"blocks": [{"block": "elevator", "name": "elevator", "at": [2, 3], "turn": 90, "options": {"floors": 4}}]` places one. Use `"on"` with a place such as `office:lobby` to stand something in a room of a building.
-- `"ground": "paving"` in place of `room` gives an open site. Only `tiago` can be used there, and there is no worktable. Other grounds are `asphalt`, `concrete` and `grass`.
+- `"ground": "paving"` in place of `room` gives an open site. Use `tiago`, `go2` or `go2_piper` there, as there is no worktable. Other grounds are `asphalt`, `concrete` and `grass`.
 - `"gnss": {"latitude": 51.4779, "longitude": 0}` gives the robot satellite positioning.
 - TIAGo has wheels. It takes ramps and elevators, never steps or curbs. Leave it 0.9 m.
-- The robot dog Unitree Go2 takes curbs, steps and stairs. It runs from Python with `embodiedosworld.robots.go2.Go2`, not in scored tasks yet. [`go2_stairs.py`](examples/street/go2_stairs.py) shows how.
-- The same dog with an arm is `embodiedosworld.robots.go2_piper.Go2Piper`. It opens hinged doors, presses buttons and carries small parcels. [`go2_delivery.py`](examples/street/go2_delivery.py) shows how.
+- `go2`, a robot dog, takes curbs, steps and stairs. [`go2_stairs.py`](examples/street/go2_stairs.py) shows how.
+- `go2_piper` is the same dog with an arm. It opens hinged doors, presses buttons and carries small parcels. [`go2_delivery.py`](examples/street/go2_delivery.py) shows how.
+- Every robot has the [same methods](docs/hardware.md). `robot.arm` or `robot.base` is `None` if it has no such device.
 
 To write a new block, make a folder with `block.py` and `block.json`. Start from [`examples/blocks/wall_lamp`](examples/blocks/wall_lamp), or from [`examples/blocks/drawer_cabinet`](examples/blocks/drawer_cabinet) if you have a 3D model ([guide](docs/models.md)), and read the methods of `Builder` in [`blocks/builder.py`](src/embodiedosworld/blocks/builder.py).
 

@@ -45,7 +45,8 @@ claude mcp add embodiedosworld -- uv run eow mcp --robot panda
 | `depth_point` | 把最近一张图像里的一个像素换算成以米为单位的位置。 |
 | `state` | 读取关节角度、关节限位和工具位置。 |
 | `move_joints`、`move_tcp`、`set_gripper` | 转动关节、把工具移到指定位置、开合夹爪。 |
-| `navigate`、`turn_head`、`move_torso` | 让 TIAGo 行驶到指定位置、转动头部、升高躯干。 |
+| `navigate`、`move_base` | 绕过障碍到达指定位置，或按给定速度移动一段时间，后者也能上坡道和楼梯。用于有轮子或腿的机器人。 |
+| `turn_head`、`move_torso` | 转动 TIAGo 的头部、升高它的躯干。 |
 | `wait` | 等待动作结束或消息到达，最多 12 秒。 |
 | `status`、`stop` | 查看正在执行的动作，或让机器人停住不动。 |
 
@@ -129,7 +130,8 @@ with Robot("panda") as robot:
 | `robot.camera`、`robot.wrist` | `capture()` 返回一张图像，包含 `rgb`、以米为单位的 `depth`、标定参数、换算单个像素位置的 `point(u, v)`，以及换算全部像素的 `points()`。 |
 | `robot.arm` | `move_tcp(position, quaternion)`、`move_joints(angles)`、`get_tcp_pose()`、`get_joint_positions()` |
 | `robot.gripper` | `open()`、`set_width(width)`、`get_width()`，以及 `close()`。夹到东西时 `close()` 返回真。 |
-| `robot.base`、`robot.head`、`robot.torso` | 仅 TIAGo：`navigate(x, y, yaw)`、`turn(pan, tilt)`、`move(height)` |
+| `robot.base` | 有轮子或腿的机器人：`navigate(x, y, yaw)`、`move(linear, angular, sideways, seconds)`、`get_odometry()` |
+| `robot.head`、`robot.torso` | 仅 TIAGo：`turn(pan, tilt)`、`move(height)` |
 | `robot` | `read()` 读取用户的下一条消息，另有 `state()` 和 `stop()` |
 
 运动会等到完成才返回。加上 `blocking=False`，程序会继续往下走，之后再调用 `wait()`。没有到达目标的运动会抛出 `RobotError`，并说明原因。

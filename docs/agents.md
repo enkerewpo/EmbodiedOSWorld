@@ -45,7 +45,8 @@ The tools have the same names as the [Python methods](#write-a-program).
 | `depth_point` | Turn a pixel of the last picture into a position in meters. |
 | `state` | Read joint angles, limits and the tool position. |
 | `move_joints`, `move_tcp`, `set_gripper` | Move the joints, move the tool to a position, or open and close the gripper. |
-| `navigate`, `turn_head`, `move_torso` | Drive TIAGo to a position, turn its head or raise its torso. |
+| `navigate`, `move_base` | Go to a position around obstacles, or move at a speed for a while, which also works on ramps and stairs. For robots with wheels or legs. |
+| `turn_head`, `move_torso` | Turn TIAGo's head or raise its torso. |
 | `wait` | Wait until a movement ends or a message arrives, at most 12 seconds. |
 | `status`, `stop` | See what is running, or ask the robot to hold still. |
 
@@ -129,7 +130,8 @@ Run it from the checkout with `uv run examples/stack_blocks.py`.
 | `robot.camera`, `robot.wrist` | `capture()` returns a picture with `rgb`, `depth` in meters, the calibration, `point(u, v)` for the position of one pixel and `points()` for all of them. |
 | `robot.arm` | `move_tcp(position, quaternion)`, `move_joints(angles)`, `get_tcp_pose()`, `get_joint_positions()` |
 | `robot.gripper` | `open()`, `set_width(width)`, `get_width()`, and `close()`, which is true if something is between the fingers. |
-| `robot.base`, `robot.head`, `robot.torso` | On TIAGo: `navigate(x, y, yaw)`, `turn(pan, tilt)`, `move(height)` |
+| `robot.base` | With wheels or legs: `navigate(x, y, yaw)`, `move(linear, angular, sideways, seconds)`, `get_odometry()` |
+| `robot.head`, `robot.torso` | On TIAGo: `turn(pan, tilt)`, `move(height)` |
 | `robot` | `read()` for the next message from the user, `state()`, `stop()` |
 
 A movement waits until it is finished. With `blocking=False` the program goes on and can `wait()` later. A movement that does not arrive raises `RobotError` and says why.

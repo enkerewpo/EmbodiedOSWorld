@@ -234,9 +234,9 @@ def test_egress_rechecked(meter):
 
 
 def test_pose_planning():
-    assert navigation.waypoint(np.array([[.6, .0]]), (.6, 0)) is None
-    assert navigation.waypoint(np.array([[.6, .0]]), (1.2, 0)) is not None
-    assert navigation.waypoint(np.empty((0, 2)), (7., 0)) is None
+    assert navigation.waypoint(np.array([[.6, .0]]), (.6, 0), .31) is None
+    assert navigation.waypoint(np.array([[.6, .0]]), (1.2, 0), .31) is not None
+    assert navigation.waypoint(np.empty((0, 2)), (7., 0), .31) is None
 
 
 def test_text_only_no_timer():

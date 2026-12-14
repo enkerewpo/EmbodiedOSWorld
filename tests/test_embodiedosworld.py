@@ -7,8 +7,10 @@ from embodiedosworld.robots import ROBOTS
 from embodiedosworld.scenes.compose import build, particle_counts
 from embodiedosworld.simulation import Simulation
 
+AT_A_TABLE = [name for name, robot in ROBOTS.items() if robot.station]
 
-@pytest.mark.parametrize("name", ROBOTS)
+
+@pytest.mark.parametrize("name", AT_A_TABLE)
 def test_ik_and_grasp(name):
     with Simulation(name) as sim:
         arm = sim.arm
@@ -39,7 +41,7 @@ def test_ik_and_grasp(name):
             assert {"cup", finger} in contacts
 
 
-@pytest.mark.parametrize("name", ROBOTS)
+@pytest.mark.parametrize("name", AT_A_TABLE)
 def test_calibration_and_projection(name):
     with Simulation(name) as sim:
         picture = sim.camera.capture()

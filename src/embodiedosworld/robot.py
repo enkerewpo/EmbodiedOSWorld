@@ -1,6 +1,6 @@
 """Drive a robot from Python. The same program runs in your own simulation and inside a trial.
 
-This file needs only NumPy, because a trial gives it to the agent without the simulator.
+This file needs only NumPy and interfaces.py, because a trial gives both to the agent without the simulator.
 """
 import base64
 from dataclasses import dataclass
@@ -10,6 +10,8 @@ import os
 import socket
 
 import numpy as np
+
+from . import interfaces
 
 TRIAL = "/bridge/robot"
 LONGEST_WAIT = 12000
@@ -77,7 +79,7 @@ def _simulate(name, options):
     from .connect.tools import RobotTools
     from .simulation import Simulation
     sim = Simulation(name, **options)
-    tools = RobotTools(sim, name)
+    tools = RobotTools(sim)
 
     def ask(tool, args):
         try:
@@ -90,7 +92,8 @@ def _simulate(name, options):
 class Robot:
     """`Robot("panda")` starts a simulation of your own. `Robot()` takes the robot of the trial around you.
 
-    Further options, such as `scene="my-scene.json"`, go to `Simulation`. Positions are meters in the base frame
+    It has the same devices and methods for every robot, see docs/hardware.md, and a device that the robot lacks is
+    None. Further options, such as `scene="my-scene.json"`, go to `Simulation`. Positions are meters in the base frame
     of the robot, see docs/coordinates.md, and quaternions are scalar first. Every call takes 100 ms of simulated time.
     """
 
@@ -99,13 +102,13 @@ class Robot:
             raise RobotError("No trial is running here. Name a robot to simulate one, such as Robot('panda')")
         self.simulation, self._ask = _simulate(name, options) if name else (None, _ask_trial)
         state = self.state()
-        self.arm = Arm(self, state["wxyz"])
-        self.gripper = Gripper(self, state["max_width_m"])
+        self.arm = Arm(self, state["wxyz"]) if "wxyz" in state else None
+        self.gripper = Gripper(self, state["max_width_m"]) if "max_width_m" in state else None
+        self.base = Base(self) if "odometry_xy_yaw" in state else None
         self.camera = Camera(self, "external")
-        self.wrist = Camera(self, "wrist")
-        self.base = self.head = self.torso = None
-        if "odometry_xy_yaw" in state:
-            self.base, self.head, self.torso = Base(self), Head(self, "head"), Torso(self)
+        self.wrist = Camera(self, "wrist") if self.arm else None
+        self.head = Head(self, "head") if self.base else None
+        self.torso = Torso(self, "torso") if "torso_m" in state else None
 
     def call(self, name, **args):
         """Use one of the robot's tools by its name."""
@@ -142,7 +145,7 @@ class Device:
         self._robot, self._name = robot, name
 
     def wait(self):
-        """Wait for the last motion. Returns `reached`, `stalled`, `blocked`, `stopped` or `superseded`."""
+        """Wait for the last motion. Returns `reached`, `stalled`, `blocked`, `fallen`, `stopped` or `superseded`."""
         while True:
             result = self._robot.call("wait", device=self._name, timeout_ms=LONGEST_WAIT)
             if result["reason"] == "inbox":
@@ -156,7 +159,7 @@ class Device:
             raise RobotError(f"The {self._name} did not reach its goal, it is {status}")
 
 
-class Arm(Device):
+class Arm(Device, interfaces.Arm):
     def __init__(self, robot, wxyz):
         super().__init__(robot, "arm")
         self._wxyz = wxyz
@@ -183,7 +186,7 @@ class Arm(Device):
         self._move(blocking, "move_tcp", xyz_m=[float(x) for x in position], wxyz=self._wxyz, speed_m_s=speed)
 
 
-class Gripper(Device):
+class Gripper(Device, interfaces.Gripper):
     def __init__(self, robot, max_width):
         super().__init__(robot, "gripper")
         self.max_width = max_width
@@ -207,7 +210,7 @@ class Gripper(Device):
         return self.wait() == "stalled"
 
 
-class Camera:
+class Camera(interfaces.Camera):
     def __init__(self, robot, name):
         self._robot, self.name = robot, name
 
@@ -216,7 +219,7 @@ class Camera:
         return self._robot.call("capture", camera=self.name)
 
 
-class Base(Device):
+class Base(Device, interfaces.Base):
     def __init__(self, robot):
         super().__init__(robot, "base")
 
@@ -224,12 +227,19 @@ class Base(Device):
         """(x, y, yaw) since the start."""
         return np.array(self._robot.state()["odometry_xy_yaw"])
 
+    def move(self, linear=0., angular=0., sideways=0., seconds=1., blocking=True):
+        """Move at a speed in m/s and rad/s for a while, without looking. This also takes ramps, and legs climb stairs."""
+        self._move(blocking, "move_base", linear_m_s=float(linear), angular_rad_s=float(angular),
+                   sideways_m_s=float(sideways), seconds=float(seconds))
+
     def navigate(self, x, y, yaw=0., blocking=True):
-        """Drive to a pose in odometry and around what the laser sees on the way."""
+        """Go to a pose in odometry and around what the laser sees on the way."""
         self._move(blocking, "navigate", x_m=x, y_m=y, yaw_rad=yaw)
 
 
 class Head(Device, Camera):
+    """A camera in the head. If the head has joints, they turn it."""
+
     def __init__(self, robot, name):
         Device.__init__(self, robot, name)
         Camera.__init__(self, robot, name)
@@ -239,9 +249,9 @@ class Head(Device, Camera):
         self._move(blocking, "turn_head", pan_rad=pan, tilt_rad=tilt)
 
 
-class Torso(Device):
-    def __init__(self, robot):
-        super().__init__(robot, "torso")
+class Torso(Device, interfaces.Joints):
+    def get_positions(self):
+        return [self._robot.state()["torso_m"]]
 
     def move(self, height, blocking=True):
         """Raise or lower the body, in meters."""

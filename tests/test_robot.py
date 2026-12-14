@@ -19,7 +19,7 @@ def test_example_stacks_the_blocks(capsys):
 
 def test_refusals_say_why():
     with Robot("panda") as robot:
-        with pytest.raises(RobotError, match="cannot do that"):
+        with pytest.raises(RobotError, match="farther away than the arm"):
             robot.arm.move_tcp([3, 0, 0])
         # Closed fingers on top of a block.
         assert not robot.gripper.close()

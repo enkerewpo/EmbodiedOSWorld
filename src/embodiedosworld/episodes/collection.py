@@ -22,6 +22,8 @@ class Collection:
     def __init__(self, root, hw, checker, fps, source, privileged=False, task=None):
         self.root, self.hw, self.checker = Path(root), hw, checker
         self.sim, self.cfg = hw.sim, checker.cfg
+        if not (self.sim.arm and self.sim.gripper):
+            raise ValueError("Training recordings need a robot with an arm and a gripper")
         self.next_tick = sample_tick(0, self.cfg["physics_hz"], fps)
         self.tick = 0
         self.frame = None
@@ -99,16 +101,16 @@ class Collection:
         sim = self.sim
         data, arm, grip = sim.data, sim.arm, sim.gripper
         base = data.body(sim.robot.base)
-        twist = [sim.base._linear, sim.base._angular] if sim.base else [0., 0.]
+        twist = sim.base.velocity[:2] if sim.base else [0., 0.]
         width, force = grip.target or (grip.max_width, 0.)
         tcp = arm.tcp_target
         active = list(self.checker.active.values())
         atoms = [x for r in active for x in r["predicates"].values()]
         row = dict(
-            tick=tick, q=arm.get_joint_positions(), dq=data.qvel[self.hw.dofs],
+            tick=tick, q=arm.get_joint_positions(), dq=arm.get_joint_velocities(),
             gripper=[grip.get_width()], odometry=self.hw.odometry() if sim.base else np.zeros(3),
             tcp=np.concatenate(arm.get_tcp_pose()), base=np.r_[base.xpos, base.xquat],
-            action=np.r_[data.ctrl[arm._ctrl], width, twist], ctrl=data.ctrl.copy(),
+            action=np.r_[arm.get_joint_commands(), width, twist], ctrl=data.ctrl.copy(),
             gripper_force=force, gripper_valid=grip.target is not None,
             joint_target=arm.joint_target, tcp_valid=tcp is not None,
             tcp_target=tcp if tcp is not None else np.zeros(7),

@@ -11,13 +11,10 @@ import numpy as np
 from PIL import Image
 
 from ..camera import Camera
-from ..episodes.hardware import Hardware, _pose_message, pb
 from ..navigation import scan, waypoint
 from ..robot import LONGEST_WAIT, Picture
 from .depth import preview
 
-HEAD = ("head_1_joint", "head_2_joint")
-LIFT = ("torso_lift_joint",)
 CALL_TICKS = 100
 STILL_TICKS = 200
 NEVER = 2**31-1
@@ -41,9 +38,11 @@ def catalog(sim):
 
     add("inbox", "Read the oldest unacknowledged user message, or null. Poll during work.")
     add("ack", "Acknowledge the message last read from inbox. Does not change motion.")
-    add("state", "Read joint angles, limits, speeds, base-frame TCP pose, aperture and odometry"
-        + (", and the satellite position." if sim.gnss else "."))
-    camera = dict(type="string", enum=["external", "wrist"] + (["head"] if sim.base else []))
+    parts = [text for text, device in (("joint angles, limits, speeds, base-frame TCP pose", sim.arm),
+                                       ("aperture", sim.gripper), ("odometry", sim.base),
+                                       ("the satellite position", sim.gnss)) if device]
+    add("state", f"Read {', '.join(parts)}.")
+    camera = dict(type="string", enum=list(sim.cameras))
     add("capture", "Get RGB, axial depth PNG (uint16 mm, 0 missing), and a color depth preview "
         "with an inverse depth scale below (yellow near, blue far, meters). Use depth_point on this frame_tick. "
         "Optical axes right/down/forward.", camera=camera)
@@ -53,27 +52,35 @@ def catalog(sim):
         frame_tick=dict(type="integer", minimum=0, maximum=NEVER),
         u=dict(type="integer", minimum=0, maximum=Camera.width-1),
         v=dict(type="integer", minimum=0, maximum=Camera.height-1))
-    add("move_joints", "Start arm motion in state joint order.",
-        position_rad=vector(len(sim.robot.joints)), speed_rad_s=number(.01, 4))
-    add("move_tcp", "Start moving the point between the fingertips in a straight line. Meters in the base frame, where "
-        "x is ahead of the robot, y to its left and z up. wxyz is a unit quaternion, scalar first.",
-        xyz_m=vector(3), wxyz=vector(4), speed_m_s=number(.01, 1))
-    add("set_gripper", "Command jaw separation and force limit.",
-        width_m=number(0, sim.gripper.max_width), force_n=number(.1, 40))
-    if sim.base:
+    if sim.arm:
+        add("move_joints", "Start arm motion in state joint order.",
+            position_rad=vector(len(sim.arm.names)), speed_rad_s=number(.01, sim.arm.max_speed))
+        add("move_tcp", "Start moving the point between the fingertips in a straight line. Meters in the base frame, "
+            "where x is ahead of the robot, y to its left and z up. wxyz is a unit quaternion, scalar first.",
+            xyz_m=vector(3), wxyz=vector(4), speed_m_s=number(.01, 1))
+    if sim.gripper:
+        add("set_gripper", "Command jaw separation and force limit.",
+            width_m=number(0, sim.gripper.max_width), force_n=number(.1, sim.gripper.max_force))
+    if base := sim.base:
+        add("move_base", "Move at a constant speed for a while, without looking. Positive is ahead, turning left and "
+            "to the left. Ramps, steps and stairs need this, because the scan of navigate takes them for walls.",
+            linear_m_s=number(-base.max_linear, base.max_linear),
+            angular_rad_s=number(-base.max_angular, base.max_angular),
+            sideways_m_s=number(-base.max_sideways, base.max_sideways), seconds=number(.1, LONGEST_WAIT/1000))
         add("navigate", "Navigate to a pose in start odometry using a rolling 6 m planar scan. Check status for blocked goals.",
             x_m=number(-100, 100), y_m=number(-100, 100), yaw_rad=number(-math.pi, math.pi))
-        pan, tilt, lift = [number(*sim.model.joint(j).range) for j in HEAD+LIFT]
+    if sim.head:
+        pan, tilt = (number(*limits) for limits in sim.head.limits)
         add("turn_head", "Set head pan and tilt.", pan_rad=pan, tilt_rad=tilt)
-        add("move_torso", "Set lift position.", height_m=lift)
+    if sim.torso:
+        add("move_torso", "Set lift position.", height_m=number(*sim.torso.limits[0]))
     add("status", "Read latest motion state per device. A stalled device stands still before its goal, such as "
         "a gripper that holds something. Successful tools except wait advance time by 100 ms.")
-    devices = ["arm", "gripper"] + (["base", "head", "torso"] if sim.base else [])
     add("wait", "Wait for the latest action on device (arm for move_tcp or move_joints, base for navigate) to finish, an unread "
         "inbox message, or timeout_ms of simulation time, whichever comes first. Returns reason, "
         "elapsed_ms and final action status. Read messages with inbox and ack separately.",
-        device=dict(type="string", enum=devices), timeout_ms=dict(type="integer", minimum=1, maximum=LONGEST_WAIT))
-    add("stop", "Stop base and hold measured positions for arm, gripper, head and lift.")
+        device=dict(type="string", enum=list(sim.devices)), timeout_ms=dict(type="integer", minimum=1, maximum=LONGEST_WAIT))
+    add("stop", "Stop everything and hold still.")
     return tools
 
 
@@ -122,16 +129,13 @@ class RobotTools:
     """One method per tool. Motions run on while the caller does something else."""
     end = NEVER
 
-    def __init__(self, sim, robot, **episode):
+    def __init__(self, sim):
         self.sim = sim
         sim.step(250)
         self.tools = catalog(sim)
         self.tick = 0
         self.pictures, self.jobs, self.transitions = {}, {}, []
         self._waypoint, self._rest = None, {}
-        self.config = dict(robot=robot, physics_hz=1000, decision_ticks=CALL_TICKS, camera_ticks=CALL_TICKS,
-                           task_ack_limit_ticks=0, end_tick=self.end)
-        self.hw = Hardware(sim, dict(self.config, **episode), "lockstep")
 
     def answer(self, method, params):
         """Answer `tools/list` or `tools/call` of MCP. A refused call says why."""
@@ -185,20 +189,26 @@ class RobotTools:
 
     def state(self):
         sim = self.sim
-        pose = _pose_message(sim)
-        result = dict(position_rad=sim.arm.get_joint_positions().tolist(),
-                      velocity_rad_s=sim.data.qvel[self.hw.dofs].tolist(),
-                      limits_rad=sim.robot.limits, xyz_m=list(pose.xyz_m), wxyz=list(pose.wxyz),
-                      width_m=sim.gripper.get_width(), max_width_m=sim.gripper.max_width)
+        result = {}
+        if sim.arm:
+            position, quaternion = sim.in_base(*sim.arm.get_tcp_pose())
+            result.update(position_rad=sim.arm.get_joint_positions().tolist(),
+                          velocity_rad_s=sim.arm.get_joint_velocities().tolist(),
+                          limits_rad=sim.arm.limits.tolist(), xyz_m=position.tolist(), wxyz=quaternion.tolist())
+        if sim.gripper:
+            result.update(width_m=sim.gripper.get_width(), max_width_m=sim.gripper.max_width)
         if sim.base:
-            result.update(odometry_xy_yaw=sim.base.get_odometry().tolist(),
-                          head_rad=self._positions(HEAD), torso_m=self._positions(LIFT)[0])
+            result["odometry_xy_yaw"] = sim.base.get_odometry().tolist()
+        if sim.head:
+            result["head_rad"] = sim.head.get_positions()
+        if sim.torso:
+            result["torso_m"] = sim.torso.get_positions()[0]
         if sim.gnss:
             result["gnss"] = sim.gnss.read()
         return result
 
     def capture(self, camera):
-        cam = Camera(self.sim, "head_camera" if camera == "head" else camera)
+        cam = self.sim.cameras[camera]
         rgb, depth = cam.render(), cam.render(depth=True)
         model = self.sim.model
         far = model.vis.map.zfar*model.stat.extent
@@ -218,60 +228,45 @@ class RobotTools:
                     depth_m=None if xyz is None else float(picture.depth[v, u]),
                     xyz_m=None if xyz is None else xyz.tolist())
 
-    def _positions(self, joints):
-        return [float(self.sim.data.joint(j).qpos[0]) for j in joints]
-
     # Motions
 
-    def move_joints(self, **target):
-        return self._command("arm", target, "joints")
+    def move_joints(self, position_rad, speed_rad_s):
+        self.sim.arm.move_joints(position_rad, speed_rad_s, blocking=False)
+        return self._start("arm")
 
-    def move_tcp(self, **target):
-        return self._command("arm", target, "tcp")
+    def move_tcp(self, xyz_m, wxyz, speed_m_s):
+        arm = self.sim.arm
+        if abs(np.linalg.norm(wxyz)-1) > .001:
+            raise ValueError("wxyz is not a unit quaternion")
+        if np.linalg.norm(xyz_m) > arm.max_distance:
+            raise ValueError("The target is farther away than the arm is long")
+        arm.move_tcp(*self.sim.in_world(xyz_m, wxyz), speed_m_s, blocking=False)
+        return self._start("arm")
 
-    def set_gripper(self, **target):
-        return self._command("gripper", target, "gripper")
+    def set_gripper(self, width_m, force_n):
+        self.sim.gripper.set_width(width_m, force_n)
+        return self._start("gripper")
+
+    def move_base(self, linear_m_s, angular_rad_s, sideways_m_s, seconds):
+        self.sim.base.set_velocity(linear_m_s, angular_rad_s, sideways_m_s)
+        return self._start("base", until=self.tick+round(1000*seconds))
 
     def navigate(self, x_m, y_m, yaw_rad):
         self._waypoint = None
-        return self._start("base", [x_m, y_m, yaw_rad])
+        return self._start("base", goal=[x_m, y_m, yaw_rad])
 
     def turn_head(self, pan_rad, tilt_rad):
-        self._servo(HEAD, [pan_rad, tilt_rad])
-        return self._start("head", [pan_rad, tilt_rad])
+        self.sim.head.set_positions([pan_rad, tilt_rad])
+        return self._start("head")
 
     def move_torso(self, height_m):
-        self._servo(LIFT, [height_m])
-        return self._start("torso", [height_m])
+        self.sim.torso.set_positions([height_m])
+        return self._start("torso")
 
-    def _servo(self, joints, positions):
-        for joint, position in zip(joints, positions, strict=True):
-            self.sim.data.actuator(joint+"_position").ctrl[0] = position
-
-    def _command(self, device, target, kind):
-        # A refused command takes no time, so the tick alone would not tell two commands apart.
-        command = pb.Command(id=str(len(self.hw.seen)), target_tick=self.tick, expiry_tick=self.end)
-        if kind == "tcp":
-            command.tcp.pose.xyz_m.extend(target["xyz_m"])
-            command.tcp.pose.wxyz.extend(target["wxyz"])
-            command.tcp.speed_m_s = target["speed_m_s"]
-        else:
-            message = getattr(command, kind)
-            for field, value in target.items():
-                if isinstance(value, list):
-                    getattr(message, field).extend(value)
-                else:
-                    setattr(message, field, value)
-        self.hw.submit(command, self.tick, [])
-        self.hw.apply(self.tick)
-        if self.hw.receipts[-1].state != "applied":
-            raise ValueError(f"The {device} cannot do that: {self.hw.receipts[-1].reason}")
-        return self._start(device, target)
-
-    def _start(self, device, target):
+    def _start(self, device, **target):
         self._finish(device, "superseded")
-        self.jobs[device] = dict(status="running", started=self.tick, target=target)
-        self._rest[device] = (self.tick, self._measure(device))
+        self.jobs[device] = dict(status="running", started=self.tick, **target)
+        self._rest[device] = (self.tick, np.array(self.sim.devices[device].measure()))
         if self.tick % 10 == 0:
             self.update(device)
         return "accepted"
@@ -283,13 +278,8 @@ class RobotTools:
             self.transitions.append(dict(device=device, started=job["started"], tick=self.tick, status=status))
 
     def stop(self):
-        sim = self.sim
-        sim.arm.move_joints(np.clip(sim.arm.get_joint_positions(), *np.array(sim.robot.limits).T),
-                            blocking=False)
-        sim.gripper.set_width(np.clip(sim.gripper.get_width(), 0, sim.gripper.max_width))
-        if sim.base:
-            sim.base.stop()
-            self._servo(HEAD+LIFT, self._positions(HEAD+LIFT))
+        for device in self.sim.devices.values():
+            device.stop()
         for device in self.jobs:
             self._finish(device, "stopped")
         return "hold requested"
@@ -316,61 +306,46 @@ class RobotTools:
         for name, job in self.jobs.items():
             if (device and name != device) or job["status"] != "running":
                 continue
+            driver = self.sim.devices[name]
             if name == "base":
-                self._drive(*job["target"])
-            elif self._reached(name, job["target"]):
+                self._drive(driver, job)
+            elif driver.reached():
                 self._finish(name, "reached")
-            elif self._stalled(name):
+            elif self._stalled(name, driver):
                 self._finish(name, "stalled")
 
-    def _measure(self, device):
-        sim = self.sim
-        if device == "arm":
-            return sim.arm.get_joint_positions()
-        if device == "gripper":
-            # Tenfold, so that one threshold serves meters of opening and radians.
-            return np.array([10*sim.gripper.get_width()])
-        return np.array(self._positions(HEAD if device == "head" else LIFT)) if self.sim.base else None
-
-    def _reached(self, device, target):
-        if device == "gripper":
-            return abs(self.sim.gripper.get_width()-target["width_m"]) < .002
-        if device == "arm" and "wxyz" in target:
-            tcp = _pose_message(self.sim)
-            return (np.linalg.norm(np.subtract(tcp.xyz_m, target["xyz_m"])) < .005
-                    and abs(np.dot(tcp.wxyz, target["wxyz"])) > .999)
-        if device == "arm":
-            return np.allclose(self._measure("arm"), target["position_rad"], atol=.01)
-        return np.allclose(self._measure(device), target, atol=.008)
-
-    def _stalled(self, device):
+    def _stalled(self, name, driver):
         """The plan has run out and nothing has moved for a while."""
-        since, before = self._rest[device]
-        now = self._measure(device)
-        if (device == "arm" and self.sim.arm.moving) or np.max(np.abs(now-before)) > .002:
-            self._rest[device] = (self.tick, now)
+        since, before = self._rest[name]
+        now = driver.measure()
+        if driver.moving or np.max(np.abs(now-before)) > .002:
+            self._rest[name] = (self.tick, np.array(now))
             return False
         return self.tick-since >= STILL_TICKS
 
-    def _drive(self, goal_x, goal_y, goal_yaw):
-        """Follow a short path around what the laser sees, then turn to the goal's direction."""
-        base = self.sim.base
-        x, y, yaw = base.get_odometry()
-        distance = math.hypot(goal_x-x, goal_y-y)
-        if distance > .015:
-            if self._waypoint is None or self.tick % 200 == 0 or math.dist((x, y), self._waypoint) < .025:
-                delta = waypoint(scan(self.sim, yaw), (goal_x-x, goal_y-y))
-                if delta is None:
-                    base.stop()
-                    self._finish("base", "blocked")
-                    return
-                self._waypoint = x+delta[0], y+delta[1]
-            error = angle(math.atan2(self._waypoint[1]-y, self._waypoint[0]-x)-yaw)
+    def _drive(self, base, job):
+        if base.fallen:
+            status = "fallen"
+        elif "until" in job:
+            status = "reached" if self.tick >= job["until"] else None
         else:
-            error = angle(goal_yaw-yaw)
-        if distance <= .015 and abs(error) < .025:
+            status = self._navigate(base, *job["goal"])
+        if status:
             base.stop()
-            self._finish("base", "reached")
-        else:
-            speed = min(base.max_linear, 2*distance) if distance > .015 and abs(error) < .25 else 0
-            base.set_velocity(speed, np.clip(4*error, -base.max_angular, base.max_angular))
+            self._finish("base", status)
+
+    def _navigate(self, base, goal_x, goal_y, goal_yaw):
+        """Follow a short path around what the laser sees, then turn to the goal's direction."""
+        x, y, yaw = base.get_odometry()
+        dx, dy = goal_x-x, goal_y-y
+        distance = math.hypot(dx, dy)
+        if distance <= base.near:
+            c, s = math.cos(yaw), math.sin(yaw)
+            return "reached" if base.settle(c*dx+s*dy, c*dy-s*dx, angle(goal_yaw-yaw)) else None
+        if self._waypoint is None or self.tick % 200 == 0 or math.dist((x, y), self._waypoint) < .025:
+            delta = waypoint(scan(self.sim, yaw), (dx, dy), base.radius)
+            if delta is None:
+                return "blocked"
+            self._waypoint = x+delta[0], y+delta[1]
+        base.head_for(angle(math.atan2(self._waypoint[1]-y, self._waypoint[0]-x)-yaw), distance)
+        return None

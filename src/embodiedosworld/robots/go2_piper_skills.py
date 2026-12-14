@@ -6,14 +6,79 @@ robot would have to find them with its cameras.
 import numpy as np
 
 from ..blocks import load
-from .go2 import PERIOD, wrap
-from .go2_piper import CARRY, OVER_TRAY, TRAY
+from .go2 import PERIOD, Walker, wrap
+from .go2_piper import CARRY, CLOSE, OVER_TRAY, TRAY
 
 UP = np.array([0., 0., 1.])
 OPEN = .07    # m between the fingers
 _, DEPTH, HEIGHT = load("parcel").size
 GRASP = .045  # how far the fingers reach over a parcel
 LEVER = .66   # rad, turns the lever of a door far enough to draw the bolt
+
+
+class Dog(Walker):
+    """The moves that these skills are made of, with nothing but the base, the arm and the gripper of the simulation.
+
+    Places are in the world and directions are unit vectors. The hand is the end of the fingers.
+    """
+
+    def __init__(self, sim):
+        super().__init__(sim)
+        self.arm, self.gripper = sim.arm, sim.gripper
+
+    @property
+    def hand(self):
+        return self.arm.get_tcp_pose()[0]
+
+    def grip(self, opening):
+        """Set the distance between the fingers. They close with limited force."""
+        self.gripper.set_width(opening, 20)
+
+    def move_arm(self, goal, speed=1.5, wait=True):
+        """Move all joints together. Without waiting, the arm moves during the next steps."""
+        self.arm.move_joints(goal, speed, blocking=False)
+        for _ in range(500 if wait else 0):
+            self.step()
+            if abs(self.arm.get_joint_positions()-goal).max() < .03:
+                return
+        if wait:
+            raise RuntimeError("Something holds the arm")
+
+    def reach(self, point, along, across=None, speed=1.5, exact=False, then=()):
+        """Bring the hand near a point by the shortest motion of the joints. Returns False if it is out of reach.
+
+        The arm bends so that it also gets to the poses in `then`, one after the other."""
+        arm = self.arm
+        seeds = [arm.posture, CARRY, OVER_TRAY, *np.random.default_rng(0).uniform(*arm.limits.T, (40, 6))]
+        found = [q for seed in seeds if (q := arm.solve(point, along, across, seed, exact)) is not None
+                 and self._continues(q, then, exact)]
+        if not found:
+            return False
+        self.move_arm(min(found, key=lambda q: abs(q-arm.posture).max()), speed)
+        return True
+
+    def _continues(self, joints, poses, exact):
+        for pose in poses:
+            joints = self.arm.solve(*pose, start=joints, exact=exact, tolerance=CLOSE)
+            if joints is None:
+                return False
+        return True
+
+    def hold(self, point, along, across=None, drive=(0, 0, 0)):
+        """Keep the hand at a point of the world for 20 ms, whatever the trunk does."""
+        if not self.arm.aim(point, along, across):
+            raise RuntimeError(f"The hand cannot get to {np.round(point, 2)}")
+        self.step(*drive)
+
+    def move_hand(self, point, along, across=None, speed=.15, until=None):
+        """Move the hand in a straight line while the trunk stands."""
+        start = self.arm.tip(self.arm.posture)
+        steps = max(1, round(np.linalg.norm(point-start)/speed*1000/PERIOD))
+        for k in range(1, steps+1):
+            self.hold(start+(point-start)*k/steps, along, across)
+            if until is not None and until():
+                return True
+        return until is None
 
 
 def _unit(v):
@@ -36,8 +101,8 @@ def _pose(dog, name):
 
 
 def _reachable(dog, pose):
-    seeds = (dog.posture, OVER_TRAY, *np.random.default_rng(1).uniform(*dog.limits.T, (40, 6)))
-    return any(dog.solve(*pose, seed, exact=True) is not None for seed in seeds)
+    seeds = (dog.arm.posture, OVER_TRAY, *np.random.default_rng(1).uniform(*dog.arm.limits.T, (40, 6)))
+    return any(dog.arm.solve(*pose, seed, exact=True) is not None for seed in seeds)
 
 
 def _close(dog, pose):
@@ -65,7 +130,7 @@ def open_door(dog, name):
 
     ahead = frame @ [0, -1, 0]
     yaw = np.arctan2(ahead[1], ahead[0])
-    dog.height = .04
+    dog.base.height = .04
     dog.grip(OPEN)
     dog.go(*(on_lever(0, 0)[0]-.51*ahead)[:2], yaw)
     # The wrist must have room to turn the lever.
@@ -82,7 +147,7 @@ def open_door(dog, name):
         dog.step(.1)
     fold(dog)
     dog.wait(2.5)
-    dog.height = 0.
+    dog.base.height = 0.
 
 
 def _push(dog, hinge, hand, yaw):
@@ -91,11 +156,11 @@ def _push(dog, hinge, hand, yaw):
     while hinge.qpos[0] < .4:
         if dog.data.time > end:
             raise RuntimeError("The door does not open")
-        ahead = (_about_z(dog.yaw).T @ (hand(opening)[0]-dog.data.qpos[:3]))[0]
+        ahead = (_about_z(dog.base.yaw).T @ (hand(opening)[0]-dog.base.position))[0]
         # The legs set the pace, as the arm can only follow so far.
         rate += np.clip(.4*np.clip((.62-ahead)/.06, 0, 1)-rate, -.03, .012)
         opening = min(opening+rate*PERIOD/1000, hinge.qpos[0]+.06)
-        turn = np.clip(2*wrap(yaw-dog.yaw), -.5, .5)
+        turn = np.clip(2*wrap(yaw-dog.base.yaw), -.5, .5)
         dog.hold(*hand(opening), drive=(np.clip(rate+3*(ahead-.5), 0, .6), 0, turn))
 
 
@@ -104,7 +169,7 @@ def press(dog, name):
     button, joint = dog.data.body(name), dog.data.joint(name)
     way = button.xmat.reshape(3, 3) @ dog.model.joint(name).axis
     cap, side = button.xpos-.013*way, np.cross(UP, way)
-    lean = (cap-dog.data.qpos[:3]) @ side/.5
+    lean = (cap-dog.base.position) @ side/.5
     dog.grip(0)
     # Straight on if possible, otherwise from below or from the side.
     ways = [_unit(way+lean*part*side+rise*UP) for rise in (0, .2, .4, .6) for part in (0, .5, 1)]
@@ -113,7 +178,7 @@ def press(dog, name):
             break
     else:
         raise RuntimeError(f"{name} is out of reach")
-    before = dog.posture.copy()
+    before = dog.arm.posture.copy()
     if not dog.move_hand(cap+.015*way, along, speed=.06, until=lambda: joint.qpos[0] > .0038):
         raise RuntimeError(f"{name} does not go in")
     dog.move_arm(before, speed=.8)
@@ -242,14 +307,14 @@ def ride(dog, elevator, floor):
         if not dog.wait(40, lambda: lift.state == dict(floor=floor, moving=False, door="open")):
             raise RuntimeError(f"The elevator does not open on floor {floor}")
 
-    dog.height = .04
+    dog.base.height = .04
     # The button is high for this robot. It raises its hand first and then steps close to the wall.
     dog.go(call[0], call[1]-.64, np.pi/2, .03)
     if not dog.reach(call-[0, .32, 0], _unit([0, 1, .4])):
         raise RuntimeError("The robot cannot raise its hand")
     dog.go(call[0], call[1]-.47, np.pi/2, .02)
     press(dog, elevator+":up_1")
-    dog.height = 0.
+    dog.base.height = 0.
     dog.go(middle, call[1]-.75, np.pi/2, .05)
     fold(dog)
     wait_for(1)
@@ -257,10 +322,10 @@ def ride(dog, elevator, floor):
     # The car is small. Turning in parts keeps the robot in the middle.
     for yaw in (np.pi/4, 0):
         dog.go(middle, inside, yaw, .06)
-    dog.height = .04
+    dog.base.height = .04
     dog.go(middle+.22, inside+.32, 0, .03)
     press(dog, f"{elevator}:low_floor_{floor}")
-    dog.height = 0.
+    dog.base.height = 0.
     fold(dog)
     for yaw in (0, -np.pi/4, -np.pi/2):
         dog.go(middle, inside, yaw, .06)

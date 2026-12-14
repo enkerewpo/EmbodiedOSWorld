@@ -6,14 +6,14 @@ import numpy as np
 
 from embodiedosworld import blocks
 from embodiedosworld.robots import go2_piper_skills as skills
-from embodiedosworld.robots.go2_piper import ARM, LINKS, TORQUE, Go2Piper, robot
+from embodiedosworld.robots.go2_piper import ARM, LINKS, TORQUE, spec
 from embodiedosworld.simulation import Simulation
 
 delivery = runpy.run_path(str(Path(__file__).parents[1]/"examples/street/go2_delivery.py"))
 
 
 def test_arm_stays_within_what_its_maker_states():
-    model = robot().compile()
+    model = spec().compile()
     ranges = np.array([model.joint(j).range for j in ARM])
     assert (abs(ranges[[3, 5]]) <= [[1.745], [2.0945]]).all()
     assert (model.actuator_ctrlrange[[model.actuator(j).id for j in ARM], 1] == TORQUE).all()
@@ -42,7 +42,7 @@ def test_door_stays_shut_until_its_lever_is_turned():
 def test_go2_opens_a_door_by_its_lever():
     scene = dict(schema="scene.v1", ground="paving", blocks=[dict(block="hinged_door", name="door", at=[0, 2],
                                                                   turn=180)])
-    dog = Go2Piper(scene, yaw=np.pi/2)
+    dog = skills.Dog(Simulation("go2_piper", scene=scene, start=(0, 0, np.pi/2)))
     skills.open_door(dog, "door")
     dog.walk(.1, 3.5)
     assert dog.data.joint("door:door").qpos[0] > .4
@@ -51,8 +51,7 @@ def test_go2_opens_a_door_by_its_lever():
 
 def test_go2_takes_a_parcel_out_of_the_locker_and_carries_it():
     parcel = delivery["PARCEL"]
-    dog = Go2Piper(delivery["scene"](), 8.4, 11.3, 0)
-    dog.unseen = dog.model.body(parcel).id
+    dog = delivery["start"](8.4, 11.3, 0, 0)
     delivery["fetch"](dog)
     assert skills.in_tray(dog, parcel)
     dog.walk(8.2, 9.6)

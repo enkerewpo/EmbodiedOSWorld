@@ -3,6 +3,7 @@ from contextlib import closing
 import gzip
 import json
 import os
+import sys
 from types import SimpleNamespace
 
 import mujoco as mj
@@ -66,7 +67,7 @@ def test_auto_fallback(monkeypatch, caplog):
 
     sim = _scene()
     monkeypatch.setenv("EOW_RENDERER", "auto")
-    monkeypatch.setattr(camera, "_vulkan_error", lambda: "no device")
+    monkeypatch.setattr(camera, "_filament_error", lambda: "no device")
     with closing(camera._Renderer(sim.model, sim.data)) as renderer:
         assert renderer.filament is None
     assert "no device" in caplog.text and "classic" in caplog.text
@@ -163,3 +164,34 @@ def test_realtime_snapshot_matches_synchronous_rgbd(monkeypatch):
                 assert image.depth_f32_le == depth.astype("<f4", copy=False).tobytes()
     finally:
         sim._renderer.close()
+
+
+
+def test_wrist_camera_sees_its_own_fingers_outdoors(monkeypatch):
+    from embodiedosworld.simulation import Simulation
+
+    monkeypatch.setenv("EOW_RENDERER", "classic")
+    scene = {"schema": "scene.v1", "ground": "paving", "blocks": []}
+    with Simulation("tiago", scene=scene) as sim:
+        assert .02 < Camera(sim, "wrist").render(depth=True).min() < .2
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="only a Mac draws with the help of the main thread")
+def test_drawing_beside_a_waiting_main_thread_does_not_hang(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from embodiedosworld import camera
+
+    monkeypatch.setenv("EOW_RENDERER", "auto")
+    sim = _scene()
+    with ThreadPoolExecutor(1) as pool:
+        job = pool.submit(camera._Renderer, sim.model, sim.data)
+        assert job.result(timeout=20).filament is None
+
+
+def test_large_streets_fit_the_classic_renderer(monkeypatch):
+    from embodiedosworld import camera
+
+    asked = {}
+    monkeypatch.setattr(camera.mj, "Renderer", lambda model, **options: asked.update(options))
+    camera._classic(SimpleNamespace(ngeom=17000))
+    assert asked["max_geom"] > 17000

@@ -15,7 +15,7 @@ EmbodiedOSWorld 是开源的具身智能仿真器和评测环境（benchmark）�
 - **室内外是同一个世界。** [TIAGo](docs/zh/scenes.md#street-and-office) 穿过街道，走上坡道，通过自动门，用手指按电梯，在三楼走出来，全程在一个物理场景里。[宇树 Go2](docs/zh/robots.md#unitree-go2) 走楼梯，背上机械臂后还能[下楼取快递](docs/zh/robots.md#with-an-arm)。
 - **带 RTK 的[卫星定位](docs/zh/positioning.md)。** 靠近楼房时变差，进门后消失。
 - **按下按钮，就有反应。** 手机、咖啡机、洗衣机、快递柜，外形、按钮、逻辑、电机和屏幕一起描述，[只要两个小文件](docs/zh/blocks.md#functions)。
-- **测试由智能体搭建。** 让编程智能体做[一个房间、一项任务](docs/zh/author.md)或一个新积木，检查程序会按下按钮，用日常语言指出问题。
+- **测试由智能体搭建。** 让编程智能体做[一栋多层建筑](docs/zh/author.md#a-building)、一项任务或一个新积木。它只要列出房间和门，墙、楼梯、台阶和坡道都会自动生成。检查程序用日常语言指出问题，并说明机器人能不能走到每个房间。
 - **按时出意外。** [指令会变](docs/zh/events.md)，相机、机械臂、夹爪、轮子、里程计和卫星定位会出故障，世界不会停下来等。
 - **评分看真实结果。** 仿真的每一毫秒都检查 BDDL 目标。
 - **[八种机器人](docs/zh/robots.md)。** Franka Panda、UR5e、Kinova Gen3、xArm7、AgileX PiPER，移动操作机器人 PAL TIAGo，以及机器狗宇树 Go2 和背着 PiPER 机械臂的 Go2。它们共用[一套接口](docs/zh/hardware.md)。两种机器狗的步态权重都在代码仓库里。

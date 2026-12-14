@@ -23,13 +23,12 @@ const menu = [
     ['robonix', 'Robonix stows a bottle', 'Robonix 把瓶子放进冰箱'], ['motion', 'Script a robot', '用脚本控制机器人'],
     ['showcase', 'Scripted demonstrations', '脚本演示'], ['liquid', 'Pour liquid', '倒液体'], ['rendering', 'Rendering', '渲染'],
     ['replay', 'Replay a recording', '回放记录'], ['data', 'Collect data', '采集数据'], ['training', 'Train a policy', '训练策略']]],
-  ['Kitchens', '厨房', [
-    ['modeled-kitchen', 'Modeled kitchen', '建模厨房'], ['kitchen-assets', 'Textured kitchen', '贴图厨房'],
-    ['kitchen', 'Compact kitchen', '精简厨房']]],
   ['Reference', '参考', [
     ['code', 'The code and its interfaces', '代码和接口'], ['coordinates', 'Coordinates and units', '坐标系和单位'],
     ['interface', 'gRPC protocol', 'gRPC 协议'], ['api', 'Python API', 'Python API'], ['names', 'Command line', '命令行'],
-    ['predicates', 'Task predicates', '任务谓词'], ['data-format', 'Data format', '数据格式']]]
+    ['predicates', 'Task predicates', '任务谓词'], ['data-format', 'Data format', '数据格式'],
+    ['modeled-kitchen', 'Modeled kitchen', '建模厨房'], ['kitchen-assets', 'Textured kitchen', '贴图厨房'],
+    ['kitchen', 'Compact kitchen', '精简厨房']]]
 ]
 const top = [['use', 'Get started', '开始'], ['blocks', 'Blocks', '积木'], ['scenes', 'Scenes', '场景'], ['robots', 'Robots', '机器人'],
   ['tasks', 'Tasks', '任务'], ['contribute', 'Contribute', '参与贡献'], ['roadmap', 'Roadmap', '路线图']]

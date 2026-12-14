@@ -7,10 +7,11 @@
 | 场景 | 怎样启动 | 适合 |
 | --- | --- | --- |
 | [街道与办公楼](#street-and-office) | `examples/street/visit.py` | 从室外走到楼上 |
-| [建模厨房](#modeled-kitchen) | `--kitchen modeled` | 电器、橱柜和台面操作 |
+| [图书馆](#library) | `examples/town_library/visit.py` | 走遍一栋由文字生成的建筑 |
 | [公寓](#apartment) | `--scene apartment` | 在房间之间行驶 |
 | [露台](#patio) | `--scene patio` | 阳光和户外杂物 |
 | [室内外连通](#indoors-to-outdoors) | `--scene connected` | 拿着东西穿过门口 |
+| [建模厨房](#modeled-kitchen) | `--kitchen modeled` | 电器、橱柜和台面操作 |
 | [贴图厨房](#textured-kitchen) | 在测试文件里写 `"kitchen": "real"` | RoboCasa 的电器和容器 |
 | [精简厨房](#compact-kitchen) | `./quickstart` | 最初的测试、布料 |
 | [桌面](#tabletop) | `Simulation("panda")` | 只做抓取 |
@@ -62,11 +63,21 @@ uv run python examples/street/go2_stairs.py
 
 在室外，机器人有带 RTK 的卫星定位。靠近建筑时定位变差，到门口就没有了，系统必须换一种方法确定自己的位置。[户外定位](positioning.md)给出了一次行驶的完整记录，并说明怎样在你自己的场景里启用。
 
-## 建模厨房 {#modeled-kitchen}
+## 图书馆 {#library}
 
-<Plate photo="modeled" alt="TIAGo 站在厨房中岛旁，厨房里有绿色橱柜和一扇打开的窗" caption="厨房和中岛旁的 TIAGo" />
+<Plate photo="library" alt="街边一座两层的红砖图书馆，门口有台阶和坡道，TIAGo 停在门前" caption="从街上看到的图书馆" />
 
-专门为本项目制作的厨房，5.6 × 5.9 m。冰箱、冷冻柜、烤箱、微波炉、抽屉和橱柜都能打开，窗外是花园。全部关节和行程见[建模厨房](modeled-kitchen.md)。
+两层楼，十二个房间，两个出入口，一部电梯和一段楼梯。整栋建筑都来自 [`scene.json`](../../examples/town_library/scene.json) 里的房间和门的列表，没有为它写任何代码。在[任务](../../examples/town_library/kids_room.bddl)里，TIAGo 从街上出发，走坡道进门，穿过大堂，乘电梯到楼上的儿童室。
+
+<Plate clip="library" alt="去掉屋顶的图书馆：TIAGo 驶上坡道，穿过玻璃门和大堂，来到电梯前" caption="前半段路程，8.5 倍速，画面中隐藏了屋顶" />
+
+```sh
+uv run eow try examples/town_library/scene.json \
+  examples/town_library/kids_room.bddl \
+  examples/town_library/visit.py --output out/library
+```
+
+怎样描述这样的建筑，见[逐层描述一栋建筑](author.md#a-building)。
 
 ## 公寓 {#apartment}
 
@@ -114,6 +125,12 @@ uv run python examples/street/go2_stairs.py
 测试还会检查错误的做法是否被判为失败：拿错成红色方块、留在室外、把方块掉在石板地上，或者松手时位置太高。
 :::
 
+## 建模厨房 {#modeled-kitchen}
+
+<Plate photo="modeled" alt="TIAGo 站在厨房中岛旁，厨房里有绿色橱柜和一扇打开的窗" caption="厨房和中岛旁的 TIAGo" />
+
+专门为本项目制作的厨房，5.6 × 5.9 m。冰箱、冷冻柜、烤箱、微波炉、抽屉和橱柜都能打开，窗外是花园。全部关节和行程见[建模厨房](modeled-kitchen.md)。
+
 ## 贴图厨房 {#textured-kitchen}
 
 <Plate photo="textured" alt="Panda 在铺着木地板的厨房里，旁边有冰箱和炉灶" caption="带 RoboCasa 电器的厨房" />
@@ -134,7 +151,7 @@ uv run python examples/street/go2_stairs.py
 
 ## 搭建自己的房间 {#build-your-own-room}
 
-场景也可以是一个简短的 JSON 文件，写明房间和里面的积木。格式见[让模型搭建测试](author.md)。
+场景也可以是一个简短的 JSON 文件，写明[一个房间](author.md#the-scene)或[多层的建筑](author.md#a-building)，以及里面的积木。
 
 ## 在自己的测试里使用场景 {#use-a-scene-in-your-own-test}
 

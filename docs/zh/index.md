@@ -71,15 +71,21 @@ TIAGo 穿过街道，走上坡道，通过自动门，用手指按电梯，在�
 
 ```json
 {"blocks": [
-  {"block": "crosswalk", "at": [0, 0]},
-  {"block": "office", "name": "office", "at": [0, 16]},
-  {"block": "dining_table", "name": "table",
-   "on": "office:lobby", "at": [-2, 0]},
-  {"block": "cup", "on": "table", "at": [0.2, 0]}
+  {"block": "road", "at": [0, 0]},
+  {"block": "building", "name": "clinic", "at": [0, 12],
+   "options": {"floors": [{
+    "rooms": {
+     "lobby": {"x": [-4, 2], "y": [-4, 4]},
+     "lab": {"x": [2, 7], "y": [-4, 4]}},
+    "doors": [
+     {"from": "outside", "to": "lobby", "side": "south",
+      "kind": "automatic_door"},
+     {"from": "lobby", "to": "lab", "width": 1.2}]}]}},
+  {"block": "desk", "on": "clinic:lab", "at": [1, 2]}
 ]}
 ```
 
-[全部积木和选项](blocks.md#the-blocks-that-come-with-it)
+[描述一整栋建筑](author.md#a-building) · [全部积木](blocks.md#the-blocks-that-come-with-it)
 
 </div>
 <div>
@@ -106,7 +112,7 @@ class WallLamp(Block):
 
 <Plate photo="blocks" :tall="1700" alt="建筑、街道、门、电梯、设备和街道设施，各放在一个底座上，还有一个空底座留给你" caption="建筑、街道、设备和机器。空着的底座留给你" />
 
-目前一共 63 个积木，每个都由程序检查过，有按钮的会逐个按下。缺哪一个，就让你的编程智能体做出来，再[分享给大家](contribute.md)。
+目前一共 64 个积木，每个都由程序检查过，有按钮的会逐个按下。缺哪一个，就让你的编程智能体做出来，再[分享给大家](contribute.md)。
 
 ## 按下按钮，就有反应 {#press-a-button-and-something-happens}
 
@@ -300,7 +306,7 @@ GPU 可有可无。BEHAVIOR-1K 和 Isaac Lab-Arena 没有 NVIDIA GPU 就无法�
 
 <Plate title="街角" clip="cross" alt="行人灯变绿后，TIAGo 走过斑马线" caption="红绿灯、人行道、坡道、咖啡馆和写字楼" link="/zh/scenes.html#street-and-office" />
 
-<Plate title="有电梯的写字楼" clip="enter" alt="TIAGo 开进打开的电梯" caption="三层楼，有自动门、楼梯和电梯" link="/zh/scenes.html#street-and-office" />
+<Plate title="两层的图书馆" photo="library" alt="街边的红砖图书馆，门口有台阶和坡道" caption="由房间和门的列表生成，有电梯、楼梯和两个出入口" link="/zh/scenes.html#library" />
 
 <Plate title="工厂车间" clip="shop" alt="方块在传送带上移动，TIAGo 开向传送带" caption="能运东西的传送带、货架和工作台" link="/zh/blocks.html" />
 

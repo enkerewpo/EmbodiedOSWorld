@@ -48,7 +48,8 @@ Open the repository in your coding agent and ask.
 
 ```text
 Read AGENTS.md. Build a street corner with a crossing, a café and an
-office with three stories. Check it and show me the pictures.
+library on two stories with an elevator and stairs. Check it and
+show me the pictures.
 ```
 
 Or write the scene yourself.
@@ -69,7 +70,7 @@ Or write the scene yourself.
 uv run eow check my-scene.json --output out/my-scene
 ```
 
-The check names everything that overlaps or cannot open, and saves pictures. [Blocks](blocks.md) covers streets and buildings, and [Let a model build the test](author.md) covers rooms and tasks.
+The check names everything that overlaps or cannot open, and saves pictures. For a building of your own design, [describe every story](author.md#a-building) with its rooms and doors. The check then also tells whether a robot can get from the street to every room. [Blocks](blocks.md) lists everything you can put there.
 
 ## Make a block {#make-a-block}
 

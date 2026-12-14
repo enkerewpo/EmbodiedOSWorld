@@ -2,7 +2,7 @@
 
 一个积木就是一个东西，连同它的工作方式。杯子能拿起来，抽屉能拉开，电梯有门、有会亮的按钮，还有让它们动起来的程序。场景里的一切都是积木，小到一本书，大到一栋办公楼。
 
-把积木写进场景文件，就能得到一张餐桌、一条街或一栋三层办公楼。不用打开 3D 编辑器，也不用下载庞大的素材包。
+把积木写进场景文件，就能得到一条街、一栋三层办公楼或一张餐桌。不用打开 3D 编辑器，也不用下载庞大的素材包。
 
 ```json
 {
@@ -27,15 +27,17 @@
 
 `at` 的单位是米，`turn` 的单位是度。写了 `on`，积木就放在另一个积木上面，`at` 从那个表面的中心算起。积木默认朝南，即 `-y` 方向，需要时再转动。`options` 用来调整积木，例如大小、楼层或颜色。
 
+`office` 是一栋带家具的现成建筑。想自己设计，就用 `building` [逐层描述](author.md#a-building)：房间、门、出入口、电梯和楼梯。
+
 ## 自带的积木 {#the-blocks-that-come-with-it}
 
-现在有 63 个积木可以直接用。
+现在有 64 个积木可以直接用。
 
 | 类别 | 积木 |
 | --- | --- |
 | 家具 | `sofa` · `armchair` · `dining_table` · `dining_chair` · `desk` · `coffee_table` · `side_table` · `counter` · `sideboard` · `bookcase` · `open_shelf` · `fridge` · `oven` · `microwave` · `rug` · `plant` · `small_plant` · `planter_box` · `garden_table` · `garden_bench` |
 | 物品 | `cup` · `mug` · `glass` · `bottle` · `small_bottle` · `bowl` · `plate` · `book` · `basket` · `cube` · `parcel` |
-| 建筑 | `building`（含房间、楼层、入口、楼梯和电梯） · `apartments` · `cafe` · `automatic_door` · `sliding_door` · `hinged_door` · `stairs` · `ramp` · `elevator` · `escalator` |
+| 建筑 | `building`（按[房间和门的描述](author.md#a-building)生成） · `office`（含家具、楼梯和电梯） · `apartments` · `cafe` · `automatic_door` · `sliding_door` · `hinged_door` · `stairs` · `ramp` · `elevator` · `escalator` |
 | 街道 | `intersection` · `road` · `crosswalk` · `traffic_light` · `street_lamp` · `parked_car` · `tree` · `hedge` · `bench` · `trash_can` · `bollard` · `hydrant` · `bike_rack` · `power_box` |
 | 设备 | `coffee_machine` · `washing_machine` · `vending_machine` · `parcel_locker` · `access_gate` · `workstation` |
 | 工业 | `conveyor` · `pallet_rack` |

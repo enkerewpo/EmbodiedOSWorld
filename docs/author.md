@@ -48,7 +48,7 @@ The block `building` makes a building from text. You say which rooms each story 
          {"from": "outside", "to": "lobby",
           "kind": "automatic_door", "side": "south"},
          {"from": "lobby", "to": "pharmacy",
-          "kind": "hinged_door"}]},
+          "kind": "hinged_door", "at": -2}]},
        {"rooms": {
          "waiting_room": {"x": [-4, 3], "y": [-1, 4.6],
                           "windows": ["west"]},
@@ -82,6 +82,7 @@ A room is a rectangle: `x` and `y` as `[low, high]` in meters. All rooms of a bu
 - `floor` is `wood`, `tile`, `paving`, `terrazzo`, `concrete` or `carpet`.
 - `windows` lists outside walls: `north` (+y), `south`, `east` (+x) and `west`.
 - Stories can have different outlines. Where no room lies above, there is a roof.
+- `rise` sets a room higher or lower than the rest of its story, in meters. An `open` door with a `width` leads into it, and gets steps and a ramp on its lower side.
 - An L-shaped room is two rooms with an `open` door that has no `width`. Then there is no wall between them.
 
 ### Doors and entrances {#doors}
@@ -93,19 +94,30 @@ A door joins two rooms, or `outside` and a room. Without `at` it goes into the m
 | `open` | No wall at all, or a doorway with a frame if you give a `width`. This is the default |
 | `hinged_door` | Opens by its handle and swings into the room named in `to`. `width` is 0.94 m unless you say otherwise |
 | `sliding_door` | Glass. A hand pulls it aside |
-| `automatic_door` | Glass. It opens when a robot or a thing comes near |
+| `automatic_door` | Glass. It opens when a robot or a thing comes near. With `"badge": true` it has a reader, and only a press on its green button opens the door from the side of `from`. People who leave need no badge |
 
 Doors to the outside also need a `side` if the room has several outside walls. A building can have any number of entrances. `rise` lifts the ground floor above the street, 0.34 m in this example. Then every entrance gets a landing with steps and a ramp with a slope of 1:12. `"ramp": "west"` picks its direction, and `"ramp": "none"` leaves it out.
 
-### Elevators and stairs {#elevators-and-stairs}
+### Elevators, stairs and escalators {#elevators-and-stairs}
 
-`elevators` and `stairs` belong to the whole building, because they join all its stories. `at` is the middle and `turn` the side from which people get in: 0 for the south, 90 for the east. An elevator takes 2.1 × 2.1 m. Stairs with a landing halfway take 2.35 × 3.95 m at a story height of 3.4 m. Each must stand inside one room on every story, with at least 1 m of space in front.
+`elevators`, `stairs` and `escalators` belong to the whole building, because they join its stories. `at` is the middle and `turn` the side from which people get in: 0 for the south, 90 for the east. An elevator takes 2.1 × 2.1 m. Stairs with a landing halfway take 2.35 × 3.95 m at a story height of 3.4 m. An escalator takes 1.4 × 7.9 m at that height. Each must stand inside one room on every story that it passes, with at least 1 m of space in front.
+
+By default an elevator and stairs reach every story. `stories` limits that: an elevator with `"stories": [1, 3]` passes the second story without a door. An escalator always joins two neighbors, such as `"stories": [1, 2]`. It moves up, or down with `"up": false`.
+
+```json
+{"elevators": [{"at": [-2, 4.5], "stories": [1, 3]}],
+ "stairs": [{"at": [2, 3.5], "stories": [2, 3]}],
+ "escalators": [{"at": [-5.4, 0], "stories": [1, 2]},
+                {"at": [-7, 0], "stories": [1, 2], "up": false}]}
+```
+
+<Plate photo="station" alt="A hall with two escalators, one carrying a robot dog, an elevator, a glass door with a reader, and steps and a ramp up to a raised room" caption="Escalators, an elevator, a door with a reader, and a room whose floor is higher" />
 
 `story` sets the height from floor to floor. For an elevator, `start` is the story where it waits and `hold` the time in seconds that its doors stay open.
 
 ### From the street to every room {#routes}
 
-Stand the building beside a `road`, with the entrance toward the sidewalk. `check` then looks for a way from the robot's start to every room, for a robot on wheels and for one on legs. Wheels need the ramp and the elevator. Legs can also take steps and stairs. A room that nobody can reach is a problem. A room that only legs can reach is a note, because you may want it that way.
+Stand the building beside a `road`, with the entrance toward the sidewalk. `check` then looks for a way from the robot's start to every room, for a robot on wheels and for one on legs. Wheels need the ramp and the elevator. Legs can also take steps, stairs and escalators. Doors with a reader count as open, because a robot can press the button. A room that nobody can reach is a problem. A room that only legs can reach is a note, because you may want it that way.
 
 <Plate photo="library-map" alt="Map of the second story of the library. Rooms are green where robots on wheels and on legs can go and yellow on the stairs, with walls, names and meters along the edge" caption="One of the maps that the check draws, the second story of the library" />
 

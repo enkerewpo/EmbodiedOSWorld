@@ -48,7 +48,7 @@ Check the scene, solve the task once and show me the video.
          {"from": "outside", "to": "lobby",
           "kind": "automatic_door", "side": "south"},
          {"from": "lobby", "to": "pharmacy",
-          "kind": "hinged_door"}]},
+          "kind": "hinged_door", "at": -2}]},
        {"rooms": {
          "waiting_room": {"x": [-4, 3], "y": [-1, 4.6],
                           "windows": ["west"]},
@@ -82,6 +82,7 @@ Check the scene, solve the task once and show me the video.
 - `floor` 可以是 `wood`、`tile`、`paving`、`terrazzo`、`concrete` 或 `carpet`。
 - `windows` 列出哪几面外墙有窗：`north`（+y）、`south`、`east`（+x）和 `west`。
 - 各层的轮廓可以不同。上面没有房间的地方就是屋顶。
+- `rise` 让一个房间比本层其他地方高或低，单位是米。用写了 `width` 的 `open` 门通向它，门较低的一侧会自动生成台阶和坡道。
 - L 形房间写成两个房间，中间用一个不写 `width` 的 `open` 门连接，这样两者之间就没有墙。
 
 ### 门和出入口 {#doors}
@@ -93,19 +94,30 @@ Check the scene, solve the task once and show me the video.
 | `open` | 中间没有墙。写了 `width` 就是一个带门框的门洞。这是默认值 |
 | `hinged_door` | 用把手打开，朝 `to` 写的房间里开。`width` 默认为 0.94 m |
 | `sliding_door` | 玻璃门，用手拉开 |
-| `automatic_door` | 玻璃门，机器人或物体靠近时打开 |
+| `automatic_door` | 玻璃门，机器人或物体靠近时打开。写了 `"badge": true` 就带读卡器，从 `from` 一侧只有按下读卡器的绿色按钮才会开门，出来的人不需要刷卡 |
 
 如果房间有好几面外墙，通向室外的门还要写 `side`。一栋建筑可以有任意多个出入口。`rise` 让一楼地面高出街道，这个例子里是 0.34 m。这样每个出入口都会有一个平台，带台阶和坡度为 1:12 的坡道。`"ramp": "west"` 指定坡道的方向，`"ramp": "none"` 表示不要坡道。
 
-### 电梯和楼梯 {#elevators-and-stairs}
+### 电梯、楼梯和扶梯 {#elevators-and-stairs}
 
-`elevators` 和 `stairs` 属于整栋建筑，因为它们连接所有楼层。`at` 是它们的中心，`turn` 决定人从哪一侧进入：0 是南侧，90 是东侧。电梯占 2.1 × 2.1 m。层高 3.4 m 时，中间带休息平台的楼梯占 2.35 × 3.95 m。它们在每一层都必须完整地位于一个房间内，前方至少留 1 m 空间。
+`elevators`、`stairs` 和 `escalators` 属于整栋建筑，因为它们连接不同的楼层。`at` 是它们的中心，`turn` 决定人从哪一侧进入：0 是南侧，90 是东侧。电梯占 2.1 × 2.1 m。层高 3.4 m 时，中间带休息平台的楼梯占 2.35 × 3.95 m。同样层高的扶梯占 1.4 × 7.9 m。它们在经过的每一层都必须完整地位于一个房间内，前方至少留 1 m 空间。
+
+电梯和楼梯默认通往所有楼层，`stories` 可以限定范围：写了 `"stories": [1, 3]` 的电梯经过二楼时不停，那里也没有门。扶梯总是连接相邻的两层，例如 `"stories": [1, 2]`。它默认向上运行，写 `"up": false` 则向下。
+
+```json
+{"elevators": [{"at": [-2, 4.5], "stories": [1, 3]}],
+ "stairs": [{"at": [2, 3.5], "stories": [2, 3]}],
+ "escalators": [{"at": [-5.4, 0], "stories": [1, 2]},
+                {"at": [-7, 0], "stories": [1, 2], "up": false}]}
+```
+
+<Plate photo="station" alt="大厅里有两部扶梯，其中一部载着机器狗，还有电梯、带读卡器的玻璃门，以及通向较高房间的台阶和坡道" caption="扶梯、电梯、带读卡器的门，以及地面较高的房间" />
 
 `story` 设定层高。对于电梯，`start` 是它等候的楼层，`hold` 是门保持打开的秒数。
 
 ### 从街道走到每个房间 {#routes}
 
-把建筑放在 `road` 旁边，出入口朝向人行道。`check` 会分别为轮式机器人和腿式机器人寻找从起点到每个房间的路线。轮式机器人需要坡道和电梯，腿式机器人还可以走台阶和楼梯。谁都到不了的房间算作问题。只有腿式机器人能到的房间会写成提示，因为你可能就想这样设计。
+把建筑放在 `road` 旁边，出入口朝向人行道。`check` 会分别为轮式机器人和腿式机器人寻找从起点到每个房间的路线。轮式机器人需要坡道和电梯，腿式机器人还可以走台阶、楼梯和扶梯。带读卡器的门按可以通过计算，因为机器人能按下按钮。谁都到不了的房间算作问题。只有腿式机器人能到的房间会写成提示，因为你可能就想这样设计。
 
 <Plate photo="library-map" alt="图书馆二楼的地图，轮式和腿式机器人都能到的地方是绿色，楼梯上是黄色，图上有墙、房间名称和以米为单位的刻度" caption="检查命令画出的地图之一，图书馆二楼" />
 

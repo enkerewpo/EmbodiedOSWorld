@@ -48,7 +48,8 @@ claude mcp add embodiedosworld -- uv run eow mcp --robot panda
 
 ```text
 Read AGENTS.md. Build a street corner with a crossing, a café and an
-office with three stories. Check it and show me the pictures.
+library on two stories with an elevator and stairs. Check it and
+show me the pictures.
 ```
 
 也可以自己写场景。
@@ -69,7 +70,7 @@ office with three stories. Check it and show me the pictures.
 uv run eow check my-scene.json --output out/my-scene
 ```
 
-检查程序会指出哪些东西互相重叠、哪些打不开，并保存图片。街道和建筑见[用积木搭建](blocks.md)，房间和任务见[让模型搭建测试](author.md)。
+检查程序会指出哪些东西互相重叠、哪些打不开，并保存图片。想自己设计建筑，就[逐层描述](author.md#a-building)它的房间和门。检查程序还会说明机器人能不能从街道走到每个房间。可以放进场景的东西都列在[用积木搭建](blocks.md)里。
 
 ## 做一个积木 {#make-a-block}
 

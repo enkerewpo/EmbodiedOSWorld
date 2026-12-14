@@ -72,7 +72,7 @@ class Bell(Block):
 
 ## 运行时发生了什么 {#paths}
 
-**检查一个场景。** `cli.py` 读取命令。`author/scene.py` 载入文件，`scenes/checks.py` 查找里面的错误，`scenes/files.py` 把每个积木放到位置上。`blocks/store.py` 找到积木并下载它的文件，积木的 `build` 再通过 `blocks/builder.py` 加入形状和电机。MuJoCo 编译整个模型。最后 `author/problems.py` 查找碰撞，`author/plan.py` 画出平面图。
+**检查一个场景。** `cli.py` 读取命令。`author/scene.py` 载入文件，`scenes/checks.py` 查找里面的错误，`scenes/files.py` 把每个积木放到位置上。`blocks/store.py` 找到积木并下载它的文件，积木的 `build` 再通过 `blocks/builder.py` 加入形状和电机。MuJoCo 编译整个模型。最后 `author/problems.py` 查找碰撞，`author/plan.py` 画出平面图，`author/routes.py` 寻找通往每个房间的路线。
 
 **程序移动机器人。** `robot.py` 把每次调用交给 `connect/tools.py`，由它检查参数，再调用机器人的某个设备。`robots/` 里这个设备的驱动把调用变成电机命令。`simulation.py` 每次把世界推进一毫秒，其间 `blocks/running.py` 运行每个积木的 `step`。在正式测试里，`robot.py` 通过 socket 发出同样的调用。
 
@@ -112,11 +112,12 @@ class Bell(Block):
 | --- | --- |
 | `block.py` | 所有积木都继承的类 |
 | `builder.py` | `build(self, a)` 里的 `a`：模型、材质、电机、按钮、屏幕 |
-| `shapes.py` | 几个积木共用的细节，例如窗框 |
+| `shapes.py` | 几个积木共用的细节，例如窗框，以及门口的台阶和坡道 |
+| `floors.py` | 读取 `building` 的描述：房间、门、电梯和楼梯。指出每一处错误，并算出墙的位置 |
 | `devices.py` | `step` 读取和设置的东西：关节、按钮、电机、灯、显示屏、传送带、传感器 |
 | `running.py` | 每毫秒调用一次所有积木的 `step` |
 | `store.py` | 按名字查找积木，安装积木，下载它们的文件 |
-| `library/` | 63 个积木，分为 `buildings`、`street`、`furniture`、`objects`、`devices` 和 `industry` |
+| `library/` | 64 个积木，分为 `buildings`、`street`、`furniture`、`objects`、`devices` 和 `industry` |
 
 ### `scenes/`，各种地点 {#scenes}
 
@@ -150,6 +151,7 @@ class Bell(Block):
 | `block.py` | `eow block`：单独搭出一个积木，逐个按下按钮 |
 | `problems.py` | 找出互相重叠的东西和打不开的门 |
 | `plan.py` | 画平面图 |
+| `routes.py` | 找出轮式和腿式机器人能走到哪里，并画出每层楼的地图 |
 
 ### `episodes/`，一次计分的测试 {#episodes}
 

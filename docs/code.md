@@ -72,7 +72,7 @@ Everything in a terminal is a subcommand of `eow`, short for EmbodiedOSWorld.
 
 ## What happens when you run something {#paths}
 
-**You check a scene.** `cli.py` reads the command. `author/scene.py` loads the file, `scenes/checks.py` looks for mistakes in it, and `scenes/files.py` puts each block in its place. `blocks/store.py` finds the block and downloads its files, and its `build` adds shapes and motors through `blocks/builder.py`. MuJoCo compiles the result. `author/problems.py` looks for collisions, and `author/plan.py` draws the floor plan.
+**You check a scene.** `cli.py` reads the command. `author/scene.py` loads the file, `scenes/checks.py` looks for mistakes in it, and `scenes/files.py` puts each block in its place. `blocks/store.py` finds the block and downloads its files, and its `build` adds shapes and motors through `blocks/builder.py`. MuJoCo compiles the result. `author/problems.py` looks for collisions, `author/plan.py` draws the floor plan, and `author/routes.py` looks for a way to every room.
 
 **A program moves a robot.** `robot.py` sends each call to `connect/tools.py`, which checks it and calls a device of the robot. The driver of that device in `robots/` turns the call into motor commands. `simulation.py` moves the world on by one millisecond at a time, and `blocks/running.py` runs the `step` of every block in between. In a trial `robot.py` sends the same call through a socket instead.
 
@@ -112,11 +112,12 @@ Everything in a terminal is a subcommand of `eow`, short for EmbodiedOSWorld.
 | --- | --- |
 | `block.py` | The class that every block inherits from |
 | `builder.py` | The `a` in `build(self, a)`: models, materials, motors, buttons, screens |
-| `shapes.py` | Details that several blocks share, such as window frames |
+| `shapes.py` | Details that several blocks share, such as window frames and the steps and ramp of an entrance |
+| `floors.py` | Reads the description of a `building`: its rooms, doors, elevators and stairs. Names every mistake and works out the walls |
 | `devices.py` | What `step` reads and sets: joint, button, motor, light, display, belt, sensor |
 | `running.py` | Calls every `step` once per millisecond |
 | `store.py` | Finds blocks by name, installs them and downloads their files |
-| `library/` | 63 blocks, sorted into `buildings`, `street`, `furniture`, `objects`, `devices` and `industry` |
+| `library/` | 64 blocks, sorted into `buildings`, `street`, `furniture`, `objects`, `devices` and `industry` |
 
 ### `scenes/`, places
 
@@ -150,6 +151,7 @@ Everything in a terminal is a subcommand of `eow`, short for EmbodiedOSWorld.
 | `block.py` | `eow block`: builds a block alone and presses its buttons |
 | `problems.py` | Finds things inside each other and doors that cannot open |
 | `plan.py` | Draws the floor plan |
+| `routes.py` | Finds where robots on wheels and on legs can go, and draws a map of every story |
 
 ### `episodes/`, a scored test
 

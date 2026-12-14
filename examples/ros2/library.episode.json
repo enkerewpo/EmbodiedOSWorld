@@ -11,7 +11,7 @@
   "camera_ticks": 200,
   "video_ticks": 200,
   "trace_ticks": 100,
-  "pose_ticks": 100,
+  "pose_ticks": 40,
   "task_ack_limit_ticks": 30000,
   "events": [
     {

@@ -8,6 +8,7 @@ from .. import SCENES
 from ..scenes import files
 from .faults import FAULTS
 from ..predicates import Predicates, load_task
+from ..robots import ROBOTS
 from ..scenes.compose import _liquid_options
 
 
@@ -127,7 +128,8 @@ def _check_fault(e, cfg):
     fault = FAULTS.get(e["mode"])
     scene = cfg.get("scene")
     if (fault is None or e["device"] not in fault.devices or not fault.valid(e)
-            or (e["device"] in ("base", "odometry") and cfg["robot"] != "tiago")
+            or (e["device"] in ("base", "odometry") and not ROBOTS[cfg["robot"]].mobile)
+            or (e["device"] in ("arm", "gripper") and e["device"] not in ROBOTS[cfg["robot"]].devices)
             or (e["device"] == "gnss" and not (isinstance(scene, dict) and "gnss" in scene))):
         raise ValueError("Unsupported fault")
 

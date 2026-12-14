@@ -23,7 +23,7 @@ HOLD = 200
 
 
 def _robot(scene, name):
-    """The robot asked for, or one that suits the scene: streets need one that drives."""
+    """The robot asked for, or one that suits the scene: streets need one that moves around."""
     return name or ("tiago" if "ground" in scene else "panda")
 
 

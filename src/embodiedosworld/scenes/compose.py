@@ -5,7 +5,7 @@ import numpy as np
 
 from .. import SCENES
 from ..downloads import robot_file
-from ..robots import ROBOTS
+from ..robots import ROBOTS, load
 from ..robots.grippers import initialize, install, wheels
 
 _G = mj.mjtGeom
@@ -94,19 +94,22 @@ def particle_counts(data):
 def _robot(name, outdoors):
     """The robot with its gripper, and the physics that every scene shares."""
     robot = ROBOTS[name]
-    spec = mj.MjSpec.from_file(str(robot_file(robot.source)))
-    spec.compiler.fusestatic = False
-    spec.default.geom.contype = 1
-    spec.default.geom.mass = np.nan
-    for camera in list(spec.cameras):
-        if camera.name == "wrist":
-            spec.delete(camera)
-    if name == "tiago":
-        from ..robots import tiago_finishes
-        tiago_finishes.install(spec)
-    install(spec, robot)
-    if outdoors:
-        wheels(spec, robot)
+    if robot.source.endswith(".xml"):
+        spec = mj.MjSpec.from_file(str(robot_file(robot.source)))
+        spec.compiler.fusestatic = False
+        spec.default.geom.contype = 1
+        spec.default.geom.mass = np.nan
+        for camera in list(spec.cameras):
+            if camera.name == "wrist":
+                spec.delete(camera)
+        if name == "tiago":
+            from ..robots import tiago_finishes
+            tiago_finishes.install(spec)
+        install(spec, robot)
+        if outdoors:
+            wheels(spec, robot)
+    else:
+        spec = load(robot.source)()
     opt = spec.option
     opt.timestep = .001
     opt.integrator = mj.mjtIntegrator.mjINT_IMPLICITFAST
@@ -156,12 +159,15 @@ def _scene_file(scene, name, particles, cloth):
     custom = files.read(scene)
     if particles or cloth:
         raise ValueError("Scene files support liquid, not legacy particles or cloth")
-    if "ground" in custom and ROBOTS[name].hand != "tiago":
-        raise ValueError("A scene with 'ground' needs a robot that drives: tiago")
+    if "ground" in custom and not ROBOTS[name].mobile:
+        raise ValueError("A scene with 'ground' needs a robot that moves around: "
+                         + ", ".join(key for key, robot in ROBOTS.items() if robot.mobile))
     return custom
 
 
-def _check_options(scene, kitchen, legacy_objects, particles):
+def _check_options(scene, kitchen, legacy_objects, particles, walks):
+    if walks and (scene or kitchen or particles):
+        raise ValueError("This robot has no worktable. Give it a scene file with 'ground'")
     if scene is not None and kitchen:
         raise ValueError(f"Choose a scene from {SCENES} or a kitchen, separately")
     if kitchen not in (False, True, "real", "modeled"):
@@ -194,6 +200,15 @@ def _cubes(world, station):
         b.add_geom(type=_G.mjGEOM_BOX, size=[.024]*3, rgba=color, mass=.08, **_contact)
 
 
+def _task_objects(world, station, cups, fixed_bowl):
+    """What the built-in tasks need on the worktable."""
+    if cups:
+        _container(world, "cup", station, [.9, .26, .09, 1])
+        _container(world, "bowl", station+[.02, .235, 0], _blue, fixed=fixed_bowl)
+        _container(world, "mug", station+[-.11, .11, 0], [.28, .65, .49, 1])
+    _cubes(world, station)
+
+
 def _furnish(spec, station, floor, custom, scene, kitchen, legacy_objects):
     """Add the surroundings. Returns the blocks of a scene file."""
     if custom:
@@ -215,15 +230,15 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False,
           legacy_objects=False, domain=None, scene=None, blocks=None):
     """Return a compiled model and initialized data, ready for mj_step. `blocks` collects those of a scene."""
     custom = _scene_file(scene, name, particles, cloth)
-    _check_options(scene, kitchen, legacy_objects, particles)
     outdoors = custom is not None and "ground" in custom
+    _check_options(scene, kitchen, legacy_objects, particles, ROBOTS[name].station is None and not outdoors)
     furnished = kitchen in ("real", "modeled")
-    fixed = name != "tiago"
     spec, robot = _robot(name, outdoors)
+    fixed, table = not robot.mobile, robot.station and not outdoors
     robot_geoms = set(spec.geoms)
     world = spec.worldbody
-    origin = np.array(robot.station)
-    if not outdoors:
+    origin = np.array(robot.station or (0, 0, 0))
+    if table:
         _table(world, origin)
     floor = -.025 if fixed else 0
     if fixed and (scene or furnished):
@@ -235,14 +250,10 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False,
     if fixed:
         _stand(world, origin, spec.body(robot.base).pos[2], floor,
                "counter" if furnished else "bench" if scene else "pedestal")
-    if not outdoors:
+    if table:
         _table_legs(world, origin, floor)
-    if not custom:
-        if not furnished or legacy_objects:
-            _container(world, "cup", origin, [.9, .26, .09, 1])
-            _container(world, "bowl", origin+[.02, .235, 0], _blue, fixed=not (kitchen or scene))
-            _container(world, "mug", origin+[-.11, .11, 0], [.28, .65, .49, 1])
-        _cubes(world, origin)
+    if table and not custom:
+        _task_objects(world, origin, cups=not furnished or legacy_objects, fixed_bowl=not (kitchen or scene))
     made = _furnish(spec, origin, floor, custom, scene, kitchen, legacy_objects)
     if blocks is not None:
         blocks += made

@@ -227,7 +227,7 @@ class Predicates:
         return self._touching(a, b)
 
     def _is_grasped(self, item):
-        return all(self._touching(item, finger) for finger in self.fingers)
+        return bool(self.fingers) and all(self._touching(item, finger) for finger in self.fingers)
 
     def _is_released(self, item):
         return not self._is_touching("agent", item)

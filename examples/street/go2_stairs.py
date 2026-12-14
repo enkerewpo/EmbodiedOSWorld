@@ -6,7 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
-from embodiedosworld.robots.go2 import Go2
+from embodiedosworld import Simulation
+from embodiedosworld.robots.go2 import Walker
 
 UP = ((0, 12.2), (.6, 17.8), (2., 19.51), (6.2, 19.51), (6.2, 20.74), (1.6, 20.74))
 
@@ -14,14 +15,14 @@ UP = ((0, 12.2), (.6, 17.8), (2., 19.51), (6.2, 19.51), (6.2, 20.74), (1.6, 20.7
 def visit(dog):
     for point in UP:
         dog.walk(*point)
-    top = dog.data.qpos[2]
+    top = dog.base.position[2]
     for point in (*UP[-2::-1], (0, 6.5)):
         dog.walk(*point)
     return top
 
 
 if __name__ == "__main__":
-    dog = Go2(Path(__file__).with_name("scene.json"), 0, 6.5, np.pi/2)
-    top = visit(dog)
-    print(f"Up to {top:.2f} m above the street and back to {dog.data.qpos[2]:.2f} m "
-          f"in {dog.data.time:.0f} simulated seconds")
+    with Simulation("go2", scene=Path(__file__).with_name("scene.json"), start=(0, 6.5, np.pi/2)) as sim:
+        top = visit(Walker(sim))
+        print(f"Up to {top:.2f} m above the street and back to {sim.base.position[2]:.2f} m "
+              f"in {sim.data.time:.0f} simulated seconds")

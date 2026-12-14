@@ -100,7 +100,7 @@ class WallLamp(Block):
 </div>
 </div>
 
-<Plate photo="blocks" alt="33 个积木，各放在一个底座上：建筑、街道、门、电梯、设备和街道设施，还有一个空底座留给你" caption="目前有 33 个积木，各按底座大小缩放。空着的那个留给你" />
+<Plate photo="blocks" tall alt="33 个积木，各放在一个底座上：建筑、街道、门、电梯、设备和街道设施，还有一个空底座留给你" caption="目前有 33 个积木，各按底座大小缩放。空着的那个留给你" />
 
 每个积木都要经过检查，由程序逐个按下按钮。缺哪一个，就让你的编程智能体做出来，再[分享给大家](contribute.md)。
 
@@ -222,9 +222,9 @@ Check the scene, solve the task once and show me the video.
 
 <div class="catalog pair">
 
-<Plate title="它搭出房间" photo="studio" alt="一间书房，有书架、沙发和一扇大窗，工作台旁是 Panda 机械臂" caption="从 20 件家具和 10 类物体里挑选。哪里有碰撞，检查程序会用日常语言指出来。" link="/zh/author.html" />
+<Plate title="它搭出房间" clip="build" alt="书房一步步搭起来：墙、沙发、书架和物品依次出现，碰到墙的扶手椅变红，然后挪开" caption="从 20 件家具和 10 类物体里挑选，逐行写出场景。哪里有碰撞，检查程序会用日常语言指出来。" link="/zh/author.html" />
 
-<Plate title="它证明任务可解" photo="studio-table" alt="Panda 夹着蓝色方块移向木盒，旁边有一个红色马克杯" caption="它用 BDDL 写出目标，再写一个能达成目标的程序。你会得到视频和测试文件。" link="/zh/author.html" />
+<Plate title="它证明任务可解" clip="solve" alt="Panda 把蓝色和黄色方块放进木盒，红色马克杯留在原处，三条目标依次打勾" caption="它用 BDDL 写出目标，再写一个能达成目标的程序。你会得到视频和测试文件。画面为 2.4 倍速。" link="/zh/author.html" />
 
 </div>
 

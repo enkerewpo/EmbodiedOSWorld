@@ -6,6 +6,7 @@ import { preview } from './preview'
 
 const props = defineProps({
   photo: String,
+  tall: Boolean, // phones get <photo>-tall.webp, an upright version
   clip: String, // a short silent loop from media/clips instead of a picture
   alt: { type: String, required: true },
   caption: { type: String, required: true },
@@ -40,6 +41,7 @@ function zoom(event) {
     <component :is="clip && !link ? 'div' : 'a'" :href="clip && !link ? null : link ? withBase(link) : file('.jpg')" :class="{ zoomable: !link && !clip }" @click="zoom">
       <Clip v-if="clip" :name="clip" :label="alt" />
       <picture v-else>
+        <source v-if="tall" media="(max-width: 620px)" type="image/webp" :srcset="file('-tall.webp')" width="1080" height="1700">
         <source type="image/webp" :srcset="sources('webp')" :sizes="sizes">
         <img :src="file('.jpg')" :srcset="sources('jpg')" :sizes="sizes" :alt="alt"
              :style="preview('gallery/' + photo)" width="1600" height="900" loading="lazy" decoding="async">
@@ -50,6 +52,7 @@ function zoom(event) {
     <dialog v-if="!link && !clip" ref="dialog" :aria-label="alt" @click="dialog.close()" @close="expanded = false">
       <button type="button" :aria-label="zh ? '关闭图片' : 'Close image'" autofocus>×</button>
       <picture v-if="expanded">
+        <source v-if="tall" media="(max-width: 620px)" type="image/webp" :srcset="file('-tall.webp')">
         <source type="image/webp" :srcset="file('.webp')">
         <img :src="file('.jpg')" :alt="alt" loading="lazy">
       </picture>

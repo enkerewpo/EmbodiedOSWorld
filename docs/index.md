@@ -100,7 +100,7 @@ class WallLamp(Block):
 </div>
 </div>
 
-<Plate photo="blocks" alt="Thirty-three blocks, each on its own plinth: buildings, streets, doors, elevators, devices and street furniture, and one empty plinth for yours" caption="33 blocks so far, each scaled to its plinth. The empty one is yours" />
+<Plate photo="blocks" tall alt="Thirty-three blocks, each on its own plinth: buildings, streets, doors, elevators, devices and street furniture, and one empty plinth for yours" caption="33 blocks so far, each scaled to its plinth. The empty one is yours" />
 
 Every block is checked by pressing its buttons. Missing one? Ask your coding agent for it and [share it with everybody](contribute.md).
 
@@ -222,9 +222,9 @@ Check the scene, solve the task once and show me the video.
 
 <div class="catalog pair">
 
-<Plate title="It builds the room" photo="studio" alt="A study with bookcases, a sofa, a large window and a Panda arm at its bench" caption="It picks from 20 pieces of furniture and 10 kinds of objects. A check reports every collision in plain words." link="/author.html" />
+<Plate title="It builds the room" clip="build" alt="A study is put together: walls, sofa, bookcases and objects appear one after another, an armchair that touches the wall turns red and moves" caption="Line by line, from 20 pieces of furniture and 10 kinds of objects. A check reports every collision in plain words." link="/author.html" />
 
-<Plate title="It proves the task works" photo="studio-table" alt="Panda lifting a blue block toward a wooden box beside a red mug" caption="It writes the goal in BDDL, then a program that reaches it. You get the video and a test file." link="/author.html" />
+<Plate title="It proves the task works" clip="solve" alt="Panda puts a blue and a yellow block into a wooden box beside a red mug while a list of three goals fills up" caption="It writes the goal in BDDL, then a program that reaches it. You get the video and a test file. Shown 2.4 times faster." link="/author.html" />
 
 </div>
 

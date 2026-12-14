@@ -151,14 +151,18 @@ class Building(Block):
         z0, z1 = min(0., *heights), self.story-.28
         whole = [(o.lo, o.hi) for o in wall.openings if o.whole]
         holes = [(along(o.lo, o.hi), (o.base, o.base+o.height)) for o in wall.openings if not o.whole]
-        over = HALF-.001 if wall.axis == 0 else 0  # closes the corners
+        # A wall along x closes the corners, unless the next one goes on in the same line.
+        ends = {end for w in self._plan.walls[level] if w is not wall and (w.axis, w.at) == (0, wall.at)
+                for end in (w.lo, w.hi)}
+        before, after = ((HALF-.001)*(wall.axis == 0 and end not in ends) for end in (wall.lo, wall.hi))
         panes = self._bays(level, wall) if wall.side else []
         sill, head = self._heights(max(heights))
         glass = [(along(*bay), (sill, head)) for bay in panes]
         for lo, hi in spans(wall.lo, wall.hi, whole):
-            lo, hi = lo-over*(lo == wall.lo), hi+over*(hi == wall.hi)
+            over = before*(lo == wall.lo), after*(hi == wall.hi)
+            lo, hi = lo-over[0], hi+over[1]
             here.wall("lime", (-HALF, 0 if wall.side else HALF), along(lo, hi), (z0, z1), holes+glass)
-            for lo, hi in spans(lo+over, hi-over, [(o.lo, o.hi) for o in wall.openings]):
+            for lo, hi in spans(lo+over[0], hi-over[1], [(o.lo, o.hi) for o in wall.openings]):
                 for face in (-1,) if wall.side else (-1, 1):
                     trim(here, "trim", (face*(HALF+.009), sum(along(lo, hi))/2, heights[face > 0]+.055), (.018, hi-lo, .11))
         if wall.side:

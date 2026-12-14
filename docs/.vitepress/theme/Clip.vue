@@ -1,5 +1,6 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { preview } from './preview'
 
 const props = defineProps({
   name: { type: String, required: true },
@@ -17,7 +18,7 @@ const video = ref()
 const still = ref(false)
 const shown = ref(false)
 let sight
-// Nothing is downloaded before the clip is on screen, and nothing moves for people who asked for that.
+// No film is downloaded before the clip is on screen, and nothing moves for people who asked for that.
 onMounted(() => {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData) {
     still.value = true
@@ -35,7 +36,7 @@ onBeforeUnmount(() => sight?.disconnect())
 <template>
   <!-- A video is a black box until its first frame, so it stays invisible over the still picture until it moves. -->
   <div class="clip">
-    <img :src="file('webp')" alt="" loading="lazy" decoding="async" :width="width" :height="height">
+    <img :src="file('webp')" :style="preview('clips/' + name)" alt="" decoding="async" :width="width" :height="height">
     <video ref="video" :class="{ shown: shown || still }" :src="file('mp4')" :poster="still ? file('webp') : null" :controls="still" :aria-label="label"
            muted loop playsinline preload="none" @timeupdate="shown = true"></video>
   </div>
@@ -43,7 +44,7 @@ onBeforeUnmount(() => sight?.disconnect())
 
 <style scoped>
 .clip { position: relative; }
-img { display: block; width: 100%; height: auto; margin: 0; background: var(--vp-c-bg-soft); }
+img { display: block; width: 100%; height: auto; margin: 0; }
 .clip video { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; background: none; opacity: 0; transition: opacity .25s; }
 .clip video.shown { opacity: 1; }
 </style>

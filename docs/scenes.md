@@ -1,7 +1,3 @@
-<script setup>
-import { withBase } from 'vitepress'
-</script>
-
 # Scenes
 
 **Indoors and outdoors are one world.** The street, the entrance, the elevator and the offices upstairs stand in one physical scene, so a robot can go from the crosswalk to a desk on the third floor in a single run. Nothing is loaded on the way.
@@ -103,7 +99,7 @@ A dining room opens onto a patio through a doorway 1.80 m wide and 2.26 m high. 
 <Plate photo="connected-garden" alt="House wall, doorway and wooden table seen from the garden" caption="Seen from the garden" />
 
 <figure class="plate">
-<video controls playsinline preload="none" width="1280" height="720" poster="./media/connected-delivery.jpg" :src="withBase('/media/crossing.mp4')" aria-label="TIAGo carries a cube through the doorway, sets it on the outdoor table and returns"></video>
+<Movie name="crossing" picture="connected-delivery" label="TIAGo carries a cube through the doorway, sets it on the outdoor table and returns" />
 <figcaption>A scripted delivery, slightly faster than real time</figcaption>
 </figure>
 

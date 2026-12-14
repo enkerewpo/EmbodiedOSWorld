@@ -4,10 +4,6 @@ title: EmbodiedOSWorld，面向智能体的具身智能 benchmark 和机器人�
 titleTemplate: false
 ---
 
-<script setup>
-import { withBase } from 'vitepress'
-</script>
-
 <Film :shots="[[0, '街道、咖啡馆和办公楼是同一个场景'], [2.9, '宇树 Go2 走上门口的台阶'], [7.1, '背上装了机械臂，它自己打开办公室的门'], [10.33, '在快递柜上按下 15 号'], [12.57, '把包裹放进背上的托盘'], [15.2, '在电梯里按三楼'], [17.1, '把包裹放到桌上'], [21.1, 'TIAGo 沿人行道前进'], [24.2, '用手指按电梯'], [28, '全部由积木搭成'], [32.6, 'Robonix 把瓶子放进冰箱'], [35.2, 'UR5e 叠起两个杯子'], [37.47, 'Robonix 倒水']]">
 
 <p class="kind">面向具身智能的智能体操作系统测试环境</p>
@@ -264,7 +260,7 @@ BEHAVIOR-1K 和 Isaac Lab-Arena 没有 NVIDIA GPU 就无法运行，ManiSkill3 �
 
 <div class="replay">
 <figure>
-<video controls playsinline preload="none" width="1280" height="720" poster="../media/robonix.jpg" :src="withBase('/media/robonix.mp4')" aria-label="Robonix 控制 Panda 机械臂，把瓶子放进冰箱"></video>
+<Movie name="robonix" picture="robonix" label="Robonix 控制 Panda 机械臂，把瓶子放进冰箱" />
 </figure>
 <div>
 

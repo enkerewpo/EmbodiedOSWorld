@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import Clip from './Clip.vue'
 import { useData, withBase } from 'vitepress'
+import { preview } from './preview'
 
 const props = defineProps({
   photo: String,
@@ -41,7 +42,7 @@ function zoom(event) {
       <picture v-else>
         <source type="image/webp" :srcset="sources('webp')" :sizes="sizes">
         <img :src="file('.jpg')" :srcset="sources('jpg')" :sizes="sizes" :alt="alt"
-             width="1600" height="900" loading="lazy" decoding="async">
+             :style="preview('gallery/' + photo)" width="1600" height="900" loading="lazy" decoding="async">
       </picture>
       <strong v-if="title">{{ title }}</strong>
     </component>
@@ -62,7 +63,7 @@ function zoom(event) {
 .plate a, picture, img { display: block; width: 100%; }
 .plate a { text-decoration: none; color: inherit; }
 .zoomable { cursor: zoom-in; }
-.plate img { margin: 0; height: auto; background: var(--vp-c-bg-soft); }
+.plate img { margin: 0; height: auto; }
 figcaption { margin-top: .45rem; font-size: .95rem; line-height: 1.45; color: var(--vp-c-text-2); }
 .tile strong { display: block; margin-top: .75rem; font-size: 1.22rem; font-weight: 650; }
 .tile a::after { content: ''; position: absolute; inset: 0; }

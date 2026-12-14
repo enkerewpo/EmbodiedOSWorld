@@ -148,7 +148,7 @@ class Hardware:
                 if last is not None:
                     image.rgb8, image.depth_f32_le = last.rgb8, last.depth_f32_le
                 elif valid and not self.capture:
-                    rgb, depth = cam.render(), cam.render(depth=True)
+                    rgb, depth = cam.render_rgbd()
                     image.rgb8 = rgb.tobytes()
                     image.depth_f32_le = depth.astype("<f4", copy=False).tobytes()
                     self.pictures[cam.name] = image

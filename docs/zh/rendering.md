@@ -63,6 +63,15 @@ MUJOCO_GL=egl EGL_PLATFORM=surfaceless \
 
 拟真档沿用高质量档的 PBR 材质、HDR 环境和烘焙光照，采用 PBR Neutral sRGB 色调映射，使高光处的材质更容易保留原色。阴影随遮挡距离自然过渡，并用短距离 GTAO（仍是屏幕空间近似）和弯曲法线遮蔽局部环境光和高光。建模厨房提高了灯具阴影贴图分辨率，也不再叠加手工绘制的接触阴影。各场景保持固定曝光，不启用时序抗锯齿或时序抖动。原始分辨率保留 4× MSAA，避免部分场景使用 2× 超采样的开销。
 
+在开放式桌面场景中，拟真档从反射所用的 Brown Photostudio HDR 提取主光：取地平线以上最亮的 2%，按立体角加权，把多个柔光箱近似为一盏产生软阴影的主灯。同一张 HDR 继续提供环境补光，不再叠加通用太阳光和两盏补光灯。房间已有灯光及烘焙结果保持不变。这不是经实测标定的多灯系统。以下命令检查主光、阴影和反射是否一致，并在输出目录下保存同位姿对照图 `studio-lighting-ab.png`：
+
+```sh
+MUJOCO_GL=egl EGL_PLATFORM=surfaceless EOW_RENDERER=filament \
+  uv run pytest -q tests/test_studio_lighting.py --basetemp out/studio-light-test
+```
+
+跨机器比较固定采样 tick 的传感器帧，见 [RGB-D 验证](../rgbd-validation.md)（英文）。
+
 该档位不改变物理、相机标定、采样 tick 或 Classic 米制深度。训练前预烘焙并固定光照资源；要求观测条件一致的评测不要混用其他档位。CPU 软件 Vulkan 可作为离线渲染候选，但不能保证实时，也不能保证与 GPU 逐像素相同。即使是同一设备，不同进程也可能出现少量 RGB 差异；要求输入完全相同应回放同一份传感器帧。可用 `EOW_RENDERER=filament uv run pytest -q tests/test_render.py -k realistic` 对照运动目标的 RGB 与深度。
 
 这是实时光栅化 PBR，并非 Isaac Sim RTX 或路径追踪。仅在 RGB 中出现的装饰，以及反射、玻璃和液体近似，都可能与深度不一致。用于验证实机迁移前，应与相同位姿的实拍或路径追踪结果做对照。

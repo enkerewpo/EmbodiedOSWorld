@@ -88,6 +88,22 @@ the hand-shaped contact overlays. It keeps scene exposure fixed and disables
 temporal AA and temporal dithering. Rendering at the native resolution limits cost
 compared with the 2× supersampling used by `quality` in some scenes.
 
+On the open tabletop, the `realistic` key light follows the bundled Brown
+Photostudio HDR used for reflections. The renderer fits one soft shadow caster
+to the brightest 2% above the horizon, weighting panorama samples by solid
+angle. The same HDR remains the fill. This replaces the generic sun and two
+fill lights; it is a single-source approximation of the studio softboxes, not a
+calibrated multi-light rig. Rooms retain their existing lights and bakes. To
+check the light and reflection directions and generate a same-pose image pair:
+
+```sh
+MUJOCO_GL=egl EGL_PLATFORM=surfaceless EOW_RENDERER=filament \
+  uv run pytest -q tests/test_studio_lighting.py --basetemp out/studio-light-test
+```
+
+The test saves `studio-lighting-ab.png` under `out/studio-light-test/`. For
+fixed-tick sensor comparisons across hosts, see [RGB-D validation](rgbd-validation.md).
+
 The profile does not change physics, camera calibration, capture ticks, or Classic
 metric depth. Precompute and pin lighting assets when training; do not mix this
 profile with `quality`, `fast` or `classic` in a fixed-profile evaluation. Treat CPU

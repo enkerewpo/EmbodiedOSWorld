@@ -9,7 +9,7 @@ from .. import interfaces
 BASE_JOINTS = ("base_x", "base_y", "base_yaw")
 
 
-class ServoArm(interfaces.Arm, interfaces.Driver):
+class ServoArm(interfaces.ArmDriver):
     max_speed = 4.      # rad/s
     max_distance = 2.5  # m, from the base to a target of the hand
 
@@ -83,6 +83,16 @@ class ServoArm(interfaces.Arm, interfaces.Driver):
                 np.any(q < lo) or np.any(q > hi) or not 0 < speed < np.inf):
             raise ValueError("Invalid joint target or speed")
         self._execute([start, q], np.max(abs(q-start))/speed, blocking)
+
+    def follow(self, points, times):
+        points, times = self._check_path(points, times)
+        dt = self._sim.model.opt.timestep
+        now = np.arange(1, max(1, round(times[-1]/dt))+1)*dt
+        start = self.get_joint_commands()
+        # The first point may already be where the arm is.
+        knots, path = (times, points) if times[0] == 0 else (np.r_[0, times], np.vstack((start, points)))
+        self._path = iter(np.column_stack([np.interp(now, knots, q) for q in path.T]))
+        self.joint_target, self.tcp_target, self.moving = points[-1].copy(), None, True
 
     def can_reach(self, position):
         """Whether a straight line leads there, without moving."""

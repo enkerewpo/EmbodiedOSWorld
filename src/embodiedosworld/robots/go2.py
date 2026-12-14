@@ -40,7 +40,7 @@ def spec():
 class Legs(interfaces.BaseDriver):
     """A trained gait that follows a velocity. Only the twelve joint torques move the robot."""
     max_linear, max_sideways, max_angular = .8, .25, 1.
-    radius, near, laser = .33, .4, .1
+    radius, near, laser, stands = .33, .4, .1, HEIGHT
     sees, level = SCENE, True
     cruise = .6  # m/s
     gait, stiffness = "go2_gait.npz", 35.

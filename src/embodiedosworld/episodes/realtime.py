@@ -64,12 +64,12 @@ class Plane:
 
 class Capture(ExitStack):
     """At most one frozen RGB-D sample in flight. Tick zero doubles as warmup."""
-    def __init__(self, sim):
+    def __init__(self, sim, cameras):
         super().__init__()
         try:
             self.planes = {c.name: [Plane(self, sim.model, c.name, depth)
                                     for depth in (False, True)]
-                           for c in (sim.camera, sim.wrist)}
+                           for c in cameras}
             self.start(sim.data, self.planes)
             for pair in self.jobs.values():
                 for job in pair:

@@ -42,6 +42,7 @@ class Trial:
         ready = self.receive(True).ready
         if ready.protocol != PROTOCOL or ready.profile_sha256 != self.hw.hello.profile_sha256:
             raise ValueError("incompatible profile")
+        self.hw.send(ready.sensors)
         self.start = time.monotonic()
         try:
             for self.tick in range(self.end+1):
@@ -63,7 +64,7 @@ class Trial:
             import mink  # noqa: F401
             import daqp  # noqa: F401
             if plain:
-                hw.capture = rec.enter_context(realtime.Capture(hw.sim))
+                hw.capture = rec.enter_context(realtime.Capture(hw.sim, hw.cameras))
                 rec.defer_video()
             else:
                 hw.sim.camera.capture()

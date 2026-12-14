@@ -1,13 +1,17 @@
 """Between the messages of world.proto and the devices of the robot. Only robot telemetry crosses the wire."""
 from hashlib import sha256
 
+import mujoco as mj
 import numpy as np
 
+from .. import sensors
 from ..connect import world_pb2 as pb
+from ..urdf import describe
 from .faults import FAULTS
 
 PROTOCOL = "embodiedosworld.v1"
-DEVICES = dict(joints="arm", tcp="arm", gripper="gripper", base="base")
+DEVICES = dict(joints="arm", tcp="arm", trajectory="arm", gripper="gripper", base="base", head="head", torso="torso")
+SWEEP_TICKS = 100  # between two scans of a lidar
 
 
 def _calibration(cam):
@@ -49,6 +53,62 @@ class Hardware:
         self.hello = pb.Hello(protocol=PROTOCOL, profile=profile, profile_sha256=digest,
                               clock=clock, end_tick=cfg["end_tick"],
                               task_ack_limit_ticks=cfg["task_ack_limit_ticks"])
+        self.hello.urdf, names = describe(sim)
+        self.hello.urdf_joints.extend(names)
+        if sim.base:
+            self.hello.base_height_m = sim.base.stands
+        joints = [sim.model.joint(n) for n in names]
+        self._q, self._v = [j.qposadr[0] for j in joints], [j.dofadr[0] for j in joints]
+        self._start_z = sim.data.body(robot.base).xpos[2]
+        self.extra, self._sweep = {}, 0
+
+    def send(self, names):
+        """Add sensors that the client asked for."""
+        sim = self.sim
+        kinds = dict(joints=lambda: True, imu=lambda: sensors.Imu(sim))
+        if sim.base:
+            lidar = sensors.Lidar(sim)
+            kinds.update(scan=lambda: lidar, points=lambda: lidar)
+        cameras = {c.name: c for c in sim.cameras.values()}
+        for name in names:
+            if name in cameras:
+                if cameras[name] not in self.cameras:
+                    if self.capture:
+                        raise ValueError("In real time, only the default cameras are available")
+                    self.cameras.append(cameras[name])
+            elif name in kinds:
+                self.extra[name] = kinds[name]()
+            else:
+                raise ValueError(f"This robot has no sensor named {name}")
+
+    def _base(self):
+        """Pose and velocity of the base. Drift moves only the position."""
+        sim, body = self.sim, self.sim.model.body(self.sim.robot.base).id
+        x, y, yaw = self.odometry()
+        r, motion = sim.data.xmat[body].reshape(3, 3), np.empty(6)
+        mj.mj_objectVelocity(sim.model, sim.data, mj.mjtObj.mjOBJ_XBODY, body, motion, 1)
+        return pb.Odometry(x_m=x, y_m=y, yaw_rad=yaw, z_m=sim.data.xpos[body, 2]-self._start_z,
+                           roll_rad=np.arctan2(r[2, 1], r[2, 2]), pitch_rad=-np.arcsin(np.clip(r[2, 0], -1, 1)),
+                           linear_m_s=motion[3], lateral_m_s=motion[4], angular_rad_s=motion[2])
+
+    def _add_extra(self, frame, tick):
+        sim, extra = self.sim, self.extra
+        if "joints" in extra:
+            frame.joint_position.extend(sim.data.qpos[self._q])
+            frame.joint_velocity.extend(sim.data.qvel[self._v])
+        if "imu" in extra:
+            quaternion, turning, force = extra["imu"].read()
+            frame.imu.CopyFrom(pb.Imu(wxyz=quaternion, angular_rad_s=turning, linear_m_s2=force))
+        if tick < self._sweep:
+            return
+        self._sweep = tick-tick % SWEEP_TICKS+SWEEP_TICKS
+        if lidar := extra.get("scan"):
+            low, high = sensors.SCAN_RANGE
+            frame.scan.CopyFrom(pb.Scan(
+                xyz_m=lidar.mount, leveled=lidar.level, angle_min_rad=-np.pi, angle_step_rad=2*np.pi/sensors.SCAN_BEAMS,
+                range_min_m=low, range_max_m=high, range_m=lidar.scan()))
+        if lidar := extra.get("points"):
+            frame.points.CopyFrom(pb.Points(xyz_m=lidar.mount, xyz_f32_le=lidar.cloud().astype("<f4").tobytes()))
 
     def odometry(self):
         return self.sim.base.get_odometry() + self.slip
@@ -68,14 +128,14 @@ class Hardware:
         if sim.gripper:
             frame.width_m = sim.gripper.get_width()
         if sim.base:
-            x, y, yaw = self.odometry()
-            frame.odometry.CopyFrom(pb.Odometry(x_m=x, y_m=y, yaw_rad=yaw))
+            frame.odometry.CopyFrom(self._base())
         if sim.gnss:
             seen = sim.gnss.read()
             frame.gnss.CopyFrom(pb.Gnss(
                 fix=seen["fix"], satellites=seen["satellites"], latitude_deg=seen.get("latitude", 0),
                 longitude_deg=seen.get("longitude", 0), altitude_m=seen.get("altitude_m", 0),
                 accuracy_m=seen.get("accuracy_m", 0)))
+        self._add_extra(frame, tick)
         if tick % self.hello.profile.camera_ticks == 0:
             replaced = self.replaced(faults)
             if self.capture and tick:
@@ -159,13 +219,25 @@ class Hardware:
         if DEVICES[kind] not in sim.devices:
             raise ValueError
         if kind == "base":
-            sim.base.set_velocity(target.linear_m_s, target.angular_rad_s)
+            sim.base.set_velocity(target.linear_m_s, target.angular_rad_s, target.lateral_m_s)
             self.expiry["base"] = cmd.expiry_tick
         elif kind == "gripper":
             if not 0 < target.force_n <= profile.max_force_n:
                 raise ValueError
             sim.gripper.set_width(target.width_m, target.force_n)
             self.expiry["gripper"] = np.inf
+        elif kind in ("head", "torso"):
+            device, (low, high) = sim.devices[kind], sim.devices[kind].limits.T
+            q = np.array(target.position)
+            if q.shape != low.shape or not (q >= low).all() or not (q <= high).all():
+                raise ValueError
+            device.set_positions(q.tolist())
+        elif kind == "trajectory":
+            n = len(profile.joints)
+            if len(target.position_rad) != n*len(target.time_s):
+                raise ValueError
+            sim.arm.follow(np.reshape(target.position_rad, (-1, n)), target.time_s)
+            self.expiry["arm"] = cmd.expiry_tick
         elif kind == "joints":
             if (not profile.min_joint_speed_rad_s <= target.speed_rad_s <= profile.max_joint_speed_rad_s
                     or len(target.position_rad) != len(profile.joints)

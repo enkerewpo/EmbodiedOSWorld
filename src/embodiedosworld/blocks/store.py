@@ -38,7 +38,7 @@ def manifest(kind):
     folder = _folder(kind)
     if folder.suffix == ".py":
         return {}
-    data = json.loads((folder/"block.json").read_text())
+    data = json.loads((folder/"block.json").read_text(encoding="utf-8"))
     problems = [f"unknown key '{k}'" for k in sorted(data.keys() - set(KEYS))]
     problems += [f"missing '{k}'" for k in KEYS[:4] if not data.get(k)]
     if data.get("schema") != "block.v1":
@@ -117,7 +117,7 @@ def add(address):
     for file, data in small.items():
         (target/file).parent.mkdir(parents=True, exist_ok=True)
         (target/file).write_bytes(data)
-    (target/"source.txt").write_text(address+"\n")
+    (target/"source.txt").write_text(address+"\n", encoding="utf-8")
     load.cache_clear()
     load(name)
     return name

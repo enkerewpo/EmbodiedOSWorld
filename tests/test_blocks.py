@@ -36,10 +36,10 @@ def test_blocks_here_are_text_and_their_files_are_free():
 
 def test_wrong_sheet_is_reported(tmp_path):
     for name in ("block.py", "block.json"):
-        (tmp_path/name).write_text((EXAMPLES/"blocks/phone"/name).read_text())
-    sheet = json.loads((tmp_path/"block.json").read_text())
+        (tmp_path/name).write_text((EXAMPLES/"blocks/phone"/name).read_text(encoding="utf-8"), encoding="utf-8")
+    sheet = json.loads((tmp_path/"block.json").read_text(encoding="utf-8"))
     sheet["actions"]["power"]["result"] = {"screen": "ringing"}
-    (tmp_path/"block.json").write_text(json.dumps(sheet))
+    (tmp_path/"block.json").write_text(json.dumps(sheet), encoding="utf-8")
     report = author.block(tmp_path)
     assert not report["ok"] and "power should lead to" in report["problems"][0]
 
@@ -159,9 +159,9 @@ def test_one_object_of_a_model_beside_the_block(tmp_path):
     folder = tmp_path/"hatch"
     folder.mkdir()
     _model(folder/"hatch.glb", picture.getvalue())
-    (folder/"block.json").write_text(json.dumps(dict(schema="block.v1", description="hatch", author="me", license="MIT")))
+    (folder/"block.json").write_text(json.dumps(dict(schema="block.v1", description="hatch", author="me", license="MIT")), encoding="utf-8")
     (folder/"block.py").write_text("from embodiedosworld.blocks import Block\n\n\nclass Hatch(Block):\n"
-                                   "    def build(self, a):\n        a.scan(self.files, 'hatch.glb', only='lid')\n")
+                                   "    def build(self, a):\n        a.scan(self.files, 'hatch.glb', only='lid')\n", encoding="utf-8")
     files = tuple(blocks.load(folder).files.items())
     (key, points, *_), = gltf.read("hatch.glb", files, "lid")
     assert points[:, 2].min() == 2 and len(gltf.read("hatch.glb", files)) == 2

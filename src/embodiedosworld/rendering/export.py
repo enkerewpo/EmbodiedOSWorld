@@ -359,7 +359,7 @@ class Exporter:
         if self._first:
             with (self.directory / "scene.bin").open("wb") as binary:
                 doc = _Scene(self.model, binary).build(d, self._bodies, self._flex)
-            (self.directory / "scene.gltf").write_text(json.dumps(doc, allow_nan=False))
+            (self.directory / "scene.gltf").write_text(json.dumps(doc, allow_nan=False), encoding="utf-8")
             self._first = False
         row = {"tick": int(tick), "time": float(data.time),
                "bodies": {k: d.xpos[i].tolist() + d.xquat[i].tolist()

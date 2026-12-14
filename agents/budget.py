@@ -1,5 +1,4 @@
 """One append-only journal per smoke batch. Only the single-threaded meter writes."""
-import fcntl
 import hashlib
 import json
 import os
@@ -63,6 +62,7 @@ def miss_cost(data, tokens):
 class Budget:
     def __init__(self, file, agent, run=None, total=TOTAL):
         """The cups trial runs each agent once, in order. Runs with a name may come in any order, but only once."""
+        import fcntl  # not on Windows, where agents/local.py runs without a budget
         fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
         self.file, self.agent, self.limit = file, agent, total
         file.seek(0)

@@ -12,7 +12,7 @@ import sys
 
 
 def frames(directory, start, stop, stride):
-    with gzip.open(directory / "poses.jsonl.gz", "rt") as track:
+    with gzip.open(directory / "poses.jsonl.gz", "rt", encoding="utf-8") as track:
         for index, line in enumerate(track):
             if stop is not None and index >= stop:
                 break
@@ -98,7 +98,7 @@ def render(args):
     if args.camera not in scene.objects:
         raise ValueError(f"Camera {args.camera!r} was not recorded")
     scene.camera = scene.objects[args.camera]
-    doc = json.loads(path.read_text())
+    doc = json.loads(path.read_text(encoding="utf-8"))
     index = next(n["camera"] for n in doc["nodes"] if n["name"] == args.camera)
     yfov = doc["cameras"][index]["perspective"]["yfov"]
     camera = scene.camera.data

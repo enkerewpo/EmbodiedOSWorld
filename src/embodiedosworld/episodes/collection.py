@@ -130,5 +130,5 @@ class Collection:
         self.meta.update(frames=len(self.rows["tick"]), verdict=verdict, success=verdict["success"])
         path = self.root / "episode.json"
         temp = path.with_suffix(".tmp")
-        temp.write_text(json.dumps(self.meta, indent=2, allow_nan=False) + "\n")
+        temp.write_text(json.dumps(self.meta, indent=2, allow_nan=False) + "\n", encoding="utf-8")
         temp.replace(path)

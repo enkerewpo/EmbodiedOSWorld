@@ -5,8 +5,8 @@ Three short scripts pick up a mug, pour water and stack two cups. They read the 
 ## Run one
 
 ```sh
-uv run scripts/fetch_assets.py
-uv run scripts/fetch_kitchen.py --real
+uv run python -m embodiedosworld.downloads.fetch_assets
+uv run python -m embodiedosworld.downloads.fetch_kitchen --real
 uv run scripts/showcase.py --robot panda --task pick \
   --kitchen modeled --output out/guide-pick
 ```
@@ -40,7 +40,7 @@ For 1280 × 720, configure [Filament Vulkan](rendering.md) and
 [Blender](modeled-kitchen.md#render), then run all six takes.
 
 ```sh
-uv run scripts/fetch_render.py
+uv run python -m embodiedosworld.downloads.fetch_render
 export EOW_RENDERER=filament EOW_RENDER_QUALITY=quality
 for robot in panda tiago; do
   uv run python -m scripts.bake_kitchen --robot "$robot" --kitchen modeled

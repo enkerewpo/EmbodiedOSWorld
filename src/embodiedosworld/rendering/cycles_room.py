@@ -307,7 +307,7 @@ def bake(target):
 
 
 work = Path(sys.argv[-1])
-cfg = json.loads((work/"scene.json").read_text())
+cfg = json.loads((work/"scene.json").read_text(encoding="utf-8"))
 out = Path(cfg["output"])
 out.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)

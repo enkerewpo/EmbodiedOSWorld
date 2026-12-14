@@ -60,7 +60,7 @@ def test_quickstart_assets(monkeypatch, args, kitchen):
     monkeypatch.setattr(quickstart, "trial", lambda *args: calls.append(args))
     cli.main()
     flags = ["--oak-only"] if kitchen == "modeled" else []
-    assert calls == [["scripts/fetch_panda.py"], ["scripts/fetch_kitchen.py", *flags],
+    assert calls == [["-m", "embodiedosworld.downloads.fetch_panda"], ["-m", "embodiedosworld.downloads.fetch_kitchen", *flags],
                      ("lockstep", kitchen)]
 
 

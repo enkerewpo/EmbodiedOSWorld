@@ -29,7 +29,7 @@ def engine_name(name):
 
 def parse(path):
     """Read a scene file. A block given as a path counts from the folder of that file."""
-    scene = json.loads(Path(path).read_text())
+    scene = json.loads(Path(path).read_text(encoding="utf-8"))
     for entry in scene.get("blocks", []) if isinstance(scene, dict) else []:
         if isinstance(entry, dict) and "/" in str(entry.get("block")):
             entry["block"] = str((Path(path).parent/entry["block"]).resolve())

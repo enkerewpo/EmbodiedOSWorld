@@ -63,7 +63,7 @@ def test_scene_and_motion(tmp_path):
     x, y, z = model.geom("table").pos
     np.testing.assert_allclose(table["translation"], [x, z, -y])
 
-    with gzip.open(tmp_path / "poses.jsonl.gz", "rt") as track:
+    with gzip.open(tmp_path / "poses.jsonl.gz", "rt", encoding="utf-8") as track:
         start, end = map(json.loads, track)
     assert [start["tick"], end["tick"]] == [0, 10]
     assert end["time"] == pytest.approx(data.time)
@@ -100,7 +100,7 @@ def test_shapes_and_materials(tmp_path):
     exporter = Exporter(model, tmp_path)
     exporter.record(mj.MjData(model), 1)
     exporter.close()
-    scene = json.loads((tmp_path / "scene.gltf").read_text())
+    scene = json.loads((tmp_path / "scene.gltf").read_text(encoding="utf-8"))
     assert len(scene["meshes"]) == 3
     pbr = scene["materials"][0]["pbrMetallicRoughness"]
     assert pbr["roughnessFactor"] == pytest.approx(.4)

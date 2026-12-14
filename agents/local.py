@@ -54,33 +54,41 @@ def spent(agent, stdout):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    # Split by hand, because Python 3.12.3, which Ubuntu has, reads a late "--" differently.
+    split = sys.argv.index("--") if "--" in sys.argv else len(sys.argv)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
+                                     usage="%(prog)s episode out --agent NAME --model NAME [options] [-- COMMAND ...]")
     parser.add_argument("episode", choices=sorted(p.stem for p in EPISODES.glob("*.json")))
     parser.add_argument("out", type=Path, help="a new folder")
     parser.add_argument("--agent", required=True)
     parser.add_argument("--model", required=True)
     parser.add_argument("--clock", choices=("waits", "runs"), default="waits", help="what the world does while the model thinks")
     parser.add_argument("--seconds", type=int, default=3600, help="longest real time")
-    parser.add_argument("own", nargs="*", metavar="-- COMMAND", help="the command of another agent")
-    args = parser.parse_args()
+    args = parser.parse_args(sys.argv[1:split])
+    own = sys.argv[split + 1:]
     args.out.mkdir(parents=True)
     os.environ["EOW_RENDERER"] = "classic"  # every agent sees the same pictures, whatever the computer
     path = EPISODES / f"{args.episode}.json"
     episode = load_episode(path)
 
     def save(file, value):
-        (args.out/file).write_text(json.dumps(value, indent=2)+"\n")
+        (args.out/file).write_text(json.dumps(value, indent=2)+"\n", encoding="utf-8")
 
-    with tempfile.TemporaryDirectory() as tmp, Simulation(episode["robot"], **scene_options(episode)) as sim, \
-            Local(str(Path(tmp)/"robot"), Robot) as robot:
+    windows = sys.platform == "win32"
+    # The agent may still hold its folder for a moment on Windows.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=windows) as tmp, \
+            Simulation(episode["robot"], **scene_options(episode)) as sim, \
+            Local(("127.0.0.1", 0) if windows else str(Path(tmp)/"robot"), Robot) as robot:
         robot.worker = worker = EpisodeWorker(sim, episode, path.parent, args.clock)
         robot.timeout, robot.inspect_name, robot.observed = .1, None, None
-        line = ([part.replace("{prompt}", worker.prompt) for part in args.own] or
+        line = ([part.replace("{prompt}", worker.prompt) for part in own] or
                 command(args.agent, args.model, worker.prompt))
+        line[0] = shutil.which(line[0]) or line[0]
+        trial = "{}:{}".format(*robot.server_address) if windows else robot.server_address
         desk = Path(tmp)/"desk"
         desk.mkdir()
         start = time.monotonic()
-        with subprocess.Popen(line, cwd=desk, env=os.environ | {"EOW_TRIAL": str(Path(tmp)/"robot")},
+        with subprocess.Popen(line, cwd=desk, env=os.environ | {"EOW_TRIAL": trial},
                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
             output = Output(proc)
             while proc.poll() is None and worker.tick < worker.end and time.monotonic() < start + args.seconds:
@@ -91,8 +99,8 @@ def main():
         wall, ticks = time.monotonic()-start, worker.tick
         verdict = worker.finish()
         np.savez_compressed(args.out/"trace.npz", qpos=np.array(worker.trace, "f4"))
-        (args.out/"stdout.jsonl").write_text(stdout)
-        (args.out/"stderr.txt").write_text(stderr)
+        (args.out/"stdout.jsonl").write_text(stdout, encoding="utf-8")
+        (args.out/"stderr.txt").write_text(stderr, encoding="utf-8")
         save("tools.json", worker.log)
         save("verdict.json", verdict)
         save("frozen.json", dict(name=args.episode, clock=args.clock))

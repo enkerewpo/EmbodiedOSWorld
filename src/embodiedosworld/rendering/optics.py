@@ -6,6 +6,7 @@ import logging
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
 import numpy as np
@@ -19,10 +20,11 @@ from ..scenes.furniture import VARNISH
 @lru_cache
 def _library():
     # As for the liquid solver, keep native build products out of the package.
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=sys.platform == "win32") as tmp:
         path = Path(tmp) / "optics.so"
         try:
-            subprocess.run([os.getenv("CXX", "c++"), "-std=c++17", "-O3", "-shared", "-fPIC",
+            subprocess.run([os.getenv("CXX", "c++"), "-std=c++17", "-O3", "-shared",
+                            "-static" if sys.platform == "win32" else "-fPIC",
                             Path(__file__).with_name("optics.cpp"), "-o", path], check=True)
             lib = ct.CDLL(str(path))
         except (OSError, subprocess.CalledProcessError):

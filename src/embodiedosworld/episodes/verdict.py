@@ -4,7 +4,7 @@ import json
 
 def report(root):
     path = root/"result.json"
-    result = json.loads(path.read_text())
+    result = json.loads(path.read_text(encoding="utf-8"))
     invalid = result.get("invalid") or result.get("error")
     lag = result.get("max_lag_s")
     if invalid:
@@ -18,7 +18,7 @@ def report(root):
     if "max_frame_delay_s" in result:
         print(f"Max camera delay {result['max_frame_delay_s']*1000:.2f} ms before transport")
     missed = set()
-    with (root/"commands.jsonl").open() as commands:
+    with (root/"commands.jsonl").open(encoding="utf-8") as commands:
         for line in commands:
             receipt = json.loads(line).get("receipt", {})
             if receipt.get("state") == "expired":

@@ -3,10 +3,9 @@
 In a trial the agent has this file and robot.py, not the simulator, so nothing else of the package is imported.
 """
 import json
-import os
 import sys
 
-from ..robot import TRIAL, request
+from ..robot import in_trial, request
 
 VERSIONS = ("2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25")
 USAGE = "eow mcp | eow tools | eow call TOOL ['{\"argument\": value}']"
@@ -34,7 +33,7 @@ def reply(message, ask):
 
 def serve(ask=request, output=sys.stdout):
     """Answer an MCP client on standard input until it hangs up."""
-    for line in sys.stdin:
+    for line in getattr(sys.stdin, "buffer", sys.stdin):  # bytes, because Windows would not read UTF-8
         try:
             answer = reply(json.loads(line), ask)
         except (ValueError, KeyError, TypeError, AttributeError, OSError):
@@ -48,7 +47,7 @@ def main(args=None):
     args = sys.argv[1:] if args is None else args
     if args not in (["mcp"], ["tools"]) and not (args[:1] == ["call"] and len(args) in (2, 3)):
         sys.exit(USAGE)
-    if not os.path.exists(TRIAL):
+    if not in_trial():
         sys.exit("No trial is running here. `eow mcp --robot panda` starts a simulation of your own")
     if args == ["mcp"]:
         return serve()

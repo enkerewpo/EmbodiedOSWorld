@@ -1,8 +1,15 @@
 # 安装
 
-EmbodiedOSWorld 支持 macOS 和 Ubuntu，无需 GPU 或 AI 服务账号。安装约需数分钟，占用约 400 MB。
+EmbodiedOSWorld 支持 Windows、macOS 和 Ubuntu，无需 GPU 或 AI 服务账号。安装约需数分钟，占用约 400 MB。
 
 ## 1. 安装工具 {#_1-install-the-tools}
+
+**Windows** 须在 PowerShell 中安装 Git 和 [uv](https://docs.astral.sh/uv/)，由 uv 安装 Python 和所需的软件包。安装完成后，打开新的 PowerShell 窗口。
+
+```powershell
+winget install --id Git.Git -e
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
 
 **macOS** 仅需 Git。如尚未安装，运行以下命令安装：
 
@@ -17,7 +24,7 @@ sudo apt-get update
 sudo apt-get install -y git curl libosmesa6
 ```
 
-两种系统均须安装 [uv](https://docs.astral.sh/uv/)，由其安装 Python 和所需的软件包。
+在 macOS 和 Ubuntu 上，按以下方式安装 uv：
 
 ```sh
 curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -34,7 +41,7 @@ cd EmbodiedOSWorld
 
 首次运行时下载 Panda 机械臂和一个小型厨房，核对其 SHA-256 校验和，然后开始测试。出现 `VALID — PASS` 即表示安装成功。[下一页](first-episode.md)说明刚才运行的内容。
 
-后续命令均在该目录下执行。
+后续命令均在该目录下执行。文档中的 `export NAME=value` 在 PowerShell 中写作 `$env:NAME = "value"`。
 
 ## 3. 抓取测试与更精细的厨房 {#more-examples}
 
@@ -42,8 +49,8 @@ cd EmbodiedOSWorld
 
 ```sh
 uv sync --locked
-uv run scripts/fetch_assets.py
-uv run scripts/fetch_kitchen.py
+uv run python -m embodiedosworld.downloads.fetch_assets
+uv run python -m embodiedosworld.downloads.fetch_kitchen
 ```
 
 运行抓取测试。在 Ubuntu 上须先运行 `export MUJOCO_GL=osmesa`。
@@ -58,8 +65,8 @@ uv run scripts/demo.py --robot panda
 贴图厨房和建模厨房需要下载更多文件：
 
 ```sh
-uv run scripts/fetch_kitchen.py --real
-uv run scripts/fetch_render.py
+uv run python -m embodiedosworld.downloads.fetch_kitchen --real
+uv run python -m embodiedosworld.downloads.fetch_render
 ```
 
 通过让 TIAGo 拿起一个马克杯，检查这两个厨房是否可用：

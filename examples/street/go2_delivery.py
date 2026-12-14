@@ -23,7 +23,7 @@ TO_ELEVATOR = ((8.2, 9.6), (0, 9.6), (0, 12.2), (.6, 17.8), (-4.4, 18.2))
 
 def scene():
     """The street with a closed door in the office, a low panel in the elevator and a parcel in the locker."""
-    scene = json.loads(Path(__file__).with_name("scene.json").read_text())
+    scene = json.loads(Path(__file__).with_name("scene.json").read_text(encoding="utf-8"))
     options = {block["name"]: block.setdefault("options", {}) for block in scene["blocks"] if "name" in block}
     options["office"].update(closed=["lab"], low_panel=True)
     options["locker"].update(hold=25)

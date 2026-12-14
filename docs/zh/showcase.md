@@ -5,8 +5,8 @@
 ## 运行一个演示 {#run-one}
 
 ```sh
-uv run scripts/fetch_assets.py
-uv run scripts/fetch_kitchen.py --real
+uv run python -m embodiedosworld.downloads.fetch_assets
+uv run python -m embodiedosworld.downloads.fetch_kitchen --real
 uv run scripts/showcase.py --robot panda --task pick \
   --kitchen modeled --output out/guide-pick
 ```
@@ -39,7 +39,7 @@ uv run scripts/showcase.py --robot panda --task pick \
 如需 1280 × 720 的视频，先配置 [Filament Vulkan](rendering.md) 和 [Blender](modeled-kitchen.md#render)，再运行全部六段演示。
 
 ```sh
-uv run scripts/fetch_render.py
+uv run python -m embodiedosworld.downloads.fetch_render
 export EOW_RENDERER=filament EOW_RENDER_QUALITY=quality
 for robot in panda tiago; do
   uv run python -m scripts.bake_kitchen --robot "$robot" --kitchen modeled

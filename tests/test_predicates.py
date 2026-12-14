@@ -171,20 +171,20 @@ def test_quantified_bddl_and_invalid_inputs(state, tmp_path):
     path = tmp_path / "units.bddl"
     template = """(define (problem units) (:domain kitchen)
         (:objects first second - cup.n.01) (:init) (:goal %s))"""
-    path.write_text(template % "(forall (?c - cup.n.01) (upright ?c))")
+    path.write_text(template % "(forall (?c - cup.n.01) (upright ?c))", encoding="utf-8")
     bindings = {"first": "cup", "second": "mug"}
     task = load_task(path, bindings)
     assert task(state)
     pose(state, "mug")[3:] = [0, 1, 0, 0]
     mj.mj_forward(state.model, state.data)
     assert not task(state)
-    path.write_text(template % "(exists (?c - cup.n.01) (upright ?c))")
+    path.write_text(template % "(exists (?c - cup.n.01) (upright ?c))", encoding="utf-8")
     assert load_task(path, bindings)(state)
     with pytest.raises(ValueError, match="Unknown binding"):
         load_task(path, {"third": "cup"})
     for expr in ("(missing first)", "(inside first)", "(upright other)", "(and)",
                  "(upright first) (upright second)"):
-        path.write_text(template % expr)
+        path.write_text(template % expr, encoding="utf-8")
         with pytest.raises(ValueError):
             load_task(path, bindings)
 
@@ -193,7 +193,7 @@ def test_in_requires_floor_support_and_full_base(state, tmp_path):
     path = tmp_path / "placement.bddl"
     path.write_text("""(define (problem placement) (:domain kitchen)
         (:objects mug - mug.n.04 bowl - bowl.n.01)
-        (:init) (:goal (in mug bowl)))""")
+        (:init) (:goal (in mug bowl)))""", encoding="utf-8")
     goal = load_task(path)
     p = state
     mug = pose(p, "mug")

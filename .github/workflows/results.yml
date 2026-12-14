@@ -31,7 +31,7 @@ jobs:
       - name: Install OSMesa
         run: sudo apt-get update && sudo apt-get install -y libosmesa6
       - run: uv sync
-      - run: uv run scripts/fetch_assets.py
+      - run: uv run python -m embodiedosworld.downloads.fetch_assets
       - name: Replay
         env:
           BASE: ${{ github.event.pull_request.base.sha }}

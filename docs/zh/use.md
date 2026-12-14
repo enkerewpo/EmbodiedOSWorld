@@ -1,6 +1,6 @@
 # 使用方法
 
-首先运行一次示例。所需环境为 macOS 或 Ubuntu，以及 [Git 和 uv](setup.md)，无需 GPU 或 AI 服务账号。
+首先运行一次示例。所需环境为 Windows、macOS 或 Ubuntu，以及 [Git 和 uv](setup.md)，无需 GPU 或 AI 服务账号。
 
 ```sh
 git clone https://github.com/enkerewpo/EmbodiedOSWorld.git

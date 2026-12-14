@@ -26,7 +26,7 @@ def test_quickstart_scene(monkeypatch, scene):
     monkeypatch.setattr(quickstart.subprocess, "run", lambda cmd, **kw: calls.append(cmd[1:]))
     monkeypatch.setattr(quickstart, "trial", lambda clock, *, scene: calls.append((clock, scene)))
     cli.main()
-    assert calls == [["scripts/fetch_panda.py"], ("lockstep", scene)]
+    assert calls == [["-m", "embodiedosworld.downloads.fetch_panda"], ("lockstep", scene)]
 
 
 def test_conflicting_switches(monkeypatch, tmp_path):
@@ -53,7 +53,7 @@ def test_invalid_manifest(changes):
 def test_worker_manifest(scene, tmp_path):
     cfg = dict(load_episode(CHANGES), robot="tiago", instance=f"{scene}-01/test", scene=scene)
     path = tmp_path / "instance.json"
-    path.write_text(json.dumps(cfg))
+    path.write_text(json.dumps(cfg), encoding="utf-8")
     world = World(path, tmp_path / "trial")
     assert world.cfg == cfg
     assert scene_options(world.cfg) == dict(scene=scene, particles=8, liquid=None)

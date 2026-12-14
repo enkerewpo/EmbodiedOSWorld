@@ -1,21 +1,15 @@
 """Offline asset delivery, first-use baking and RGB-only optical effects."""
 from hashlib import sha256
 from io import BytesIO
-from pathlib import Path
-import sys
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
+from embodiedosworld.downloads import fetch_render
 from embodiedosworld.rendering import lightmap
 from embodiedosworld.rendering.optics import Optics
 from embodiedosworld.rendering.studio import Part
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-try:
-    import fetch_render
-finally:
-    sys.path.pop(0)
 
 
 def test_verified_fetch_and_cache_repair(tmp_path, monkeypatch):

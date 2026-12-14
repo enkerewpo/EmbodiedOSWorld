@@ -85,10 +85,10 @@ def claim(text):
 
 def pack(trial, by):
     """One file for results/ from the folder of a trial."""
-    run, frozen = (json.loads((trial/f).read_text()) for f in ("run.json", "frozen.json"))
+    run, frozen = (json.loads((trial/f).read_text(encoding="utf-8")) for f in ("run.json", "frozen.json"))
     if not run["valid"]:
         raise ValueError(f"{trial} is not a valid trial")
-    stdout = (trial/"stdout.jsonl").read_text()
+    stdout = (trial/"stdout.jsonl").read_text(encoding="utf-8")
     spoken = [dict(kind=kind, text=text[:4000]) for kind, text in said(run["agent"], stdout)]
     version = re.search(r'"claude_code_version":"([\d.]+)"', stdout)
     words = [s["text"] for s in spoken if s["kind"] == "says"]
@@ -98,18 +98,18 @@ def pack(trial, by):
         isolated=run["isolated"], **run["spent"], wall_s=round(run["wall_s"], 1), end_tick=round(1000*run["active_sim_s"]),
         stopped=run["stop_reason"], claim=claim(words[-1] if words else ""), score=None, said=spoken,
         calls=[dict(tick=entry["tick"], name=entry["params"].get("name"), arguments=entry["params"].get("arguments", {}))
-               for entry in json.loads((trial/"tools.json").read_text())])
+               for entry in json.loads((trial/"tools.json").read_text(encoding="utf-8"))])
     result["score"] = score(replay(result)[0])
     folder = RESULTS / re.sub(r"[^\w.]+", "-", f"{result['agent']} {result['model']}".lower())
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{result['episode']}-{result['clock']}-{by}-{trial.name}.json"
-    path.write_text(json.dumps(result, indent=1, ensure_ascii=False)+"\n")
+    path.write_text(json.dumps(result, indent=1, ensure_ascii=False)+"\n", encoding="utf-8")
     return path
 
 
 def check(path):
     """What is wrong with a result file, or None."""
-    result = json.loads(path.read_text())
+    result = json.loads(path.read_text(encoding="utf-8"))
     if result.get("schema") != "result.v1" or set(result) != FIELDS:
         return f"expected result.v1 with the fields {', '.join(sorted(FIELDS))}"
     if result["clock"] not in ("waits", "runs"):

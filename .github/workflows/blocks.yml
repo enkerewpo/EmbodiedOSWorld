@@ -14,23 +14,33 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
     env:
-      MUJOCO_GL: osmesa
       EOW_RENDERER: classic
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: ./.github/actions/windows
+        if: runner.os == 'Windows'
       - name: Install uv
+        if: runner.os == 'Linux'
         run: |
           curl -LsSf https://astral.sh/uv/install.sh | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Install OSMesa
-        run: sudo apt-get update && sudo apt-get install -y libosmesa6
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update && sudo apt-get install -y libosmesa6
+          echo MUJOCO_GL=osmesa >> "$GITHUB_ENV"
       - run: uvx ruff@0.17.7 check
       - run: uv sync
-      - run: uv run scripts/fetch_assets.py
+      - run: uv run python -m embodiedosworld.downloads.fetch_assets
       # The trial needs the kitchen, a separate download.
       - run: uv run pytest -q tests/test_blocks.py tests/test_author.py tests/test_downloads.py tests/test_gnss.py tests/test_go2.py tests/test_robot.py -k "not inside_a_trial"

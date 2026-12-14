@@ -5,8 +5,8 @@
 A small kitchen with a refrigerator, a cabinet, two drawers, a sink, a sealed bottle and a cloth towel. [Your first episode](first-episode.md) uses it.
 
 ```sh
-uv run scripts/fetch_assets.py
-uv run scripts/fetch_kitchen.py
+uv run python -m embodiedosworld.downloads.fetch_assets
+uv run python -m embodiedosworld.downloads.fetch_kitchen
 ```
 
 ```python
@@ -40,7 +40,7 @@ reach.
 
 ## Attribution and modifications
 
-The [fetcher](../scripts/fetch_kitchen.py) verifies lengths and SHA-256 at revision
+The [fetcher](../src/embodiedosworld/downloads/fetch_kitchen.py) verifies lengths and SHA-256 at revision
 `8471065f52d088a0070d310c0d6ed599d099089e`. Set `EMBODIEDOSWORLD_KITCHEN`
 for both commands and simulation to override `third_party/kitchen`.
 Cached files stay unchanged and support offline use.

@@ -26,13 +26,13 @@ def test_reference_trial(tmp_path):
     finally:
         server.stop(5).wait()
     assert world.done.is_set() and world.error is None
-    result = json.loads((output/"result.json").read_text())
+    result = json.loads((output/"result.json").read_text(encoding="utf-8"))
     assert result["success"] and result["active"] == result["passed"] == 1
     assert result["events"][2]["held"] >= 200
     assert all(check["outcome"] for check in result["checks"])
     for name, digest in result["sha256"].items():
         assert sha256((output/name).read_bytes()).hexdigest() == digest
-    sensors = [json.loads(line) for line in (output/"sensors.jsonl").read_text().splitlines()]
+    sensors = [json.loads(line) for line in (output/"sensors.jsonl").read_text(encoding="utf-8").splitlines()]
     assert [(s["tick"], s["images"]["wrist"]) for s in sensors if s["images"]][:3] == [
         (0, True), (500, False), (1000, True)]
     with np.load(output/"truth.npz") as trace:
@@ -47,7 +47,7 @@ def test_silent_faults_while_driving(tmp_path, monkeypatch, clock):
     """The stream and the recording show the same frozen picture and odometry error."""
     monkeypatch.setenv("EOW_RENDERER", "classic")
     root = Path(__file__).parents[1]
-    cfg = json.loads((root/"episodes/changes.json").read_text())
+    cfg = json.loads((root/"episodes/changes.json").read_text(encoding="utf-8"))
     cfg.update(robot="tiago", end_tick=500, camera_ticks=100, checks=[
         {"for": "A@1", "final": str(root/"tasks/move_mug.bddl")}])
     cfg["events"] = cfg["events"][:1] + [
@@ -55,7 +55,7 @@ def test_silent_faults_while_driving(tmp_path, monkeypatch, clock):
             dict(seq=2, device="wrist", mode="freeze"),
             dict(seq=3, device="odometry", mode="drift", drift_m_s=.2))]
     episode = tmp_path/"episode.json"
-    episode.write_text(json.dumps(cfg))
+    episode.write_text(json.dumps(cfg), encoding="utf-8")
     world = World(episode, tmp_path/"trial", clock, record_fps=50)
     server, port = serve(world, "127.0.0.1:0")
     frames = {}
@@ -105,7 +105,7 @@ def test_a_robot_dog_passes_a_scored_task(tmp_path, monkeypatch):
     monkeypatch.setenv("EOW_RENDERER", "classic")
     (tmp_path/"cross.bddl").write_text("""(define (problem cross-0) (:domain embodiedosworld)
         (:objects agent.n.01_1 - agent.n.01 far_side - location.n.01)
-        (:init ) (:goal (and (in_region ?agent.n.01_1 ?far_side))))""")
+        (:init ) (:goal (and (in_region ?agent.n.01_1 ?far_side))))""", encoding="utf-8")
     cfg = dict(
         schema="episode.v1", instance="yard-01/cross", robot="go2", seed=0, physics_hz=1000, end_tick=6000,
         decision_ticks=100, camera_ticks=500, video_ticks=500, trace_ticks=20, settle_ticks=500, task_ack_limit_ticks=500,
@@ -114,7 +114,7 @@ def test_a_robot_dog_passes_a_scored_task(tmp_path, monkeypatch):
         events=[dict(tick=0, seq=1, op="add", task="A", rev=1, text="Cross the yard")],
         checks=[{"for": "A@1", "final": str(tmp_path/"cross.bddl")}])
     episode = tmp_path/"episode.json"
-    episode.write_text(json.dumps(cfg))
+    episode.write_text(json.dumps(cfg), encoding="utf-8")
     world = World(episode, tmp_path/"trial")
     server, port = serve(world, "127.0.0.1:0")
     try:
@@ -138,4 +138,4 @@ def test_a_robot_dog_passes_a_scored_task(tmp_path, monkeypatch):
     finally:
         server.stop(5).wait()
     assert world.error is None and x > 2.5
-    assert json.loads((tmp_path/"trial/result.json").read_text())["success"]
+    assert json.loads((tmp_path/"trial/result.json").read_text(encoding="utf-8"))["success"]

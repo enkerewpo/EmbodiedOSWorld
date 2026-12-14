@@ -25,7 +25,7 @@ def _digest(path):
 
 
 def _save(path, payload):
-    path.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n")
+    path.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 
 
 def integration(sim):
@@ -101,7 +101,7 @@ class ShowcaseRecorder(ExitStack):
             raise RuntimeError("Observer encoding failed")
 
     def _result(self, verdict):
-        verdict["sha256"] = {str(p.relative_to(self.root)): _digest(p)
+        verdict["sha256"] = {p.relative_to(self.root).as_posix(): _digest(p)
                              for p in sorted(self.root.rglob("*")) if p.is_file()}
         _save(self.root/"result.json", verdict)
 
@@ -137,7 +137,7 @@ class Recorder(ShowcaseRecorder):
         super().__enter__()
         try:
             for name in ("events", "commands", "sensors"):
-                self.logs[name] = self.enter_context((self.root/f"{name}.jsonl").open("w"))
+                self.logs[name] = self.enter_context((self.root/f"{name}.jsonl").open("w", encoding="utf-8"))
             return self
         except BaseException:
             self.close()

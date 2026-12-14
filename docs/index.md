@@ -22,31 +22,19 @@ Coding agents drive a robot through four tasks, each in two versions: once as pl
 
 <Board />
 
-The line across a bar is the 95% interval, which is wide while there are few trials. Any agent and any model can take part, and every result is checked by replaying its commands.
+This is a first trial run with four tasks and one run of each, so the ranking is not final. The line across a bar is the 95% interval. Any agent and any model can take part, and every result is checked by replaying its commands.
 
 [All trials and tasks](scoreboard.md) · [Add a result](scoreboard.md#submit)
 
-## Scenes: design your own
+## What you can test in it
 
-Every place on this page comes with the repository: the street with its office and café, the library, the factory floor, the homes, the garden and the kitchens. You can open each one right after cloning, and each is a starting point. Change it, take parts of it, or begin with an empty ground. A scene is a text file that puts streets, buildings, rooms, machines and objects together. You can write it yourself or tell your coding agent what you need.
+<Features />
 
-<div class="catalog">
+## How it works
 
-<Plate title="A street corner" clip="cross" alt="TIAGo crosses the street while the people's light is green" caption="Traffic lights, sidewalks, a ramp, a café and an office" link="/scenes.html#street-and-office" />
+Your system sees only what a real robot would show it. EmbodiedOSWorld keeps the true positions and the score to itself.
 
-<Plate title="A library on two stories" photo="library" alt="A red brick library beside a street, with steps and a ramp at the entrance" caption="Made from a list of rooms and doors, with an elevator, stairs and two entrances" link="/scenes.html#library" />
-
-<Plate title="A factory floor" clip="shop" alt="Blocks ride on a conveyor while TIAGo drives up to it" caption="A conveyor that carries things, shelves and workbenches" link="/blocks.html" />
-
-<Plate title="An apartment" clip="room" alt="Panda moves a block on a table in the living room" caption="Living room, hallway and study" link="/scenes.html#apartment" />
-
-<Plate title="From a room to the garden" clip="leave" alt="TIAGo drives through the open doorway with a block in its gripper" caption="A dining room that opens onto the patio" link="/scenes.html#indoors-to-outdoors" />
-
-<Plate title="A kitchen" photo="modeled" alt="Kitchen island, cabinets and open window" caption="Every door, drawer and appliance opens" link="/scenes.html#modeled-kitchen" />
-
-</div>
-
-[Build a scene from blocks](blocks.md) or [let a model build it](author.md).
+<Framework />
 
 ## One world, from the street to the third floor
 
@@ -131,16 +119,6 @@ A block is more than a shape. Its buttons, logic, motors, lamps and screens belo
 <Functions />
 
 Phones, home appliances, elevators, doors, machines: whatever has buttons can be described this way, in about 40 lines. [See how it works inside](inside-a-block.md).
-
-## What you can test in it
-
-<Features />
-
-## How it works
-
-Your system sees only what a real robot would show it. EmbodiedOSWorld keeps the true positions and the score to itself.
-
-<Framework />
 
 ## Orders change and devices fail
 
@@ -260,7 +238,7 @@ One setting changes the renderer. The physics stays the same.
 
 </div>
 
-A GPU is optional. BEHAVIOR-1K and Isaac Lab-Arena need an NVIDIA GPU to run at all, and ManiSkill3 needs a GPU to draw. [How fast each scene runs](rendering.md#speed) has measurements from a Mac and an NVIDIA computer.
+It runs on Windows, macOS and Linux, and a GPU is optional. Isaac Sim 6.0 asks for [at least a GeForce RTX 4080](comparison.md#where-it-runs), and ManiSkill3 needs a GPU to draw. [How fast each scene runs](rendering.md#speed) has measurements from a Mac and an NVIDIA computer.
 
 ## Beside other simulators
 
@@ -313,6 +291,28 @@ Eight robots: fixed arms, an arm on wheels, a robot dog and a robot dog with an 
 
 </div>
 
+## Scenes: design your own
+
+Every place on this page comes with the repository: the street with its office and café, the library, the factory floor, the homes, the garden and the kitchens. You can open each one right after cloning, and each is a starting point. Change it, take parts of it, or begin with an empty ground. A scene is a text file that puts streets, buildings, rooms, machines and objects together. You can write it yourself or tell your coding agent what you need.
+
+<div class="catalog">
+
+<Plate title="A street corner" clip="cross" alt="TIAGo crosses the street while the people's light is green" caption="Traffic lights, sidewalks, a ramp, a café and an office" link="/scenes.html#street-and-office" />
+
+<Plate title="A library on two stories" photo="library" alt="A red brick library beside a street, with steps and a ramp at the entrance" caption="Made from a list of rooms and doors, with an elevator, stairs and two entrances" link="/scenes.html#library" />
+
+<Plate title="A factory floor" clip="shop" alt="Blocks ride on a conveyor while TIAGo drives up to it" caption="A conveyor that carries things, shelves and workbenches" link="/blocks.html" />
+
+<Plate title="An apartment" clip="room" alt="Panda moves a block on a table in the living room" caption="Living room, hallway and study" link="/scenes.html#apartment" />
+
+<Plate title="From a room to the garden" clip="leave" alt="TIAGo drives through the open doorway with a block in its gripper" caption="A dining room that opens onto the patio" link="/scenes.html#indoors-to-outdoors" />
+
+<Plate title="A kitchen" photo="modeled" alt="Kitchen island, cabinets and open window" caption="Every door, drawer and appliance opens" link="/scenes.html#modeled-kitchen" />
+
+</div>
+
+[Build a scene from blocks](blocks.md) or [let a model build it](author.md).
+
 ## Tasks: write your own
 
 You decide what the robot should achieve, in any scene and with any robot. Write the result in BDDL and combine conditions as you like: where things are, what is open, what an elevator or a machine reports. The motion is up to the robot. These are examples.
@@ -337,7 +337,7 @@ You decide what the robot should achieve, in any scene and with any robot. Write
 
 ## Try it on your computer {#start}
 
-A Mac or a computer with Ubuntu is enough. You do not need a graphics card, and you do not need an account with an AI company. Install two free tools first, [Git and uv](setup.md). Then copy these three lines into a terminal.
+Any computer with Windows, macOS or Ubuntu is enough. You do not need a graphics card, and you do not need an account with an AI company. Install two free tools first, [Git and uv](setup.md). Then copy these three lines into a terminal.
 
 ```sh
 git clone https://github.com/enkerewpo/EmbodiedOSWorld.git

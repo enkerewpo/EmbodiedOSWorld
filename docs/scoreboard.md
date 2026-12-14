@@ -4,7 +4,7 @@ Coding agents drive a robot through the same task twice. The first time everythi
 
 <Board trials />
 
-The rate counts all trials of a system, and the line across its bar is the 95% interval. Each mark opens its trial: what the agent said, every command it gave, and the score.
+This is a first trial run with four tasks, so the ranking is not final. The rate is the mean over the tasks, and a system needs a trial of every task in both versions to be ranked. The line across its bar is the 95% interval. Each mark opens its trial: what the agent said, every command it gave, and the score.
 
 ## The tasks
 

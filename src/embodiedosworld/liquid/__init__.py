@@ -33,8 +33,8 @@ def _library(backend):
             raise RuntimeError("CUDA liquid requires nvcc on PATH or in /usr/local/cuda/bin")
         command = [_nvcc(), "-x", "cu", "-arch=native", "-Xcompiler", "-fPIC"]
     else:
-        command = [os.environ.get("CXX", "c++"), "-fPIC"]
-    with tempfile.TemporaryDirectory(prefix="eow-pbf-") as path:
+        command = [os.environ.get("CXX", "c++"), "-static" if sys.platform == "win32" else "-fPIC"]
+    with tempfile.TemporaryDirectory(prefix="eow-pbf-", ignore_cleanup_errors=sys.platform == "win32") as path:
         target = Path(path) / "pbf.so"
         subprocess.run([*command, "-std=c++17", "-O3", "-shared",
                         Path(__file__).with_name("pbf.cpp"), "-o", target], check=True)

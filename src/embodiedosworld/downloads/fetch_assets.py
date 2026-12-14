@@ -23,7 +23,7 @@ if __name__ == "__main__":
         _git("config", "remote.origin.promisor", "true")
         _git("config", "remote.origin.partialclonefilter", "blob:none")
     shallow = ROOT / ".git/shallow"
-    if not shallow.exists() or REV not in shallow.read_text().splitlines():
+    if not shallow.exists() or REV not in shallow.read_text(encoding="utf-8").splitlines():
         _git("fetch", "--depth=1", "--filter=blob:none", "--no-tags", "origin", REV)
     _git("sparse-checkout", "set", "--no-cone", *(
         f"/{folder}/{pattern}" for folder in FOLDERS

@@ -39,7 +39,7 @@ Claude Code, Codex, OpenCode and Robonix have driven robots in it. PhyAgentOS, O
 
 ## Quick start
 
-You need a Mac or a computer with Ubuntu, and two free tools, [Git and uv](docs/setup.md). A graphics card or an AI account is not needed.
+You need a computer with Windows, macOS or Ubuntu, and two free tools, [Git and uv](docs/setup.md). A graphics card or an AI account is not needed.
 
 ```sh
 git clone https://github.com/enkerewpo/EmbodiedOSWorld.git
@@ -72,7 +72,7 @@ Most robot simulators ask whether a policy reached the goal at the end. Embodied
 
 A dash means we found nothing about it in that project's code or documentation on December 13, 2026. [The full comparison](docs/comparison.md) covers more than 30 projects, from connected worlds to generated buildings and agents that drive robots, and says when another one is the better choice.
 
-Runs on Linux (x86 and Arm) and macOS. [GitHub's standard machines](https://github.com/enkerewpo/EmbodiedOSWorld/actions/workflows/quickstart.yml) run the quick start on all three.
+Runs on Windows, macOS and Linux (x86 and Arm). [GitHub's standard machines](https://github.com/enkerewpo/EmbodiedOSWorld/actions/workflows/quickstart.yml), which have no graphics card, run the quick start on all four.
 
 ## Cite EmbodiedOSWorld
 
@@ -90,4 +90,4 @@ If you use EmbodiedOSWorld in your work, please cite the GitHub project.
 
 ## License
 
-[Apache-2.0](LICENSE). [Menagerie models](scripts/fetch_assets.py) retain their upstream licenses. Kitchen assets and derived showcase media credit the RoboCasa Team, Lightwheel AI and Objaverse contributors under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [fixtures](docs/kitchen.md#attribution-and-modifications), [mesh modifications](docs/kitchen-assets.md) and [Poly Haven and ambientCG assets](docs/rendering.md#assets).
+[Apache-2.0](LICENSE). [Menagerie models](src/embodiedosworld/downloads/fetch_assets.py) retain their upstream licenses. Kitchen assets and derived showcase media credit the RoboCasa Team, Lightwheel AI and Objaverse contributors under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [fixtures](docs/kitchen.md#attribution-and-modifications), [mesh modifications](docs/kitchen-assets.md) and [Poly Haven and ambientCG assets](docs/rendering.md#assets).

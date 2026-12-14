@@ -50,7 +50,7 @@ These print JSON. They exit with 0 when the result is good and with 1 when it is
 
 | Script | What it does |
 | --- | --- |
-| [`fetch_assets.py`](../scripts/fetch_assets.py), [`fetch_kitchen.py`](../scripts/fetch_kitchen.py), [`fetch_render.py`](../scripts/fetch_render.py) | Download everything at once, for a computer that will be offline |
+| [`fetch_assets.py`](../src/embodiedosworld/downloads/fetch_assets.py), [`fetch_kitchen.py`](../src/embodiedosworld/downloads/fetch_kitchen.py), [`fetch_render.py`](../src/embodiedosworld/downloads/fetch_render.py) | Download everything at once, for a computer that will be offline |
 | [`demo.py`](../scripts/demo.py), [`showcase.py`](../scripts/showcase.py) | [Scripted demonstrations](showcase.md) |
 | [`collect_data.py`](../scripts/collect_data.py), [`view_data.py`](../scripts/view_data.py), [`export_data.py`](../scripts/export_data.py), [`teleop.py`](../scripts/teleop.py) | [Collect data](data.md) |
 | [`train_act.py`](../scripts/train_act.py), [`evaluate_act.py`](../scripts/evaluate_act.py) | [Train a policy](training.md) |

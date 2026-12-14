@@ -39,7 +39,7 @@ Claude Code、Codex、OpenCode 和 Robonix 均已在其中控制过机器人。P
 
 ## 快速开始
 
-支持 macOS 和 Ubuntu，需安装两个免费工具：[Git 和 uv](docs/zh/setup.md)。无需 GPU 或 AI 服务账号。
+支持 Windows、macOS 和 Ubuntu，需安装两个免费工具：[Git 和 uv](docs/zh/setup.md)。无需 GPU 或 AI 服务账号。
 
 ```sh
 git clone https://github.com/enkerewpo/EmbodiedOSWorld.git
@@ -72,7 +72,7 @@ cd EmbodiedOSWorld
 
 短横线表示截至 2026 年 12 月 13 日，在该项目的代码和文档中未找到相关内容。[完整比较](docs/zh/comparison.md)涵盖 30 多个项目，包括相连的世界、生成的楼宇和控制机器人的智能体，并说明在哪些情形下其他项目是更合适的选择。
 
-支持 Linux（x86 和 Arm）与 macOS。[GitHub 标准运行器](https://github.com/enkerewpo/EmbodiedOSWorld/actions/workflows/quickstart.yml)在这三个平台上均运行了快速开始流程。
+支持 Windows、macOS 和 Linux（x86 与 Arm）。[GitHub 标准运行器](https://github.com/enkerewpo/EmbodiedOSWorld/actions/workflows/quickstart.yml)不配备 GPU，在这四种平台上均运行了快速开始流程。
 
 ## 引用
 
@@ -90,4 +90,4 @@ cd EmbodiedOSWorld
 
 ## 许可证
 
-[Apache-2.0](LICENSE)。[Menagerie 模型](scripts/fetch_assets.py)保留其上游许可证。厨房素材及衍生的展示媒体按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 署名 RoboCasa Team、Lightwheel AI 和 Objaverse 贡献者。参见[固定装置](docs/zh/kitchen.md#attribution-and-modifications)、[网格修改](docs/zh/kitchen-assets.md)以及 [Poly Haven 和 ambientCG 素材](docs/zh/rendering.md#assets)。
+[Apache-2.0](LICENSE)。[Menagerie 模型](src/embodiedosworld/downloads/fetch_assets.py)保留其上游许可证。厨房素材及衍生的展示媒体按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 署名 RoboCasa Team、Lightwheel AI 和 Objaverse 贡献者。参见[固定装置](docs/zh/kitchen.md#attribution-and-modifications)、[网格修改](docs/zh/kitchen-assets.md)以及 [Poly Haven 和 ambientCG 素材](docs/zh/rendering.md#assets)。

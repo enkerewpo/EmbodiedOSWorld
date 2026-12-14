@@ -15,7 +15,7 @@ PILOT = sorted((ROOT / "results").glob("*/tidy-*.json"))
 
 def altered(tmp_path, **changes):
     path = tmp_path / "result.json"
-    path.write_text(json.dumps(json.loads(PILOT[0].read_text()) | changes))
+    path.write_text(json.dumps(json.loads(PILOT[0].read_text(encoding="utf-8")) | changes), encoding="utf-8")
     return path
 
 
@@ -24,7 +24,7 @@ def test_replay_confirms_a_result():
 
 
 def test_a_better_score_is_found_out(tmp_path):
-    result = json.loads(PILOT[0].read_text())
+    result = json.loads(PILOT[0].read_text(encoding="utf-8"))
     assert result["score"]["success"]
     assert "replay" in results.check(altered(tmp_path, calls=result["calls"][:20]))
 

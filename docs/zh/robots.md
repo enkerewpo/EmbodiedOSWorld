@@ -174,4 +174,4 @@ worker 将工具位置换算为关节运动，并使机械臂保持在桌面和�
 
 ## 模型许可证 {#model-licenses}
 
-所有机器人模型均来自 Google DeepMind 维护的 [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie)。[`fetch_assets.py`](../../scripts/fetch_assets.py) 下载每种机器人的模型及其许可证文件。项目添加了控制器、相机和表面细节，并修改了 TIAGo 的底盘和手指接触。全部关节限位和初始姿态见 [`robots.py`](../../src/embodiedosworld/robots/__init__.py)。
+所有机器人模型均来自 Google DeepMind 维护的 [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie)。[`fetch_assets.py`](../../src/embodiedosworld/downloads/fetch_assets.py) 下载每种机器人的模型及其许可证文件。项目添加了控制器、相机和表面细节，并修改了 TIAGo 的底盘和手指接触。全部关节限位和初始姿态见 [`robots.py`](../../src/embodiedosworld/robots/__init__.py)。

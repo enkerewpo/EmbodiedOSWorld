@@ -60,9 +60,11 @@ After the merge we keep a copy of each file under its checksum, so your block su
 
 | Folder | What is in it |
 | --- | --- |
-| [`src/embodiedosworld`](../src/embodiedosworld) | What you import: `robot.py`, `sdk.py`, `camera.py`, `predicates.py`, and the commands `author`, `server` and `cli` |
-| [`blocks`](../src/embodiedosworld/blocks) | One folder per block, and in `__init__.py` the parts that blocks are made of |
-| [`scenes`](../src/embodiedosworld/scenes) | Scene files, rooms, furniture and the model that MuJoCo runs |
+| [`src/embodiedosworld`](../src/embodiedosworld) | What you import: `robot.py`, `sdk.py`, `camera.py`, `predicates.py`, and the commands `server` and `cli` |
+| [`blocks/library`](../src/embodiedosworld/blocks/library) | The blocks, one folder each, sorted into buildings, street, furniture, objects, devices and industry |
+| [`blocks`](../src/embodiedosworld/blocks) | What blocks are made of and how they run. [How a block works](inside-a-block.md#where-this-is-in-the-code) goes through the files |
+| [`author`](../src/embodiedosworld/author) | The commands that check a scene or a block, try a solution and write a test |
+| [`scenes`](../src/embodiedosworld/scenes) | Scene files, rooms, materials and the model that MuJoCo runs |
 | [`robots`](../src/embodiedosworld/robots) | Robot data, grippers and the walking robot dog |
 | [`rendering`](../src/embodiedosworld/rendering) | Pictures, baked light and export |
 | [`episodes`](../src/embodiedosworld/episodes) | A scored run: devices, orders, faults, recording and verdict |

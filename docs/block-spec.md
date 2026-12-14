@@ -7,7 +7,7 @@ This is version 1 of the format, `block.v1`. [Build with blocks](blocks.md) expl
 | Layer | File | Says |
 | --- | --- | --- |
 | Block | `block.json` and `block.py` | What one thing is, looks like and does |
-| Scene | `scene.json` | Which blocks, furniture and objects stand where |
+| Scene | `scene.json` | Which blocks stand where |
 | Task | `task.bddl` | What must be true at the end |
 
 Each layer only refers to the one above it. A block knows nothing about scenes, and a scene knows nothing about tasks.
@@ -32,6 +32,7 @@ vending_machine/
 | `description` | ✓ | One line that says what it is and what it can do |
 | `author` | ✓ | You, or your project |
 | `license` | ✓ | [SPDX name](https://spdx.org/licenses/) of the license of your code |
+| `parts` | | Doors, drawers and shelves that a scene may name, as `{"drawer": "the upper drawer"}`. Other names are refused ✓ |
 | `properties` | | State that others can read, as `{"name": {"enum": [...]}}` or `{"name": {"type": "integer"}}` |
 | `actions` | | Buttons, as `{"name": {"description", "result", "within"}}` |
 | `files` | | Assets, see below |
@@ -45,10 +46,15 @@ One class that inherits from `Block`, with the same options for everybody:
 | Member | Meaning |
 | --- | --- |
 | `size` | Width, depth and height in meters. The built block must fit, within 5 cm ✓ |
-| Other lower-case attributes | Options that a scene may set, with their default |
+| Your own lower-case attributes | Options that a scene may set, with their default |
 | `build(self, a)` | Makes the parts. Runs once |
 | `step(self)` | The logic. Runs every simulated millisecond |
-| `places()` | Surfaces and rooms where a scene can put things |
+| `places()` | Surfaces and rooms where a scene can put things. The one called `top` also goes by the name of the block |
+| `loose` | `True` for things that can be picked up and knocked over, such as a cup |
+| `flat` | `True` for things that others may stand on, such as a rug |
+| `main` | The part that a task means when it names the block, such as the body of a fridge |
+| `clearance` | `True` if the moving parts never rub against each other. They then also push what is in their way |
+| `origin` | The point that counts as the position of the block, if it is not the floor |
 | `state` | A `dict` with the properties of the sheet ✓ |
 
 It may import `embodiedosworld`, `mujoco`, `numpy` and Python's standard library. It must not open network connections, start programs or write files.

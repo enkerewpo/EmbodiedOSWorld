@@ -1,8 +1,8 @@
 # 用积木搭建
 
-一个积木就是一个东西，连同它的工作方式。以电梯为例：它有门、轿厢、会亮的按钮，还有让它们动起来的程序。机器人用手指按下按钮，电梯就过来。
+一个积木就是一个东西，连同它的工作方式。杯子能拿起来，抽屉能拉开，电梯有门、有会亮的按钮，还有让它们动起来的程序。场景里的一切都是积木，小到一本书，大到一栋办公楼。
 
-把积木写进场景文件，就能得到一条街、一个车间或一栋三层办公楼。不用打开 3D 编辑器，也不用下载庞大的素材包。
+把积木写进场景文件，就能得到一张餐桌、一条街或一栋三层办公楼。不用打开 3D 编辑器，也不用下载庞大的素材包。
 
 ```json
 {
@@ -11,21 +11,30 @@
   "blocks": [
     {"block": "road", "name": "street", "at": [0, 0]},
     {"block": "crosswalk", "name": "crossing", "at": [0, 0]},
-    {"block": "traffic_light", "name": "signal", "at": [2.4, -3.9]},
+    {"block": "traffic_light", "at": [2.4, -3.9]},
     {"block": "building", "name": "office", "at": [0, 16],
-     "options": {"floors": [["lobby"], ["office", "meeting"]]}}
+     "options": {"floors": [["lobby"], ["office", "meeting"]]}},
+    {"block": "desk", "name": "desk",
+     "on": "office:meeting", "at": [0, 1]},
+    {"block": "mug", "on": "desk", "at": [0.2, 0]}
   ]
 }
 ```
 
-<Plate photo="blocks" tall alt="33 个积木，各放在一个底座上：建筑、街道、门、电梯、设备和街道设施，还有一个空底座留给你" caption="全部积木，各按底座大小缩放" />
+<Plate photo="blocks-home" :tall="2250" alt="家具和物品，各放在一个底座上：沙发、扶手椅、桌子、椅子、书架、冰箱、烤箱、植物、杯子、马克杯、玻璃杯、瓶子、碗、盘子、书、篮子和包裹" caption="家具和物品，各按底座大小缩放" />
 
-`at` 的单位是米，`turn` 的单位是度。积木默认朝南，即 `-y` 方向，需要时再转动。`options` 用来调整积木，例如大小、楼层或颜色。
+<Plate photo="blocks" :tall="1700" alt="建筑、街道、门、电梯、设备和街道设施，各放在一个底座上，还有一个空底座留给你" caption="建筑、街道、设备和机器，各按底座大小缩放" />
+
+`at` 的单位是米，`turn` 的单位是度。写了 `on`，积木就放在另一个积木上面，`at` 从那个表面的中心算起。积木默认朝南，即 `-y` 方向，需要时再转动。`options` 用来调整积木，例如大小、楼层或颜色。
 
 ## 自带的积木 {#the-blocks-that-come-with-it}
 
-| 地点 | 积木 |
+现在有 63 个积木可以直接用。
+
+| 类别 | 积木 |
 | --- | --- |
+| 家具 | `sofa` · `armchair` · `dining_table` · `dining_chair` · `desk` · `coffee_table` · `side_table` · `counter` · `sideboard` · `bookcase` · `open_shelf` · `fridge` · `oven` · `microwave` · `rug` · `plant` · `small_plant` · `planter_box` · `garden_table` · `garden_bench` |
+| 物品 | `cup` · `mug` · `glass` · `bottle` · `small_bottle` · `bowl` · `plate` · `book` · `basket` · `cube` · `parcel` |
 | 建筑 | `building`（含房间、楼层、入口、楼梯和电梯） · `apartments` · `cafe` · `automatic_door` · `sliding_door` · `hinged_door` · `stairs` · `ramp` · `elevator` · `escalator` |
 | 街道 | `intersection` · `road` · `crosswalk` · `traffic_light` · `street_lamp` · `parked_car` · `tree` · `hedge` · `bench` · `trash_can` · `bollard` · `hydrant` · `bike_rack` · `power_box` |
 | 设备 | `coffee_machine` · `washing_machine` · `vending_machine` · `parcel_locker` · `access_gate` · `workstation` |
@@ -35,7 +44,7 @@
 
 ## 写一个积木 {#write-a-block}
 
-一个积木就是一个文件夹，里面有两个小文件。下面是一个完整的积木，[`examples/blocks/wall_lamp`](../../examples/blocks/wall_lamp)。
+一个积木就是一个文件夹，里面有两个小文件。[积木的原理](inside-a-block.md)一步步说明它们怎样变成能用的东西。下面是一个完整的积木，[`examples/blocks/wall_lamp`](../../examples/blocks/wall_lamp)。
 
 `block.py` 写它的外形和行为。
 
@@ -101,19 +110,16 @@ class WallLamp(Block):
 
 ### 从按下按钮到产生效果 {#functions}
 
-这是积木的核心：一个按钮，几行逻辑，世界里就有东西随之改变。下面是售货机的代码，有删减。
+这是积木的核心：一个按钮，几行逻辑，世界里就有东西随之改变。售货机里就是这几行。
 
 ```python
-def step(self):
-    for n, key in self.keys.items():
-        if key.pressed and self.chosen is None:
-            self.chosen, self.since = n, self.time
-    if self.chosen and self.time > self.since + 6:
-        self.chosen = None
-    for n, fall in self.falls.items():
-        fall.target = self.drop[n] if n == self.chosen else 0
-    self.shown.show(self.chosen or "--")
+if key.pressed:
+    self.chosen = n             # which drink
+fall.target = self.drop[n]      # its can goes down into the tray
+self.shown.show(self.chosen)    # the screen shows the number
 ```
+
+[从按下按钮到饮料落下，完整走一遍](inside-a-block.md#function)
 
 <Functions />
 

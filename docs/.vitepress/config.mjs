@@ -15,7 +15,7 @@ const menu = [
   ['Join in', '参与建设', [
     ['contribute', 'Contribute', '怎样贡献'], ['roadmap', 'Goal and roadmap', '目标和路线图'], ['block-spec', 'Block specification', '积木规范']]],
   ['What is in the box', '有什么', [
-    ['blocks', 'Building blocks', '积木'], ['scenes', 'Scenes', '场景'], ['positioning', 'Outdoor positioning', '户外定位'],
+    ['blocks', 'Building blocks', '积木'], ['inside-a-block', 'How a block works', '积木的原理'], ['scenes', 'Scenes', '场景'], ['positioning', 'Outdoor positioning', '户外定位'],
     ['robots', 'Robots', '机器人'], ['tasks', 'Tasks and scoring', '任务和评分'], ['events', 'Instructions and faults', '指令和故障'],
     ['world', 'Simulated time', '仿真时间'], ['recording', 'Recordings', '记录']]],
   ['Guides', '指南', [

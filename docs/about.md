@@ -6,7 +6,7 @@ EmbodiedOSWorld is an open-source simulator and benchmark environment for embodi
 | --- | --- |
 | **Tests** | LLM and VLM agents, coding agents, agentic operating systems, navigation (VLN) and manipulation (VLA) policies |
 | **Connects through** | Programs in any language, MCP, a shell, gRPC |
-| **World** | Streets, an office with a working elevator, a factory hall, an apartment, a patio and kitchens, built from 33 blocks |
+| **World** | Streets, an office with a working elevator, a factory hall, an apartment, a patio and kitchens, built from 63 blocks |
 | **Robots** | Franka Panda, PAL TIAGo (mobile), UR5e, Kinova Gen3, xArm7, AgileX PiPER, Unitree Go2 (robot dog) |
 | **Sensors** | RGB-D cameras, joints, gripper, odometry, GNSS with RTK |
 | **Tasks** | Goals in BDDL and rules, checked at every simulated millisecond |

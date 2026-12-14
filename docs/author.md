@@ -1,6 +1,6 @@
 # Let a model build the test
 
-A coding agent such as Codex or Claude Code can build a new room here, put furniture and objects in it, write the task in BDDL and run it. You describe the test you want in a sentence. Nobody opens a 3D editor.
+A coding agent such as Codex or Claude Code can build a new room here, furnish it with [blocks](blocks.md), write the task in BDDL and run it. You describe the test you want in a sentence. Nobody opens a 3D editor.
 
 ```text
 Read AGENTS.md. Build a small study with a window, and a task in which
@@ -22,7 +22,7 @@ Check the scene, solve the task once and show me the video.
 
 | Step | Command | What comes back |
 | --- | --- | --- |
-| Choose | `assets` | Rooms, 20 pieces of furniture and 10 kinds of objects, with sizes and surfaces |
+| Choose | `assets` | Rooms and [63 blocks](blocks.md), from a cup to an office building, with sizes and surfaces |
 | Build | `check` | Problems in plain words, two pictures and a floor plan |
 | Prove | `try` | Whether a solution reaches the goal, with a video |
 | Use | `episode` | A test file for the system you want to evaluate |
@@ -31,26 +31,25 @@ Every command prints JSON. Put `uv run python -m embodiedosworld.author` in fron
 
 ## The scene
 
-A scene file names a room, its furniture and the objects in it. This is enough for a room with a window, a sofa and a blue block.
+A scene file names a room and the blocks in it. This is enough for a room with a window, a sofa and a blue block.
 
 ```json
 {
   "schema": "scene.v1",
   "room": {"x": [-2.6, 3.2], "y": [-2.6, 2.8],
            "floor": "wood", "windows": ["east"]},
-  "furniture": [
-    {"asset": "sofa", "name": "sofa.n.01_1",
-     "at": [1.5, -2.05], "turn": 180}
-  ],
-  "objects": [
-    {"asset": "block", "name": "block.n.01_1", "color": "blue",
-     "on": "table.n.02_1", "at": [0.06, -0.22]}
+  "blocks": [
+    {"block": "sofa", "name": "sofa.n.01_1",
+     "at": [1.5, -2.05], "turn": 180},
+    {"block": "cube", "name": "block.n.01_1",
+     "on": "table.n.02_1", "at": [0.06, -0.22],
+     "options": {"color": "blue"}}
   ]
 }
 ```
 
 - The robot stands at `[0, 0]` and looks along `+x`, toward the east wall. Its worktable, `table.n.02_1`, is always there.
-- Lengths are in meters and `turn` is in degrees. At 0 degrees furniture faces south, along `-y`.
+- Lengths are in meters and `turn` is in degrees. At 0 degrees a block faces south, along `-y`.
 - With `on`, `at` counts from the center of that surface.
 - Write `"base": "apartment"` in place of `room` to start from a room that comes with EmbodiedOSWorld. `patio`, `connected` and `kitchen` work too.
 

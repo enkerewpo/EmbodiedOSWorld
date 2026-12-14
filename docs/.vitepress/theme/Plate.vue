@@ -6,7 +6,7 @@ import { preview } from './preview'
 
 const props = defineProps({
   photo: String,
-  tall: Boolean, // phones get <photo>-tall.webp, an upright version
+  tall: Number, // phones get <photo>-tall.webp, an upright version 1080 wide and this high
   clip: String, // a short silent loop from media/clips instead of a picture
   alt: { type: String, required: true },
   caption: { type: String, required: true },
@@ -41,7 +41,7 @@ function zoom(event) {
     <component :is="clip && !link ? 'div' : 'a'" :href="clip && !link ? null : link ? withBase(link) : file('.jpg')" :class="{ zoomable: !link && !clip }" @click="zoom">
       <Clip v-if="clip" :name="clip" :label="alt" />
       <picture v-else>
-        <source v-if="tall" media="(max-width: 620px)" type="image/webp" :srcset="file('-tall.webp')" width="1080" height="1700">
+        <source v-if="tall" media="(max-width: 620px)" type="image/webp" :srcset="file('-tall.webp')" width="1080" :height="tall">
         <source type="image/webp" :srcset="sources('webp')" :sizes="sizes">
         <img :src="file('.jpg')" :srcset="sources('jpg')" :sizes="sizes" :alt="alt"
              :style="preview('gallery/' + photo)" width="1600" height="900" loading="lazy" decoding="async">

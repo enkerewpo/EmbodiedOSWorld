@@ -11,7 +11,7 @@ EmbodiedOSWorld is an open-source simulator and benchmark environment for embodi
 <p align="center"><img src="docs/media/moves.webp" width="860" alt="Unitree Go2 climbs the entrance steps, opens a door with an arm on its back and sets a parcel on a desk; TIAGo presses the elevator button"></p>
 
 - **The scenes and tasks are yours.** Design any place, choose the robot and write down the result you want. The streets, rooms and tasks that come with it are [examples](docs/tasks.md) to copy from.
-- **Build with [blocks](docs/blocks.md).** A block joins the shape of a thing, its materials, its moving parts and the program that runs it. Elevators, automatic doors, traffic lights, conveyors and whole buildings go into a short text file. No 3D editor and no huge download.
+- **Build with [blocks](docs/blocks.md).** Everything in a scene is a block: cups and bottles, tables and chairs, elevators, traffic lights, conveyors, whole buildings. A block joins the shape of a thing, its materials, its moving parts and the program that runs it. Write them into a short text file, or [make your own](docs/inside-a-block.md). No 3D editor and no huge download.
 - **One world, indoors and outdoors.** [TIAGo](docs/scenes.md#street-and-office) crosses the street, takes the ramp, passes the automatic door, calls the elevator with its finger and gets out on the third floor, in one physical scene. A [Unitree Go2](docs/robots.md#unitree-go2) takes the stairs, and with an arm on its back it [fetches a parcel](docs/robots.md#with-an-arm).
 - **[Satellite positioning](docs/positioning.md) with RTK**, which gets worse beside the buildings and ends at the door.
 - **Press a button, and something happens.** Phones, coffee makers, washing machines, parcel lockers: form, buttons, logic, motors and screens are described together, [in two small files](docs/blocks.md#functions).
@@ -21,7 +21,9 @@ EmbodiedOSWorld is an open-source simulator and benchmark environment for embodi
 - **[Eight robots](docs/robots.md).** Franka Panda, UR5e, Kinova Gen3, xArm7, AgileX PiPER, the mobile manipulator PAL TIAGo and the robot dog Unitree Go2, alone or with a PiPER arm on its back. The trained gaits of both dogs come with the code.
 - **Any system can connect.** Coding agents, agentic operating systems, large models, and navigation and manipulation policies, through [a Python library](docs/agents.md#write-a-program), MCP, a shell or gRPC.
 
-<p align="center"><img src="docs/media/gallery/blocks.jpg" width="860" alt="Thirty-three blocks, each on its own plinth, and one empty plinth for yours"></p>
+<p align="center"><img src="docs/media/gallery/blocks-home.jpg" width="860" alt="Furniture and objects, each on its own plinth: sofas, tables, chairs, fridge, oven, plants, cups, bottles, bowls and books"></p>
+
+<p align="center"><img src="docs/media/gallery/blocks.jpg" width="860" alt="Buildings, streets, doors, elevators, devices and machines, each on its own plinth, and one empty plinth for yours"></p>
 
 ## Build it with us
 
@@ -37,7 +39,7 @@ Claude Code, Codex, OpenCode and Robonix have driven robots in it. PhyAgentOS, O
 
 ## Quick start
 
-With [Git, uv and OpenGL](docs/setup.md) on macOS or Ubuntu, run the scripted Panda episode. No GPU or model key is required.
+You need a Mac or a computer with Ubuntu, and two free tools, [Git and uv](docs/setup.md). A graphics card or an AI account is not needed.
 
 ```sh
 git clone https://github.com/enkerewpo/EmbodiedOSWorld.git
@@ -45,9 +47,12 @@ cd EmbodiedOSWorld
 ./quickstart
 ```
 
-Panda lifts the orange cup and leaves the drawer closed. Look for **VALID — PASS** and **Goal A@2 PASS**. Open `observer.mp4` and `result.json` in the printed trial directory.
+The first run takes a few minutes, because it downloads Python packages and a robot arm. Then a short script plays one test. The arm is told to move a mug, then to lift the orange cup instead, and its camera goes dark for half a second. At the end you see `VALID — PASS` and the name of a folder. `observer.mp4` in that folder is the film.
 
-- [Inspect the episode](docs/first-episode.md) and run a negative control that opens the drawer for one millisecond.
+Next, put something of your own in place of the script.
+
+- [Build a street or a room](docs/use.md#build-a-place) from a short file.
+- [Understand what you saw](docs/first-episode.md), step by step.
 - [Connect an agent](docs/agents.md) or start from the [minimal gRPC client](examples/minimal_os/client.py). Claude Code, OpenCode and Codex are examples of connected clients.
 - [Let a model build the test](docs/author.md). Ask Codex, Claude Code or another coding agent for a new room and a BDDL task. It checks the scene, solves the task and shows you the video.
 - [Record demonstrations](docs/data.md) and export LeRobot v3, RLDS/TFDS or robomimic HDF5.

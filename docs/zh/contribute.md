@@ -60,9 +60,11 @@ EmbodiedOSWorld 是一个积木库，用的人越多，里面的东西就越多�
 
 | 目录 | 内容 |
 | --- | --- |
-| [`src/embodiedosworld`](../../src/embodiedosworld) | 供你导入的模块：`robot.py`、`sdk.py`、`camera.py`、`predicates.py`，以及命令 `author`、`server`、`cli` |
-| [`blocks`](../../src/embodiedosworld/blocks) | 每个积木一个目录，`__init__.py` 里是搭积木用的零件 |
-| [`scenes`](../../src/embodiedosworld/scenes) | 场景文件、房间、家具，以及 MuJoCo 运行的模型 |
+| [`src/embodiedosworld`](../../src/embodiedosworld) | 供你导入的模块：`robot.py`、`sdk.py`、`camera.py`、`predicates.py`，以及命令 `server`、`cli` |
+| [`blocks/library`](../../src/embodiedosworld/blocks/library) | 全部积木，每个一个文件夹，分为建筑、街道、家具、物品、设备和工业 |
+| [`blocks`](../../src/embodiedosworld/blocks) | 积木由什么组成、怎样运转。[积木的原理](inside-a-block.md#where-this-is-in-the-code)逐个介绍这些文件 |
+| [`author`](../../src/embodiedosworld/author) | 检查场景和积木、试跑解法、生成测试文件的命令 |
+| [`scenes`](../../src/embodiedosworld/scenes) | 场景文件、房间、材质，以及 MuJoCo 运行的模型 |
 | [`robots`](../../src/embodiedosworld/robots) | 机器人参数、夹爪、会走路的机器狗 |
 | [`rendering`](../../src/embodiedosworld/rendering) | 画面、烘焙光照和导出 |
 | [`episodes`](../../src/embodiedosworld/episodes) | 一次计分的测试：设备、指令、故障、录制和判定 |

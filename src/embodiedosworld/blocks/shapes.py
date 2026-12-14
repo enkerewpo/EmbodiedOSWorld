@@ -17,6 +17,48 @@ def pipe(a, finish, start, end, radius):
             fromto=[*(start-a.origin), *(end-a.origin)], contype=0, conaffinity=0)
 
 
+def porch(a, rise, half=1.9, width=3., start=4.3, side=1, name=""):
+    """Landing, steps and a ramp in front of a door at the zero of `a`, down to a street that is `rise` lower.
+
+    The ramp begins `start` meters to the right (`side` 1) or to the left (-1). Without `side` there is none. `name`
+    goes before the names of both. Needs the finishes pavers, basalt, cast and bronze.
+    """
+    deep, reach = 1.7, start if side else half
+    a.box("pavers", ((side or 1)*(reach-half)/2, -deep/2, -rise/2), (reach+half, deep, rise))
+    steps = -int(-rise//.17)
+    a.block("stairs", (0, -deep-steps*.16, -rise), name=name+"steps", rise=rise, width=width, going=.32,
+            rails=False, finish="pavers")
+    for j in range(steps):
+        trim(a, "iron", (0, -deep-.32*(j+1)+.044, .001-j*rise/steps), (width, .034, .003))
+    if side:
+        _ramp(a, rise, half, start, side, name)
+
+
+def _ramp(a, rise, half, start, side, name):
+    run = 12*rise
+    a.block("ramp", (side*(start+run/2), -.91, -rise), turn=90*side, name=name+"ramp", rise=rise, width=1.26,
+            rails=False, finish="cast")
+    # Recess the supporting plinth under the sloping deck.
+    count = max(1, round(run/.10))
+    for j in range(count):
+        height = rise*(1-(j+1)/count)-.026
+        if height > 0:
+            a.box("basalt", (side*(start+run*(j+.5)/count), -.91, -rise+height/2), (run/count, 1.24, height))
+    posts = max(1, round(run/.92))
+    level = [half-.21, 3.] if start > half+1.5 else []
+    for y in (-1.55, -.27):
+        # Beside the steps only the street side needs a rail. The other side is the wall.
+        flat = level if y < -1 else []
+        for x in flat+[start+run*j/posts for j in range(posts+1)]:
+            z = -max(0, x-start)/12
+            pipe(a, "iron", (side*x, y, z-.04), (side*x, y, z+.94), .028)
+        for h in (.14, .54, .94):
+            finish = "bronze" if h == .94 else "iron"
+            if flat:
+                pipe(a, finish, (side*flat[0], y, h), (side*start, y, h), .026)
+            pipe(a, finish, (side*start, y, h), (side*(start+run), y, h-rise), .026)
+
+
 def texture(a, files, name, path, tile, tint=(1., 1., 1.)):
     a.finish(name, tint)
     MAPS[name] = (dict(color=files[path+"/Diffuse.jpg"], normal=files[path+"/nor_gl.jpg"],

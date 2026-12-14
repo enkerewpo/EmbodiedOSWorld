@@ -12,7 +12,7 @@ Put blocks into a scene file and you have a kitchen table, a street or an office
     {"block": "road", "name": "street", "at": [0, 0]},
     {"block": "crosswalk", "name": "crossing", "at": [0, 0]},
     {"block": "traffic_light", "at": [2.4, -3.9]},
-    {"block": "building", "name": "office", "at": [0, 16],
+    {"block": "office", "name": "office", "at": [0, 16],
      "options": {"floors": [["lobby"], ["office", "meeting"]]}},
     {"block": "desk", "name": "desk",
      "on": "office:meeting", "at": [0, 1]},

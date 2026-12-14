@@ -5,9 +5,10 @@ from mujoco import mjtGeom
 from embodiedosworld.scenes.furniture import model, planter, proxy
 from embodiedosworld.blocks import Block
 
-from embodiedosworld.blocks.shapes import scan, pipe, specimen, texture, trim
+from embodiedosworld.blocks.shapes import pipe, porch, scan, specimen, texture, trim
 
-class Building(Block):
+
+class Office(Block):
     """Stories with rooms, an elevator, stairs and an entrance. The entrance is at the front."""
     floors = [["lobby"], ["office", "meeting"], ["studio", "lab"]]  # room names of every story, left to right
     width = 14.
@@ -41,6 +42,10 @@ class Building(Block):
     def _edges(self, names):
         inner = self.width-.4
         return [-inner/2+i*inner/len(names) for i in range(len(names)+1)]
+
+    @property
+    def rooms(self):
+        return list(self.places())
 
     def places(self):
         out = {}
@@ -97,7 +102,7 @@ class Building(Block):
         if self.front:
             self._entrance(a.turned((0, -d, 0), 0), w)
         elif self.rise:
-            self._approach(a.turned((0, -d, 0), 0))
+            porch(a.turned((0, -d, 0), 0), self.rise)
 
     def _masonry(self, a, x, y, z, width, depth, height):
         # The box UVs run horizontally on the local X face.
@@ -472,11 +477,7 @@ class Building(Block):
         if self.entrance == "sliding_door":
             self._slider(a)
         elif self.entrance != "open":
-            entrance = a.block(self.entrance, (0, .10), name="entrance")
-            if self.entrance == "automatic_door":
-                # At 0.7 m/s the stock servo lags by more than the 20 mm obstruction threshold.
-                for motor in (entrance.left, entrance.right):
-                    a.spec.actuator(motor.name).set_to_position(kp=100000, dampratio=1)
+            a.block(self.entrance, (0, .10), name="entrance")
         a.box("bronze", (0, -.95, 2.81), (4.55, 1.96, .20))
         trim(a, "iron", (0, -.95, 2.916), (4.59, 1.99, .03))
         trim(a, "alloy", (0, -.95, 2.70), (4.56, 1.97, .04))
@@ -505,7 +506,7 @@ class Building(Block):
         for j in range(32):
             trim(a, "alloy", (0, .25+.048*j, .010), (2.83, .013, .003))
         if self.rise:
-            self._approach(a)
+            porch(a, self.rise)
         if w > 4.7:
             self._bed(a, -(w+2.22)/2, -.94, w-2.22, -self.rise)
             if not self.rise:
@@ -522,36 +523,6 @@ class Building(Block):
                   scale, j*2.4, leaves=True)
         for side in (-1, 1):
             model(a, "potted_plant_01", (x+side*(length/2-.5), y+.14, z+.49), 1.44, side, leaves=True)
-
-    def _approach(self, a):
-        deep = 1.7
-        a.box("pavers", (1.2, -deep/2, -self.rise/2), (6.2, deep, self.rise))
-        steps = -int(-self.rise//.17)
-        a.block("stairs", (0, -deep-steps*.16, -self.rise), name="steps", rise=self.rise,
-                width=3., going=.32, rails=False, finish="pavers")
-        for j in range(steps):
-            trim(a, "iron", (0, -deep-.32*(j+1)+.044, .001-j*self.rise/steps), (3., .034, .003))
-        run = 12*self.rise
-        a.block("ramp", (4.3+run/2, -.91, -self.rise), turn=90, name="ramp", rise=self.rise,
-                width=1.26, rails=False, finish="cast")
-        # Recess the supporting plinth under the sloping deck.
-        count = max(1, round(run/.10))
-        for j in range(count):
-            height = self.rise*(1-(j+1)/count)-.026
-            if height > 0:
-                a.box("basalt", (4.3+run*(j+.5)/count, -.91, -self.rise+height/2),
-                      (run/count, 1.24, height))
-        for y in (-1.55, -.27):
-            start = 1.69 if y < -1 else 4.3
-            posts = max(1, round(run/.92))
-            for x in ([start, 3.] if start < 4 else [])+[4.3+run*j/posts for j in range(posts+1)]:
-                z = -max(0, x-4.3)/12
-                pipe(a, "iron", (x, y, z-.04), (x, y, z+.94), .028)
-            for h in (.14, .54, .94):
-                finish = "bronze" if h == .94 else "iron"
-                if start < 4:
-                    pipe(a, finish, (start, y, h), (4.3, y, h), .026)
-                pipe(a, finish, (4.3, y, h), (4.3+run, y, h-self.rise), .026)
 
     def _plant(self, a, x, y, j, angle):
         pipe(a, "bronze", (x, y, .01), (x, y, .08), .195)

@@ -1,6 +1,6 @@
 {
   "schema": "block.v1",
-  "description": "Stories with rooms, an elevator, stairs, a ramp and an entrance",
+  "description": "Furnished office building with an elevator, stairs, a ramp and an entrance",
   "author": "EmbodiedOSWorld",
   "license": "Apache-2.0",
   "actions": {

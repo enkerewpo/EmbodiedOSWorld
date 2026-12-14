@@ -72,7 +72,7 @@ Everything in a scene is a block: cups and bottles, tables and chairs, doors, el
 ```json
 {"blocks": [
   {"block": "crosswalk", "at": [0, 0]},
-  {"block": "building", "name": "office", "at": [0, 16]},
+  {"block": "office", "name": "office", "at": [0, 16]},
   {"block": "dining_table", "name": "table",
    "on": "office:lobby", "at": [-2, 0]},
   {"block": "cup", "on": "table", "at": [0.2, 0]}

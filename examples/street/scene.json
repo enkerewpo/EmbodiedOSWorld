@@ -6,7 +6,7 @@
   "blocks": [
     {"block": "intersection", "name": "street", "at": [-11.5, 0], "options": {"east": 11.5, "external_east": true}},
     {"block": "crosswalk", "name": "crossing", "at": [0, 0]},
-    {"block": "building", "name": "office", "at": [0, 16], "options": {"rise": 0.34, "elevator_start": 3}},
+    {"block": "office", "name": "office", "at": [0, 16], "options": {"rise": 0.34, "elevator_start": 3}},
     {"block": "cafe", "name": "cafe", "at": [15.75, 14.1]},
     {"block": "apartments", "name": "apartments", "at": [-25.65, 14]},
     {"block": "traffic_light", "name": "signal", "at": [1.87, -3.93], "turn": 90, "options": {"pedestrian_turn": 90, "walk": 20}},

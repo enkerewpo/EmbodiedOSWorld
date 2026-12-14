@@ -60,7 +60,7 @@ Or write the scene yourself.
   "blocks": [
     {"block": "road", "at": [0, 0]},
     {"block": "crosswalk", "at": [0, 0]},
-    {"block": "building", "name": "office", "at": [0, 16]}
+    {"block": "office", "name": "office", "at": [0, 16]}
   ]
 }
 ```

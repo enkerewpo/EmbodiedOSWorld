@@ -13,7 +13,7 @@ if __name__ == "__main__":
     if not os.getenv("EMBODIEDOSWORLD_ASSETS") and not (base/folder/"panda.xml").exists():
         base = ROOT.parent/"quickstart"
     source = f"https://raw.githubusercontent.com/google-deepmind/mujoco_menagerie/{REV}/{folder}"
-    manifest = Path(__file__).with_name("panda.sha256").read_text().splitlines()
+    manifest = Path(__file__).resolve().with_name("panda.sha256").read_text().splitlines()
     files = {name: (int(size), digest) for digest, size, name in map(str.split, manifest)}
     print(f"Menagerie Panda {REV}", flush=True)
     fetch_files(base/folder, source, files)

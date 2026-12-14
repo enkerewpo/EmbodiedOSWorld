@@ -6,9 +6,9 @@ import { preview } from './preview'
 
 const zh = useData().lang.value.startsWith('zh')
 const views = zh ? [
-  ['看到的', '185 个小形状，各有材质。相机和所有画面用的都是它们'],
-  ['碰得到的', '14 个简单的实心形状：8 块面板和 6 个按钮。轮子和手指撞上的是它们'],
-  ['会动的', '6 罐饮料，6 个按钮和它们的灯圈，还有屏幕上的数字']
+  ['外观', '185 个带材质的几何体，用于相机图像和渲染画面'],
+  ['碰撞', '14 个简化的实心几何体，包括 8 块面板和 6 个按钮，用于与底盘和夹爪的接触计算'],
+  ['活动部件', '6 罐饮料、6 个带灯圈的按钮和屏幕数字']
 ] : [
   ['What you see', '185 small shapes with their materials. Every camera and every picture uses them'],
   ['What is solid', '14 plain solid shapes: 8 panels and 6 buttons. Wheels and fingers meet these'],
@@ -20,7 +20,7 @@ const views = zh ? [
   <figure class="inside">
     <img :src="large" :srcset="`${small} 800w, ${large} 1600w`" sizes="(max-width: 960px) 92vw, 970px" width="1600" height="800" loading="lazy" decoding="async"
          :style="preview('gallery/inside')"
-         :alt="zh ? '同一台售货机的三个样子：带材质的外观、灰色的碰撞形状、会动的部件' : 'One vending machine three times: with its materials, as plain gray solid shapes, and as a ghost with its moving parts in color'">
+         :alt="zh ? '同一台自动售货机的三种视图：带材质的外观、灰色的碰撞几何体、彩色的活动部件' : 'One vending machine three times: with its materials, as plain gray solid shapes, and as a ghost with its moving parts in color'">
     <figcaption><div v-for="[name, text] in views" :key="name"><strong>{{ name }}</strong><small>{{ text }}</small></div></figcaption>
   </figure>
 </template>

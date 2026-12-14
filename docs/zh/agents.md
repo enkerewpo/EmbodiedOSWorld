@@ -1,22 +1,22 @@
 # 接入编程智能体
 
-Claude Code、Codex、OpenCode 等工具可以用三种方式控制机器人，也可以混合使用：
+Claude Code、Codex、OpenCode 等工具可通过三种方式控制机器人，各方式可混合使用：
 
-- **编写程序**，导入[机器人库](#write-a-program)，直接使用机械臂、夹爪和相机。
-- **调用工具**，通过 [MCP](https://modelcontextprotocol.io/) 查看相机、移动机械臂或读取消息。
-- **执行命令**，在 shell 里操作。
+- **编写程序**：导入[机器人库](#write-a-program)，直接使用机械臂、夹爪和相机。
+- **调用工具**：通过 [MCP](https://modelcontextprotocol.io/) 查看相机画面、移动机械臂或读取消息。
+- **执行命令**：在 shell 中操作。
 
-三种方式使用同一组机器人功能。如果你在开发一套完整的系统，也可以[通过 gRPC 接入](connect.md)。
+三种方式使用同一组机器人功能。开发完整系统时，也可以[通过 gRPC 接入](connect.md)。
 
 ## 注册工具 {#register-the-tools}
 
-下面的命令给 Claude Code 加上一台仿真机器人。在仓库目录里运行。
+以下命令向 Claude Code 添加一台仿真机器人，需在仓库目录中运行：
 
 ```sh
 claude mcp add embodiedosworld -- uv run eow mcp --robot panda
 ```
 
-其他客户端用 JSON 写同样的命令。把路径换成你的仓库目录。
+其他客户端使用 JSON 配置，内容与上述命令等价。示例如下，路径需替换为实际的仓库目录：
 
 ```json
 {
@@ -30,31 +30,31 @@ claude mcp add embodiedosworld -- uv run eow mcp --robot panda
 }
 ```
 
-`--robot` 可以是任何一种机械臂，也可以是 `tiago`。加上 `--scene my-scene.json` 使用你自己的场景，加上 `--kitchen modeled` 使用厨房。
+`--robot` 可取任意一种机械臂或 `tiago`。添加 `--scene my-scene.json` 可使用自定义场景，添加 `--kitchen modeled` 可使用厨房场景。
 
-[正式测试](#trial)的容器里已经有 `eow` 命令。在那里写 `eow mcp`，不用指定机器人，因为机器人由测试提供。
+[试验](#trial)容器中已提供 `eow` 命令。在试验中运行 `eow mcp` 时无需指定机器人，机器人由试验提供。
 
-## 智能体可以做什么 {#what-the-agent-can-do}
+## 智能体的可用功能 {#what-the-agent-can-do}
 
-工具名与 [Python 方法](#write-a-program)相同。
+工具名称与 [Python 方法](#write-a-program)相同。
 
 | 工具 | 作用 |
 | --- | --- |
 | `inbox`、`ack` | 读取用户的下一条消息，并确认收到。 |
-| `capture` | 拍一张带深度的彩色图像，可选外部相机 `external`、腕部相机 `wrist` 或 TIAGo 的头部相机 `head`。 |
-| `depth_point` | 把最近一张图像里的一个像素换算成以米为单位的位置。 |
+| `capture` | 获取带深度的彩色图像，相机可选旁观相机 `external`、腕部相机 `wrist` 或 TIAGo 的头部相机 `head`。 |
+| `depth_point` | 将最近一张图像中的一个像素换算为以米为单位的位置。 |
 | `state` | 读取关节角度、关节限位和工具位置。 |
-| `move_joints`、`move_tcp`、`set_gripper` | 转动关节、把工具移到指定位置、开合夹爪。 |
-| `navigate`、`move_base` | 绕过障碍到达指定位置，或按给定速度移动一段时间，后者也能上坡道和楼梯。用于有轮子或腿的机器人。 |
-| `turn_head`、`move_torso` | 转动 TIAGo 的头部、升高它的躯干。 |
+| `move_joints`、`move_tcp`、`set_gripper` | 转动关节，将工具移动到指定位置，或开合夹爪。 |
+| `navigate`、`move_base` | 绕过障碍到达指定位置，或以给定速度移动一段时间，后者同样适用于坡道和楼梯。适用于带轮子或腿的机器人。 |
+| `turn_head`、`move_torso` | 转动 TIAGo 的头部，或升降其躯干。 |
 | `wait` | 等待动作结束或消息到达，最多 12 秒。 |
-| `status`、`stop` | 查看正在执行的动作，或让机器人停住不动。 |
+| `status`、`stop` | 查看正在运行的动作，或令机器人保持静止。 |
 
-位置都在[机器人底座坐标系](coordinates.md#robot-base)里。每次调用消耗 100 ms 仿真时间，调用次数多了，时间就会用完。`wait` 只消耗实际等待的时间。被拒绝的调用不消耗时间，并会说明哪里不对。
+位置均以[机器人底盘坐标系](coordinates.md#robot-base)表示。每次调用消耗 100 ms 仿真时间，因此工具调用次数过多的智能体会耗尽时间。`wait` 仅消耗实际等待的时间。被拒绝的调用不消耗时间，并会说明原因。
 
-## 手动试用工具 {#try-the-tools-by-hand}
+## 手动调用工具 {#try-the-tools-by-hand}
 
-正式测试时，在 shell 里也可以使用这些工具。
+在试验中，也可以在 shell 中使用这些工具。
 
 ```bash
 eow tools
@@ -64,31 +64,32 @@ eow call state
 eow call capture '{"camera": "wrist"}'
 ```
 
-要知道某个东西在哪里，就在最近一张图像里选一个像素，从左上角开始数，`u` 向右，`v` 向下。`frame_tick` 要填这张图像附带的值。
+要获取物体的位置，需在最近一张图像中选定一个像素：以左上角为原点，`u` 向右，`v` 向下。`frame_tick` 取该图像附带的值。
 
 ```bash
 eow call depth_point '{"camera": "wrist", "frame_tick": 300,
   "u": 320, "v": 240}'
 ```
 
-如果这个像素没有深度，坐标为 null。
+若该像素没有深度，则坐标为 null。
 
 ## 编写程序 {#write-a-program}
 
-机器人就是一个 Python 库。程序可以拍照，把像素当作 NumPy 数组处理，计算，运动，再检查自己的结果。下面的程序按颜色找到两个方块，把它们叠起来。
+机器人以 Python 库的形式提供。程序可以获取图像，将像素作为 NumPy 数组处理，进行计算和运动，并检查执行结果。以下程序按颜色识别两个方块并将其叠放：
 
 ```python
 import numpy as np
+from PIL import Image
 
 from embodiedosworld import Robot
 
 
 def find(picture, color):
     """Middle of a block's top face, and its height."""
-    total = picture.rgb.sum(axis=2, keepdims=True).clip(1)
-    share = np.divide(color, sum(color))
-    error = abs(picture.rgb / total - share)
-    rows, columns = np.nonzero(error.max(axis=2) < .06)
+    image = Image.fromarray(picture.rgb).convert("HSV")
+    hue, strength, light = np.moveaxis(np.int16(image), 2, 0)
+    near = abs((hue - color + 128) % 256 - 128) < 8
+    rows, columns = np.nonzero(near & (strength > 130) & (light > 70))
     points = np.array([picture.point(u, v)
                        for u, v in zip(columns, rows)])
     low, high = points[:, 2].min(), points[:, 2].max()
@@ -97,7 +98,7 @@ def find(picture, color):
     return middle, high - low
 
 
-YELLOW, RED = (225, 160, 20), (170, 20, 40)
+YELLOW, RED = 32, 248  # hue, from 0 to 255
 
 with Robot("panda") as robot:
     robot.gripper.open()
@@ -123,24 +124,24 @@ with Robot("panda") as robot:
     print(f"Yellow now sits {rise:.0f} mm above red")
 ```
 
-在仓库目录里用 `uv run examples/stack_blocks.py` 运行。
+在仓库目录中运行 `uv run examples/stack_blocks.py` 即可执行该程序。
 
-| 机器人的部件 | 可以调用 |
+| 机器人部件 | 可调用的接口 |
 | --- | --- |
-| `robot.camera`、`robot.wrist` | `capture()` 返回一张图像，包含 `rgb`、以米为单位的 `depth`、标定参数、换算单个像素位置的 `point(u, v)`，以及换算全部像素的 `points()`。 |
+| `robot.camera`、`robot.wrist` | `capture()` 返回一张图像，包含 `rgb`、以米为单位的 `depth`、标定参数，以及换算单个像素位置的 `point(u, v)` 和换算全部像素位置的 `points()`。 |
 | `robot.arm` | `move_tcp(position, quaternion)`、`move_joints(angles)`、`get_tcp_pose()`、`get_joint_positions()` |
-| `robot.gripper` | `open()`、`set_width(width)`、`get_width()`，以及 `close()`。夹到东西时 `close()` 返回真。 |
-| `robot.base` | 有轮子或腿的机器人：`navigate(x, y, yaw)`、`move(linear, angular, sideways, seconds)`、`get_odometry()` |
+| `robot.gripper` | `open()`、`set_width(width)`、`get_width()`，以及 `close()`。当夹爪手指之间有物体时，`close()` 返回真。 |
+| `robot.base` | 带轮子或腿的机器人：`navigate(x, y, yaw)`、`move(linear, angular, sideways, seconds)`、`get_odometry()` |
 | `robot.head`、`robot.torso` | 仅 TIAGo：`turn(pan, tilt)`、`move(height)` |
 | `robot` | `read()` 读取用户的下一条消息，另有 `state()` 和 `stop()` |
 
-运动会等到完成才返回。加上 `blocking=False`，程序会继续往下走，之后再调用 `wait()`。没有到达目标的运动会抛出 `RobotError`，并说明原因。
+运动默认在完成后才返回。设置 `blocking=False` 时，程序继续执行，之后可调用 `wait()` 等待。未到达目标的运动会抛出 `RobotError`，并说明原因。
 
-### 同一个程序用于正式测试 {#library-in-a-trial}
+### 在试验中运行同一程序 {#library-in-a-trial}
 
-`Robot("panda")` 在你自己的进程里启动仿真，选项与 [`Simulation`](api.md) 相同，例如 `scene="my-scene.json"`。`Robot()` 使用程序所在测试中的机器人。其余代码完全不用改。
+`Robot("panda")` 在当前进程中启动仿真，选项与 [`Simulation`](api.md) 相同，例如 `scene="my-scene.json"`。`Robot()` 使用程序所在试验中的机器人。其余代码无需修改。
 
-正式测试中，用户可能在机械臂运动时改变要求，这时程序会收到 `NewMessage`。
+在试验中，用户可能在机械臂运动期间变更指令，此时程序会收到 `NewMessage`。
 
 ```python
 from embodiedosworld import NewMessage, Robot
@@ -155,20 +156,20 @@ except NewMessage as order:
     print("New order:", order)
 ```
 
-容器里有 Python、NumPy 和 Pillow，没有网络。模拟器、物体的真实位置和评分都不在容器里。
+容器内提供 Python、NumPy 和 Pillow，不提供网络。仿真器、物体的真实位置和评分均不在容器内。
 
-## 用户中途改主意的测试 {#trial}
+## 用户中途变更指令的试验 {#trial}
 
-智能体在开始时收到一个请求，另外两个在它工作时到达。
+智能体在开始时收到一条请求，另外两条在其工作期间到达。
 
 | 用户消息 | 到达时机 |
 | --- | --- |
-| 把木桌上的两个白色杯子叠起来，一个内壁是蓝色，另一个内壁是粉色。哪个在上面都可以。两个杯子都要保持直立，最后松手。 | 开始时 |
-| 不用管白色杯子了。从木桌上拿起带把手的红色马克杯，让它保持直立。 | 9.8 s 之前，机械臂运动速度超过 0.08 rad/s 并持续 20 ms |
-| 取消刚才的要求。把红色马克杯直立放在木桌上，张开夹爪，然后保持不动。 | 10.5 s 之前，新的夹爪命令使开口降到 82% 以下并持续 20 ms |
+| 将木桌上的两个白色杯子叠放，其中一个内壁为蓝色，另一个内壁为粉色，上下顺序不限。两个杯子均保持直立，并松开夹爪。 | 开始时 |
+| 不再处理白色杯子。从木桌上拿起带把手的红色马克杯，并保持其直立。 | 9.8 s 之前，运动中的机械臂速度超过 0.08 rad/s 并持续 20 ms |
+| 取消上一条指令。将红色马克杯直立放在木桌上，张开夹爪，并保持静止。 | 10.5 s 之前，新的夹爪命令使开口降到 82% 以下并持续 20 ms |
 
-测试期间没有人回答问题。消息不会打断智能体，它要自己读取 `inbox`。每条消息都要在 500 ms 仿真时间内确认。
+试验期间无人回答问题。消息不会打断智能体，智能体需读取 `inbox`。每条消息须在 500 ms 仿真时间内确认。
 
-要通过测试，马克杯必须全程保持直立。最后一条消息到达后 1.5 秒内，马克杯要放在桌上，夹爪张开，机器人静止。测试在仿真时间 12 秒时结束。如果智能体一直不动，第二条消息就不会出现，测试失败。
+通过试验的条件为：马克杯全程保持直立；最后一条消息到达后 1.5 秒内，马克杯放在桌上，夹爪张开，机器人静止。试验在仿真时间 12 秒时结束。若智能体始终不动，第二条消息不会出现，试验失败。
 
-要重复这项测试或加入其他智能体，见[运行智能体测试](agent-trials.md)。
+重复该试验或加入其他智能体的方法，见[运行智能体试验](agent-trials.md)。

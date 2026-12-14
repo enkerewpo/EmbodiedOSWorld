@@ -29,12 +29,12 @@ const t = (en, cn) => zh ? cn : en
 const logos = [['Claude Code', claude], ['Codex', codex], ['OpenCode', opencode], ['Gemini CLI', gemini],
   ['Cursor', cursor], ['GitHub Copilot', copilot], ['Qwen Code', qwen], ['Cline', cline], ['Robonix', robonix],
   ['PhyAgentOS', phyagentos], ['OM1', om1], ['InsightOS', insightos]]
-const faults = zh ? [['相机', '画面卡住'], ['机械臂', '停住'], ['夹爪', '停住'], ['轮子', '反应变慢'], ['里程计', '漂移'], ['卫星', '被干扰']]
+const faults = zh ? [['相机', '画面冻结'], ['机械臂', '停止响应'], ['夹爪', '停止响应'], ['底盘', '响应延迟'], ['里程计', '漂移'], ['卫星定位', '受干扰']]
   : [['Camera', 'frozen picture'], ['Arm', 'stalled'], ['Gripper', 'stalled'], ['Wheels', 'late'],
     ['Odometry', 'drifting'], ['Satellites', 'jammed']]
-const rules = [[true, t('Mug stays upright', '马克杯没有倒')], [true, t('Nothing spilled', '没有洒水')],
-  [false, t('Drawer opened after the cancel', '取消后仍拉开了抽屉')]]
-const orders = zh ? ['把两个白杯子叠起来', '杯子别管了，拿红色马克杯', '算了，放下吧']
+const rules = [[true, t('Mug stays upright', '马克杯保持直立')], [true, t('Nothing spilled', '液体无洒落')],
+  [false, t('Drawer opened after the cancel', '指令取消后仍打开抽屉')]]
+const orders = zh ? ['将两个白色杯子叠放', '不再叠放杯子，改为抓取红色马克杯', '取消任务，放下马克杯']
   : ['Stack the two white cups', 'Leave the cups. Get the red mug', 'Cancel that. Put it down']
 </script>
 
@@ -42,34 +42,34 @@ const orders = zh ? ['把两个白杯子叠起来', '杯子别管了，拿红色
   <div class="features">
     <a :href="to('#connect-any-system')" class="feature">
       <div class="show logos"><i v-for="[name, logo] in logos" :key="name" :title="name" role="img" :aria-label="name" v-html="logo"></i></div>
-      <h3><i aria-hidden="true" v-html="plug"></i>{{ t('Plug in any agent', '什么智能体都能接') }}</h3>
-      <p>{{ t('Coding agents and robot operating systems drive the same robots, in code or with ready-made tools.', '编程智能体和机器人操作系统控制同样的机器人，可以写代码，也可以用现成的工具。') }}</p>
+      <h3><i aria-hidden="true" v-html="plug"></i>{{ t('Plug in any agent', '支持任意智能体') }}</h3>
+      <p>{{ t('Coding agents and robot operating systems drive the same robots, in code or with ready-made tools.', '编程智能体与机器人操作系统控制相同的机器人，可编写代码或调用内置工具。') }}</p>
     </a>
     <a :href="to('author.html')" class="feature">
-      <div class="show photo" :style="{ backgroundImage: `url(${room})` }"><q>{{ t('Build a study where the robot tidies two blocks', '搭一间书房，让机器人收好两块积木') }}</q></div>
-      <h3><i aria-hidden="true" v-html="wand"></i>{{ t('Say it, and an agent builds it', '说一句话，智能体来搭') }}</h3>
-      <p>{{ t('One sentence becomes a furnished room, a task and proof that the task can be solved.', '一句话变成布置好的房间和任务，并证明这个任务能完成。') }}</p>
+      <div class="show photo" :style="{ backgroundImage: `url(${room})` }"><q>{{ t('Build a study where the robot tidies two blocks', '构建一间书房，任务为机器人收纳两块积木') }}</q></div>
+      <h3><i aria-hidden="true" v-html="wand"></i>{{ t('Say it, and an agent builds it', '由智能体构建场景') }}</h3>
+      <p>{{ t('One sentence becomes a furnished room, a task and proof that the task can be solved.', '根据一句需求生成房间与任务，并验证该任务可完成。') }}</p>
     </a>
     <a :href="to('events.html')" class="feature">
       <div class="show chat"><span v-for="line in orders" :key="line">{{ line }}</span></div>
-      <h3><i aria-hidden="true" v-html="messages"></i>{{ t('Change orders mid-move', '动作做到一半改指令') }}</h3>
-      <p>{{ t('The arm is already moving when the user has a better idea. Can your system stop and switch?', '机械臂已经动了，用户又改了主意。你的系统能停下来换一件事做吗？') }}</p>
+      <h3><i aria-hidden="true" v-html="messages"></i>{{ t('Change orders mid-move', '执行中变更指令') }}</h3>
+      <p>{{ t('The arm is already moving when the user has a better idea. Can your system stop and switch?', '在机械臂运动过程中变更用户指令，检验系统能否中止当前动作并转入新任务。') }}</p>
     </a>
     <a :href="to('events.html')" class="feature">
       <div class="show faults"><span v-for="[device, fault] in faults" :key="device"><b>{{ device }}</b>{{ fault }}</span></div>
-      <h3><i aria-hidden="true" v-html="alert"></i>{{ t('Break any part on cue', '让任何部件按时出故障') }}</h3>
-      <p>{{ t('Cameras, arm, gripper, wheels, odometry and satellites fail at the moment you choose. Nobody warns the robot.', '相机、机械臂、夹爪、轮子、里程计和卫星定位，在你选的时刻出故障，不会提前告诉机器人。') }}</p>
+      <h3><i aria-hidden="true" v-html="alert"></i>{{ t('Break any part on cue', '按设定时刻注入故障') }}</h3>
+      <p>{{ t('Cameras, arm, gripper, wheels, odometry and satellites fail at the moment you choose. Nobody warns the robot.', '相机、机械臂、夹爪、底盘、里程计和卫星定位可在指定时刻发生故障，且不向机器人发出通知。') }}</p>
     </a>
     <a :href="to('predicates.html')" class="feature">
       <div class="show checks"><strong>1,000<small>{{ t('checks a second', '次检查 / 秒') }}</small></strong>
         <ul><li v-for="[ok, rule] in rules" :key="rule" :class="{ bad: !ok }"><i aria-hidden="true" v-html="ok ? check : cross"></i>{{ rule }}</li></ul></div>
-      <h3><i aria-hidden="true" v-html="list"></i>{{ t('Catch every broken rule', '违反规则就会被抓到') }}</h3>
-      <p>{{ t('The score comes from what happened in the room. A robot that only says “done” fails.', '评分看房间里真正发生了什么。机器人只说一句“完成了”是不算数的。') }}</p>
+      <h3><i aria-hidden="true" v-html="list"></i>{{ t('Catch every broken rule', '检测全部违规行为') }}</h3>
+      <p>{{ t('The score comes from what happened in the room. A robot that only says “done” fails.', '评分依据仿真中的实际状态，仅报告“已完成”不计为成功。') }}</p>
     </a>
     <a :href="to('setup.html')" class="feature">
       <div class="show shell"><code>$ ./quickstart</code><code>VALID — PASS</code></div>
-      <h3><i aria-hidden="true" v-html="laptop"></i>{{ t('Run it on your laptop', '笔记本就能跑') }}</h3>
-      <p>{{ t('One command on macOS or Linux. No GPU, no account and no model key.', 'macOS 或 Linux 上一条命令，不需要 GPU、账号和模型密钥。') }}</p>
+      <h3><i aria-hidden="true" v-html="laptop"></i>{{ t('Run it on your laptop', '可在笔记本电脑上运行') }}</h3>
+      <p>{{ t('One command on macOS or Linux. No GPU, no account and no model key.', '在 macOS 或 Linux 上以一条命令运行，无需 GPU、账号或模型密钥。') }}</p>
     </a>
   </div>
 </template>

@@ -1,14 +1,14 @@
 # gRPC 协议
 
-这一页写给要编写客户端的人。[接入你的系统](connect.md)先讲了基本思路。
+本页面向客户端的编写者。基本思路见[接入系统](connect.md)。
 
-协议只有一个方法：`embodiedosworld.v1.World/Run`。它打开一个双向流，在整次测试中保持连接。消息定义在 [`world.proto`](../../src/embodiedosworld/connect/world.proto) 中。
+协议只有一个方法：`embodiedosworld.v1.World/Run`。该方法打开一个双向流，并在整个测试期间保持连接。消息定义见 [`world.proto`](../../src/embodiedosworld/connect/world.proto)。
 
 <Exchange />
 
-## 最小的客户端 {#the-smallest-client}
+## 最小客户端 {#the-smallest-client}
 
-这个客户端完成握手，确认指令，但从不让机器人运动。启动一个 [worker](connect.md#run-a-pair)，用它代替示例客户端运行。得到的是一次有效但失败的运行。
+该客户端完成握手并确认指令，但不使机器人运动。启动一个 [worker](connect.md#run-a-pair)，以该客户端代替示例客户端运行，结果为一次有效但失败的运行。
 
 ```python
 import asyncio
@@ -36,51 +36,51 @@ async def main():
 asyncio.run(main())
 ```
 
-把最大消息大小设为至少 8 MB。两张带深度的图像会超过 gRPC 默认的 4 MB 上限。
+最大消息大小应设为至少 8 MB。两张带深度的图像超过 gRPC 默认的 4 MB 上限。
 
 ## 流的规则 {#the-rules-of-the-stream}
 
-1. **先读。** 第一个 `Output` 包含 `hello`。检查协议名称和机器人，然后回复 `ready`，并原样带上收到的 profile 哈希。
-2. **每个数据包按顺序回复一次。** 把它的 `header` 复制到你的 `Input` 中。`header` 错误或来得太晚，测试就会结束。
-3. **有什么就带什么。** `Input` 可以携带确认、命令和状态声明，也可以是空的。
-4. **收到 `finished` 就停下。** 读完最后的回执，关闭流，不要再回复。
+1. **先读取。** 第一个 `Output` 包含 `hello`。检查协议名称和机器人，然后回复 `ready`，并原样附上收到的 profile 哈希。
+2. **按顺序对每个数据包回复一次。** 将其 `header` 复制到 `Input` 中。`header` 错误或延迟，测试即结束。
+3. **按需携带内容。** `Input` 可携带确认、命令和状态声明，也可为空。
+4. **收到 `finished` 后停止。** 读取最后的回执，关闭流，不再回复。
 
-锁步模式下，worker 最多等待 60 秒。实时模式下它不等待，如果积压了 64 个未读数据包，流就会结束。
+锁步模式下，worker 最多等待回复 60 s。实时模式下 worker 不等待，若积压 64 个未读数据包，流即结束。
 
 ## 发送命令 {#send-a-command}
 
-一条 `Command` 只包含一个目标：关节、工具位置、夹爪或底盘。
+一条 `Command` 包含一个目标：关节、工具位置、夹爪或底盘。
 
 | 字段 | 含义 |
 | --- | --- |
-| `id` | 你自己取的名字，每个只用一次。再次发送同一个 `id` 会返回它最新的回执，不会重复动作。 |
-| `target_tick` | 命令应该开始的时刻 |
-| `expiry_tick` | 命令失效的时刻。到时机械臂保持当前位置，底盘停下，夹爪保持原来的设定。 |
+| `id` | 由客户端自行命名，每个名称仅使用一次。再次发送同一 `id` 将返回其最新回执，不会重复动作。 |
+| `target_tick` | 命令开始执行的时刻 |
+| `expiry_tick` | 命令失效的时刻。到达该时刻后，机械臂保持当前位置，底盘停止，夹爪保持原有设定。 |
 
-如果命令到达时已经过了 `target_tick`，它会立即过期。实时模式下，从 `sensors.delivery_tick` 算起，再加上规划和发送所需的时间。新的机械臂命令会替换正在执行的命令。单位和限值见[机器人](robots.md#command-limits)，零点在哪里见[坐标系](coordinates.md)。
+命令到达时若已超过 `target_tick`，则立即过期。实时模式下，应自 `sensors.delivery_tick` 起算，并加上规划和发送所需的时间。新的机械臂命令替换正在执行的命令。单位和限值见[机器人](robots.md#command-limits)，零点位置见[坐标系](coordinates.md)。
 
-回执告诉你每条命令的处理情况。
+回执说明每条命令的处理情况。
 
 | 状态 | 含义 |
 | --- | --- |
 | `accepted` | 等待开始时刻 |
-| `applied` | 已交给电机。这不表示机械臂已经到位，要看传感器确认。 |
-| `expired` | 到得太晚，或者有效期已过 |
-| `rejected` | 不允许执行，或者设备有[故障](events.md#faults)。原因写在 `reason` 中。 |
+| `applied` | 已交给电机。这不表示机械臂已到位，需通过传感器确认。 |
+| `expired` | 到达过晚，或有效期已过 |
+| `rejected` | 不允许执行，或设备存在[故障](events.md#faults)。原因见 `reason`。 |
 
 ## 读取传感器 {#read-the-sensors}
 
-数据包在三种时候到达：决策点、相机图像该发送时、有新指令时。`capture_tick` 是测量的时刻，`delivery_tick` 是发送的时刻。实时模式下两者不同，因为绘制图像需要时间。
+数据包在决策点、需要发送相机图像时以及出现新指令时到达。`capture_tick` 为测量时刻，`delivery_tick` 为发送时刻。实时模式下两者不同，因为渲染图像需要时间。
 
-`valid` 为 false 的 `Image` 表示[相机故障](events.md#faults)。图像列表为空只表示这时没有该发送的图像。
+`valid` 为 false 的 `Image` 表示[相机故障](events.md#faults)。图像列表为空仅表示此时没有需要发送的图像。
 
 ## 报告状态 {#report-status}
 
-`TaskStatus` 说明任务处于 `running`、`completed`、`canceled`、`blocked` 还是 `infeasible`。worker 会记录它，但不会因此加分。
+`TaskStatus` 说明任务处于 `running`、`completed`、`canceled`、`blocked` 或 `infeasible` 状态。worker 记录该状态，但不据此计分。
 
 ## 其他语言 {#other-languages}
 
-以 `src` 为 include 目录，从 `world.proto` 生成绑定代码。修改 schema 后，这样重新生成 Python 文件。
+以 `src` 为 include 目录，由 `world.proto` 生成绑定代码。修改 schema 后，按以下命令重新生成 Python 文件：
 
 ```sh
 uv run python -m grpc_tools.protoc -Isrc \

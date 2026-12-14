@@ -5,9 +5,9 @@ import { useData } from 'vitepress'
 import rows from './route.json'
 
 const zh = computed(() => useData().lang.value.startsWith('zh'))
-const places = [[0, 'Crossing', '斑马线'], [14.4, 'Sidewalk', '人行道'], [41.6, 'Ramp', '坡道'], [51.1, 'Along the front', '沿楼前行'],
+const places = [[0, 'Crossing', '斑马线'], [14.4, 'Sidewalk', '人行道'], [41.6, 'Ramp', '坡道'], [51.1, 'Along the front', '沿建筑行进'],
   [77.5, 'Door', '门'], [83, 'Lobby', '大堂'], [137, 'Elevator', '电梯'], [162, 'Floor 3', '三楼']]
-const fixes = [['none', 'No position', '没有定位'], ['single', 'Single', '单点'], ['float', 'RTK float', 'RTK 浮点解'], ['fixed', 'RTK fixed', 'RTK 固定解']]
+const fixes = [['none', 'No position', '无定位'], ['single', 'Single', '单点解'], ['float', 'RTK float', 'RTK 浮点解'], ['fixed', 'RTK fixed', 'RTK 固定解']]
 const END = 175, X = 52, W = 900, TOP = 46, HIGH = 170, MOST = 18
 const x = t => X + t / END * W
 const y = n => TOP + HIGH - n / MOST * HIGH
@@ -22,7 +22,7 @@ for (const [t, , fix] of rows) {
 
 <template>
   <figure class="route">
-    <svg viewBox="0 0 970 330" role="img" :aria-label="zh ? '可见卫星从斑马线上的最多 18 颗，降到进门后的 0 颗；RTK 固定解只出现在开阔处。' : 'The receiver sees up to 18 satellites on the crossing and none after the door. RTK is fixed only in the open.'">
+    <svg viewBox="0 0 970 330" role="img" :aria-label="zh ? '可见卫星数由斑马线处的最多 18 颗降至进门后的 0 颗，RTK 固定解仅出现在开阔区域。' : 'The receiver sees up to 18 satellites on the crossing and none after the door. RTK is fixed only in the open.'">
       <text class="title" x="0" y="16">{{ zh ? '可见卫星数' : 'Satellites in view' }}</text>
       <g v-for="n in [0, 6, 12, 18]" :key="n"><path class="grid" :d="`M${X} ${y(n)}H${X + W}`" /><text class="tick" :x="X - 10" :y="y(n) + 5">{{ n }}</text></g>
       <g v-for="([t, en, cn], i) in places" :key="t">

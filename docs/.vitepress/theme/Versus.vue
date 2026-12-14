@@ -8,21 +8,21 @@ const projects = world
   ? ['EmbodiedOSWorld', 'SpatialWorld', 'EmbodiedWorld\u200bBench', 'MANSION', 'SimWorld Studio', 'Virtual Community', 'RoboARCade']
   : ['EmbodiedOSWorld', 'BEHAVIOR-1K', 'RoboCasa', 'LIBERO-Pro2.0', 'ManiSkill3', 'Isaac Lab-Arena', 'MuJoCo Playground']
 const rows = world ? [
-  [t('Streets and the rooms behind them in one world', '街道和楼里的房间在同一个世界'), 'yyy--y-'],
-  [t('The robot operates the elevator and rides it upstairs', '机器人自己按电梯上楼'), 'y--p---'],
-  [t('The robot handles things on the way', '途中动手操作物体'), 'yy-p-yy'],
-  [t('An agent builds whole places from a sentence', '智能体听一句话搭出整个场景'), 'y--yy--'],
+  [t('Streets and the rooms behind them in one world', '街道与楼内房间处于同一场景'), 'yyy--y-'],
+  [t('The robot operates the elevator and rides it upstairs', '机器人操作并乘坐电梯上楼'), 'y--p---'],
+  [t('The robot handles things on the way', '行进途中操作物体'), 'yy-p-yy'],
+  [t('An agent builds whole places from a sentence', '智能体根据一句需求构建完整场景'), 'y--yy--'],
   [t('Agents drive the robot', '智能体控制机器人'), 'y-yy-yy'],
-  [t('Orders and devices change midway', '中途换指令、设备出故障'), 'y-p----'],
-  [t('People walk around', '有人走动'), '--y--y-']
+  [t('Orders and devices change midway', '执行中变更指令、注入设备故障'), 'y-p----'],
+  [t('People walk around', '包含行人'), '--y--y-']
 ] : [
-  [t('Orders change midway, and the score follows', '中途换指令，评分跟着变'), 'y--p--p'],
-  [t('Cameras go dark and commands arrive late, on a schedule', '相机按时黑屏，命令按时延迟'), 'y-py--p'],
-  [t('The world keeps moving while the model thinks', '模型思考时世界不停'), 'yp-----'],
-  [t('A broken rule counts, even if it is put right later', '违反规则就算数，事后补救也不行'), 'y-p-pp-'],
+  [t('Orders change midway, and the score follows', '执行中变更指令，评分随之更新'), 'y--p--p'],
+  [t('Cameras go dark and commands arrive late, on a schedule', '按时间线触发相机黑屏和命令延迟'), 'y-py--p'],
+  [t('The world keeps moving while the model thinks', '模型推理期间仿真持续推进'), 'yp-----'],
+  [t('A broken rule counts, even if it is put right later', '违规即计入结果，事后恢复不改变判定'), 'y-p-pp-'],
   [t('Coding agents drive the robot', '编程智能体控制机器人'), 'y-----y'],
-  [t('Coding agents build new scenes and tasks', '编程智能体搭建新场景和新任务'), 'y----y-'],
-  [t('Physics, camera pictures and scoring without a GPU', '物理、相机图像和评分都不需要 GPU'), 'yxyxpxp']
+  [t('Coding agents build new scenes and tasks', '编程智能体构建新场景和新任务'), 'y----y-'],
+  [t('Physics, camera pictures and scoring without a GPU', '物理仿真、相机图像和评分均无需 GPU'), 'yxyxpxp']
 ]
 const shapes = { y: 'M4 10.5 8.3 15 16 5.5', p: 'M10 3a7 7 0 1 0 0 14a7 7 0 1 0 0-14v14', x: 'M5 5l10 10M15 5 5 15', '-': 'M6 10h8' }
 const words = zh ? { y: '有', p: '部分', x: '没有', '-': '未找到' } : { y: 'Yes', p: 'Partly', x: 'No', '-': 'Not found' }

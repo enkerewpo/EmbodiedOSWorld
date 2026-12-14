@@ -17,30 +17,30 @@ import robonix from '../../media/logos/robonix.svg?raw'
 const zh = useData().lang.value.startsWith('zh')
 const t = (en, cn) => zh ? cn : en
 const systems = [
-  { kind: t('Coding agents', '编程智能体'), does: t('Write and run whatever code the job needs', '需要什么代码就写什么代码，写完直接运行'),
+  { kind: t('Coding agents', '编程智能体'), does: t('Write and run whatever code the job needs', '按任务需要编写并运行代码'),
     names: [['Claude Code', claude], ['Codex', codex], ['OpenCode', opencode], ['Gemini CLI', gemini],
       ['Cursor', cursor], ['Copilot', copilot], ['Qwen Code', qwen], ['Cline', cline]],
-    more: t('And any other agent that can run a command', '其他能执行命令的智能体也可以') },
-  { kind: t('Agentic operating systems', '智能体操作系统'), does: t('Plan the task and manage the robot', '规划任务，管理机器人'),
+    more: t('And any other agent that can run a command', '以及其他可执行命令的智能体') },
+  { kind: t('Agentic operating systems', '智能体操作系统'), does: t('Plan the task and manage the robot', '规划任务并管理机器人'),
     names: [['Robonix', robonix], ['PhyAgentOS', phyagentos], ['OM1', om1], ['InsightOS', insightos]],
-    more: t('Also meant for ROSClaw, ABot-Claw, AEROS and the system you are building', '也面向 ROSClaw、ABot-Claw、AEROS 和你正在做的系统') }
+    more: t('Also meant for ROSClaw, ABot-Claw, AEROS and the system you are building', '同样适用于 ROSClaw、ABot-Claw、AEROS 以及开发中的系统') }
 ]
 const ways = [
-  [t('Programs', '写程序'), t('Python, or any language the agent likes', 'Python，或者智能体喜欢的任何语言')],
-  [t('MCP tools', 'MCP 工具'), t('Look, measure, move, read messages', '看、测量、移动、读消息')],
-  ['Shell', t('The same tools as commands', '同一套工具，用命令行调用')],
-  ['gRPC', t('One interface file, every language', '一个接口文件，支持各种语言')]
+  [t('Programs', '程序'), t('Python, or any language the agent likes', 'Python 或其他编程语言')],
+  [t('MCP tools', 'MCP 工具'), t('Look, measure, move, read messages', '观察、测量、移动、读取消息')],
+  ['Shell', t('The same tools as commands', '以命令形式提供相同的工具')],
+  ['gRPC', t('One interface file, every language', '一个接口文件，支持多种语言')]
 ]
 const world = [
-  [t('Robot', '机器人'), t('Cameras, joints, arm, gripper and wheels, with the limits of the real machine', '相机、关节、机械臂、夹爪和轮子，限制与真机相同')],
-  [t('World', '世界'), t('Streets, buildings and rooms in MuJoCo physics, at 1 ms steps. Doors open, elevators run and water pours', '街道、楼宇和房间，MuJoCo 物理，每步 1 ms。门能开，电梯能坐，水能倒')],
-  [t('Surprises', '意外'), t('New orders, canceled orders, a dark camera and late wheels, each at a set time', '新指令、取消指令、相机黑屏、轮子变慢，都在设定的时刻发生')],
-  [t('Checks', '检查'), t('Goals and rules tested at every step against what really happened', '每一步都按真实情况检查目标和规则')]
+  [t('Robot', '机器人'), t('Cameras, joints, arm, gripper and wheels, with the limits of the real machine', '相机、关节、机械臂、夹爪和底盘，限制参数与真机一致')],
+  [t('World', '世界'), t('Streets, buildings and rooms in MuJoCo physics, at 1 ms steps. Doors open, elevators run and water pours', '街道、楼宇和房间，采用 MuJoCo 物理仿真，步长 1 ms，支持开门、乘电梯和倒水')],
+  [t('Surprises', '突发事件'), t('New orders, canceled orders, a dark camera and late wheels, each at a set time', '新增指令、取消指令、相机黑屏和底盘延迟，均在设定时刻发生')],
+  [t('Checks', '检查'), t('Goals and rules tested at every step against what really happened', '每一步依据仿真真实状态检查目标和规则')]
 ]
 const results = [
-  [t('Verdict', '判定'), t('Pass or fail, and the first broken rule', '通过或失败，以及第一条被违反的规则')],
-  [t('Video', '视频'), t('The whole run from the room camera', '旁观相机拍下的全过程')],
-  [t('Recording', '记录'), t('Replay it, or turn it into training data', '可以回放，也可以转成训练数据')]
+  [t('Verdict', '判定结果'), t('Pass or fail, and the first broken rule', '通过或失败，以及首条被违反的规则')],
+  [t('Video', '视频'), t('The whole run from the room camera', '旁观相机录制的完整过程')],
+  [t('Recording', '记录'), t('Replay it, or turn it into training data', '可用于回放或转换为训练数据')]
 ]
 </script>
 
@@ -54,11 +54,11 @@ const results = [
         <small class="more">{{ s.more }}</small>
       </div>
     </div>
-    <div class="join"><span>{{ t('Any system can use any of these, or mix them', '哪种系统都可以用其中任何一种，也可以混用') }}</span></div>
+    <div class="join"><span>{{ t('Any system can use any of these, or mix them', '各类系统可选用任意方式，也可组合使用') }}</span></div>
     <dl class="links">
       <div v-for="[part, text] in ways" :key="part"><dt>{{ part }}</dt><dd>{{ text }}</dd></div>
     </dl>
-    <div class="join"><span>{{ t('Camera images, joint readings and orders come out. Commands go in.', '送出相机图像、关节读数和指令，收回控制命令') }}</span></div>
+    <div class="join"><span>{{ t('Camera images, joint readings and orders come out. Commands go in.', '输出相机图像、关节读数和指令，接收控制命令') }}</span></div>
     <div class="world">
       <img :src="room" alt="TIAGo at the kitchen island" width="800" height="450" loading="lazy">
       <div>
@@ -66,7 +66,7 @@ const results = [
         <dl><div v-for="[part, text] in world" :key="part"><dt>{{ part }}</dt><dd>{{ text }}</dd></div></dl>
       </div>
     </div>
-    <div class="join down"><span>{{ t('When the run ends, you get', '测试结束后，你会得到') }}</span></div>
+    <div class="join down"><span>{{ t('When the run ends, you get', '测试结束后输出') }}</span></div>
     <dl class="results">
       <div v-for="[part, text] in results" :key="part"><dt>{{ part }}</dt><dd>{{ text }}</dd></div>
     </dl>

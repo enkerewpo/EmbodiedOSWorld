@@ -3,10 +3,10 @@ import { useData } from 'vitepress'
 
 const zh = useData().lang.value.startsWith('zh')
 const steps = zh ? [
-  ['读按钮', '手指把按钮压下 3 mm，它就算“按下了”，只算一次。', 'key.pressed'],
-  ['你的 step 做决定', '看按钮、传感器和时间，给电机、灯和屏幕定目标。', 'fall.target = .25'],
-  ['电机和灯跟上', '电机朝目标走，速度和力都有上限。灯和屏幕直接切换。', '≤ 2.6 m/s, ≤ 30 N'],
-  ['物理推进 1 毫秒', '该掉的掉，该撞的撞。门被挡住就停在那里。', 'mj_step']
+  ['读取按钮', '按钮被压下 3 mm 时触发一次“按下”事件。', 'key.pressed'],
+  ['执行 step', '根据按钮、传感器和时间，设定电机、灯和屏幕的目标。', 'fall.target = .25'],
+  ['更新电机和灯', '电机在速度和力的上限内向目标运动，灯和屏幕立即切换。', '≤ 2.6 m/s, ≤ 30 N'],
+  ['物理仿真推进 1 ms', '计算重力与碰撞。门受到阻挡时停止运动。', 'mj_step']
 ] : [
   ['Read the buttons', 'A finger has pushed one in by 3 mm, so it counts as pressed, once.', 'key.pressed'],
   ['Your step decides', 'It looks at buttons, sensors and the time, and sets goals for motors, lamps and screens.', 'fall.target = .25'],
@@ -18,7 +18,7 @@ const steps = zh ? [
 <template>
   <figure class="loop">
     <ol><li v-for="([name, text, code], i) in steps" :key="name"><b>{{ i + 1 }}</b><strong>{{ name }}</strong><p>{{ text }}</p><code>{{ code }}</code></li></ol>
-    <figcaption>{{ zh ? '然后回到第 1 步。每仿真一秒走 1000 遍。' : 'Then back to 1. This happens a thousand times per simulated second.' }}</figcaption>
+    <figcaption>{{ zh ? '随后返回第 1 步。每仿真秒循环 1000 次。' : 'Then back to 1. This happens a thousand times per simulated second.' }}</figcaption>
   </figure>
 </template>
 

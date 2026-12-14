@@ -4,25 +4,25 @@ pageClass: compare
 
 # 与其他仿真器的比较
 
-EmbodiedOSWorld 给机器人一整个地方：街道、楼房，还有楼上的房间。编程智能体听一句话就能把它搭出来，而这里的一天不会照计划进行。
+EmbodiedOSWorld 为机器人提供完整的活动空间，包括街道、楼宇和楼上的各层房间。编程智能体可根据一句指令构建该空间，而测试过程中的情况不会按预定计划发展。
 
-## 新在哪里 {#what-is-new}
+## 新增之处 {#what-is-new}
 
 <div class="catalog">
 
-<Plate title="从街上到顶楼，同一个世界" clip="press" alt="TIAGo 按下电梯按钮，按钮亮起" caption="机器人过马路，走坡道进楼，用自己的手指按电梯按钮，上楼后走出来。中途不换场景，也不会瞬间移动。" link="/zh/scenes.html#street-and-office" />
+<Plate title="从街道到顶层的连续场景" clip="press" alt="TIAGo 按下电梯按钮，按钮亮起" caption="机器人穿过街道，经坡道进入楼宇，用手指按下电梯按钮，到达楼上后驶出。全程不加载新场景，机器人位置不发生跳变。" link="/zh/scenes.html#street-and-office" />
 
-<Plate title="说一句话，智能体就搭好" clip="build" alt="一间书房由积木一块块搭起来" caption="整栋楼就是一份简短的文本文件。智能体写文件，检查工具用普通的话指出问题，最后得到场景、任务和可评分的测试。不用 GPU，也不用 3D 编辑器。" link="/zh/author.html" />
+<Plate title="一句指令，由智能体构建" clip="build" alt="一间书房由积木逐块构成" caption="整栋楼由一份简短的文本文件描述。智能体编写该文件，检查工具以文字说明指出问题，最终得到场景、任务和可评分的测试。无需 GPU 或 3D 编辑器。" link="/zh/author.html" />
 
-<Plate title="不会照计划进行的一天" clip="stop" alt="TIAGo 按下传送带的停止按钮" caption="指令中途会变，相机会黑屏，模型思考时时钟照走。违反了规则，事后补救也算数。" link="/zh/events.html" />
+<Plate title="不按计划发展的一天" clip="stop" alt="TIAGo 按下传送带的停止按钮" caption="指令在测试中途变更，相机黑屏，模型思考期间时钟持续运行。违反规则即计入，事后纠正不予抵消。" link="/zh/events.html" />
 
 </div>
 
 ## 同类项目一览 {#newer-benchmarks}
 
-现在有很多项目在研究其中某一个问题。下表把它们放在一起：有相连的室内外世界、自动生成的场景，也有控制机器人的智能体和中途会变的测试。
+目前有许多项目研究其中某一方面的问题。下表对这些项目进行对照，涵盖相连的室内外世界、自动生成的场景、控制机器人的智能体以及中途变化的测试。
 
-| | 室内外相连 | 多层楼 | 动手操作物体 | 智能体控制机器人 | 智能体搭建场景 | 中途换指令或出故障 | 时钟不等人 | 有人走动 |
+| | 室内外相连 | 多层楼 | 机器人操作物体 | 智能体控制机器人 | 智能体构建场景 | 中途变更指令或出现故障 | 时钟不暂停 | 有人员 |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **EmbodiedOSWorld** | [**是**](scenes.md#street-and-office) | [**是**](author.md#a-building) | [**是**](robots.md) | [**是**](agents.md) | [**是**](author.md) | [**是**](events.md) | [**是**](world.md) | – |
 | [SpatialWorld](https://arxiv.org/abs/2612.14607) | 是 | 是 | 是 | – | – | – | – | – |
@@ -51,24 +51,24 @@ EmbodiedOSWorld 给机器人一整个地方：街道、楼房，还有楼上的�
 | [VLALagBench](https://arxiv.org/abs/2611.03103) | – | – | 是 | – | – | – | 是 | – |
 | [vla-eval](https://arxiv.org/abs/2603.13966) | – | – | 是 | – | – | – | 是 | – |
 
-- **SpatialWorld** 的室内有两层。**MANSION** 每次只加载一层，机器人通过 `UseElevator` 这样的命令行动。
-- **TongSIM**、**GRUtopia** 和 **ODYSSEY** 有室内场景，也有室外场景。我们没有看到它们在一次运行里把两者连起来。
-- **EmbodiedWorldBench** 的任务进行中，人和物体会变化。该基准尚未发布。
+- **SpatialWorld** 的室内有两层。**MANSION** 每次仅加载一层，其机器人通过 `UseElevator` 等命令行动。
+- **TongSIM**、**GRUtopia** 和 **ODYSSEY** 同时包含室内与室外场景，但未发现它们在同一次运行中将二者连通。
+- **EmbodiedWorldBench** 宣称在任务进行中人员与物体会发生变化，该基准尚未发布。
 
-短横线表示我们在论文里没有找到。这份名单并不完整，如果有遗漏或错误，请[告诉我们](https://github.com/enkerewpo/EmbodiedOSWorld/issues)。
+短横线表示在论文中未找到相关内容。该名单并不完整，如有遗漏项目或错误条目，请[反馈](https://github.com/enkerewpo/EmbodiedOSWorld/issues)。
 
 ## 常用仿真器 {#what-each-project-supports}
 
-1. **中途换指令。** 测试过程中，指令会变更或取消，评分也随之改用新指令。
-2. **预定故障。** 在设定的时刻，相机黑屏，或者轮子响应变慢。
-3. **时钟不等人。** 模型思考时，世界照常运动。
-4. **每一步都查规则。** 做了禁止的动作就算失败，事后恢复原状也不行。
-5. **网络接入。** 你的系统是独立的程序，通过网络连接仿真器。
-6. **不需要 GPU。** 物理、相机图像和评分都能在普通电脑上运行。
+1. **中途变更指令。** 测试过程中指令被变更或取消，评分随之依据新指令进行。
+2. **预定故障。** 在设定的时刻，相机黑屏或轮子响应延迟。
+3. **时钟不暂停。** 模型思考期间，世界持续运行。
+4. **逐步检查规则。** 执行禁止的动作即判定失败，事后恢复原状不予抵消。
+5. **网络接入。** 被测系统为独立程序，通过网络连接仿真器。
+6. **无需 GPU。** 物理仿真、相机图像和评分均可在普通计算机上运行。
 
-标为“部分”的格子，表后都有说明。短横线表示截至 2026 年 12 月 13 日，我们在该项目的代码和文档里没有找到相关内容，不表示它不能通过扩展做到。
+标为“部分”的单元格在表后逐项说明。短横线表示截至 2026 年 12 月 13 日，在该项目的代码和文档中未找到相关内容，并不表示该项目无法通过扩展实现。
 
-| | 中途换指令 | 预定故障 | 时钟不等人 | 每一步都查规则 | 网络接入 | 不需要 GPU |
+| | 中途变更指令 | 预定故障 | 时钟不暂停 | 逐步检查规则 | 网络接入 | 无需 GPU |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **EmbodiedOSWorld** | [**是**](events.md) | [**是**](events.md) | [**是**](world.md) | [**是**](tasks.md) | [**是**](interface.md) | [**是**](setup.md) |
 | BEHAVIOR-1K | – | – | [部分](https://github.com/StanfordVL/BEHAVIOR-1K/blob/149a118cf88613513c212cd89814d6bb71b898c2/docs/challenge/evaluation.md?plain=1#L115) | – | [是](https://github.com/StanfordVL/BEHAVIOR-1K/blob/149a118cf88613513c212cd89814d6bb71b898c2/docs/challenge/evaluation.md?plain=1#L37) | [否](https://github.com/StanfordVL/BEHAVIOR-1K/blob/149a118cf88613513c212cd89814d6bb71b898c2/docs/getting_started/installation.md?plain=1#L7-L10) |
@@ -80,29 +80,29 @@ EmbodiedOSWorld 给机器人一整个地方：街道、楼房，还有楼上的�
 | Genesis | – | [部分](https://github.com/Genesis-Embodied-AI/Genesis/blob/1091d8891b08b5e9c3cf450429ffa000391ca69c/genesis/options/sensors/options.py#L121-L133) | – | – | – | [是](https://genesis-world.readthedocs.io/en/latest/user_guide/overview/installation.html) |
 | MuJoCo Playground | [部分](https://github.com/google-deepmind/mujoco_playground/blob/5b407ae3cf9c84d77ff4fac4503ef0e1c1846c8f/mujoco_playground/tasks/manipulation/pick_cube/reset.py#L139-L165) | [部分](https://github.com/google-deepmind/mujoco_playground/blob/5b407ae3cf9c84d77ff4fac4503ef0e1c1846c8f/mujoco_playground/tasks/manipulation/pick_cube/so101/task.py#L138-L143) | – | – | [部分](https://github.com/google-deepmind/mujoco_playground/blob/5b407ae3cf9c84d77ff4fac4503ef0e1c1846c8f/mujoco_playground/tasks/agentic/tabletop_v0/README.md?plain=1#L62-L65) | [部分](https://github.com/google-deepmind/mujoco_playground/blob/5b407ae3cf9c84d77ff4fac4503ef0e1c1846c8f/README.md?plain=1#L182-L186) |
 
-表中各项的说明：
+各项说明如下：
 
-- **BEHAVIOR-1K** 在策略计算时暂停世界，再把这段时间计入测试。
-- **Habitat 3** 在机器人撞到人时结束测试。它的网络接入方式供 Habitat Challenge 使用。
-- **robosuite** 可以让图像延迟和模糊，它的擦拭任务在机械臂碰到桌子时结束。RoboCasa 有一个任务，过早关掉炉灶就算失败。RoboCasa 用于策略训练的分支带有网络客户端。
-- **LIBERO-Pro2.0** 会在运行中换一种说法重述指令，目标不变。它的参考配置使用 NVIDIA GPU。
-- **ManiSkill3** 的一个行走任务在机器人摔倒时判失败。物理可以在 CPU 上运行，但文档要求用 GPU 绘制图像。
-- **Isaac Lab-Arena** 在物体掉落时判失败。
-- **Genesis** 可以让部分传感器延迟，但不包括相机。
-- **MuJoCo Playground** 有一个任务会移动目标位置，并加入最多 4 ms 的控制延迟。它可以在 CPU 上安装，但没有说明没有 GPU 时能否绘制图像。
+- **BEHAVIOR-1K** 在策略计算期间暂停世界，并将这段时间计入测试用时。
+- **Habitat 3** 在机器人撞到人时结束测试。其网络接入方式用于 Habitat Challenge。
+- **robosuite** 可使图像延迟和模糊，其擦拭任务在机械臂接触桌面时结束。RoboCasa 的一项任务在过早关闭炉灶时判定失败。RoboCasa 用于策略训练的分支带有网络客户端。
+- **LIBERO-Pro2.0** 在运行中重述指令，目标保持不变。其参考配置使用 NVIDIA GPU。
+- **ManiSkill3** 的一项行走任务在机器人摔倒时判定失败。物理仿真可在 CPU 上运行，但文档要求使用 GPU 绘制图像。
+- **Isaac Lab-Arena** 在物体掉落时判定失败。
+- **Genesis** 可使部分传感器延迟，但不包括相机。
+- **MuJoCo Playground** 的一项任务会移动目标位置，并加入最多 4 ms 的控制延迟。它可在 CPU 上安装，但未说明无 GPU 时能否绘制图像。
 
-## 什么时候该用别的工具 {#when-to-use-something-else}
+## 适用其他工具的情形 {#when-to-use-something-else}
 
-- **整座城市，或接近照片的画面：** SpatialWorld 在真实街道上有上万个商铺和办公室。
-- **大量计分的室内外路线：** NavVerse 和 I2O2I-Nav。
-- **机器人身边有人：** Virtual Community、GRUtopia 和 Habitat 3。
-- **大模型控制机器人的成绩榜：** RoboARCade、CaP-X，以及还包括驾驶和飞行的 RobotWorld。
-- **同时在几千个世界里做强化学习：** ManiSkill3、Isaac Lab 和 MuJoCo Playground。
-- **家务活动和录制好的示范：** BEHAVIOR-1K 和 RoboCasa。
-- **深入研究安全规则：** [SafeVLA-Bench](https://arxiv.org/abs/2606.00773)、[ForesightSafety-VLA](https://arxiv.org/abs/2606.27079) 和 RT-Safe。
+- **整座城市，或接近照片的画面：** SpatialWorld 在真实街道上有数千个商铺和办公室。
+- **带评分的室内外路线：** NavVerse 和 I2O2I-Nav。
+- **机器人周围有人员：** Virtual Community、GRUtopia 和 Habitat 3。
+- **控制机器人的语言模型成绩榜：** RoboARCade、CaP-X，以及同时涵盖驾驶和飞行的 RobotWorld。
+- **在数千个世界中同时进行强化学习：** ManiSkill3、Isaac Lab 和 MuJoCo Playground。
+- **家务活动及已记录的示范：** BEHAVIOR-1K 和 RoboCasa。
+- **深入考察安全规则：** [SafeVLA-Bench](https://arxiv.org/abs/2606.00773)、[ForesightSafety-VLA](https://arxiv.org/abs/2606.27079) 和 RT-Safe。
 
-如果你想知道一个完整的系统，连同它的模型、规划器和驱动，能不能应付真实的一天，就适合用 EmbodiedOSWorld。
+若需检验完整系统（包括其模型、规划器和驱动）能否应对真实的一天，适合使用 EmbodiedOSWorld。
 
-## 我们怎么核对的 {#how-we-checked}
+## 核对方法 {#how-we-checked}
 
-第二张表里的仿真器，我们阅读了所链接版本的代码和文档。第一张表里的项目，我们在 2026 年 12 月 14 日阅读了论文。我们没有运行这些项目。
+对于第二张表中的仿真器，核对依据为所链接版本的代码和文档。对于第一张表中的项目，核对依据为 2026 年 12 月 14 日查阅的论文。上述项目均未实际运行。

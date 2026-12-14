@@ -2,32 +2,44 @@
 
 [English](README.md) · 简体中文
 
-**用能运转的积木搭出街道和楼房，让任何智能体控制机器人，从马路一直走进电梯。途中改指令、让设备出故障，看它怎么应对。**
+**以具备功能的积木构建街道与楼宇，由任意智能体控制机器人，从人行道进入电梯。测试过程中可变更指令、注入传感器故障。**
 
-EmbodiedOSWorld 是开源的具身智能仿真器和评测环境（benchmark），测试控制机器人的大模型智能体、编程智能体、智能体操作系统、VLA 和 VLN 策略，室内室外是同一个世界。[OSWorld](https://osworld-v1.xlang.ai/) 测试操作电脑的智能体，EmbodiedOSWorld 测试控制机器人的系统。
+EmbodiedOSWorld 是面向具身智能的开源仿真器和测试环境，用于测试室内外场景中控制机器人的大语言模型智能体、编程智能体、智能体操作系统以及 VLA 和 VLN 策略。它对这些系统的作用，相当于 [OSWorld](https://osworld-v1.xlang.ai/) 对计算机操作智能体的作用。
 
-<p align="center"><a href="https://embodiedos.world/zh/"><img src="docs/media/gallery/street.jpg" width="860" alt="十字路口旁的办公楼剖开露出各层，旁边是咖啡馆、红绿灯和树，机器人正在过斑马线"></a></p>
+<p align="center"><a href="https://embodiedos.world/zh/"><img src="docs/media/gallery/street.jpg" width="860" alt="十字路口：办公楼以剖视方式显示各楼层，周围有咖啡馆、红绿灯和树木，一台机器人位于斑马线上"></a></p>
 
-<p align="center"><img src="docs/media/moves.webp" width="860" alt="宇树 Go2 走上门口的台阶，用背上的机械臂开门、把包裹放到桌上；TIAGo 按下电梯按钮"></p>
+<p align="center"><img src="docs/media/moves.webp" width="860" alt="宇树 Go2 登上入口台阶，用背部的机械臂开门并将包裹放置在桌面；TIAGo 按下电梯按钮"></p>
 
-- **用[积木](docs/zh/blocks.md)搭建。** 场景里的一切都是积木：杯子和瓶子、桌子和椅子、电梯、红绿灯、传送带，直到整栋楼。一个积木包含外形、材质、活动部件和让它运转的程序。把它们写进一个简短的文本文件就行，也可以[自己做](docs/zh/inside-a-block.md)，不用 3D 编辑器，也不用下载庞大的素材包。
-- **场景和任务由你设计。** 搭什么地方、用哪种机器人、要达到什么结果，都由你决定。自带的街道、房间和任务只是[示例](docs/zh/tasks.md)，可以照着改。
-- **室内外是同一个世界。** [TIAGo](docs/zh/scenes.md#street-and-office) 穿过街道，走上坡道，通过自动门，用手指按电梯，在三楼走出来，全程在一个物理场景里。[宇树 Go2](docs/zh/robots.md#unitree-go2) 走楼梯，背上机械臂后还能[下楼取快递](docs/zh/robots.md#with-an-arm)。
-- **带 RTK 的[卫星定位](docs/zh/positioning.md)。** 靠近楼房时变差，进门后消失。
-- **按下按钮，就有反应。** 手机、咖啡机、洗衣机、快递柜，外形、按钮、逻辑、电机和屏幕一起描述，[只要两个小文件](docs/zh/blocks.md#functions)。
-- **测试由智能体搭建。** 让编程智能体做[一栋多层建筑](docs/zh/author.md#a-building)、一项任务或一个新积木。它只要列出房间和门，墙、楼梯、台阶和坡道都会自动生成。检查程序用日常语言指出问题，并说明机器人能不能走到每个房间。
-- **按时出意外。** [指令会变](docs/zh/events.md)，相机、机械臂、夹爪、轮子、里程计和卫星定位会出故障，世界不会停下来等。
-- **评分看真实结果。** 仿真的每一毫秒都检查 BDDL 目标。
-- **[八种机器人](docs/zh/robots.md)。** Franka Panda、UR5e、Kinova Gen3、xArm7、AgileX PiPER，移动操作机器人 PAL TIAGo，以及机器狗宇树 Go2 和背着 PiPER 机械臂的 Go2。它们共用[一套接口](docs/zh/hardware.md)。两种机器狗的步态权重都在代码仓库里。
-- **任何系统都能接入。** 编程智能体、智能体操作系统、大模型、导航和操作策略，可以写程序导入 [Python 库](docs/zh/agents.md#write-a-program)，也可以用 MCP、shell 或 gRPC。
+- **场景与任务由用户设计。** 用户可自行设计场所，选择机器人，并写明期望的结果。图中的街道与办公楼、图书馆、工厂车间、住宅和厨房均[随仓库提供](docs/zh/scenes.md)，可作为修改或复制的起点。
+- **以[积木](docs/zh/blocks.md)构建。** 场景中的一切均为积木：杯子和瓶子、桌子和椅子、电梯、红绿灯、传送带，直至整栋楼宇。积木将物体的形状、材质、可动部件及其运行程序合为一体。可将它们写入一份简短的文本文件，也可以[导入自己的 3D 模型](docs/zh/models.md)并为其添加可动部件。无需 3D 编辑器，也无需下载大量素材。
+- **室内外同处一个世界。** [TIAGo](docs/zh/scenes.md#street-and-office) 穿过街道，经坡道通过自动门，用手指呼叫电梯，在三楼驶出，全程处于同一个物理场景。[宇树 Go2](docs/zh/robots.md#unitree-go2) 可走楼梯，背部加装机械臂后可以[取送包裹](docs/zh/robots.md#with-an-arm)。
+- **支持 RTK 的[卫星定位](docs/zh/positioning.md)。** 定位精度在建筑物附近下降，进入门内后失效。
+- **按下按钮即产生响应。** 手机、咖啡机、洗衣机和快递柜等物体的外形、按钮、逻辑、电机和屏幕被一并描述，[仅需两个小文件](docs/zh/blocks.md#functions)。
+- **测试由智能体构建。** 可请编程智能体生成[多层楼宇](docs/zh/author.md#a-building)、任务或新积木。用户列出房间和门后，墙、楼梯、台阶和坡道随之生成。检查程序以文字说明报告错误，并判断机器人能否到达每个房间。
+- **按预定时刻出现故障。** [指令发生变更](docs/zh/events.md)，相机、机械臂、夹爪、轮子、里程计和卫星定位失效，而世界持续运行。
+- **评分依据实际发生的过程。** 在每个仿真毫秒检查 BDDL 目标。
+- **[八种机器人](docs/zh/robots.md)。** Franka Panda、UR5e、Kinova Gen3、xArm7、AgileX PiPER，移动操作机器人 PAL TIAGo，以及四足机器人宇树 Go2（单独使用，或背部加装 PiPER 机械臂）。所有机器人共用[同一套接口](docs/zh/hardware.md)。两种四足机器人经训练的步态随代码提供。
+- **任意系统均可接入。** 编程智能体、智能体操作系统、大模型以及导航和操作策略，可通过 [Python 库](docs/zh/agents.md#write-a-program)、MCP、shell 或 gRPC 接入。
 
-<p align="center"><img src="docs/media/gallery/blocks-home.jpg" width="860" alt="家具和物品，各放在一个底座上：沙发、桌子、椅子、冰箱、烤箱、植物、杯子、瓶子、碗和书"></p>
+<p align="center"><img src="docs/media/gallery/blocks-home.jpg" width="860" alt="家具和物品，各陈列在独立的底座上：沙发、桌子、椅子、冰箱、烤箱、植物、杯子、瓶子、碗和书"></p>
 
-<p align="center"><img src="docs/media/gallery/blocks.jpg" width="860" alt="建筑、街道、门、电梯、设备和机器，各放在一个底座上，还有一个空底座留给你"></p>
+<p align="center"><img src="docs/media/gallery/blocks.jpg" width="860" alt="建筑、街道、门、电梯、设备和机器，各陈列在独立的底座上，另有一个空底座留给新贡献的积木"></p>
+
+## 参与共建
+
+项目的目标是建成一个开放的世界，供任意机器人系统在投入使用前接受整体测试。该目标需要社区共同完成，因此基础部分保持精简，积木库由全体用户共享。可请编程智能体生成一个积木，运行一次检查，然后提交 PR，或在自己的仓库中分享。体积较大的模型文件不进入 git，仅登记公开地址和校验和。
+
+[参与贡献](docs/zh/contribute.md) · [待完成事项](docs/zh/roadmap.md#help-wanted) · [积木规范](docs/zh/block-spec.md)
+
+## 接入系统
+
+Claude Code、Codex、OpenCode 和 Robonix 均已在其中控制过机器人。PhyAgentOS、OM1 和 InsightOS 通过[各自的 MCP 客户端](docs/zh/connect.md#operating-systems)接入。
+
+[文档](https://embodiedos.world/zh/) · [常见问题](docs/zh/about.md) · [使用方法](docs/zh/use.md) · [代码与接口](docs/zh/code.md) · [接入系统](docs/zh/connect.md) · [观看 Robonix 收纳瓶子](docs/media/robonix.mp4) · [浏览场景](docs/zh/scenes.md)
 
 ## 快速开始
 
-你需要一台 Mac 或装了 Ubuntu 的电脑，以及两个免费工具，[Git 和 uv](docs/zh/setup.md)。不需要显卡，也不需要 AI 账号。
+支持 macOS 和 Ubuntu，需安装两个免费工具：[Git 和 uv](docs/zh/setup.md)。无需 GPU 或 AI 服务账号。
 
 ```sh
 git clone https://github.com/enkerewpo/EmbodiedOSWorld.git
@@ -35,17 +47,36 @@ cd EmbodiedOSWorld
 ./quickstart
 ```
 
-第一次运行要下载 Python 软件包和一个机械臂模型，需要几分钟。然后由一小段脚本完成一次测试：先让机械臂去放马克杯，中途改成拿起橙色杯子，相机还会黑屏半秒。结束时显示 `VALID — PASS` 和一个文件夹的名字，录像 `observer.mp4` 就在里面。
+首次运行需下载 Python 软件包和一个机械臂模型，耗时数分钟。随后由一段简短脚本执行一次测试：先指令机械臂移动马克杯，中途改为拿起橙色杯子，且相机黑屏半秒。结束时输出 `VALID — PASS` 和一个文件夹名称，该文件夹中的 `observer.mp4` 为测试录像。之后可[实时观察街道并亲自控制机器人](docs/zh/setup.md#watch-it-live)。
 
-接下来换上你自己的东西，看[怎么用](docs/zh/use.md)：测试一个系统、搭一个地方、做一个积木，或者接入导航和操作模型。已经有三维模型的话，看[使用自己的模型和贴图](docs/zh/models.md)。[代码和接口](docs/zh/code.md)说明每个文件的用途。
+后续可替换为其他系统或内容：
 
-## 一起建设
+- 以一份简短文件[构建街道或房间](docs/zh/use.md#build-a-place)。
+- 逐步[了解刚才的测试过程](docs/zh/first-episode.md)。
+- [接入智能体](docs/zh/agents.md)，或从[最小 gRPC 客户端](examples/minimal_os/client.py)开始。Claude Code、OpenCode 和 Codex 是已接入的客户端示例。
+- [由模型构建测试](docs/zh/author.md)。在任意文件夹中向 Codex、Claude Code 或其他编程智能体发出指令：“Read https://embodiedos.world/AGENTS.md and build a library on two stories beside a street.” 智能体会安装命令、检查场景、在其中完成一项任务并展示视频。
+- [记录示范数据](docs/zh/data.md)，并导出为 LeRobot v3、RLDS/TFDS 或 robomimic HDF5 格式。
 
-我们想建一个开放的世界，让任何机器人系统在接触人之前都能完整地测试一遍。这件事靠一个团队做不完，所以基础部分保持精简，积木库属于所有人。让你的编程智能体做一个积木，运行一次检查，然后提交 pull request，或者放在自己的仓库里分享。体积大的文件不进 git，只登记公开地址和校验值。
+## 测试内容：达成目标的全过程
 
-[怎样贡献](docs/zh/contribute.md) · [还缺什么](docs/zh/roadmap.md#help-wanted) · [积木规范](docs/zh/block-spec.md)
+多数机器人仿真器只判断策略最终是否达成目标。EmbodiedOSWorld 测试模型周围的整个系统：是否遵循变更后的指令，是否发现相机故障，是否跟上持续运行的时钟，以及过程中是否避免副作用。
+
+| | EmbodiedOSWorld | BEHAVIOR-1K | RoboCasa | LIBERO-Pro2.0 | ManiSkill3 | Isaac Lab-Arena |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: |
+| 测试中途变更或取消指令，评分随之改变 | **是** | – | – | 部分 | – | – |
+| 相机按计划黑屏，命令延迟到达 | **是** | – | 部分 | 是 | – | – |
+| 模型思考期间世界持续运行 | **是** | 部分 | – | – | – | – |
+| 执行禁止的动作即判定失败，事后恢复原状不予抵消 | **是** | – | 部分 | – | 部分 | 部分 |
+| 被测系统通过网络接入，不限编程语言 | **是** | 是 | 部分 | 是 | – | 是 |
+| 无需 GPU 即可运行 | **是** | 否 | 是 | 否 | 部分 | 否 |
+
+短横线表示截至 2026 年 12 月 13 日，在该项目的代码和文档中未找到相关内容。[完整比较](docs/zh/comparison.md)涵盖 30 多个项目，包括相连的世界、生成的楼宇和控制机器人的智能体，并说明在哪些情形下其他项目是更合适的选择。
+
+支持 Linux（x86 和 Arm）与 macOS。[GitHub 标准运行器](https://github.com/enkerewpo/EmbodiedOSWorld/actions/workflows/quickstart.yml)在这三个平台上均运行了快速开始流程。
 
 ## 引用
+
+在工作中使用 EmbodiedOSWorld 时，请引用该 GitHub 项目。
 
 ```bibtex
 @software{han2026embodiedosworld,
@@ -57,4 +88,6 @@ cd EmbodiedOSWorld
 }
 ```
 
-许可证和素材来源见[英文版](README.md#license)。
+## 许可证
+
+[Apache-2.0](LICENSE)。[Menagerie 模型](scripts/fetch_assets.py)保留其上游许可证。厨房素材及衍生的展示媒体按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 署名 RoboCasa Team、Lightwheel AI 和 Objaverse 贡献者。参见[固定装置](docs/zh/kitchen.md#attribution-and-modifications)、[网格修改](docs/zh/kitchen-assets.md)以及 [Poly Haven 和 ambientCG 素材](docs/zh/rendering.md#assets)。

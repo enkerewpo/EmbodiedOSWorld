@@ -118,6 +118,49 @@ class Motor(_Device):
         self._rate = 0.
 
 
+class Drink(_Device):
+    """What runs from a spout into the cup below. It rises while `pouring` and leaves with the cup."""
+    full = .72      # of the height inside the cup
+    reach = .02     # A cup this far off center still catches the stream.
+
+    def __init__(self, name, radius, seconds):
+        self.name, self.radius, self.seconds, self.pouring = name, radius, seconds, False
+        self.level = 0.
+
+    def bind(self, model, data):
+        super().bind(model, data)
+        self._home, self._dt, self._cup = data.qpos[self.q:self.q+7].copy(), model.opt.timestep, None
+        # Anything that can be picked up and is round and about as wide as the stream's surface inside.
+        self._cups = [(data.body(site.bodyid[0]), site.pos[2]-site.size[1], 2*site.size[1])
+                      for site in map(model.site, range(model.nsite))
+                      if site.name.endswith("_inside") and site.type[0] == mj.mjtGeom.mjGEOM_CYLINDER
+                      and abs(site.size[0]-self.radius) < .004
+                      and model.body(site.bodyid[0]).dofnum[0] == 6]
+
+    def _below(self):
+        for cup in self._cups:
+            offset = cup[0].xpos-self._home[:3]
+            if np.hypot(*offset[:2]) < self.reach and -.3 < offset[2] < 0:
+                return cup
+        return None
+
+    def update(self):
+        if self.pouring and (below := self._below()):
+            if below is not self._cup:
+                self._cup, self.level = below, 0.
+            self.level = min(1., self.level+self._dt/self.seconds)
+        # Whoever tips the cup spills it.
+        if self._cup and self._cup[0].xmat[8] < .6:
+            self._cup, self.level = None, 0.
+        pose = self._home
+        if self._cup:
+            body, floor, height = self._cup
+            up = body.xmat.reshape(3, 3)[:, 2]
+            pose = [*(body.xpos+(floor+.001+self.full*self.level*height)*up), *body.xquat]
+        self.data.qpos[self.q:self.q+7] = pose
+        self.data.qvel[self.v:self.v+6] = 0.
+
+
 class Belt(_Device):
     """A surface that keeps moving by `speed` and repeats every `pitch` meters, such as steps or a belt."""
 

@@ -101,16 +101,18 @@ with Simulation("tiago", scene="examples/street/scene.json") as sim:
         sim.step(50)
 ```
 
-机器狗有自己的一个小循环：你给速度，它自己落脚，[上下楼梯](robots.md#unitree-go2)也一样。
+[机器狗](robots.md#unitree-go2)用同样的循环：你给速度，它自己落脚，上下楼梯也一样。
 
 ```python
-from embodiedosworld.robots.go2 import Go2
+from embodiedosworld import Simulation
 
-dog = Go2("examples/street/scene.json", x=0, y=6.5, yaw=1.57)
-for _ in range(100):
-    picture = dog.camera.capture()
-    # your model decides here
-    dog.step(forward=.6)
+scene = "examples/street/scene.json"
+with Simulation("go2", scene=scene, start=(0, 6.5, 1.57)) as sim:
+    for _ in range(100):
+        picture = sim.cameras["head"].capture()
+        # your model decides here
+        sim.base.set_velocity(.6, 0)  # forward, turning
+        sim.step(20)
 ```
 
 目前还没有试过公开的 VLN 或 VLA 模型。如果你接入了一个，[请告诉我们](contribute.md)。[在这里训练](training.md)的策略已经可以用了。

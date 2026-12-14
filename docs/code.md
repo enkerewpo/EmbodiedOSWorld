@@ -37,7 +37,7 @@ with Simulation("tiago", scene=scene) as sim:
     print(sim.data.body("basket.n.01_1").xpos)
 ```
 
-`sim.model` and `sim.data` are the ordinary MuJoCo objects, so everything MuJoCo can do is available. `sim.arm`, `sim.gripper`, `sim.base` and `sim.camera` have the same methods as on `Robot`.
+`sim.model` and `sim.data` are the ordinary MuJoCo objects, so everything MuJoCo can do is available. `sim.arm`, `sim.gripper`, `sim.base` and `sim.camera` have the same methods as on `Robot`, for [every robot](hardware.md).
 
 ### Block
 
@@ -74,7 +74,7 @@ Everything in a terminal is a subcommand of `eow`, short for EmbodiedOSWorld.
 
 **You check a scene.** `cli.py` reads the command. `author/scene.py` loads the file, `scenes/checks.py` looks for mistakes in it, and `scenes/files.py` puts each block in its place. `blocks/store.py` finds the block and downloads its files, and its `build` adds shapes and motors through `blocks/builder.py`. MuJoCo compiles the result. `author/problems.py` looks for collisions, and `author/plan.py` draws the floor plan.
 
-**A program moves a robot.** `robot.py` sends each call to `connect/tools.py`, which checks it and turns it into a motion. `simulation.py` moves the world on by one millisecond at a time, and `blocks/running.py` runs the `step` of every block in between. In a trial `robot.py` sends the same call through a socket instead.
+**A program moves a robot.** `robot.py` sends each call to `connect/tools.py`, which checks it and calls a device of the robot. The driver of that device in `robots/` turns the call into motor commands. `simulation.py` moves the world on by one millisecond at a time, and `blocks/running.py` runs the `step` of every block in between. In a trial `robot.py` sends the same call through a socket instead.
 
 **A system is tested.** `connect/server.py` accepts the gRPC connection. `episodes/trial.py` runs the clock: it sends sensor data and orders, hands commands to `episodes/hardware.py` and causes faults from `episodes/faults.py`. `episodes/episode.py` checks the rules after each millisecond with `predicates.py`, and `episodes/record.py` writes the video and the files.
 
@@ -85,10 +85,11 @@ Everything in a terminal is a subcommand of `eow`, short for EmbodiedOSWorld.
 | File | What it is for |
 | --- | --- |
 | `robot.py` | `Robot`, the library for programs and agents |
+| `interfaces.py` | [What an arm, a gripper, a base and a camera can do](hardware.md), on any robot |
 | `simulation.py` | `Simulation`, the whole world behind it |
 | `camera.py` | Color and depth from any camera, with any renderer |
 | `predicates.py` | Reads BDDL goals and measures whether they are true |
-| `navigation.py` | Drives TIAGo around obstacles to a place |
+| `navigation.py` | Plans a way around obstacles to a place |
 | `gnss.py` | The satellite receiver |
 | `cli.py` | The `eow` command |
 | `quickstart.py` | The first episode |
@@ -134,8 +135,9 @@ Everything in a terminal is a subcommand of `eow`, short for EmbodiedOSWorld.
 
 | File | What it is for |
 | --- | --- |
-| `__init__.py` | One entry for each arm and TIAGo: model file, joints, gripper, start pose |
-| `grippers.py` | Attaches the grippers |
+| `__init__.py` | One entry for each robot: model file, drivers, joints, start pose |
+| `drivers.py` | Drive arms, grippers, wheels, head and torso |
+| `grippers.py` | Builds the models: attaches grippers, motors and cameras |
 | `finishes.py`, `tiago_finishes.py` | Colors and materials |
 | `go2.py`, `go2_gait.npz` | The walking Go2 and its trained gait |
 | `go2_piper.py`, `go2_piper_skills.py`, `go2_piper_gait.npz` | Go2 with an arm, what it can do, and its gait |
@@ -155,7 +157,7 @@ Everything in a terminal is a subcommand of `eow`, short for EmbodiedOSWorld.
 | --- | --- |
 | `trial.py` | The main loop |
 | `episode.py` | Reads the episode file and keeps score |
-| `hardware.py` | The border between system and world. Only what a robot could know gets through |
+| `hardware.py` | The border between gRPC messages and the robot's devices. Only what a robot could know gets through |
 | `faults.py` | Broken cameras, late wheels and lost satellites |
 | `instructions.py` | The wording of the orders |
 | `realtime.py` | Takes pictures while the clock keeps running |
@@ -185,6 +187,6 @@ Everything in a terminal is a subcommand of `eow`, short for EmbodiedOSWorld.
 
 ## What depends on what
 
-`blocks` knows nothing about robots or tests. `scenes` puts blocks and a robot into one model, and `simulation.py` runs it. `episodes` adds orders, faults and scoring. `connect` is the way in for a system. `predicates.py` only reads.
+`blocks` knows nothing about robots or tests. `scenes` puts blocks and a robot into one model, and `simulation.py` runs it. `episodes` adds orders, faults and scoring. `connect` is the way in for a system. Everything above `robots` knows only the [interfaces](hardware.md), not which robot it is. `predicates.py` only reads.
 
 So you can add a block without touching anything else, and change how a test is scored without touching a block.

@@ -30,7 +30,7 @@ Nothing in this table is supported yet. Take one, open an issue so that nobody d
 | People | Pedestrians, colleagues and customers who walk, wait and talk | One person who crosses when the light is green | L |
 | Traffic | Cars and bicycles that obey the signals | One car that stops at red | M |
 | Wild ground | Hills, golf courses, gravel, grass and mud | A block that makes a height field | M |
-| Robots that climb | [Go2](robots.md#unitree-go2) runs from Python. Connect it to episodes and gRPC, and add wheeled-legged robots | One controller behind the existing connection | L |
+| Robots that climb | [Go2](robots.md#unitree-go2) climbs stairs. Add robots with wheels on their legs | One [driver](hardware.md#add-a-robot) behind the existing interface | L |
 | Satellite signals | Reflections from façades | Extend [`gnss.py`](../src/embodiedosworld/gnss.py) | M |
 | VLN and VLA models | An adapter for each common model and data set | Follow a route through the office from one sentence | M |
 | More systems | Full trials of those that have only been connected so far | Run [one trial](agent-trials.md) and share the recording | S |

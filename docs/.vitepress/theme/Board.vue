@@ -2,7 +2,6 @@
 import { useData, withBase } from 'vitepress'
 import { data } from './results.data.mjs'
 
-defineProps({ trials: Boolean }) // also show a mark for every trial
 const zh = useData().lang.value.startsWith('zh')
 const t = (en, cn) => zh ? cn : en
 const repo = 'https://github.com/enkerewpo/EmbodiedOSWorld/blob/main/'
@@ -77,7 +76,7 @@ const about = r => `${r.score.success ? t('Done', '完成') : t('Failed', '失�
       </tbody>
     </table>
 
-    <table v-if="trials" class="trials">
+    <table v-if="systems.length" class="trials">
       <caption>{{ t('Every trial', '全部试验') }}</caption>
       <thead>
         <tr><td /><th v-for="name in tasks" :key="name" scope="colgroup" colspan="2">{{ name }}</th></tr>

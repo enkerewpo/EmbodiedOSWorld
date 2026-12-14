@@ -82,7 +82,8 @@ html { font-size: 103%; }
 .vp-doc .film {
   position: relative;
   width: 100cqw;
-  height: clamp(23rem, 30cqw, 33rem);
+  /* Nearly the whole picture of the film, and the next heading still peeks out below it. */
+  height: min(56.25cqw, 92svh);
   margin: calc(-1 * var(--vp-nav-height)) calc(50% - 50cqw) 2.5rem;
   overflow: hidden;
   color: #fff;
@@ -96,7 +97,7 @@ html { font-size: 103%; }
 .film video { opacity: 0; transition: opacity .3s; }
 .film video.shown { opacity: 1; }
 .film .over {
-  position: absolute; inset: 0; isolation: isolate; display: flex; align-items: center;
+  position: absolute; inset: 0; isolation: isolate; display: flex; align-items: flex-end;
 }
 /* Film.vue sets how dark these shades are, from 0 to 1, by what the text is in front of. */
 @property --title { syntax: "<number>"; inherits: true; initial-value: 0; }
@@ -105,30 +106,27 @@ html { font-size: 103%; }
 @property --note { syntax: "<number>"; inherits: true; initial-value: 0; }
 .Layout:has(.film) { transition: --title .3s, --lead .3s, --bar .3s, --note .3s; }
 .film .over {
-  background: linear-gradient(90deg, rgb(11 9 8 / max(var(--title), var(--lead), .62)) 50%, #0b090800 82%);
-}
-/* Fine detail behind letters distracts even where it is dark, so the film is out of focus there. */
-.film .over::before {
-  content: ""; position: absolute; inset: 0; z-index: -1;
-  backdrop-filter: blur(14px); mask-image: linear-gradient(90deg, #000 50%, transparent 76%);
+  inset: auto 0 0;
+  background: linear-gradient(#0b090800, rgb(11 9 8 / max(var(--title), var(--lead), .5)) 5.5rem);
 }
 .film::before {
   content: ""; position: absolute; inset: 0 0 auto; z-index: 1; height: calc(var(--vp-nav-height) * 2.2);
-  background: linear-gradient(rgb(11 9 8 / max(var(--bar), .55)) 45%, #0b090800); pointer-events: none;
+  background: linear-gradient(rgb(11 9 8 / max(var(--bar), .4)) 45%, #0b090800); pointer-events: none;
 }
 .film .words {
   /* Share the left edge of the page below, whose gutters VitePress sets. */
-  --gutter: 4rem; width: min(100% - 2 * var(--gutter), 72rem); margin-inline: auto; padding-top: var(--vp-nav-height);
+  --gutter: 4rem; width: min(100% - 2 * var(--gutter), 72rem); margin-inline: auto; padding-block: 4rem 1.4rem;
+  display: grid; grid-template-columns: 1fr auto; column-gap: 3rem;
 }
-.vp-doc .film .kind { margin: 0 0 .5rem; font-size: 1rem; font-weight: 600; color: #fff; }
+.vp-doc .film .kind { grid-column: 1 / -1; margin: 0 0 .3rem; font-size: 1rem; font-weight: 600; color: #fff; }
 .vp-doc .film h1 {
-  font-size: clamp(2.25rem, 4vw, 4rem); line-height: 1.08; font-weight: 650; color: #fff;
+  grid-column: 1 / -1; font-size: clamp(2.25rem, 3.4vw, 3.5rem); line-height: 1.08; font-weight: 650; color: #fff;
 }
 .vp-doc .film h1 + p {
-  max-width: 42ch; margin: .9rem 0 1.5rem;
-  font-size: clamp(1.125rem, 1.55vw, 1.5rem); line-height: 1.5; text-wrap: pretty; color: #fffffff0;
+  max-width: 66ch; margin: .6rem 0 0;
+  font-size: clamp(1.05rem, 1.2vw, 1.25rem); line-height: 1.5; text-wrap: pretty; color: #fffffff0;
 }
-.vp-doc .film h1 + p + p { display: flex; flex-wrap: wrap; gap: 1rem; margin: 0; }
+.vp-doc .film h1 + p + p { display: flex; flex-wrap: wrap; align-self: end; gap: 1rem; margin: 0; }
 .vp-doc .film a {
   padding: .7rem 1.35rem; border-radius: .6rem;
   font-size: 1rem; font-weight: 600; text-decoration: none;
@@ -138,7 +136,7 @@ html { font-size: 103%; }
 .vp-doc .film a:first-child { color: #14110f; background: #fff; }
 .vp-doc .film a:first-child:hover { background: #ffffffd9; }
 .vp-doc .film .shot {
-  position: absolute; right: clamp(1rem, 2vw, 2rem); bottom: 1.1rem;
+  position: absolute; right: clamp(1rem, 2vw, 2rem); top: calc(var(--vp-nav-height) + 1rem);
   display: flex; align-items: center; gap: .8rem; margin: 0;
   font-size: .9rem; line-height: 1.3;
 }
@@ -169,8 +167,9 @@ html { font-size: 103%; }
     position: relative; margin-top: -5rem;
     background: linear-gradient(#14110f00, #14110f 5rem);
   }
-  .film .over::before { content: none; }
-  .film .words { padding-top: 3.2rem; padding-bottom: 4.4rem; }
+  .film .words { padding-block: 3.2rem 4.4rem; }
+  .vp-doc .film .shot { top: auto; bottom: 1.1rem; }
+  .film .words { display: block; }
   .vp-doc .film h1 + p { max-width: none; margin: .8rem 0 1.2rem; }
 }
 

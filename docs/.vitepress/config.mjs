@@ -30,8 +30,8 @@ const menu = [
     ['modeled-kitchen', 'Modeled kitchen', '建模厨房'], ['kitchen-assets', 'Textured kitchen', '贴图厨房'],
     ['kitchen', 'Compact kitchen', '精简厨房']]]
 ]
-const top = [['use', 'Get started', '入门'], ['blocks', 'Blocks', '积木'], ['scenes', 'Scenes', '场景'], ['robots', 'Robots', '机器人'],
-  ['tasks', 'Tasks', '任务'], ['contribute', 'Contribute', '参与贡献'], ['roadmap', 'Roadmap', '路线图']]
+const top = [['use', 'Get started', '入门'], ['scoreboard', 'Scoreboard', '成绩榜'], ['blocks', 'Blocks', '积木'], ['scenes', 'Scenes', '场景'], ['robots', 'Robots', '机器人'],
+  ['tasks', 'Tasks', '任务'], ['contribute', 'Contribute', '参与贡献']]
 const summary = 'An open-source simulator and benchmark environment for embodied AI. It tests LLM agents, coding agents, agentic operating systems, VLA and VLN policies that control robots, in streets, buildings and homes built from working blocks. Instructions change and sensors fail during a run, and BDDL goals are checked at every simulated millisecond. Built on MuJoCo, no GPU needed.'
 
 // The first paragraph of a page says what it is about. Agents and search engines see it before the page.

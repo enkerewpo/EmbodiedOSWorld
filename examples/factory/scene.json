@@ -3,7 +3,7 @@
   "ground": "concrete",
   "camera": {"eye": [-4.6, -3.4, 2.7], "target": [1.4, 4.2, 1.1], "fov": 60},
   "blocks": [
-    {"block": "building", "name": "hall", "at": [1, 4.6], "options": {"floors": [["shop"]], "width": 19, "depth": 12.5, "story": 4.8, "elevator": false, "stairs": false, "front": false, "furnished": false, "floor": "concrete"}},
+    {"block": "office", "name": "hall", "at": [1, 4.6], "options": {"floors": [["shop"]], "width": 19, "depth": 12.5, "story": 4.8, "elevator": false, "stairs": false, "front": false, "furnished": false, "floor": "concrete"}},
     {"block": "conveyor", "name": "line", "at": [1.2, 2.6], "options": {"length": 6, "speed": 0.1}},
     {"block": "conveyor", "name": "branch", "at": [6.4, 4.4], "turn": 90, "options": {"length": 3}},
     {"block": "pallet_rack", "name": "rack_1", "at": [-4.2, 9.6]},

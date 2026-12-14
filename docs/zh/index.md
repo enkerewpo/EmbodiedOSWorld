@@ -72,7 +72,7 @@ TIAGo 穿过街道，走上坡道，通过自动门，用手指按电梯，在�
 ```json
 {"blocks": [
   {"block": "crosswalk", "at": [0, 0]},
-  {"block": "building", "name": "office", "at": [0, 16]},
+  {"block": "office", "name": "office", "at": [0, 16]},
   {"block": "dining_table", "name": "table",
    "on": "office:lobby", "at": [-2, 0]},
   {"block": "cup", "on": "table", "at": [0.2, 0]}

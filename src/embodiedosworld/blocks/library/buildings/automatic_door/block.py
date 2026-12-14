@@ -15,7 +15,7 @@ class AutomaticDoor(Block):
             a.box("pane", (side*1.15, .05, 1.14), (.78, .012, 2.26))
             a.box("iron", (side*.775, .05, 1.14), (.03, .03, 2.26))
             leaf, motor = a.motor(f"leaf_{name}", (side*.375, -.03, 0), (side, 0, 0), (0, .74), speed=.7,
-                                  acceleration=1.2, force=80)
+                                  acceleration=1.2, force=80, stiffness=100000)
             leaf.box("pane", (side*.375, -.03, 1.14), (.72, .012, 2.20))
             for x in (.015, .735):
                 leaf.box("iron", (side*x, -.03, 1.14), (.03, .03, 2.24))

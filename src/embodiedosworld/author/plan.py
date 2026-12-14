@@ -7,6 +7,8 @@ import numpy as np
 from ..scenes import files
 from .problems import outer_points
 
+UPSTAIRS = 2.2  # meters above the ground
+
 
 def _outlines(sim):
     """Footprint of everything that stands in the room and is not in the scene file."""
@@ -29,7 +31,7 @@ def _outlines(sim):
 
 
 def plan(scene, sim, path):
-    """A labeled floor plan, because a single camera hides things."""
+    """A labeled floor plan of the ground floor, because a single camera hides things."""
     from PIL import Image, ImageDraw
 
     surfaces = files.surfaces_of(scene, station(sim))
@@ -77,6 +79,7 @@ def plan(scene, sim, path):
                 pen.text(np.mean(spots, axis=0).tolist(), label, anchor="mm", fill="#555555", font_size=12)
     made = [(files.block_name(scene, i), files.make(entry), *files.pose(entry, surfaces), "on" in entry)
             for i, entry in enumerate(scene.get("blocks", []))]
+    made = [row for row in made if row[4] < UPSTAIRS]
     for name, block, x, y, _, yaw, _ in sorted(made, key=lambda row: (not row[1].flat, row[-1])):
         if not block.loose:
             patch(x, y, yaw, *block.size[:2], "#eeeeee" if block.flat else "#d5e2ec", name)

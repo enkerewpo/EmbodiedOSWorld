@@ -48,6 +48,7 @@ class Bridge(Node):
         self.address = self.declare_parameter("address", "localhost:50051").value
         self.rate = self.declare_parameter("rate", 1.).value
         self.cameras = [c for c in self.declare_parameter("cameras", [""]).value if c]
+        self.points = self.declare_parameter("points", True).value
         self.changed = Condition()  # guards the state below
         self.frame, self.tick, self.commands, self.receipts = None, 0, [], {}
         self.hello, self.finished, self.number = None, False, count(1)
@@ -70,7 +71,9 @@ class Bridge(Node):
                     reply = pb.Input(header=packet.header)
                     if packet.HasField("hello"):
                         self.start(packet.hello)
-                        kinds = ["joints"] + (["scan", "points", "imu"] if self.hello.profile.max_linear_m_s else [])
+                        kinds = ["joints"] + (["scan", "imu"] if self.hello.profile.max_linear_m_s else [])
+                        if self.points and "scan" in kinds:
+                            kinds.append("points")
                         reply.ready.CopyFrom(pb.Ready(protocol=PROTOCOL, profile_sha256=self.hello.profile_sha256,
                                                       sensors=kinds+self.cameras))
                     due += (packet.header.sim_tick-self.tick)/1000/self.rate

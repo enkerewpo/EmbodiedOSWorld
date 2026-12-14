@@ -8,8 +8,8 @@ from pathlib import Path
 
 import numpy as np
 
+from embodiedosworld import Simulation
 from embodiedosworld.robots import go2_piper_skills as skills
-from embodiedosworld.robots.go2_piper import Go2Piper
 
 PARCEL, KEY, BOX_DOOR = "package.n.02_1", "locker:key_15", "locker:door_15"
 THIRD_FLOOR = .34+2*3.4
@@ -31,10 +31,10 @@ def scene():
     return scene
 
 
-def start(x=3.1, y=14.9, yaw=np.pi/2):
+def start(x=3.1, y=14.9, yaw=np.pi/2, floor=THIRD_FLOOR):
     """The robot in the room on the third floor."""
-    dog = Go2Piper(scene(), x, y, yaw, floor=THIRD_FLOOR)
-    dog.unseen = dog.model.body(PARCEL).id
+    dog = skills.Dog(Simulation("go2_piper", scene=scene(), start=(x, y, yaw, floor)))
+    dog.base.unseen = dog.model.body(PARCEL).id
     dog.wait(1)
     return dog
 

@@ -6,11 +6,10 @@ from embodiedosworld.robots import ROBOTS
 from embodiedosworld.simulation import Simulation
 
 
-@pytest.mark.parametrize("name", ROBOTS)
+@pytest.mark.parametrize("name", [name for name, robot in ROBOTS.items() if robot.station])
 def test_native_aperture(name):
     with Simulation(name) as sim:
         hand = sim.gripper
-        assert (sim.base is not None) == (name == "tiago")
         assert hand.get_width() == pytest.approx(hand.max_width)
         assert all(sim.model.body(n).geomnum[0] for n in sim.robot.gripper)
         if name in ("ur5e", "gen3"):

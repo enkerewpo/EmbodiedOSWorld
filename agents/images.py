@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent
 
 # All of the package that an agent gets. The simulator and the tasks stay outside.
 PACKAGE = ROOT.parent / "src" / "embodiedosworld"
-LIBRARY = [PACKAGE / name for name in ("__init__.py", "robot.py", "connect/__init__.py", "connect/mcp.py")]
+LIBRARY = [PACKAGE / name for name in ("__init__.py", "interfaces.py", "robot.py", "connect/__init__.py", "connect/mcp.py")]
 
 
 def inputs(agent):

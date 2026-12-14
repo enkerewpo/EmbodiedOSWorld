@@ -44,7 +44,7 @@ def setup(sim, bottom=False):
 def open_drawer(sim, bottom=False):
     """Grasp the selected bar and hold the drawer open for evaluation."""
     handle = _handle(sim, bottom)
-    if sim.robot.hand == "tiago":
+    if sim.base:
         sim.arm.move_joints(_TIAGO_APPROACH[bottom], speed=1.3)
     else:
         sim.arm.move_tcp(handle + [0, .10, 0], _GRASP, speed=.25)

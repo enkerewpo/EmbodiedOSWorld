@@ -98,3 +98,44 @@ def test_silent_faults_while_driving(tmp_path, monkeypatch, clock):
         with np.load(tmp_path/f"trial/recording/frames/{i:06d}.npz") as sample:
             assert sample["wrist_valid"] and sample["wrist_rgb"].tobytes() == wrist[100][0]
             assert sample["wrist_depth"].tobytes() == wrist[100][1]
+
+
+def test_a_robot_dog_passes_a_scored_task(tmp_path, monkeypatch):
+    """Legs take the same messages as wheels, and a curb in the way."""
+    monkeypatch.setenv("EOW_RENDERER", "classic")
+    (tmp_path/"cross.bddl").write_text("""(define (problem cross-0) (:domain embodiedosworld)
+        (:objects agent.n.01_1 - agent.n.01 far_side - location.n.01)
+        (:init ) (:goal (and (in_region ?agent.n.01_1 ?far_side))))""")
+    cfg = dict(
+        schema="episode.v1", instance="yard-01/cross", robot="go2", seed=0, physics_hz=1000, end_tick=6000,
+        decision_ticks=100, camera_ticks=500, video_ticks=500, trace_ticks=20, settle_ticks=500, task_ack_limit_ticks=500,
+        scene=dict(schema="scene.v1", ground="paving", blocks=[dict(block="stairs", at=[1.6, 0], turn=-90, options=dict(rise=.17, width=1.6))],
+                   locations=[dict(name="far_side", at=[3, 0], size=[1, 2])]),
+        events=[dict(tick=0, seq=1, op="add", task="A", rev=1, text="Cross the yard")],
+        checks=[{"for": "A@1", "final": str(tmp_path/"cross.bddl")}])
+    episode = tmp_path/"episode.json"
+    episode.write_text(json.dumps(cfg))
+    world = World(episode, tmp_path/"trial")
+    server, port = serve(world, "127.0.0.1:0")
+    try:
+        with grpc.insecure_channel(f"127.0.0.1:{port}", options=[("grpc.max_receive_message_length", 8 << 20)]) as channel:
+            replies, x = Queue(), 0
+            for packet in rpc.WorldStub(channel).Run(iter(replies.get, None), timeout=300):
+                if packet.finished:
+                    break
+                reply = pb.Input(header=packet.header)
+                if packet.HasField("hello"):
+                    assert not packet.hello.profile.joints and packet.hello.profile.max_linear_m_s > .5
+                    reply.ready.protocol = packet.hello.protocol
+                    reply.ready.profile_sha256 = packet.hello.profile_sha256
+                reply.acks.extend(pb.Ack(event_id=e.event_id) for e in packet.events)
+                if packet.HasField("sensors"):
+                    x, now = packet.sensors.odometry.x_m, packet.header.sim_tick
+                    reply.commands.add(id=str(now), target_tick=now+100, expiry_tick=now+400,
+                                       base=pb.Twist(linear_m_s=.6 if x < 3 else 0))
+                replies.put(reply)
+            replies.put(None)
+    finally:
+        server.stop(5).wait()
+    assert world.error is None and x > 2.5
+    assert json.loads((tmp_path/"trial/result.json").read_text())["success"]

@@ -10,6 +10,8 @@ from embodiedosworld.robots import ROBOTS
 from embodiedosworld.scenes.compose import particle_counts
 from embodiedosworld.simulation import Simulation
 
+AT_A_TABLE = [name for name, robot in ROBOTS.items() if robot.station]
+
 
 def _save(sim, folder, stage):
     Image.fromarray(sim.camera.render()).save(folder / f"{stage}.png")
@@ -84,7 +86,7 @@ def _demo(name, args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--robot", choices=ROBOTS)
+    mode.add_argument("--robot", choices=AT_A_TABLE)
     mode.add_argument("--pour", action="store_true")
     mode.add_argument("--cloth", action="store_true")
     parser.add_argument("--particles", type=int)
@@ -93,6 +95,6 @@ if __name__ == "__main__":
     if options.particles is not None and options.particles < 1:
         parser.error("Expected a positive particle count")
     names = ["panda"] if options.pour or options.cloth else (
-        [options.robot] if options.robot else ROBOTS)
+        [options.robot] if options.robot else AT_A_TABLE)
     for robot in names:
         _demo(robot, options)

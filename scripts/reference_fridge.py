@@ -25,7 +25,7 @@ def setup(sim):
     if sim.data.time != 0:
         raise ValueError("Set up the fridge station before stepping the simulation")
     model = sim.model
-    mobile = sim.robot.hand == "tiago"
+    mobile = sim.robot.mobile
     x, y, z = _station(sim)
     fridge = model.body("fridge")
     modeled = _modeled(sim)
@@ -91,7 +91,7 @@ def _orientation(yaw, tilt, roll=0):
 
 
 def _pull(sim, stow):
-    mobile = sim.robot.hand == "tiago"
+    mobile = sim.robot.mobile
     x, y, z = _station(sim)
     modeled = _modeled(sim)
     if modeled:
@@ -124,7 +124,7 @@ def _lift(sim, target):
 
 
 def _place(sim):
-    mobile = sim.robot.hand == "tiago"
+    mobile = sim.robot.mobile
     x, _, z = _station(sim)
     bx, by, bz = sim.data.body("bottle").xpos.copy()
     shelf = z + (-.438 if mobile else .062)
@@ -174,7 +174,7 @@ def _place(sim):
 def _close(sim):
     # Round the free edge of the door, push it shut and back off.
     sim.gripper.set_width(.005, 20)
-    if sim.robot.hand == "tiago":
+    if sim.base:
         orientation = _orientation(1.57, .4)
         height = .85
         if _modeled(sim):

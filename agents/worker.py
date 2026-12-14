@@ -3,7 +3,7 @@ from pathlib import Path
 
 from embodiedosworld.episodes.episode import Checker
 from embodiedosworld.episodes.instructions import PICK, STACK
-from embodiedosworld.connect.tools import HEAD, LIFT, RobotTools
+from embodiedosworld.connect.tools import CALL_TICKS, RobotTools
 
 TASKS = Path(__file__).resolve().parents[1] / "tasks"
 TEXT = (STACK, "Leave the white cups alone. " + PICK,
@@ -28,14 +28,16 @@ class Worker(RobotTools):
             {"for": "k@2", "final": "showcase_pick.bddl", "hold_ticks": 200},
             {"from_seq": 3, "require": ["ontop", "mug", "table"], "within_ticks": 1500},
             {"always": ["upright", "mug"]}])
-        super().__init__(sim, robot, **episode)
+        super().__init__(sim)
+        self.config = dict(episode, robot=robot, physics_hz=1000, decision_ticks=CALL_TICKS, camera_ticks=CALL_TICKS,
+                           end_tick=END)
         self.current = self.dwell = self.quiet = 0
         self.messages, self.log, self.triggers = [], [], []
-        self.robot_dofs = list(self.hw.dofs)
+        moving = [*sim.arm.names]
         if sim.base:
-            self.robot_dofs.extend(sim.model.joint(j).dofadr[0]
-                                   for j in (*HEAD, *LIFT, "base_x", "base_y", "base_yaw"))
-        self.checker = Checker(sim, dict(self.config, **episode), TASKS)
+            moving += [*sim.head.names, *sim.torso.names, "base_x", "base_y", "base_yaw"]
+        self.robot_dofs = [sim.model.joint(j).dofadr[0] for j in moving]
+        self.checker = Checker(sim, self.config, TASKS)
         self.issue()
         self.checker.sample(0)
 
@@ -67,7 +69,7 @@ class Worker(RobotTools):
         """The user writes again while the arm moves, and once more while the gripper closes."""
         arm, jaw = (self.jobs.get(k, {}) for k in ("arm", "gripper"))
         if n == 1:
-            return arm.get("status") == "running" and max(abs(self.sim.data.qvel[self.hw.dofs])) > .08
+            return arm.get("status") == "running" and max(abs(self.sim.arm.get_joint_velocities())) > .08
         return n == 2 and jaw.get("started", -1) >= self.checker.outcomes[2]["tick"] and width < .82
 
     def cleaned_up(self, width):

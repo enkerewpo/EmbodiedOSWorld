@@ -73,12 +73,12 @@ def test_base_delay_dedup_and_expiry():
         for _ in range(2):
             hw.submit(command, 0, [dict(device="base", mode="delay", delay_ticks=5)])
         hw.apply(4)
-        assert not sim.base._linear
+        assert not sim.base.velocity[0]
         hw.apply(5)
-        assert sim.base._linear == .15
+        assert sim.base.velocity[0] == .15
         assert [r.state for r in hw.receipts].count("applied") == 1
         hw.apply(20)
-        assert not sim.base._linear
+        assert not sim.base.velocity[0]
         command.id = "2"
         hw.submit(command, 0, [dict(device="base", mode="delay", delay_ticks=21)])
         hw.apply(20)

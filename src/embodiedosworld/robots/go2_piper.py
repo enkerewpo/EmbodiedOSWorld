@@ -6,8 +6,11 @@ random poses, with loads in the gripper and with forces on it.
 import mujoco as mj
 import numpy as np
 
+from .. import interfaces
 from ..downloads import robot_file
-from .go2 import PERIOD, Go2, wrap
+from . import go2
+from .drivers import SlidingFingers
+from .go2 import PERIOD, Legs
 
 ARM = [f"arm_joint{i}" for i in range(1, 7)]
 # The first three motors take a torque reference of 8 N m and deliver four times as much, the others take and deliver
@@ -35,10 +38,9 @@ LINKS = {"base_link": (1.02, (-.0047, 0, .0415)), "link1": (.71, (.0001, .0001, 
          "link8": (.025, (0, .0468, -.0092))}
 
 
-def robot():
-    """The spec of the robot. Its legs and arm are driven by torques, its fingers by a position."""
-    spec, arm = (mj.MjSpec.from_file(str(robot_file(path)))
-                 for path in ("unitree_go2/go2.xml", "agilex_piper/piper.xml"))
+def spec():
+    """The model of the robot alone. Its legs and arm are driven by torques, its fingers by a position."""
+    spec, arm = go2.spec(), mj.MjSpec.from_file(str(robot_file("agilex_piper/piper.xml")))
     # Attaching keeps the options of the dog. These are the same, so that nothing is lost.
     for name in ("cone", "impratio", "integrator"):
         setattr(arm.option, name, getattr(spec.option, name))
@@ -75,7 +77,9 @@ def robot():
         spec.joint("arm_joint"+finger).armature = .2
         for geom in spec.body("arm_link"+finger).geoms:
             geom.solref, geom.solimp = [.004, 1], [.95, .99, .001, .5, 2]
-    spec.body("arm_link6").add_site(name="tip", pos=[0, 0, TIP], size=[.003, 0, 0], rgba=[0]*4)
+    hand = spec.body("arm_link6")
+    hand.add_site(name="tip", pos=[0, 0, TIP], size=[.003, 0, 0], rgba=[0]*4)
+    hand.add_camera(name="wrist", pos=[-.075, 0, TIP-.095], xyaxes=[0, -1, 0, -1, 0, .5], fovy=68)
     return spec
 
 
@@ -86,59 +90,144 @@ def _turn(now, goal):
     return turn if now @ goal > 0 else turn/max(np.linalg.norm(turn), 1e-6)
 
 
-class Go2Piper(Go2):
-    """A scene with the robot in it. Directions are unit vectors in the world, the hand is the end of the fingers."""
+class LoadedLegs(Legs):
+    """Legs that know what the arm does. The gait was trained on its own, as the arm changes the balance."""
     gait, stiffness = "go2_piper_gait.npz", 40.
-
-    def __init__(self, scene, x=0., y=0., yaw=0., floor=0.):
-        super().__init__(scene, x, y, yaw)
-        self.data.qpos[2] += floor
-        m = self.model
-        self.arm_q = [m.joint(j).qposadr[0] for j in ARM]
-        self.arm_v = [m.joint(j).dofadr[0] for j in ARM]
-        self.arm_u = [m.actuator(j).id for j in ARM]
-        self.limits = np.array([m.joint(j).range for j in ARM])+[.02, -.02]
-        self.data.qpos[self.arm_q] = CARRY
-        mj.mj_forward(m, self.data)
-        # Where the arm should end up, and where it should be right now on the way there.
-        self.goal, self.posture, self.arm_speed = CARRY.copy(), CARRY.copy(), 1.5
-        self._rate, self._follow = 0., False
-        self.height = self.pitch = 0.  # of the trunk, relative to its usual height and to the ground
-        self._body = robot().compile()  # the robot alone, to solve for arm poses
-        self._pose = mj.MjData(self._body)
-
-    def robot(self):
-        return robot()
+    height = pitch = 0.  # of the trunk, relative to its usual height and to the ground
 
     def feel(self):
-        d = self.data
-        return (*(5*self.height, 5*self.pitch), *(d.qpos[self.arm_q]-CARRY), *(.1*d.qvel[self.arm_v]))
+        arm = self._sim.arm
+        return 5*self.height, 5*self.pitch, *(arm.get_joint_positions()-CARRY), *(.1*arm.get_joint_velocities())
 
-    def actuate(self):
-        d, dt = self.data, self.model.opt.timestep
-        gap = self.goal-self.posture
+
+class Fingers(SlidingFingers):
+    max_force = 20.  # N on each finger
+
+
+class CarriedArm(interfaces.Arm, interfaces.Driver):
+    """The arm on the back. A hand at a target stays at that place in the world, whatever the trunk does."""
+    max_speed = float(SPEED)
+    max_distance = 1.2
+    tolerance = .04
+
+    def __init__(self, sim):
+        self._sim, m = sim, sim.model
+        self.names, self.limits = sim.robot.joints, np.array(sim.robot.limits)
+        self._q = [m.joint(j).qposadr[0] for j in ARM]
+        self._v = [m.joint(j).dofadr[0] for j in ARM]
+        self._ctrl = [m.actuator(j).id for j in ARM]
+        self._trunk = m.jnt_qposadr[m.body_jntadr[m.body(sim.robot.base).id]]
+        # Where the arm should end up, and where it should be right now on the way there.
+        self.joint_target, self.posture, self._speed = CARRY.copy(), CARRY.copy(), 1.5
+        self.tcp_target = None
+        self._rate, self._follow, self._line, self._tick = 0., False, iter(()), 0
+        self._alone = spec().compile()  # the robot without a scene, to solve for arm poses
+        self._pose = mj.MjData(self._alone)
+
+    def get_joint_positions(self):
+        return self._sim.data.qpos[self._q]
+
+    def get_joint_velocities(self):
+        """Radians per second, in the same order."""
+        return self._sim.data.qvel[self._v]
+
+    def get_joint_commands(self):
+        """The angles that the joints are following now."""
+        return self.posture
+
+    def measure(self):
+        # The joints never rest while the hand holds its place, so this tells where the arm is meant to be.
+        return self.joint_target if self.tcp_target is None else self.tcp_target
+
+    def get_tcp_pose(self):
+        tip, quat = self._sim.data.site("tip"), np.empty(4)
+        mj.mju_mat2Quat(quat, tip.xmat)
+        return tip.xpos.copy(), quat
+
+    def reached(self):
+        if self.tcp_target is None:
+            return bool(abs(self.get_joint_positions()-self.joint_target).max() < self.tolerance)
+        position, quaternion = self.get_tcp_pose()
+        return np.linalg.norm(position-self.tcp_target[:3]) < .015 and abs(quaternion @ self.tcp_target[3:]) > .995
+
+    def stop(self):
+        self.move_joints(self.posture, blocking=False)
+
+    def move_joints(self, q, speed=1., blocking=True):
+        q = np.asarray(q, dtype=float)
+        low, high = self.limits.T
+        if q.shape != self.posture.shape or not (q >= low).all() or not (q <= high).all() or not 0 < speed < np.inf:
+            raise ValueError("Invalid joint target or speed")
+        self.joint_target, self._speed, self._follow = q.copy(), speed, False
+        self.tcp_target, self._line, self.moving = None, iter(()), True
+        if blocking:
+            self._wait("Something holds the arm")
+
+    def move_tcp(self, position, quaternion=None, speed=.15, blocking=True):
+        start, before = self.get_tcp_pose()
+        point = np.asarray(position, float)
+        target = before if quaternion is None else np.asarray(quaternion, float)
+        if (point.shape != (3,) or target.shape != (4,) or not np.isfinite(point).all()
+                or not 0 < np.linalg.norm(target) < np.inf or not 0 < speed < np.inf):
+            raise ValueError("Invalid pose or speed")
+        target, turn = target/np.linalg.norm(target), np.empty(3)
+        mj.mju_subQuat(turn, target, before)
+        seconds = max(np.linalg.norm(point-start)/speed, np.linalg.norm(turn)/1.5)
+
+        def pose(part):
+            now, axes = before.copy(), np.empty(9)
+            mj.mju_quatIntegrate(now, turn, part)
+            mj.mju_quat2Mat(axes, now)
+            return start+part*(point-start), axes.reshape(3, 3)[:, 2], axes.reshape(3, 3)[:, 1]
+
+        joints = self.posture
+        for part in np.linspace(0, 1, 2+round(5*seconds)):
+            joints = self.solve(*pose(part), start=joints, exact=True, tolerance=CLOSE)
+            if joints is None:
+                raise ValueError(f"The hand cannot get there, it stops after {100*part:.0f}% of the way")
+        steps = max(1, round(seconds*1000/PERIOD))
+        self._line = iter([pose((k+1)/steps) for k in range(steps)])
+        self._goal, self.tcp_target, self.moving = pose(1), np.r_[point, target], True
+        if blocking:
+            self._wait("The hand did not get there")
+
+    def _wait(self, problem):
+        for _ in range(500):
+            self._sim.step(PERIOD)
+            if not self.moving and self.reached():
+                return
+        raise RuntimeError(problem)
+
+    def aim(self, point, along, across=None, exact=False):
+        """Follow with the joints at once, so that the hand stays at a point of the world. False if it cannot."""
+        q = self.solve(point, along, across, exact=exact, tolerance=CLOSE)
+        if q is not None:
+            self.joint_target, self._follow = q, True
+        return q is not None
+
+    def update(self):
+        d, dt = self._sim.data, self._sim.model.opt.timestep
+        if self.tcp_target is not None and self._tick % PERIOD == 0:
+            pose = next(self._line, None)
+            self.moving = pose is not None
+            self.aim(*(pose or self._goal), exact=True)
+        self._tick += 1
+        gap = self.joint_target-self.posture
         far = abs(gap).max()
         if self._follow:
             rate = min(SPEED, far*1000/PERIOD)
         else:  # Speed up and slow down gently, as the hand may hold something.
-            rate = min(self._rate+GENTLE*dt, self.arm_speed, np.sqrt(2*GENTLE*far)+.01)
+            rate = min(self._rate+GENTLE*dt, self._speed, np.sqrt(2*GENTLE*far)+.01)
+            self.moving = far > 1e-3
         self._rate = rate
         self.posture += gap*min(1, rate*dt/max(far, 1e-9))
-        torque = STIFFNESS*(self.posture-d.qpos[self.arm_q])-DAMPING*d.qvel[self.arm_v]+d.qfrc_bias[self.arm_v]
-        d.ctrl[self.arm_u] = np.clip(torque, -TORQUE, TORQUE)
+        torque = STIFFNESS*(self.posture-d.qpos[self._q])-DAMPING*d.qvel[self._v]+d.qfrc_bias[self._v]
+        d.ctrl[self._ctrl] = np.clip(torque, -TORQUE, TORQUE)
 
-    def grip(self, opening):
-        """Set the distance between the fingers, up to 70 mm. They close with limited force."""
-        self.data.ctrl[self.model.actuator("arm_gripper").id] = opening/2
-
-    @property
-    def hand(self):
-        return self.data.site("tip").xpos.copy()
-
-    def _body_tip(self, joints):
+    def tip(self, joints):
         """Where the hand would be with other arm joints."""
-        m, d = self._body, self._pose
-        d.qpos[:7] = self.data.qpos[:7]
+        m, d = self._alone, self._pose
+        d.qpos[:7] = self._sim.data.qpos[self._trunk:self._trunk+7]
         d.qpos[[m.joint(j).qposadr[0] for j in ARM]] = joints
         mj.mj_kinematics(m, d)
         return d.site("tip").xpos.copy()
@@ -146,11 +235,11 @@ class Go2Piper(Go2):
     def solve(self, point, along, across=None, start=None, exact=False, tolerance=1e-3):
         """Arm joints that bring the hand to a point, or None. The fingers point along one direction and open across
         another. Unless it must be exact, the hand may also be turned by half a turn around its length."""
-        m, d = self._body, self._pose
+        m, d = self._alone, self._pose
         q = [m.joint(j).qposadr[0] for j in ARM]
         v = [m.joint(j).dofadr[0] for j in ARM]
         tip, jp, jr = d.site("tip"), np.zeros((3, m.nv)), np.zeros((3, m.nv))
-        d.qpos[:7] = self.data.qpos[:7]
+        d.qpos[:7] = self._sim.data.qpos[self._trunk:self._trunk+7]
         d.qpos[q] = self.posture if start is None else start
         for _ in range(60):
             mj.mj_kinematics(m, d)
@@ -169,80 +258,3 @@ class Go2Piper(Go2):
             step = jacobian.T @ np.linalg.solve(jacobian @ jacobian.T+1e-4*np.eye(6), error)
             d.qpos[q] = np.clip(d.qpos[q]+np.clip(step, -.3, .3), *self.limits.T)
         return d.qpos[q].copy() if np.linalg.norm(error) < tolerance else None
-
-    def wait(self, seconds=1., until=None):
-        """Stand still, at most until something happens."""
-        for _ in range(round(seconds*1000/PERIOD)):
-            self.step()
-            if until is not None and until():
-                return True
-        return until is None
-
-    def go(self, x, y, yaw, close=.02):
-        """Short way to a place in any direction, with the arm ready to work there."""
-        calm = 0
-        for _ in range(1000):
-            c, s = np.cos(self.yaw), np.sin(self.yaw)
-            ahead = np.array([[c, s], [-s, c]]) @ ([x, y]-self.data.qpos[:2])
-            turn, gap = wrap(yaw-self.yaw), np.linalg.norm(ahead)
-            # Once it stands there, it may sway a little more.
-            slack = 1.5 if calm else 1
-            if gap < slack*close and abs(turn) < slack*.05:
-                calm += 1
-                self.step()
-                if calm > 20:
-                    return
-                continue
-            calm = 0
-            speed = np.clip(1.5*ahead, [-.35, -.25], [.5, .25])
-            if gap > close:  # The gait hardly moves at very small speeds.
-                speed *= max(1, .12/np.linalg.norm(speed))
-            self.step(*speed, np.clip(2*turn, -.8, .8))
-        raise RuntimeError(f"The robot cannot get to ({x:.2f}, {y:.2f})")
-
-    def move_arm(self, goal, speed=1.5, wait=True):
-        """Move all joints together. Without waiting, the arm moves during the next steps."""
-        self.goal, self.arm_speed, self._follow = np.array(goal, float), speed, False
-        for _ in range(500 if wait else 0):
-            self.step()
-            if abs(self.data.qpos[self.arm_q]-self.goal).max() < .03:
-                return
-        if wait:
-            raise RuntimeError("Something holds the arm")
-
-    def reach(self, point, along, across=None, speed=1.5, exact=False, then=()):
-        """Bring the hand near a point by the shortest motion of the joints. Returns False if it is out of reach.
-
-        The arm bends so that it also gets to the poses in `then`, one after the other."""
-        seeds = [self.posture, CARRY, OVER_TRAY, *np.random.default_rng(0).uniform(*self.limits.T, (40, 6))]
-        found = [q for seed in seeds if (q := self.solve(point, along, across, seed, exact)) is not None
-                 and self._continues(q, then, exact)]
-        if not found:
-            return False
-        self.move_arm(min(found, key=lambda q: abs(q-self.posture).max()), speed)
-        return True
-
-    def _continues(self, joints, poses, exact):
-        for pose in poses:
-            joints = self.solve(*pose, start=joints, exact=exact, tolerance=CLOSE)
-            if joints is None:
-                return False
-        return True
-
-    def hold(self, point, along, across=None, drive=(0, 0, 0)):
-        """Keep the hand at a point of the world for 20 ms, whatever the trunk does."""
-        q = self.solve(point, along, across, tolerance=CLOSE)
-        if q is None:
-            raise RuntimeError(f"The hand cannot get to {np.round(point, 2)}")
-        self.goal, self._follow = q, True
-        self.step(*drive)
-
-    def move_hand(self, point, along, across=None, speed=.15, until=None):
-        """Move the hand in a straight line while the trunk stands."""
-        start = self._body_tip(self.posture)
-        steps = max(1, round(np.linalg.norm(point-start)/speed*1000/PERIOD))
-        for k in range(1, steps+1):
-            self.hold(start+(point-start)*k/steps, along, across)
-            if until is not None and until():
-                return True
-        return until is None

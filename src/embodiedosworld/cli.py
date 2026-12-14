@@ -37,7 +37,7 @@ def connect(args):
     from .connect.tools import RobotTools
     from .simulation import Simulation
     with Simulation(args.robot, scene=args.scene, kitchen=args.kitchen or False) as sim:
-        mcp.serve(RobotTools(sim, args.robot).answer, client)
+        mcp.serve(RobotTools(sim).answer, client)
 
 
 def serve(args):

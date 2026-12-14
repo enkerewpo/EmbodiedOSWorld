@@ -5,13 +5,9 @@
 [Robonix](https://github.com/syswonder/robonix) 收到了这个请求，面前是一台 Panda 机械臂和一个关着门的冰箱。没有人告诉它把手和瓶子在哪里，它也没有现成的抓取技能。本页说明它怎样根据相机图像完成任务。
 
 <figure>
-<video controls playsinline preload="none" width="1280" height="720" poster="../media/robonix.jpg" :src="withBase('/media/robonix.mp4')" aria-label="Robonix 打开冰箱，放入瓶子，然后关上门"></video>
+<Movie name="robonix" picture="robonix" label="Robonix 打开冰箱，放入瓶子，然后关上门" />
 <figcaption>2 分 47 秒。动作按仿真时间的速度播放，模型思考造成的停顿每次剪到 1.5 s。</figcaption>
 </figure>
-
-<script setup>
-import { withBase } from 'vitepress'
-</script>
 
 ## Robonix 有哪些条件 {#what-robonix-had-to-work-with}
 

@@ -25,18 +25,14 @@ uv run scripts/showcase.py --robot panda --task pick \
 
 <div class="catalog pair">
 <figure class="plate">
-<video controls playsinline preload="none" poster="../media/panda-pour.jpg" :src="withBase('/media/panda.mp4')" aria-label="Panda 拿起杯子、倒水、叠放杯子"></video>
+<Movie name="panda" picture="panda-pour" label="Panda 拿起杯子、倒水、叠放杯子" />
 <figcaption>Panda</figcaption>
 </figure>
 <figure class="plate">
-<video controls playsinline preload="none" poster="../media/tiago-pour.jpg" :src="withBase('/media/tiago.mp4')" aria-label="TIAGo 拿起杯子、倒水、叠放杯子"></video>
+<Movie name="tiago" picture="tiago-pour" label="TIAGo 拿起杯子、倒水、叠放杯子" />
 <figcaption>TIAGo</figcaption>
 </figure>
 </div>
-
-<script setup>
-import { withBase } from 'vitepress'
-</script>
 
 ## 制作高清视频 {#make-your-own-in-hd}
 

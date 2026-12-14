@@ -25,18 +25,14 @@ Watch `observer.mp4` in the output directory. `result.json` says whether the tas
 
 <div class="catalog pair">
 <figure class="plate">
-<video controls playsinline preload="none" poster="./media/panda-pour.jpg" :src="withBase('/media/panda.mp4')" aria-label="Panda picks, pours and stacks"></video>
+<Movie name="panda" picture="panda-pour" label="Panda picks, pours and stacks" />
 <figcaption>Panda</figcaption>
 </figure>
 <figure class="plate">
-<video controls playsinline preload="none" poster="./media/tiago-pour.jpg" :src="withBase('/media/tiago.mp4')" aria-label="TIAGo picks, pours and stacks"></video>
+<Movie name="tiago" picture="tiago-pour" label="TIAGo picks, pours and stacks" />
 <figcaption>TIAGo</figcaption>
 </figure>
 </div>
-
-<script setup>
-import { withBase } from 'vitepress'
-</script>
 
 ## Make your own in HD
 

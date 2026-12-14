@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useData, withBase } from 'vitepress'
 import poster from '../../media/film.webp'
+import { preview } from './preview'
 
 const props = defineProps({ shots: { type: Array, required: true } })
 const zh = useData().lang.value.startsWith('zh')
@@ -108,7 +109,7 @@ function toggle() {
 <template>
   <section ref="film" class="film">
     <!-- A video is a black box until its first frame, so it stays invisible over the still picture until it moves. -->
-    <div class="view">
+    <div class="view" :style="preview('film')">
       <img ref="still" :src="poster" alt="" fetchpriority="high" @load="shade">
       <video ref="video" :class="{ shown }" :src="source" muted loop playsinline preload="auto" tabindex="-1" aria-hidden="true"
              @play="playing = true" @pause="playing = false" @timeupdate="tick"></video>

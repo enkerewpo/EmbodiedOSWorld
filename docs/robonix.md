@@ -5,13 +5,9 @@
 [Robonix](https://github.com/syswonder/robonix) received this request, a Panda arm and a closed refrigerator. Nobody told it where the handle or the bottle was, and it had no ready-made grasping skill. This page shows how it worked that out from camera images.
 
 <figure>
-<video controls playsinline preload="none" width="1280" height="720" poster="./media/robonix.jpg" :src="withBase('/media/robonix.mp4')" aria-label="Robonix opens the refrigerator, stows the bottle and closes the door"></video>
+<Movie name="robonix" picture="robonix" label="Robonix opens the refrigerator, stows the bottle and closes the door" />
 <figcaption>2 min 47 s. Movement plays at simulated speed. Pauses while the model thinks are cut to 1.5 s each.</figcaption>
 </figure>
-
-<script setup>
-import { withBase } from 'vitepress'
-</script>
 
 ## What Robonix had to work with
 

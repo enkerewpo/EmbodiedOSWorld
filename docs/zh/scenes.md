@@ -1,7 +1,3 @@
-<script setup>
-import { withBase } from 'vitepress'
-</script>
-
 # 场景
 
 **室内和室外是同一个世界。** 街道、入口、电梯和楼上的办公室都在同一个物理场景里，所以机器人一次运行就能从斑马线走到三楼的办公桌前，途中不加载任何东西。
@@ -103,7 +99,7 @@ uv run python examples/street/go2_stairs.py
 <Plate photo="connected-garden" alt="从花园看到的外墙、门口和木桌" caption="从花园看过来" />
 
 <figure class="plate">
-<video controls playsinline preload="none" width="1280" height="720" poster="../media/connected-delivery.jpg" :src="withBase('/media/crossing.mp4')" aria-label="TIAGo 拿着方块穿过门口，放到室外的桌子上，然后返回"></video>
+<Movie name="crossing" picture="connected-delivery" label="TIAGo 拿着方块穿过门口，放到室外的桌子上，然后返回" />
 <figcaption>由脚本完成的搬运，播放速度略快于实际速度</figcaption>
 </figure>
 

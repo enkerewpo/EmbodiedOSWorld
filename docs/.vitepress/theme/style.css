@@ -88,11 +88,7 @@ html { font-size: 103%; }
   color: #fff;
   background: #14110f;
 }
-/* A 24-pixel copy of the still picture fills the banner while the real one downloads. */
-.film .view {
-  position: absolute; inset: 0;
-  background: url(data:image/webp;base64,UklGRpYAAABXRUJQVlA4IIoAAAAQBACdASoYAA4APtFUo0uoJKMhsAgBABoJYwC7IA/CCpcNe4yBrY0QAAD+h/M17lK3+w/um/0is0JwVn23KZR/gv5dOdipwXsNoj8VHcdzFQeEF9z4RC5jB43f6R3R7xqCRb5S7Cv3HMWWn4Bcw5b0mTm/0hNNohOZq5GJe0SeyfJVBIdYRc2C9AA=) center / cover;
-}
+.film .view { position: absolute; inset: 0; }
 .vp-doc .film .view > * {
   position: absolute; inset: 0; width: 100%; height: 100%;
   object-fit: cover; border-radius: 0; background: none;
@@ -162,7 +158,7 @@ html { font-size: 103%; }
 @media (max-width: 39.99rem) { .film .words { --gutter: 1.5rem; } }
 @media (max-width: 51rem) {
   .vp-doc .film { height: auto; margin-bottom: 1rem; }
-  .film .view { position: relative; height: 17rem; background-position: 72%; }
+  .film .view { position: relative; height: 17rem; }
   .vp-doc .film .view > * { object-position: 72%; }
   .film .over {
     position: relative; margin-top: -5rem;

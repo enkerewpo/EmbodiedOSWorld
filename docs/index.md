@@ -4,10 +4,6 @@ title: EmbodiedOSWorld, an embodied AI benchmark and robot simulator for agents
 titleTemplate: false
 ---
 
-<script setup>
-import { withBase } from 'vitepress'
-</script>
-
 <Film :shots="[[0, 'Street, café and office are one scene'], [2.9, 'Unitree Go2 takes the entrance steps'], [7.1, 'With an arm on its back, it opens the office door'], [10.33, 'It presses 15 on the parcel locker'], [12.57, 'The parcel goes into the tray on its back'], [15.2, 'It picks the third floor in the elevator'], [17.1, 'And sets the parcel on the desk'], [21.1, 'TIAGo follows the sidewalk'], [24.2, 'It calls the elevator with its finger'], [28, 'All of it is built from blocks'], [32.6, 'Robonix puts a bottle in the fridge'], [35.2, 'UR5e stacks two cups'], [37.47, 'Robonix pours water']]">
 
 <p class="kind">A test environment for agentic operating systems for embodied AI</p>
@@ -264,7 +260,7 @@ We found no other simulator that documents the first four together. A dash means
 
 <div class="replay">
 <figure>
-<video controls playsinline preload="none" width="1280" height="720" poster="./media/robonix.jpg" :src="withBase('/media/robonix.mp4')" aria-label="Robonix uses a Panda arm to put a bottle in the refrigerator"></video>
+<Movie name="robonix" picture="robonix" label="Robonix uses a Panda arm to put a bottle in the refrigerator" />
 </figure>
 <div>
 

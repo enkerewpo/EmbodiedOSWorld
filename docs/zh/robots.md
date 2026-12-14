@@ -1,63 +1,63 @@
 # 机器人
 
-EmbodiedOSWorld 有八种机器人：五种固定机械臂、一种[移动操作机器人](#pal-tiago)、一只[机器狗](#unitree-go2)和一只[带机械臂的机器狗](#with-an-arm)。你的程序用[同一套接口](hardware.md)控制它们，其他语言的系统用同一种[连接方式](connect.md)。收到的都是真实机器人会报告的数据：关节位置、工具位置、夹爪宽度、里程计和带深度的相机图像。
+EmbodiedOSWorld 提供八种机器人：五种固定机械臂、一种[移动操作机器人](#pal-tiago)、一只[机器狗](#unitree-go2)和一只[带机械臂的机器狗](#with-an-arm)。用户程序通过[同一套接口](hardware.md)控制它们，其他语言的系统通过同一种[连接方式](connect.md)控制它们。两种方式获得的数据均与真实机器人的报告一致：关节位置、工具位置、夹爪宽度、里程计和带深度的相机图像。
 
-| 机器人 | 测试文件中的名称 | 关节数 | 夹爪开口 | 能否移动 |
+| 机器人 | 测试文件中的名称 | 关节数 | 夹爪开口 | 移动方式 |
 | --- | --- | ---: | ---: | --- |
-| Franka Panda | `panda` | 7 | 80 mm | 不能 |
-| PAL TIAGo | `tiago` | 7 | 90 mm | 用轮子：坡道、电梯 |
-| Universal Robots UR5e | `ur5e` | 6 | 85.4 mm | 不能 |
-| Kinova Gen3 | `gen3` | 7 | 85.4 mm | 不能 |
-| UFACTORY xArm7 | `xarm7` | 7 | 88.9 mm | 不能 |
-| AgileX PiPER | `piper` | 6 | 70 mm | 不能 |
-| 宇树 Go2 | `go2` | 12 | 无 | 用腿：路沿、台阶、楼梯 |
-| 宇树 Go2 + AgileX PiPER | `go2_piper` | 12 + 6 | 70 mm | 用腿，还能开门、乘电梯 |
+| Franka Panda | `panda` | 7 | 80 mm | 不可移动 |
+| PAL TIAGo | `tiago` | 7 | 90 mm | 轮式：可通过坡道和电梯 |
+| Universal Robots UR5e | `ur5e` | 6 | 85.4 mm | 不可移动 |
+| Kinova Gen3 | `gen3` | 7 | 85.4 mm | 不可移动 |
+| UFACTORY xArm7 | `xarm7` | 7 | 88.9 mm | 不可移动 |
+| AgileX PiPER | `piper` | 6 | 70 mm | 不可移动 |
+| 宇树 Go2 | `go2` | 12 | 无 | 腿式：可通过路缘、台阶和楼梯 |
+| 宇树 Go2 + AgileX PiPER | `go2_piper` | 12 + 6 | 70 mm | 腿式，还可开门、乘电梯 |
 
 ## Franka Panda {#franka-panda}
 
-<Plate clip="real" alt="Panda 在厨房里拿起红色马克杯" caption="Panda 拿起马克杯" />
+<Plate clip="real" alt="Panda 在厨房中抓起红色马克杯" caption="Panda 抓起马克杯" />
 
-默认的机器人，[第一次测试](first-episode.md)用的就是它。两根手指沿直线开合，抓取宽度容易估算。它有一个外部相机和一个腕部相机。
+默认机器人，[第一次测试](first-episode.md)使用该机器人。两根手指沿直线开合，便于估算抓取宽度。它配有一个外部相机和一个腕部相机。
 
 ## PAL TIAGo {#pal-tiago}
 
-<Plate clip="table" alt="TIAGo 把方块放到花园桌上" caption="TIAGo 把方块放到花园桌上" />
+<Plate clip="table" alt="TIAGo 将方块放到花园桌上" caption="TIAGo 将方块放到花园桌上" />
 
-它用轮子行驶，适合需要跨房间的任务，例如[把方块送到室外](scenes.md#indoors-to-outdoors)。底盘的前进速度最高 0.45 m/s，转向速度最高 1.5 rad/s。里程计以机器人的初始位置为零点。
+它以轮子行驶，适用于需要跨房间的任务，例如[将方块送到室外](scenes.md#indoors-to-outdoors)。底盘的前进速度最高为 0.45 m/s，转向速度最高为 1.5 rad/s。里程计以机器人初始站立位置为零点。
 
-车轮做了简化：底盘按你给的速度运动，不会打滑。
+车轮做了简化：底盘按给定的速度运动，不会打滑。
 
 ## Universal Robots UR5e {#universal-robots-ur5e}
 
-<Plate clip="stack" alt="UR5e 把一个杯子叠到另一个上面" caption="装有 Robotiq 2F-85 的 UR5e" />
+<Plate clip="stack" alt="UR5e 将一个杯子叠放在另一个杯子上" caption="装有 Robotiq 2F-85 的 UR5e" />
 
-六关节工业机械臂。Robotiq 2F-85 的手指由连杆带动向内摆，所以闭合时指尖会略微前移。
+六关节工业机械臂。Robotiq 2F-85 的手指由连杆带动向内摆动，因此闭合时指尖略微前移。
 
 ## Kinova Gen3 {#kinova-gen3}
 
-<Plate clip="mug" alt="Gen3 把马克杯提到台面上方" caption="装有 Robotiq 2F-85 的 Gen3" />
+<Plate clip="mug" alt="Gen3 将马克杯提到台面上方" caption="装有 Robotiq 2F-85 的 Gen3" />
 
-七个关节中有四个可以无限旋转。这些关节的目标角度限制在 ±4π 以内。
+七个关节中有四个可无限旋转。这些关节的目标角度限制在 ±4π 以内。
 
 ## UFACTORY xArm7 {#ufactory-xarm7}
 
-<Plate clip="bowl" alt="xArm7 把杯子放进木碗" caption="使用自带夹爪的 xArm7" />
+<Plate clip="bowl" alt="xArm7 将杯子放入木碗" caption="使用自带夹爪的 xArm7" />
 
-有七个关节，夹爪开口在固定机械臂中最大。
+具有七个关节，夹爪开口在固定机械臂中最大。
 
 ## AgileX PiPER {#agilex-piper}
 
-<Plate photo="piper" alt="PiPER 立在垫座上，旁边是杯子" caption="垫座上的 PiPER" />
+<Plate photo="piper" alt="PiPER 立于垫座上，旁边是杯子" caption="垫座上的 PiPER" />
 
-小型六关节机械臂。它装在垫座上，工作范围比其他机器人更靠近底座。
+小型六关节机械臂。它安装在垫座上，工作范围比其他机器人更靠近底座。
 
 ## 宇树 Go2 {#unitree-go2}
 
-<Plate photo="go2" alt="宇树 Go2 走上写字楼门口的台阶" caption="宇树 Go2 走上写字楼门口的台阶" />
+<Plate photo="go2" alt="宇树 Go2 走上办公楼门口的台阶" caption="宇树 Go2 走上办公楼入口台阶" />
 
-<Plate clip="stairs" alt="Go2 爬上写字楼的楼梯" caption="Go2 正在上二楼" />
+<Plate clip="stairs" alt="Go2 爬上办公楼楼梯的侧视图" caption="Go2 上二楼" />
 
-机器狗，能在户外行走，能过路沿，能上下楼梯。你给出前进、侧移和转向的速度，它自己把脚踩在台阶上。它的头部还有一个相机。
+机器狗，可在户外行走，通过路缘并上下楼梯。程序给出前进、侧移和转向的速度，由机器狗自行将脚落在台阶上。它的头部还配有一个相机。
 
 ```python
 from embodiedosworld import Robot
@@ -72,95 +72,95 @@ with Robot("go2", scene="examples/street/scene.json",
     picture = robot.head.capture()
 ```
 
-下面这个例子爬到二楼再走下来。
+以下示例爬到二楼，再走下来。
 
 ```sh
 uv run python examples/street/go2_stairs.py
 ```
 
-这套步态是我们自己训练的，练习用的楼梯尺寸各不相同，每级最高约 20 cm。[权重](#gait-weights)随代码一起提供。它从仿真器读取狗周围地面的高度，真实机器人要用深度相机或激光雷达才能得到这个信息。请用 0.3 到 0.8 m/s 的速度走。
+该步态由项目自行训练，训练使用多种尺寸的楼梯，台阶高度最高约 20 cm。[权重](#gait-weights)随代码一并提供。步态从仿真器读取机器狗周围地面的高度，真实机器人需要深度相机或激光雷达才能获得这一信息。行走速度应为 0.3 至 0.8 m/s。
 
 ## 宇树 Go2 + AgileX PiPER {#with-an-arm}
 
-<Plate clip="dog_errand" alt="带机械臂的 Go2 开门、下楼、从快递柜取出包裹、乘电梯，把包裹放到桌上" caption="同一次运行的几个片段，正常速度" />
+<Plate clip="dog_errand" alt="带机械臂的 Go2 开门、下楼、从快递柜取出包裹、乘电梯，并将包裹放到桌上" caption="同一次运行的几个片段，正常速度" />
 
-`go2_piper` 是背上装了松灵 PiPER 机械臂和一个小托盘的 Go2。它能压下把手开门、按按钮、乘电梯，还能搬运小包裹。
+`go2_piper` 是背部装有松灵 PiPER 机械臂和一个小托盘的 Go2。它可压下把手开门、按下按钮、乘电梯，并搬运小包裹。
 
 ```sh
 uv run python examples/street/go2_delivery.py
 ```
 
-在这个例子里，它从三楼的房间出发，走楼梯下楼，到街边的快递柜取出包裹，再乘电梯上楼，把包裹放到桌上。全程约 300 仿真秒。
+在该示例中，机器狗从三楼的房间出发，走楼梯下楼，到街边的快递柜取出包裹，再乘电梯上楼，并将包裹放到桌面。全程约 300 仿真秒。
 
-所有动作都靠接触和摩擦完成，关节范围和力矩都不超过两家厂商给出的限值。有几处比真实楼宇容易：
+所有动作均依靠接触和摩擦完成，关节范围和力矩均不超过两家厂商给出的限值。以下几处比真实楼宇更容易：
 
-- 把手、按钮和包裹的位置，以及地面高度，都从仿真器读取。真实机器人要靠相机自己找到它们。路线写在例子里。
-- 包裹是 350 g 的窄盒子，夹爪最多张开 7 cm。
-- 电梯里多了一块面板，按钮高 1.0 m。无障碍规范为方便轮椅使用者，限制了电梯按钮的高度，美国的上限是 1.22 m。候梯厅的按钮仍是平常的 1.12 m。
-- 快递柜的格口保持打开 25 秒，默认是 10 秒。
+- 把手、按钮和包裹的位置，以及地面高度，均由仿真器提供。真实机器人需要通过相机自行找到这些信息。路线写在示例中。
+- 包裹是重 350 g 的窄盒，夹爪的开口为 7 cm。
+- 电梯内增设了一块面板，按钮高度为 1.0 m。无障碍规范为方便轮椅使用者，限制了电梯按钮的高度，美国的上限为 1.22 m。候梯厅的按钮仍为常见的 1.12 m。
+- 快递柜的格口保持开启 25 秒，默认为 10 秒。
 
-[`go2_piper_skills.py`](../../src/embodiedosworld/robots/go2_piper_skills.py) 里是各个单步动作，可以用在你自己的场景里。
+[`go2_piper_skills.py`](../../src/embodiedosworld/robots/go2_piper_skills.py) 包含各个单步动作，可用于用户自己的场景。
 
-### 真的 Go2 背得动这条机械臂吗？ {#load}
+### 真实的 Go2 能否承载该机械臂？ {#load}
 
-按重量算，背得动。机械臂、安装座、托盘和包裹一共 5.4 kg。宇树给出的 [Go2](https://www.unitree.com/go2) 负载，X 和 EDU 约 8 kg，AIR 约 7 kg。有研究把同一款机械臂装在相近的 Go1 EDU 上（[HANDO](https://arxiv.org/abs/2510.09221)）。我们没有找到恰好这两款在真机上组合的报告。
+按重量计算，可以承载。机械臂、安装座、托盘和包裹合计 5.4 kg。宇树标称的 [Go2](https://www.unitree.com/go2) 负载为：X 和 EDU 约 8 kg，AIR 约 7 kg。已有研究将同一款机械臂安装在相近的 Go1 EDU 上（[HANDO](https://arxiv.org/abs/2510.09221)）。目前未发现恰好这两款设备在真机上组合的报告。
 
-仿真里，背上再加 4 kg，它仍然能完成送包裹的任务，但膝关节已经接近力矩上限。
+在仿真中，背部再增加 4 kg，机器狗仍可完成送包裹的任务，但膝关节已接近其限值。
 
-要装到真机上，还要考虑仿真没有包含的几件事：
+用于真实机器人时，还须考虑仿真未涵盖的以下事项：
 
-- **型号。** 只有 EDU 版完整开放底层控制，可以运行自己的程序。
-- **供电。** 电池电压是 28 到 33.6 V，机械臂需要 24 V，中间要加一个降压模块。
-- **安装板**要自己做，两家都没有为这个组合提供成品。
-- **机械臂没有刹车。** 断电时它会垂落。
-- **发热和续航。** 连续上下楼梯时电机会发热，负重后电池用得更快。
+- **型号。** 只有 EDU 版完全开放底层控制，可运行用户自己的程序。
+- **供电。** 电池电压为 28 至 33.6 V，机械臂需要 24 V，中间须加装转换器。
+- **安装板**须自行制作，两家厂商均未提供适用于该组合的成品。
+- **机械臂没有刹车。** 断电时机械臂会垂落。
+- **发热和运行时间。** 连续上下楼梯时电机会发热，负重后电池续航缩短。
 
-更重的机械臂就不行了。UR5e 这样的六轴工业臂约重 21 kg，需要比 Go2 更大的机器人。
+更重的机械臂则另当别论。UR5e 等六轴工业机械臂约重 21 kg，需要比 Go2 更大的机器人。
 
 ## 步态权重 {#gait-weights}
 
-两个权重文件都在代码仓库里，不用另外下载，每种机器人会自动加载自己的文件。
+两个权重文件均位于代码仓库中，无需另行下载。每种机器人自动加载各自的文件。
 
 | 机器人 | 权重文件 | 大小 |
 | --- | --- | ---: |
 | Go2 | [`go2_gait.npz`](https://github.com/enkerewpo/EmbodiedOSWorld/blob/main/src/embodiedosworld/robots/go2_gait.npz) | 249 KB |
 | Go2 + PiPER | [`go2_piper_gait.npz`](https://github.com/enkerewpo/EmbodiedOSWorld/blob/main/src/embodiedosworld/robots/go2_piper_gait.npz) | 256 KB |
 
-每个文件是一个有三个隐藏层的小网络，每秒 50 次把机器人感知到的数据变成 12 个腿部关节的目标位置，用 NumPy 就能运行。机械臂会改变重心，所以带机械臂的步态是单独训练的。机械臂本身不用训练出的网络，动作由程序计算得出。
+每个文件是一个含三个隐藏层的小型网络，以每秒 50 次的频率，将机器人感知到的数据转换为 12 个腿部关节的目标位置，使用 NumPy 即可运行。机械臂会改变重心，因此带机械臂的步态单独训练。机械臂本身不使用训练得到的网络，其动作由程序计算得出。
 
-## 相机返回什么 {#what-the-cameras-return}
+## 相机的返回内容 {#what-the-cameras-return}
 
-每张图像都附带以米为单位的深度、相机内参和拍摄时的相机位姿。当前机器人有哪些相机，见 `Hello.profile`。
+每张图像均附带以米为单位的深度、相机内参和拍摄时刻的相机位姿。当前机器人的相机列表见 `Hello.profile`。
 
 TIAGo 的头部还有第三个相机，机器狗的头部也有一个。
 
 | 外部相机，第三人称视角 | TIAGo 腕部相机 |
 | --- | --- |
-| ![公寓里，TIAGo 站在矮桌旁](../media/apartment-observer.jpg) | ![从夹爪处看到的杯子、碗和两个方块](../media/apartment-wrist.jpg) |
+| ![公寓中，TIAGo 位于矮桌旁](../media/apartment-observer.jpg) | ![从夹爪处看到的杯子、碗和两个方块](../media/apartment-wrist.jpg) |
 
-这两张图用实时渲染器 Filament 生成，需要 GPU。在其他机器上，画面会简单一些。怎样选择见[渲染](rendering.md)。
+这两张图使用实时渲染器 Filament 生成，需要 GPU。在其他机器上，画面较为简单。渲染器的选择见[渲染](rendering.md)。
 
 ::: details 图像格式
 - RGB 每通道 8 位，按高 × 宽 × 3 紧密排列。
-- 深度是小端 float32，沿光轴测量。像素中心从 (0, 0) 开始。
-- 光学坐标轴依次指向右、下、前。内参和 4 × 4 变换矩阵按行存储。没有镜头畸变。
-- 外部相机的变换矩阵转到世界坐标系，腕部相机的转到机器人底座坐标系。机械臂动过之后，要使用每张图像自带的变换矩阵，因为机器人信息里的那个对应初始位姿。
+- 深度为小端 float32，沿光轴测量。像素中心自 (0, 0) 起算。
+- 光学坐标轴依次指向右、下、前。内参和 4 × 4 变换矩阵按行存储。无镜头畸变。
+- 外部相机的变换矩阵指向世界坐标系，腕部相机的指向机器人底座坐标系。机械臂运动后，应使用每张图像自带的变换矩阵，因为机器人信息中的变换矩阵对应初始位姿。
 :::
 
 ## 命令限制 {#command-limits}
 
 | 命令 | 单位和范围 |
 | --- | --- |
-| 关节 | 弧度，顺序与机器人信息一致，0.01 到 4 rad/s |
-| 工具位置 | 底座坐标系中的位置（米）和单位四元数 (w, x, y, z)，0.01 到 1 m/s |
+| 关节 | 弧度，顺序与机器人信息一致，0.01 至 4 rad/s |
+| 工具位置 | 底座坐标系中的位置（米）和单位四元数 (w, x, y, z)，0.01 至 1 m/s |
 | 夹爪 | 开口宽度（米），每根手指最大 40 N |
 | TIAGo 的底盘 | 前后 ±0.45 m/s，转向 ±1.5 rad/s，左转为正 |
-| 机器狗的底盘 | 前后 ±0.8 m/s，转向 ±1 rad/s。用 Python 时还能侧移 ±0.25 m/s |
+| 机器狗的底盘 | 前后 ±0.8 m/s，转向 ±1 rad/s。在 Python 中还可侧移 ±0.25 m/s |
 
-worker 把工具位置换算成关节运动，并让机械臂保持在桌面和地面以上。用这种方式移动工具之前，先让 TIAGo 的底盘停下。
+worker 将工具位置换算为关节运动，并使机械臂保持在桌面和地面以上。以这种方式移动工具之前，应先停下 TIAGo 的底盘。
 
-::: details 工具点在哪里
-工具点在手掌的 z 轴上，靠近手指接触物体的位置。使用连杆夹爪时，指尖会在它附近略微移动。
+::: details 工具点的位置
+工具点位于手掌的 z 轴上，靠近手指接触物体的位置。使用连杆夹爪时，指尖在其附近略有移动。
 
 | 机器人 | 测量起点 | 距离 |
 | --- | --- | ---: |
@@ -174,4 +174,4 @@ worker 把工具位置换算成关节运动，并让机械臂保持在桌面和�
 
 ## 模型许可证 {#model-licenses}
 
-这些机器人的模型都来自 Google DeepMind 维护的 [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie)。[`fetch_assets.py`](../../scripts/fetch_assets.py) 下载每种机器人的模型和许可证文件。我们添加了控制器、相机和表面细节，并修改了 TIAGo 的底盘和手指接触。全部关节限位和初始姿态见 [`robots.py`](../../src/embodiedosworld/robots/__init__.py)。
+所有机器人模型均来自 Google DeepMind 维护的 [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie)。[`fetch_assets.py`](../../scripts/fetch_assets.py) 下载每种机器人的模型及其许可证文件。项目添加了控制器、相机和表面细节，并修改了 TIAGo 的底盘和手指接触。全部关节限位和初始姿态见 [`robots.py`](../../src/embodiedosworld/robots/__init__.py)。

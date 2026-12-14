@@ -1,40 +1,40 @@
 # 指令和故障
 
-人会改主意，硬件会出故障。测试文件预先排好这两类事件，让每个系统在同一时刻遇到同样的意外。
+用户可能变更决定，硬件可能出现故障。测试文件预先安排这两类事件，使每个系统在同一时刻遇到相同的意外。
 
 ## 指令 {#instructions}
 
-| 操作 | 用户的意思 |
+| 操作 | 含义 |
 | --- | --- |
-| `add` | 有一个新任务。 |
-| `replace` | 改做这件事。任务名称不变，修订号更新。 |
-| `cancel` | 不用做了。任务要求的收尾工作仍然要完成。 |
+| `add` | 新增一项任务。 |
+| `replace` | 改为执行另一内容。任务名称不变，修订号更新。 |
+| `cancel` | 取消任务。任务要求的收尾工作仍须完成。 |
 
-你的系统会收到操作类型、任务名称、修订号和文字内容，并且应当对每条指令发回确认。在收到确认之前，worker 会在每个数据包里重复发送这条指令。重复的指令也要确认，但同一个事件 ID 只执行一次。
+被测系统会收到操作类型、任务名称、修订号和文字内容，并应对每条指令返回确认。在收到确认之前，worker 会在每个数据包中重复发送该指令。重复的指令同样需要确认，但同一事件 ID 只执行一次。
 
-首次确认有时限，在[第一次测试](first-episode.md)里是 150 ms。你这次运行的时限写在 `Hello.task_ack_limit_ticks` 里。确认的意思是“我已经读到”，不是“我已经做完”，所以先应答，再开始规划。
+首次确认有时限，在[第一次测试](first-episode.md)中为 150 ms。本次运行的时限见 `Hello.task_ack_limit_ticks`。确认表示“已读取该指令”，并不表示“已完成”，因此应在开始规划之前先应答。
 
-取消任务不会让机器人停下。机械臂会继续执行最后一条命令，直到你的系统发出新的命令。
+取消任务不会使机器人停止。机械臂继续执行最后一条命令，直到系统发出新的命令。
 
 ## 故障 {#faults}
 
-| 设备 | 故障 | 你的系统会看到什么 |
+| 设备 | 故障 | 被测系统观察到的现象 |
 | --- | --- | --- |
-| `external`、`wrist` | `drop_frames` | 该相机送来的图像是空的，`valid` 为 false。 |
-| `external`、`wrist` | `freeze` | 一直收到故障前的最后一张图像，`valid` 仍为 true。标定数据照常更新，因为它由关节位置算出。 |
-| `base` | `delay` | 底盘命令比要求的时间晚 `delay_ticks` 生效，有些命令还没执行就已过期。 |
-| `arm`、`gripper`、`base` | `stall` | 设备停在原处。命令先被接受，到开始执行的 tick 时变为 `rejected`，原因是 `device fault`。夹着物体的夹爪不会松开。 |
-| `odometry` | `drift` | 位置读数沿机器人朝向以每秒 `drift_m_s` 米的速度漂移，静止时也一样。故障结束后误差仍然存在，与车轮打滑后的情况相同。 |
-| `gnss` | `jam` | 接收机看不到卫星，报告 `none`。故障结束后，它要重新稳定一段时间才能定位。 |
-| `gnss` | `no_corrections` | RTK 差分数据中断。十秒后，定位精度从厘米级降到一米左右。 |
+| `external`、`wrist` | `drop_frames` | 该相机传来的图像为空，`valid` 为 false。 |
+| `external`、`wrist` | `freeze` | 持续收到故障前的最后一张图像，`valid` 仍为 true。标定数据保持更新，因为它由关节位置计算得出。 |
+| `base` | `delay` | 底盘命令比要求的时间晚 `delay_ticks` 生效，部分命令在生效前已过期。 |
+| `arm`、`gripper`、`base` | `stall` | 设备停在原位。命令先被接受，到开始执行的 tick 时变为 `rejected`，原因为 `device fault`。夹持物体的夹爪保持夹持。 |
+| `odometry` | `drift` | 位置读数沿机器人朝向以每秒 `drift_m_s` 米的速度漂移，静止时同样如此。故障结束后误差依然存在，与车轮打滑后的情形相同。 |
+| `gnss` | `jam` | 接收机搜索不到卫星，报告 `none`。故障结束后，需重新稳定一段时间才能定位。 |
+| `gnss` | `no_corrections` | RTK 差分改正数中断。十秒后，定位精度从厘米级降至约一米。 |
 
-只有 TIAGo 有 `base` 和 `odometry`。`gnss` 只能用在[设定了地理位置](scenes.md#satellite-positioning)的场景里。故障结束后，停住的设备不会继续原来的动作，需要发送新的命令。相机要先有一张图像才能重复，所以 `freeze` 最早从 tick 1 开始。
+只有 TIAGo 具有 `base` 和 `odometry`。`gnss` 需要场景设定了[地理位置](scenes.md#satellite-positioning)。故障结束后，停止的设备不会恢复原有动作，需发送新的命令。相机需要已有一张图像才能重复，因此 `freeze` 最早可从 tick 1 开始。
 
-故障持续设定的时间，然后消失。有些故障会像指令一样发出通知，另一些不通知，你的系统要自己从传感器数据里发现。第一次测试里的腕部相机故障就没有通知。
+故障持续设定的时间后消失。部分故障像指令一样发出通知，其余故障不发通知，被测系统需自行从传感器数据中发现。第一次测试中的腕部相机故障不发通知。
 
-## 编写自己的事件表 {#write-your-own-schedule}
+## 编写事件表 {#write-your-own-schedule}
 
-下面摘自 [`episodes/changes.json`](../../episodes/changes.json)，指令文字有删减，时间单位是毫秒。
+以下摘自 [`episodes/changes.json`](../../episodes/changes.json)，指令文字已缩短，时间单位为毫秒。
 
 ```json
 {"seq": 2, "tick": 50, "op": "add", "task": "B", "rev": 1,
@@ -46,7 +46,7 @@
  "expected_rev": 1, "text": "Cancel the drawer request."}
 ```
 
-下面的事件让夹爪卡住半秒，并且不通知你的系统。`delay` 还需要 `delay_ticks`，取大于零的整数。`drift` 需要 `drift_m_s`，可以是负数。
+以下事件使夹爪卡住半秒，且不通知被测系统。`delay` 还需要 `delay_ticks`，取大于零的整数。`drift` 需要 `drift_m_s`，其值可以为负。
 
 ```json
 {"seq": 6, "tick": 1200, "op": "fault", "device": "gripper",
@@ -54,8 +54,8 @@
  "visibility": "sensor_only"}
 ```
 
-复制这个文件，修改其中的事件，再用你的文件启动 [worker](connect.md#run-a-pair)。同一 tick 的事件按 `seq` 顺序执行。如果相机恰好在这一刻恢复，先恢复，再开始新的故障。怎样附加目标和规则，见[一次测试怎样评分](tasks.md#score-an-episode)。
+复制该文件并修改其中的事件，然后使用副本启动 [worker](connect.md#run-a-pair)。同一 tick 的事件按 `seq` 顺序执行，恢复的相机先于新故障开始恢复。附加目标和规则的方法见[单次测试的评分](tasks.md#score-an-episode)。
 
 ## 添加一种故障 {#add-a-fault}
 
-每种故障都是 [`faults.py`](../../src/embodiedosworld/episodes/faults.py) 中 `FAULTS` 的一个条目。条目写明适用的设备，检查事件自己的字段，并通过一个钩子函数定义故障的效果：`picture` 用于相机，`delay` 用于推迟命令的开始时间，`tick` 用于每毫秒都要执行的操作。要让已有的故障适用于另一种设备，把设备加进对应条目即可。然后仿照 [`test_episode.py`](../../tests/test_episode.py) 里的 `test_odometry_drift` 写一个测试，它检查故障期间和故障结束后的效果。最后在上面的表格里加一行。
+每种故障对应 [`faults.py`](../../src/embodiedosworld/episodes/faults.py) 中 `FAULTS` 的一个条目。条目写明适用的设备，检查事件自身的字段，并通过一个钩子定义故障的效果：`picture` 用于相机，`delay` 用于命令的开始时刻，`tick` 用于每毫秒执行的任何操作。若要使已有故障适用于其他设备，将该设备加入对应条目。随后参照 [`test_episode.py`](../../tests/test_episode.py) 中的 `test_odometry_drift` 编写测试，检查故障期间和故障结束后的效果，并在上方表格中增加一行。

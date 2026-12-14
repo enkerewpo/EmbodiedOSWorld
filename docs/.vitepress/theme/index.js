@@ -3,6 +3,7 @@ import '@fontsource-variable/dm-sans/standard.css'
 import '@fontsource-variable/dm-sans/standard-italic.css'
 import '@fontsource-variable/jetbrains-mono'
 import './style.css'
+import Board from './Board.vue'
 import Plate from './Plate.vue'
 import Exchange from './Exchange.vue'
 import Features from './Features.vue'
@@ -19,6 +20,7 @@ import Versus from './Versus.vue'
 export default {
   extends: Theme,
   enhanceApp({ app }) {
+    app.component('Board', Board)
     app.component('Plate', Plate)
     app.component('Exchange', Exchange)
     app.component('Features', Features)

@@ -1,8 +1,8 @@
-# 用积木搭建
+# 使用积木构建
 
-一个积木就是一个东西，连同它的工作方式。杯子能拿起来，抽屉能拉开，电梯有门、有会亮的按钮，还有让它们动起来的程序。场景里的一切都是积木，小到一本书，大到一栋办公楼。
+积木是一个物体及其工作方式的组合。杯子可被拿起，抽屉可被拉开，电梯具有门、可亮起的按钮，以及驱动它们运动的程序。场景中的一切均由积木构成，小至一本书，大至一栋办公楼。
 
-把积木写进场景文件，就能得到一条街、一栋三层办公楼或一张餐桌。不用打开 3D 编辑器，也不用下载庞大的素材包。
+将积木写入场景文件，即可得到街道、三层办公楼或餐桌。无需使用 3D 编辑器，也无需下载大型素材包。
 
 ```json
 {
@@ -21,34 +21,34 @@
 }
 ```
 
-<Plate photo="blocks-home" :tall="2250" alt="家具和物品，各放在一个底座上：沙发、扶手椅、桌子、椅子、书架、冰箱、烤箱、植物、杯子、马克杯、玻璃杯、瓶子、碗、盘子、书、篮子和包裹" caption="家具和物品，各按底座大小缩放" />
+<Plate photo="blocks-home" :tall="2250" alt="家具和物体，各置于一个底座上：沙发、扶手椅、桌子、椅子、书架、冰箱、烤箱、植物、杯子、马克杯、玻璃杯、瓶子、碗、盘子、书、篮子和包裹" caption="家具和物体，各按底座大小缩放" />
 
-<Plate photo="blocks" :tall="1700" alt="建筑、街道、门、电梯、设备和街道设施，各放在一个底座上，还有一个空底座留给你" caption="建筑、街道、设备和机器，各按底座大小缩放" />
+<Plate photo="blocks" :tall="1700" alt="建筑、街道、门、电梯、设备和街道设施，各置于一个底座上，另有一个空底座供用户放置自制积木" caption="建筑、街道、设备和机器，各按底座大小缩放" />
 
-`at` 的单位是米，`turn` 的单位是度。写了 `on`，积木就放在另一个积木上面，`at` 从那个表面的中心算起。积木默认朝南，即 `-y` 方向，需要时再转动。`options` 用来调整积木，例如大小、楼层或颜色。
+`at` 的单位为米，`turn` 的单位为度。指定 `on` 时，积木放置在另一个积木之上，`at` 自该表面的中心起算。积木默认朝南，即沿 `-y` 方向，需要时再转动。`options` 用于调整积木，例如大小、楼层数或颜色。
 
-`office` 是一栋带家具的现成建筑。想自己设计，就用 `building` [逐层描述](author.md#a-building)：房间、门、出入口、电梯和楼梯。
+`office` 是带家具的现成建筑。如需自行设计，可使用 `building` 并[按层描述](author.md#a-building)房间、门、入口、电梯和楼梯。
 
-## 自带的积木 {#the-blocks-that-come-with-it}
+## 内置积木 {#the-blocks-that-come-with-it}
 
-现在有 64 个积木可以直接用。
+共有 64 个积木可直接使用。
 
 | 类别 | 积木 |
 | --- | --- |
 | 家具 | `sofa` · `armchair` · `dining_table` · `dining_chair` · `desk` · `coffee_table` · `side_table` · `counter` · `sideboard` · `bookcase` · `open_shelf` · `fridge` · `oven` · `microwave` · `rug` · `plant` · `small_plant` · `planter_box` · `garden_table` · `garden_bench` |
-| 物品 | `cup` · `mug` · `glass` · `bottle` · `small_bottle` · `bowl` · `plate` · `book` · `basket` · `cube` · `parcel` |
-| 建筑 | `building`（按[房间和门的描述](author.md#a-building)生成） · `office`（含家具、楼梯和电梯） · `apartments` · `cafe` · `automatic_door` · `sliding_door` · `hinged_door` · `stairs` · `ramp` · `elevator` · `escalator` |
+| 物体 | `cup` · `mug` · `glass` · `bottle` · `small_bottle` · `bowl` · `plate` · `book` · `basket` · `cube` · `parcel` |
+| 建筑 | `building`（按[房间和门的描述](author.md#a-building)生成） · `office`（含家具、楼梯和电梯） · `apartments`（砂岩、红或白色立面） · `cafe` · `automatic_door` · `sliding_door` · `hinged_door` · `stairs` · `ramp` · `elevator` · `escalator` |
 | 街道 | `intersection` · `road` · `crosswalk` · `traffic_light` · `street_lamp` · `parked_car` · `tree` · `hedge` · `bench` · `trash_can` · `bollard` · `hydrant` · `bike_rack` · `power_box` |
 | 设备 | `coffee_machine` · `washing_machine` · `vending_machine` · `parcel_locker` · `access_gate` · `workstation` |
 | 工业 | `conveyor` · `pallet_rack` |
 
-运行 `uv run eow assets`，会列出每个积木的选项、大小、状态，以及各个按钮的作用。
+运行 `uv run eow assets` 可列出每个积木的选项、大小、状态，以及各按钮的作用。
 
-## 写一个积木 {#write-a-block}
+## 编写积木 {#write-a-block}
 
-一个积木就是一个文件夹，里面有两个小文件。[积木的原理](inside-a-block.md)一步步说明它们怎样变成能用的东西。下面是一个完整的积木，[`examples/blocks/wall_lamp`](../../examples/blocks/wall_lamp)。
+一个积木是一个文件夹，其中包含两个小文件。[积木的工作原理](inside-a-block.md)逐步说明这两个文件如何生效。以下是一个完整的积木示例：[`examples/blocks/wall_lamp`](../../examples/blocks/wall_lamp)。
 
-`block.py` 写它的外形和行为。
+`block.py` 描述积木的外形和行为。
 
 ```python
 from embodiedosworld.blocks import Block
@@ -73,9 +73,9 @@ class WallLamp(Block):
         self.state = dict(lamp="on" if on else "off")
 ```
 
-`build` 只运行一次。`step` 在仿真时间里每毫秒运行一次。`seconds` 这样的类属性，在场景文件里就是可以设置的选项。
+`build` 只运行一次。`step` 在每 1 ms 仿真时间运行一次。`seconds` 等类属性在场景文件中成为可设置的选项。
 
-`block.json` 把同样的内容写给人、智能体和检查程序看。
+`block.json` 向用户、智能体和检查程序提供相同的描述。
 
 ```json
 {
@@ -91,29 +91,29 @@ class WallLamp(Block):
 }
 ```
 
-`properties` 和 `actions` 的含义与 W3C 的 [Thing Description](https://www.w3.org/TR/wot-thing-description/) 相同。每个动作写明按钮的名称、按下后达到的状态，以及最多需要多少秒。
+`properties` 和 `actions` 的含义与 W3C [Thing Description](https://www.w3.org/TR/wot-thing-description/) 中的相同。每个动作包含按钮名称、其所导致的状态，以及允许的最长耗时（单位为秒）。
 
-### 积木里可以放什么 {#what-you-can-put-in-it}
+### 积木的组成部分 {#what-you-can-put-in-it}
 
-| 调用 | 生成什么 |
+| 调用 | 生成的内容 |
 | --- | --- |
-| `box`、`disc`、`rod`、`oval`、`wall` | 实心形状，可选一种表面材质。`wall` 会留出门窗的开口 |
-| `finish` | 你自己的材质，可以用一种颜色，也可以用照片提供颜色、凹凸和粗糙度 |
-| `picture` | 贴在表面上的图片：标签、菜单或亮着的屏幕 |
-| `scan` | 来自 glTF 文件的模型，连同贴图，也可以只取其中一个物体 |
-| `joint` | 用手移动的部件，例如抽屉、门、盖子 |
-| `motor` | 向目标位置滑动或转动的部件，有最高速度和最大力 |
-| `belt` | 会带着上面的东西一起移动的表面 |
-| `button` | 装在弹簧上的按钮，要用手指按下 |
-| `light`、`display` | 灯，以及可以切换图片的屏幕 |
-| `sensor` | 能感应到机器人的区域，例如自动门前面 |
-| `block` | 嵌在这个积木里的另一个积木，例如楼里的电梯 |
+| `box`、`disc`、`rod`、`oval`、`wall` | 实心形状，可选用一种表面材质。`wall` 为门窗留出开口 |
+| `finish` | 自定义材质，可由颜色定义，也可由照片提供颜色、凹凸和粗糙度 |
+| `picture` | 表面上的图像：标签、菜单或发光的屏幕 |
+| `scan` | 来自 glTF 文件的模型及其贴图，也可仅取其中一个物体 |
+| `joint` | 由手推拉或转动的部件，例如抽屉、门、盖子 |
+| `motor` | 向目标位置滑动或转动的部件，具有最高速度和最大力 |
+| `belt` | 带动其上物体移动的表面 |
+| `button` | 装有弹簧的按钮，需用手指按下 |
+| `light`、`display` | 灯，以及可切换图像的屏幕 |
+| `sensor` | 可感应机器人的区域，例如自动门前方 |
+| `block` | 嵌入当前积木内的另一个积木，例如建筑中的电梯 |
 
-[手机](../../examples/blocks/phone)是一个更长的例子，屏幕上有图片，会有来电，还有五个按钮。
+[手机](../../examples/blocks/phone)是一个较长的示例，其屏幕上有图像，可接收来电，并设有五个按钮。
 
 ### 从按下按钮到产生效果 {#functions}
 
-这是积木的核心：一个按钮，几行逻辑，世界里就有东西随之改变。售货机里就是这几行。
+这是积木的核心：一个按钮加上几行逻辑，即可使世界中的某个对象发生变化。售货机中的相应代码如下：
 
 ```python
 if key.pressed:
@@ -122,41 +122,41 @@ fall.target = self.drop[n]      # its can goes down into the tray
 self.shown.show(self.chosen)    # the screen shows the number
 ```
 
-[从按下按钮到饮料落下，完整走一遍](inside-a-block.md#function)
+[完整过程：从按下按钮到饮料罐落下](inside-a-block.md#function)
 
 <Functions />
 
-机器人要用手指按下真正的按钮，按偏了就什么也不会发生。说明表会告诉你的测试，本来应该发生什么。
+机器人需用手指按下实体按钮，未按中时不产生任何效果。说明表向测试给出应当发生的结果。
 
-### 检查 {#check-it}
+### 检查积木 {#check-it}
 
 ```sh
 uv run eow block examples/blocks/wall_lamp --output out/wall_lamp
 ```
 
-检查程序会搭出这个积木，把它的大小和状态与说明表对照，确认没有按钮被挡住，用 4 N 的力按下每个按钮，等待说明的结果出现，并从三个方向保存图片。
+检查程序构建该积木，将其大小和状态与说明表对照，确认没有按钮被遮挡，以 4 N 的力按下每个按钮并等待说明表所承诺的结果，同时从三个方向保存图片。
 
 ```text
 floor_3: sends the car to floor 3 (16.4 s)
 ```
 
-这些事都可以交给编程智能体，具体做法写在 [AGENTS.md](../../AGENTS.md#blocks) 里。
+以上工作均可交由编程智能体完成，具体方法见 [AGENTS.md](../../AGENTS.md#blocks)。
 
-## 使用别人的积木 {#use-somebody-else-s-block}
+## 使用其他用户的积木 {#use-somebody-else-s-block}
 
 ```sh
 uv run eow add github.com/someone/their-blocks/revolving_door@v1.0
 ```
 
-然后在场景里写 `"block": "revolving_door"`。积木里有会在你电脑上运行的 Python 代码，所以先读一遍。场景文件自己不会安装任何积木。
+之后在场景中写入 `"block": "revolving_door"`。积木包含将在本机运行的 Python 代码，使用前应先阅读。场景文件不会自行安装任何积木。
 
-还在制作中的积木不需要安装，写出它相对于场景文件的文件夹路径即可：`"block": "./blocks/revolving_door"`。
+制作中的积木无需安装，指定其相对于场景文件的文件夹路径即可：`"block": "./blocks/revolving_door"`。
 
-## 模型和贴图放在哪里 {#large-files}
+## 模型和贴图的存放位置 {#large-files}
 
-制作期间，把它们放在 `block.py` 旁边。具体步骤见[使用自己的模型和贴图](models.md)。
+制作期间，将其放在 `block.py` 旁边。具体步骤见[使用自定义模型和贴图](models.md)。
 
-git 里只放文本。分享出来的积木用地址、校验和与许可证登记它的模型和贴图。这些文件可以放在 GitHub release、Hugging Face，或 Poly Haven 这样的素材库里。场景第一次用到某个文件时才下载，只下载一次；校验和不符就拒绝使用。
+git 仓库中仅存放文本。对外共享的积木以地址、校验和与许可证登记其模型和贴图。这些文件可存放于 GitHub release、Hugging Face，或 Poly Haven 等素材库。场景首次用到某个文件时下载，仅下载一次；校验和不一致时拒绝使用。
 
 ```json
 "files": [
@@ -166,14 +166,14 @@ git 里只放文本。分享出来的积木用地址、校验和与许可证登�
 ]
 ```
 
-所以克隆仓库一直很快，每个场景也只下载它要显示的东西。具体规则见[规范](block-spec.md#assets)。
+因此，克隆仓库的速度不受影响，场景也仅下载其所显示的内容。具体规则见[规范](block-spec.md#assets)。
 
-## 分享 {#share-it}
+## 共享积木 {#share-it}
 
-[怎样贡献](contribute.md)会一步步带你完成。可以把文件夹作为 PR 提交，也可以放在自己的仓库里，再到下面的表格里加一行。我们希望有的积木列在[路线图](roadmap.md)里。
+[参与贡献](contribute.md)逐步说明共享流程。可将文件夹作为 PR 提交，也可保存在自有仓库中，并在下表中添加一行。期望补充的积木列于[路线图](roadmap.md)。
 
-### 社区的积木 {#community}
+### 社区积木 {#community}
 
-| 积木 | 是什么 | 安装 |
+| 积木 | 说明 | 安装 |
 | --- | --- | --- |
-| *你的？* | | |
+| *欢迎提交* | | |

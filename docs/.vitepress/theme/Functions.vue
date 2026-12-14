@@ -4,12 +4,12 @@ import Clip from './Clip.vue'
 
 const zh = useData().lang.value.startsWith('zh')
 const devices = (zh ? [
-  ['phone', '手机', '接听', '来电界面变成通话中'],
-  ['washing_machine', '洗衣机', '启动', '滚筒转起来，屏幕开始倒计时，门锁住'],
-  ['vending_machine', '售货机', '2', '2 号饮料落进取货口'],
-  ['parcel_locker', '快递柜', '7', '7 号柜门弹开，屏幕显示 07'],
-  ['coffee_machine', '咖啡机', '制作', '指示灯变黄，咖啡流进杯子'],
-  ['traffic_light', '红绿灯', '请求通行', '车灯变红，行人灯变绿']
+  ['phone', '手机', '接听', '来电界面切换为通话状态'],
+  ['washing_machine', '洗衣机', '启动', '滚筒转动，屏幕开始倒计时，舱门锁定'],
+  ['vending_machine', '自动售货机', '2', '2 号饮料落入取货口'],
+  ['parcel_locker', '快递柜', '7', '7 号柜门开启，屏幕显示 07'],
+  ['coffee_machine', '咖啡机', '制作', '指示灯变为黄色，咖啡注入杯中'],
+  ['traffic_light', '红绿灯', '请求通行', '机动车信号灯变红，行人信号灯变绿']
 ] : [
   ['phone', 'Phone', 'Answer', 'The call screen changes and the call begins'],
   ['washing_machine', 'Washing machine', 'Start', 'The drum turns, the time counts down and the door locks'],

@@ -9,28 +9,28 @@ const downloads = new Set()
 
 // Every page exists in English and in Chinese: [file, English title, Chinese title].
 const menu = [
-  ['Get started', '开始', [
-    ['about', 'What is it?', '这是什么'], ['use', 'How to use it', '怎么用'], ['setup', 'Installation', '安装'], ['first-episode', 'Your first episode', '第一次测试'],
-    ['connect', 'Connect your system', '接入你的系统'], ['comparison', 'Other simulators', '与其他仿真器比较']]],
-  ['Join in', '参与建设', [
-    ['contribute', 'Contribute', '怎样贡献'], ['roadmap', 'Goal and roadmap', '目标和路线图'], ['block-spec', 'Block specification', '积木规范']]],
-  ['What is in the box', '有什么', [
-    ['blocks', 'Building blocks', '积木'], ['inside-a-block', 'How a block works', '积木的原理'], ['models', 'Your own model and textures', '自己的模型和贴图'], ['scenes', 'Scenes', '场景'], ['positioning', 'Outdoor positioning', '户外定位'],
-    ['robots', 'Robots', '机器人'], ['hardware', 'One interface for every robot', '统一的机器人接口'], ['tasks', 'Tasks and scoring', '任务和评分'], ['events', 'Instructions and faults', '指令和故障'],
+  ['Get started', '入门', [
+    ['about', 'What is it?', '项目简介'], ['use', 'How to use it', '使用方法'], ['setup', 'Installation', '安装'], ['first-episode', 'Your first episode', '首次测试'],
+    ['connect', 'Connect your system', '系统接入'], ['comparison', 'Other simulators', '与其他仿真器比较'], ['scoreboard', 'Scoreboard', '成绩榜']]],
+  ['Join in', '参与共建', [
+    ['contribute', 'Contribute', '贡献指南'], ['roadmap', 'Goal and roadmap', '目标与路线图'], ['block-spec', 'Block specification', '积木规范']]],
+  ['What is in the box', '功能组成', [
+    ['blocks', 'Building blocks', '积木'], ['inside-a-block', 'How a block works', '积木的工作原理'], ['models', 'Your own model and textures', '自定义模型与贴图'], ['scenes', 'Scenes', '场景'], ['positioning', 'Outdoor positioning', '户外定位'],
+    ['robots', 'Robots', '机器人'], ['hardware', 'One interface for every robot', '统一的机器人接口'], ['tasks', 'Tasks and scoring', '任务与评分'], ['events', 'Instructions and faults', '指令与故障'],
     ['world', 'Simulated time', '仿真时间'], ['recording', 'Recordings', '记录']]],
   ['Guides', '指南', [
-    ['author', 'Let a model build the test', '让模型搭建测试'], ['agents', 'Connect a coding agent', '接入编程智能体'], ['agent-trials', 'Run agent trials', '运行智能体测试'],
-    ['robonix', 'Robonix stows a bottle', 'Robonix 把瓶子放进冰箱'], ['motion', 'Script a robot', '用脚本控制机器人'],
+    ['author', 'Let a model build the test', '由模型构建测试'], ['agents', 'Connect a coding agent', '接入编程智能体'], ['agent-trials', 'Run agent trials', '运行智能体测试'],
+    ['robonix', 'Robonix stows a bottle', 'Robonix 将瓶子放入冰箱'], ['motion', 'Script a robot', '用脚本控制机器人'],
     ['showcase', 'Scripted demonstrations', '脚本演示'], ['liquid', 'Pour liquid', '倒液体'], ['rendering', 'Rendering', '渲染'],
     ['replay', 'Replay a recording', '回放记录'], ['data', 'Collect data', '采集数据'], ['training', 'Train a policy', '训练策略']]],
   ['Reference', '参考', [
-    ['code', 'The code and its interfaces', '代码和接口'], ['coordinates', 'Coordinates and units', '坐标系和单位'],
+    ['code', 'The code and its interfaces', '代码与接口'], ['coordinates', 'Coordinates and units', '坐标系与单位'],
     ['interface', 'gRPC protocol', 'gRPC 协议'], ['api', 'Python API', 'Python API'], ['names', 'Command line', '命令行'],
     ['predicates', 'Task predicates', '任务谓词'], ['data-format', 'Data format', '数据格式'],
     ['modeled-kitchen', 'Modeled kitchen', '建模厨房'], ['kitchen-assets', 'Textured kitchen', '贴图厨房'],
     ['kitchen', 'Compact kitchen', '精简厨房']]]
 ]
-const top = [['use', 'Get started', '开始'], ['blocks', 'Blocks', '积木'], ['scenes', 'Scenes', '场景'], ['robots', 'Robots', '机器人'],
+const top = [['use', 'Get started', '入门'], ['blocks', 'Blocks', '积木'], ['scenes', 'Scenes', '场景'], ['robots', 'Robots', '机器人'],
   ['tasks', 'Tasks', '任务'], ['contribute', 'Contribute', '参与贡献'], ['roadmap', 'Roadmap', '路线图']]
 const summary = 'An open-source simulator and benchmark environment for embodied AI. It tests LLM agents, coding agents, agentic operating systems, VLA and VLN policies that control robots, in streets, buildings and homes built from working blocks. Instructions change and sensors fail during a run, and BDDL goals are checked at every simulated millisecond. Built on MuJoCo, no GPU needed.'
 
@@ -91,14 +91,14 @@ export default defineConfig({
     root: { label: 'English', lang: 'en', themeConfig: navigation(0) },
     zh: {
       label: '简体中文', lang: 'zh-CN', link: '/zh/',
-      description: '开源的具身智能仿真器和评测环境（benchmark），测试控制机器人的大模型智能体、编程智能体、智能体操作系统、VLA 和 VLN 策略。用能运转的积木搭出街道、楼房和住宅，途中改指令、让传感器出故障，BDDL 目标每个仿真毫秒检查一次。基于 MuJoCo，不需要 GPU。',
+      description: '开源的具身智能仿真器和评测环境（benchmark），用于测试控制机器人的大模型智能体、编程智能体、智能体操作系统、VLA 和 VLN 策略。以具备功能的积木构建街道、楼宇和住宅，支持在执行中变更指令和注入传感器故障，BDDL 目标每仿真毫秒检查一次。基于 MuJoCo，无需 GPU。',
       themeConfig: {
         ...navigation(1),
         editLink: { pattern: repo + '/edit/main/docs/:path', text: '在 GitHub 上编辑此页' },
         outline: { label: '本页目录' }, docFooter: { prev: '上一页', next: '下一页' },
         darkModeSwitchLabel: '外观', lightModeSwitchTitle: '切换到浅色', darkModeSwitchTitle: '切换到深色',
-        sidebarMenuLabel: '目录', returnToTopLabel: '回到顶部', langMenuLabel: '切换语言', skipToContentLabel: '跳到正文',
-        notFound: { title: '没有这个页面', quote: '链接可能已经改名。', linkText: '回到首页', linkLabel: '回到首页' }
+        sidebarMenuLabel: '目录', returnToTopLabel: '返回顶部', langMenuLabel: '切换语言', skipToContentLabel: '跳到正文',
+        notFound: { title: '页面不存在', quote: '链接可能已变更。', linkText: '返回首页', linkLabel: '返回首页' }
       }
     }
   },
@@ -119,7 +119,7 @@ export default defineConfig({
         locales: {
           zh: { translations: {
             button: { buttonText: '搜索', buttonAriaLabel: '搜索' },
-            modal: { displayDetails: '显示详情', resetButtonTitle: '清空', backButtonTitle: '关闭', noResultsText: '没有找到',
+            modal: { displayDetails: '显示详情', resetButtonTitle: '清空', backButtonTitle: '关闭', noResultsText: '未找到结果',
               footer: { selectText: '打开', navigateText: '切换', closeText: '关闭' } }
           } }
         },

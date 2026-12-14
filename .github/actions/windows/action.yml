@@ -19,4 +19,5 @@ runs:
         # Windows looks for OpenGL beside the program first.
         $python = uv run python -c "import os, sys; print(os.path.dirname(sys._base_executable))"
         Copy-Item "$mesa\x64\opengl32.dll", "$mesa\x64\libgallium_wgl.dll" $python
-        "MUJOCO_GL=wgl" >> $env:GITHUB_ENV
+        # Mesa would pick the Direct3D device of the virtual machine, which crashes.
+        "MUJOCO_GL=wgl", "GALLIUM_DRIVER=llvmpipe" >> $env:GITHUB_ENV

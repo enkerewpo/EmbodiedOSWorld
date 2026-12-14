@@ -4,9 +4,9 @@ name: Blocks
 on:
   push:
     branches: [main]
-    paths: ["src/**", "examples/**", "scripts/**", "agents/**", "tests/**", "pyproject.toml", "uv.lock"]
+    paths: ["src/**", "examples/**", "scripts/**", "agents/**", "tests/**", "docs/*.md", "pyproject.toml", "uv.lock"]
   pull_request:
-    paths: ["src/**", "examples/**", "scripts/**", "agents/**", "tests/**", "pyproject.toml", "uv.lock"]
+    paths: ["src/**", "examples/**", "scripts/**", "agents/**", "tests/**", "docs/*.md", "pyproject.toml", "uv.lock"]
   workflow_dispatch:
 
 permissions:
@@ -33,4 +33,4 @@ jobs:
       - run: uv sync
       - run: uv run scripts/fetch_assets.py
       # The trial needs the kitchen, a separate download.
-      - run: uv run pytest -q tests/test_blocks.py tests/test_gnss.py tests/test_go2.py tests/test_robot.py -k "not inside_a_trial"
+      - run: uv run pytest -q tests/test_blocks.py tests/test_author.py tests/test_downloads.py tests/test_gnss.py tests/test_go2.py tests/test_robot.py -k "not inside_a_trial"

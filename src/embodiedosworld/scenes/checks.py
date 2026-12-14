@@ -107,7 +107,7 @@ class Check:
         """Every name may occur once. Names for BDDL look like cup.n.01_1."""
         base = self.scene.get("base")
         self.taken = {engine_name(name) for name in
-                      {*surfaces_of({"base": base}), *TAKEN.get(base, ()), "agent.n.01_1"}}
+                      {*surfaces_of({**self.scene, "blocks": []}), *TAKEN.get(base, ()), "agent.n.01_1"}}
         for i, entry in enumerate(self.scene.get("blocks", [])):
             for name in (block_name(self.scene, i), *entry.get("parts", {}).values()):
                 self.claim(f"blocks[{i}]", name)

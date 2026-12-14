@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -92,3 +93,14 @@ def test_command_prints_json():
                          capture_output=True, text=True, check=True).stdout
     listed = json.loads(out)["blocks"]
     assert {"elevator", "sofa", "mug"} <= {name for category in listed.values() for name in category}
+
+
+@pytest.mark.parametrize("page", ["index", "blocks", "author"])
+def test_scenes_in_the_documentation_work(tmp_path, page):
+    text = (STUDIO.parents[1]/"docs"/f"{page}.md").read_text()
+    example = next(block for block in re.findall(r"```json\n(\{.*?)```", text, re.S) if '"blocks"' in block)
+    path = tmp_path/"scene.json"
+    path.write_text(json.dumps({"schema": "scene.v1", "ground": "paving"} | json.loads(example)
+                               if page == "index" else json.loads(example)))
+    report = author.check(path)
+    assert report["ok"], report

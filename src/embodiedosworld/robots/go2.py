@@ -3,16 +3,14 @@
 The gait in go2_gait.npz was trained for this project with reinforcement learning on stairs of many sizes. It knows the
 height of the ground around the robot, so it places its feet on the steps instead of feeling for them.
 """
-import os
 from pathlib import Path
 
 import mujoco as mj
 import numpy as np
 
 from .. import blocks
+from ..downloads import robot_file
 from ..scenes import files
-
-ASSETS = Path(os.getenv("EMBODIEDOSWORLD_ASSETS", Path(__file__).parents[3]/"third_party/menagerie"))
 
 # The values the gait was trained with. Every leg has a hip, a thigh and a calf joint.
 JOINTS = [f"{leg}_{part}" for leg in ("FL", "FR", "RL", "RR") for part in ("hip", "thigh", "calf")]
@@ -62,10 +60,7 @@ class Go2:
         self.on_step = self._renderer = None
 
     def robot(self):
-        path = ASSETS/"unitree_go2/go2.xml"
-        if not path.exists():
-            raise FileNotFoundError("Unitree Go2 missing. Run scripts/fetch_assets.py")
-        return mj.MjSpec.from_file(str(path))
+        return mj.MjSpec.from_file(str(robot_file("unitree_go2/go2.xml")))
 
     def feel(self):
         """What the gait knows besides its legs and the ground."""

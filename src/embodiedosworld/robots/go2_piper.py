@@ -6,7 +6,8 @@ random poses, with loads in the gripper and with forces on it.
 import mujoco as mj
 import numpy as np
 
-from .go2 import ASSETS, PERIOD, Go2, wrap
+from ..downloads import robot_file
+from .go2 import PERIOD, Go2, wrap
 
 ARM = [f"arm_joint{i}" for i in range(1, 7)]
 # The first three motors take a torque reference of 8 N m and deliver four times as much, the others take and deliver
@@ -36,11 +37,8 @@ LINKS = {"base_link": (1.02, (-.0047, 0, .0415)), "link1": (.71, (.0001, .0001, 
 
 def robot():
     """The spec of the robot. Its legs and arm are driven by torques, its fingers by a position."""
-    paths = [ASSETS/folder for folder in ("unitree_go2/go2.xml", "agilex_piper/piper.xml")]
-    for path in paths:
-        if not path.exists():
-            raise FileNotFoundError(f"{path.name} missing. Run scripts/fetch_assets.py")
-    spec, arm = (mj.MjSpec.from_file(str(path)) for path in paths)
+    spec, arm = (mj.MjSpec.from_file(str(robot_file(path)))
+                 for path in ("unitree_go2/go2.xml", "agilex_piper/piper.xml"))
     # Attaching keeps the options of the dog. These are the same, so that nothing is lost.
     for name in ("cone", "impratio", "integrator"):
         setattr(arm.option, name, getattr(spec.option, name))

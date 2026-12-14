@@ -67,7 +67,8 @@ def catalog(sim):
             linear_m_s=number(-base.max_linear, base.max_linear),
             angular_rad_s=number(-base.max_angular, base.max_angular),
             sideways_m_s=number(-base.max_sideways, base.max_sideways), seconds=number(.1, LONGEST_WAIT/1000))
-        add("navigate", "Navigate to a pose in start odometry using a rolling 6 m planar scan. Check status for blocked goals.",
+        add("navigate", "Navigate to a pose in start odometry around what a planar laser scan of 6 m sees. Blocked means that the goal "
+            "or every way to it is taken, also by a ramp. Check status.",
             x_m=number(-100, 100), y_m=number(-100, 100), yaw_rad=number(-math.pi, math.pi))
     if sim.head:
         pan, tilt = (number(*limits) for limits in sim.head.limits)

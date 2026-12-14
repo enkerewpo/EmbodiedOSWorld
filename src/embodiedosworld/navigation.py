@@ -38,8 +38,13 @@ def waypoint(points, target, radius):
         free[tuple(cells.T)] = False
         free = distance_transform_edt(free)*STEP > radius
     start = (center, center)
-    goal = tuple(np.rint(np.array(target)/STEP).astype(int) + center)
-    if not all(0 <= x < n for x in goal) or not free[goal] or not free[start]:
+    far = max(map(abs, target)) / (STEP*center)
+    goal = tuple(np.rint(np.array(target)/max(far, 1)/STEP).astype(int) + center)
+    if far > 1 and not free[goal] and free.any():
+        # Head for the free spot nearest to the edge of the scan. Later scans see the rest of the way.
+        spots = np.argwhere(free)
+        goal = tuple(map(int, spots[np.argmin(np.linalg.norm(spots - goal, axis=1))]))
+    if not free[goal] or not free[start]:
         return None
     queue, cost, parent = [(0, start)], {start: 0}, {}
     while queue:
@@ -49,9 +54,9 @@ def waypoint(points, target, radius):
             while node != start:
                 path.append(node)
                 node = parent[node]
-            if len(path) <= 2:
+            if len(path) <= 2 and far <= 1:
                 return target
-            return (np.array(path[-2]) - center) * STEP
+            return (np.array(path[-2:][0]) - center) * STEP if path else None
         if score > cost[node] + math.dist(node, goal):
             continue
         x, y = node

@@ -13,7 +13,7 @@ import numpy as np
 
 from . import interfaces
 
-TRIAL = "/bridge/robot"
+TRIAL = os.environ.get("EOW_TRIAL", "/bridge/robot")  # the socket of a running trial
 LONGEST_WAIT = 12000
 
 

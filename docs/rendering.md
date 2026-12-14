@@ -5,7 +5,7 @@ There are three ways to draw a scene. They differ in speed and realism, and you 
 | Renderer | Looks | Needs | Use it for |
 | --- | --- | --- | --- |
 | Classic | Plain colors | Any computer | Tests and development |
-| Filament | Textures, reflections and sun shadows in real time | Linux with a Vulkan GPU | Camera images for your system |
+| Filament | Textures, reflections and sun shadows in real time | A Mac, or Linux with a Vulkan GPU | Camera images for your system |
 | [Cycles](replay.md) | Path traced, like a photograph | Blender, a few seconds to a minute per image | Pictures and videos |
 
 | Filament | Cycles |
@@ -31,9 +31,15 @@ TIAGo also has `head_camera` in the SDK.
 
 | `EOW_RENDERER` | Behavior |
 | --- | --- |
-| `auto` (default) | Probe Vulkan in a child process on Linux. Log a warning and use classic RGB-D if unavailable or on macOS. |
-| `filament` | Require Filament Vulkan for RGB. Fail if unavailable. |
-| `classic` | Use classic MuJoCo for RGB and depth without probing Vulkan. |
+| `auto` (default) | Try Filament in a child process first, with Vulkan on Linux and OpenGL on macOS. If that fails, log a warning and use classic RGB-D. |
+| `filament` | Require Filament for RGB. Fail if unavailable. |
+| `classic` | Use classic MuJoCo for RGB and depth without trying Filament. |
+
+The first picture of a street takes a few seconds, because its textures move to the GPU. The picture of the sky, 6.5 MB, is downloaded once.
+
+`./quickstart` uses the classic renderer, so that it runs everywhere. Put `EOW_RENDERER=filament` in front of it to see the same test with textures and shadows.
+
+On a Mac, macOS lets only the main thread open the graphics processor. `eow serve`, `eow mcp` and the Python library take care of that. If your own program draws from another thread while the main thread is blocked, EmbodiedOSWorld logs a warning and draws with the classic renderer.
 
 On Linux with headless Vulkan, EGL and MuJoCo 4.1 Studio, set these
 variables before importing MuJoCo. The demo writes four PNGs to `out/panda/`.
@@ -51,6 +57,32 @@ decorations affect only RGB. The [modeled kitchen](modeled-kitchen.md)
 includes the opening, garden, backdrop and textiles in depth. It also
 takes the nearer hit from geometry and the [liquid](liquid.md) mesh,
 even for transparent surfaces. Older scenes show liquid in RGB alone.
+
+## How fast it runs {#speed}
+
+Pictures per second, at 640 × 480 pixels and the `quality` setting.
+
+| Scene | Mac M3, Filament | Mac M3, classic | NVIDIA GB10, Filament |
+| --- | --- | --- | --- |
+| Tabletop | 72 | 368 | 101 |
+| Modeled kitchen | 73 | 86 | 101 |
+| Apartment | 64 | 251 | 88 |
+| Patio | 123 | 241 | 147 |
+| Indoors to outdoors | 79 | 213 | 95 |
+| Factory | 249 | 265 | 186 |
+| Library | 101 | 36 | 157 |
+| Street and office | 39 | 7 | 64 |
+
+The first picture takes longer, because meshes and textures move to the graphics processor. On the Mac that is 12 seconds for the street and 5 seconds or less for the others. After that, physics is the smaller part: on the Mac the street runs 3 times faster than real time, and the tabletop 60 times.
+
+Measure your own computer. The scenes download their models the first time.
+
+```sh
+EOW_RENDERER=filament uv run python scripts/measure_speed.py
+EOW_RENDERER=filament uv run python scripts/measure_speed.py "Street and office"
+```
+
+Scenes with many parts, such as the street and the library, are faster with Filament. Small rooms are faster with the classic renderer. If drawing is too slow, set `EOW_RENDER_QUALITY=fast` or ask for fewer pictures.
 
 ## Kitchen lighting
 

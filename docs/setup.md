@@ -71,6 +71,24 @@ uv run scripts/showcase.py --robot tiago --task pick \
 
 Open `out/tiago-pick/observer.mp4` to watch it.
 
+## 4. Watch it live {#watch-it-live}
+
+<Plate photo="mac" alt="A window on a Mac: TIAGo on a crosswalk on the left, and the view from its wrist camera with both fingers on the right" caption="The street corner running live on a Mac with an M3 chip. Left the room camera, right the wrist camera" />
+
+Start the street corner in one terminal. The folder at the end must be new.
+
+```sh
+uv run eow serve episodes/scenes/street.json out/drive-1 --source teleop
+```
+
+Open the window in a second terminal, and [drive the robot with the keyboard](data.md#drive-the-robot-yourself).
+
+```sh
+uv run --with pygame-ce scripts/teleop.py
+```
+
+The graphics processor is used automatically, on a Mac as well as on Linux with Vulkan. The first picture takes about 12 seconds. [How fast the scenes run](rendering.md#speed) has the numbers for every scene.
+
 ## If something goes wrong
 
 **A download stalls.** Check that `HTTPS_PROXY` is set if you need a proxy and that you can reach `raw.githubusercontent.com`. The textured kitchen downloads from Box.

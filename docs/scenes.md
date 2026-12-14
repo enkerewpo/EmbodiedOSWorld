@@ -24,7 +24,7 @@ The options that start with `--` work with `./quickstart`, for example
 
 ## Street and office
 
-<Plate photo="street" alt="An intersection with an office cut open to show its floors, a café, traffic lights, trees and a robot on the crosswalk" caption="The street corner with the front of the office left out. The houses in the distance were added for the picture" />
+<Plate photo="street" alt="An intersection with an office cut open to show its floors, a café, traffic lights, trees and a robot on the crosswalk" caption="The street corner with the front of the office left out" />
 
 One continuous world. TIAGo starts on the crosswalk, takes the ramp, passes the automatic door, calls the elevator with its finger and gets out on the third floor. Nothing is loaded on the way and the robot never jumps.
 

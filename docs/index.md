@@ -250,7 +250,7 @@ One setting changes the renderer. The physics stays the same.
 
 </div>
 
-A GPU is optional. BEHAVIOR-1K and Isaac Lab-Arena need an NVIDIA GPU to run at all, and ManiSkill3 needs a GPU to draw.
+A GPU is optional. BEHAVIOR-1K and Isaac Lab-Arena need an NVIDIA GPU to run at all, and ManiSkill3 needs a GPU to draw. [How fast each scene runs](rendering.md#speed) has measurements from a Mac and an NVIDIA computer.
 
 ## Beside other simulators
 
@@ -305,7 +305,7 @@ Eight robots: fixed arms, an arm on wheels, a robot dog and a robot dog with an 
 
 ## Scenes: design your own
 
-The scene is yours to design. Put streets, buildings, rooms, machines and objects together in a text file, or tell your coding agent what you need. The places below are only examples to start from.
+Every place on this page comes with the repository: the street with its office and café, the library, the factory floor, the homes, the garden and the kitchens. You can open each one right after cloning, and each is a starting point. Change it, take parts of it, or begin with an empty ground. A scene is a text file that puts streets, buildings, rooms, machines and objects together. You can write it yourself or tell your coding agent what you need.
 
 <div class="catalog">
 
@@ -358,6 +358,8 @@ cd EmbodiedOSWorld
 ```
 
 The first run takes a few minutes, because it downloads Python packages and a robot arm. Then you watch one test from start to end. The arm is told to move a mug, then to lift the orange cup instead, and its camera goes dark for half a second. At the end the terminal shows `VALID — PASS` and the name of a folder. The film of the test is in there, `observer.mp4`.
+
+On a Mac, you can then [watch the street in a live window](setup.md#watch-it-live) and drive the robot with the keyboard.
 
 A short script controls the arm in this test. Now put something of your own in its place.
 

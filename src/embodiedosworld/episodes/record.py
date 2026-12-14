@@ -175,9 +175,11 @@ class Recorder(ShowcaseRecorder):
 
     def sample(self, tick):
         video = tick % self.video_ticks == 0 and tick < self.cfg["end_tick"]
-        self.export.record(self.sim.data, tick, liquid=(
-            self.sim.liquid if video or tick == self.cfg["end_tick"] else None))
-        if tick % self.cfg["trace_ticks"] == 0 or tick == self.cfg["end_tick"]:
+        last = tick == self.cfg["end_tick"]
+        # A long episode stores poses less often than every millisecond.
+        if video or last or tick % self.cfg.get("pose_ticks", 1) == 0:
+            self.export.record(self.sim.data, tick, liquid=self.sim.liquid if video or last else None)
+        if tick % self.cfg["trace_ticks"] == 0 or last:
             self.ticks.append(tick)
             self.trace.append(integration(self.sim))
             if self.sim.liquid is not None:
@@ -190,7 +192,7 @@ class Recorder(ShowcaseRecorder):
                 self.pending_frame = self.video_plane.submit(self.sim.data)
             else:
                 self.video.stdin.write(self.camera.render().tobytes())
-        if tick == self.cfg["end_tick"]:
+        if last:
             # Include the last observer draw and pipe write in elapsed_s.
             self.drain_video()
 

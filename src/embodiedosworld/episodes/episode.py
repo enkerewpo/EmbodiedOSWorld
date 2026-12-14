@@ -60,8 +60,9 @@ def validate_episode(cfg):
     if cfg["schema"] != "episode.v1" or cfg["physics_hz"] != 1000:
         raise ValueError("Expected episode.v1 and the 1 ms controller")
     for key in ("end_tick", "decision_ticks", "camera_ticks", "video_ticks",
-                "trace_ticks", "settle_ticks", "task_ack_limit_ticks"):
-        if type(cfg[key]) is not int or cfg[key] <= 0:
+                "trace_ticks", "settle_ticks", "task_ack_limit_ticks", "pose_ticks"):
+        value = cfg.get(key, 1) if key == "pose_ticks" else cfg[key]
+        if type(value) is not int or value <= 0:
             raise ValueError(key)
     ids, goals = _check_events(cfg)
     _check_rules(cfg["checks"], ids, goals)

@@ -38,7 +38,8 @@ def routes(sim, scene, output=None):
     start = sim.data.body(sim.robot.base).xpos.copy()
     ground = Ground(sim, np.array([start[:2], *(g.at[:2] for g in goals)]),
                     max(np.linalg.norm(g.half) for g in goals))
-    found = {kind: ground.reach(start, list(_lifts(sim)), *limits) for kind, limits in KINDS.items()}
+    links = list(_links(sim))
+    found = {kind: ground.reach(start, [link[1:] for link in links if kind in link[0]], *limits) for kind, limits in KINDS.items()}
     problems, groups = [], {"both": [], "wheels": [], "legs": []}
     for goal in goals:
         can = [kind for kind, (free, reached) in found.items() if ground.covers(goal, free, reached)]
@@ -68,12 +69,15 @@ def _region(sim, name, site, room):
                 spot.xmat.reshape(3, 3)[:2, :2].copy(), room)
 
 
-def _lifts(sim):
-    """The landings of every elevator. Whoever is at one of them can get to the others."""
+def _links(sim):
+    """Elevators and escalators: which robots can ride them, from which places to which."""
     for path, block in sim.blocks.parts.items():
-        stops = [place for place in block.places() if place.startswith("landing_")]
+        spots = {place: _region(sim, place, f"{path}:{place}", False) for place in block.places()}
+        stops = [spot for place, spot in spots.items() if place.startswith("landing_")]
         if stops:
-            yield [_region(sim, stop, f"{path}:{stop}", False) for stop in stops]
+            yield KINDS, stops, stops
+        elif {"entry", "exit"} <= spots.keys():
+            yield ("legs",), [spots["entry"]], [spots["exit"]]
 
 
 class Ground:
@@ -141,7 +145,7 @@ class Ground:
             best, far = np.where(away < far, at, best), np.minimum(away, far)
         return np.where(far <= step, best, -1)
 
-    def reach(self, start, lifts, step, radius):
+    def reach(self, start, links, step, radius):
         """Where the middle of a robot can be at all, and where it can get to from its start."""
         from scipy.sparse import coo_matrix
         from scipy.sparse.csgraph import connected_components
@@ -156,15 +160,22 @@ class Ground:
         pairs = [(np.flatnonzero(ok), way[ok]) for way in ways[::2]
                  for ok in [free & (way >= 0) & free[way]]]
         spots = self.points()
-        for stops in lifts:
-            inside = np.flatnonzero(free & np.any([stop.holds(spots) for stop in stops], axis=0))
-            pairs.append((inside[:-1], inside[1:]))
         rows, columns = (np.concatenate(part) for part in zip(*pairs))
         size = len(self.cell)
         _, group = connected_components(coo_matrix((np.ones(len(rows), bool), (rows, columns)), (size, size)), False)
         near = np.linalg.norm(spots-start, axis=1)+np.where(free, 0, np.inf)
         first = near.argmin()
-        return free, free & (group == group[first]) if near[first] < 1.5 else np.zeros(size, bool)
+        if near[first] > 1.5:
+            return free, np.zeros(size, bool)
+        links = [[np.unique(group[free & np.any([spot.holds(spots) for spot in side], axis=0)]) for side in link]
+                 for link in links]
+        there, before = {group[first]}, 0
+        while len(there) > before:
+            before = len(there)
+            for entry, out in links:
+                if there & set(entry):
+                    there |= set(out)
+        return free, free & np.isin(group, list(there))
 
     def covers(self, goal, free, reached):
         """A robot must get to at least half of the free floor, not only to a corner behind the door."""

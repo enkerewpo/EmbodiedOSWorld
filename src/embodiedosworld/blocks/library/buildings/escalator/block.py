@@ -18,6 +18,10 @@ class Escalator(Block):
     def size(self):
         return self.width+.5, self.run+2., self.rise+1.25
 
+    def places(self):
+        low, high = (0, -self.run/2-.7, 0, .7, .5), (0, self.run/2+.7, self.rise, .7, .5)
+        return dict(entry=low, exit=high) if self.up else dict(entry=high, exit=low)
+
     def build(self, a):
         half, w = self.run/2, self.width
         high = .20

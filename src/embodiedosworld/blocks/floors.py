@@ -9,6 +9,7 @@ from itertools import combinations
 import numpy as np
 
 OUTSIDE = "outside"
+SHAFT_OPTIONS = {"elevator": ("start", "hold", "low_panel"), "stairs": (), "escalator": ("up", "speed")}
 HALF, SKIN = .07, .12  # half an inner wall, and the facade on the outside of an outer one
 WELL, LANDING = 2.35, 1.15  # width of a flight up beside a flight up the rest, and depth of the landing between them
 SHAFT = 1.05  # half the side of an elevator shaft
@@ -59,6 +60,9 @@ class Opening:
     name: str
     whole: bool = False
     ramp: str | None = None
+    badge: bool = False
+    base: float = 0.  # height of the threshold above the floor of the story
+    drop: float = 0.  # how much lower the room or the street on the other side is
 
 
 @dataclass
@@ -90,25 +94,56 @@ class Wall:
 
 @dataclass
 class Shaft:
-    """An elevator or a staircase, which takes the same place on every story."""
+    """An elevator, a staircase or an escalator, in the same place on every story that it joins."""
     kind: str
     name: str
     at: tuple
     turn: int
     size: tuple
+    stories: tuple  # where it stops, from 1
     options: dict
 
     @property
+    def levels(self):
+        """All stories that it takes space on, from 0, also those that an elevator passes."""
+        return range(self.stories[0]-1, self.stories[-1])
+
+    def area(self, y0, y1):
+        """Part of the area under it. y runs from its front to its back."""
+        (x, y), half, quarter = self.at, self.size[0]/2, self.turn % 360//90
+        lo, hi = ((y0, y1), (-y1, -y0), (-y1, -y0), (y0, y1))[quarter]
+        return (Rect((x-half, x+half), (y+lo, y+hi)) if quarter % 2 == 0 else Rect((x+lo, x+hi), (y-half, y+half)))
+
+    @property
     def rect(self):
-        w, d = self.size if self.turn % 180 == 0 else self.size[::-1]
-        (x, y) = self.at
-        return Rect((x-w/2, x+w/2), (y-d/2, y+d/2))
+        return self.area(-self.size[1]/2, self.size[1]/2)
+
+    def hole(self, level):
+        """What it cuts out of the floor of a story, if anything."""
+        if not self.levels[0] < level <= self.levels[-1]:
+            return None
+        # People on an escalator pass below the floor until they are high enough.
+        return self.area(1.4-self.size[1]/2+1, self.size[1]/2-1) if self.kind == "escalator" else self.rect
+
+    def ways_in(self, level):
+        """Where people get in or out on a story: 1 m in front of the middle of that side, with its name."""
+        if level+1 not in self.stories:
+            return []
+        back = self.kind == "escalator" and level == self.levels[-1]
+        quarter = (self.turn % 360//90+2*back) % 4
+        (x, y), far = ((0, -1), (1, 0), (0, 1), (-1, 0))[quarter], self.size[1]/2+1
+        return [((self.at[0]+x*far, self.at[1]+y*far), ("south", "east", "north", "west")[quarter])]
 
 
 def well(story):
     """Steps of one flight, and width and depth of a staircase with two flights for a story of this height."""
     steps = -int(-(story/2)//.17)
     return steps, (WELL, steps*.28+LANDING)
+
+
+def moving_stairs(story):
+    """Width and length of an escalator at 30 degrees, with the plates at both ends."""
+    return 1.4, story/np.tan(np.pi/6)+2
 
 
 def _number(value):
@@ -120,18 +155,18 @@ def _pair(value):
 
 
 def _list(names):
-    names = list(names)
+    names = list(map(str, names))
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
 
 
 class Plan:
     """What a description says, with `problems` in plain words. `walls` are only complete if there are none."""
 
-    def __init__(self, floors, story, rise, elevators=(), stairs=()):
-        self.story, self.rise = story, rise
+    def __init__(self, floors, story, rise, elevators=(), stairs=(), escalators=()):
+        self.story, self.rise = story, rise if _number(rise) else 0.
         self.problems, self.rooms, self.walls, self.shafts = [], [], [], []
-        self.looks, self.porches, self.canopies = {}, {}, {}
-        doors = self._read(floors, elevators, stairs)
+        self.looks, self.heights, self.porches, self.canopies = {}, {OUTSIDE: -self.rise}, {}, {}
+        doors = self._read(floors, dict(elevator=elevators, stairs=stairs, escalator=escalators))
         if self.problems:
             return
         self._check_rooms()
@@ -162,10 +197,10 @@ class Plan:
             self.say(f"{where}: missing {', '.join(missing)}")
         return not missing
 
-    def _read(self, floors, elevators, stairs):
+    def _read(self, floors, shafts):
         if not _number(self.story) or not 2.6 <= self.story <= 8:
             self.say("story: give the height from floor to floor, 2.6 to 8 m")
-        if not _number(self.rise) or not 0 <= self.rise <= 1.2:
+        if not 0 <= self.rise <= 1.2:
             self.say("rise: give the height of the ground floor above the street, 0 to 1.2 m")
         if not isinstance(floors, (list, tuple)) or not floors:
             self.say("floors: give a list with one entry for every story, the ground floor first")
@@ -185,8 +220,8 @@ class Plan:
                 self.say(f"floors[{n-1}]: doors is a list")
                 entries = []
             doors.append(entries)
-        self._read_shafts("elevator", elevators, ("at", "turn", "start", "hold", "low_panel"))
-        self._read_shafts("stairs", stairs, ("at", "turn"))
+        for kind, entries in shafts.items():
+            self._read_shafts(kind, entries, ("at", "turn", "stories", *SHAFT_OPTIONS[kind]))
         return doors
 
     def _read_room(self, n, name, room, taken):
@@ -197,8 +232,16 @@ class Plan:
             self.say(f"{where}: the name is taken" + (f" on story {taken[name]}" if taken[name] else "")
                      + ". Every room needs a name of its own, such as hall_2")
         taken[name] = n
-        if not self._keys(where, room, ("x", "y", "floor", "windows"), ("x", "y")):
+        if not self._keys(where, room, ("x", "y", "floor", "windows", "rise"), ("x", "y")):
             return None
+        rise = room.get("rise", 0.)
+        lowest = -self.rise if n == 1 and self.rise else 0.
+        highest = min(1., self.story-2.6) if _number(self.story) else 1.
+        if not _number(rise) or not lowest-1e-9 <= rise <= highest+1e-9:
+            self.say(f"{where}: 'rise' is how much higher its floor is than the story, from {lowest:.2f} to "
+                     f"{highest:.2f} m here")
+            rise = 0.
+        self.heights[name] = float(rise)
         fine = True
         for axis in "xy":
             if not _pair(room[axis]) or not room[axis][1]-room[axis][0] >= .9:
@@ -224,14 +267,36 @@ class Plan:
                 self.say(f"{name}: 'at' is [x, y], the middle of it in the meters of the rooms")
             elif entry.get("turn", 0) not in (0, 90, 180, 270, -90, -180):
                 self.say(f"{name}: 'turn' is 0, 90, 180 or 270. At 0 people get in from the south")
-            elif not 1 <= entry.get("start", 1) <= len(self.rooms):
-                self.say(f"{name}: 'start' is a story from 1 to {len(self.rooms)}")
-            else:
-                size = (2*SHAFT, 2*SHAFT) if kind == "elevator" else well(self.story)[1]
-                options = {k: v for k, v in entry.items() if k not in ("at", "turn")}
-                self.shafts.append(Shaft(kind, name, tuple(map(float, entry["at"])), entry.get("turn", 0), size, options))
-        if entries and len(self.rooms) == 1:
-            self.say(f"{kind}: the building has only one story, so there is nowhere to go")
+            elif len(self.rooms) == 1:
+                self.say(f"{name}: the building has only one story, so there is nowhere to go")
+            elif stories := self._stories(kind, name, entry):
+                size = (2*SHAFT, 2*SHAFT) if kind == "elevator" else (
+                    well(self.story)[1] if kind == "stairs" else moving_stairs(self.story))
+                options = {k: v for k, v in entry.items() if k in SHAFT_OPTIONS[kind]}
+                if kind == "elevator":
+                    options.setdefault("start", stories[0])
+                self.shafts.append(Shaft(kind, name, tuple(map(float, entry["at"])), entry.get("turn", 0), size,
+                                         stories, options))
+
+    def _stories(self, kind, name, entry):
+        """The stories that an elevator, stairs or an escalator joins, or None if they make no sense."""
+        count = len(self.rooms)
+        stories = entry.get("stories", list(range(1, count+1)))
+        if (not isinstance(stories, (list, tuple)) or len(stories) < 2 or len(set(map(str, stories))) < len(stories)
+                or any(type(n) is not int or not 1 <= n <= count for n in stories)):
+            return self.say(f"{name}: 'stories' lists two or more stories from 1 to {count}, such as [1, 2]")
+        stories = tuple(sorted(stories))
+        if kind == "escalator" and (len(stories) > 2 or stories[1] != stories[0]+1):
+            return self.say(f"{name}: an escalator joins two stories, one above the other, such as \"stories\": [1, 2]. "
+                            "Add another one for the next")
+        if kind == "stairs" and stories[-1]-stories[0] >= len(stories):
+            return self.say(f"{name}: stairs reach every story on their way. Use "
+                            f"\"stories\": {list(range(stories[0], stories[-1]+1))}")
+        if entry.get("start", stories[0]) not in stories:
+            return self.say(f"{name}: 'start' is one of its stories, {_list(stories)}")
+        if type(entry.get("up", True)) is not bool:
+            return self.say(f"{name}: 'up' is true or false")
+        return stories
 
     # Rooms and walls
 
@@ -278,7 +343,8 @@ class Plan:
     def _hang(self, level, i, entry):
         """Find the wall of one door and cut the opening."""
         where = f"floors[{level}] doors[{i}]"
-        if not self._keys(where, entry, ("from", "to", "kind", "width", "at", "side", "ramp"), ("from", "to")):
+        if not self._keys(where, entry, ("from", "to", "kind", "width", "at", "side", "ramp", "badge"),
+                          ("from", "to")):
             return
         start, end, kind = entry["from"], entry["to"], entry.get("kind", "open")
         where = f"door from {start} to {end}"
@@ -296,9 +362,19 @@ class Plan:
         if middle-width/2 < wall.lo+edge-1e-6 or middle+width/2 > wall.hi-edge+1e-6:
             return self.say(f"{where}: the {kind} is {width:.2f} m wide and does not fit at {'xy'[wall.axis]} = "
                             f"{middle:.2f}. The wall runs from {wall.lo:.2f} to {wall.hi:.2f}")
-        ramp = self._ramp(where, entry, wall, middle) if wall.side else None
+        if entry.get("badge") and kind != "automatic_door":
+            return self.say(f"{where}: only an automatic_door can ask for a 'badge'")
+        low, base = sorted((self.heights[start], self.heights[end]))
+        if wall.side is None and base > low and (kind != "open" or whole):
+            return self.say(f"{where}: one floor is {base-low:.2f} m higher. Use an open door with a 'width', then steps "
+                            "and a ramp are made")
+        if base+height > self.story-.35 and not whole:
+            return self.say(f"{where}: the {kind} is {height:.2f} m high and begins {base:.2f} m above the story, which "
+                            f"is too much for a story of {self.story} m")
+        ramp = self._ramp(where, entry, wall, middle) if base > low else None
         name = self._free_name(f"{end if end != OUTSIDE else start}_door")
-        wall.openings.append(Opening(kind, middle-width/2, middle+width/2, height, start, end, name, whole, ramp))
+        wall.openings.append(Opening(kind, middle-width/2, middle+width/2, height, start, end, name, whole, ramp,
+                                     bool(entry.get("badge")), base, base-low))
 
     def _free_name(self, name):
         taken, n, free = {o.name for walls in self.walls for w in walls for o in w.openings}, 2, name
@@ -379,52 +455,62 @@ class Plan:
         asked = entry.get("ramp")
         if asked not in (None, *ways, "none"):
             self.say(f"{where}: 'ramp' is {ways[0]}, {ways[1]} or none")
-        if not self.rise or asked == "none":
+        if asked == "none":
             return None
         return asked or ways[found.hi-middle > middle-found.lo]
 
     def porch(self, wall, opening):
-        """The landing, steps and ramp outside a door: half the width of the landing, and the area of all of it."""
-        half, middle = (opening.hi-opening.lo)/2+.35, (opening.lo+opening.hi)/2
-        half = max(half, .9)
-        lo, hi, deep = middle-half, middle+half, PORCH
-        if self.rise:
-            deep += .32*-int(-self.rise//.17)
+        """The way down from a door: half the width of its landing, and the area of landing, steps and ramp.
+
+        Inside a building there is a landing only if a ramp needs it.
+        """
+        middle, wide = (opening.lo+opening.hi)/2, opening.hi-opening.lo
+        landing = wall.side or opening.ramp
+        half = max(wide/2+.35, .9) if landing else wide/2
+        lo, hi, deep = middle-half, middle+half, PORCH if landing else 0.
+        if opening.drop:
+            deep += .32*-int(-opening.drop//.17)
             if opening.ramp in ("west", "south"):
-                lo -= .3+12*self.rise
+                lo -= .3+12*opening.drop
             elif opening.ramp:
-                hi += .3+12*self.rise
-        out = HALF+SKIN
-        sign = SIDES[wall.side][1]
+                hi += .3+12*opening.drop
+        out, sign = HALF+SKIN*bool(wall.side), self.way_down(wall, opening)
         return half, wall.rect(lo, hi, *sorted((sign*out, sign*(out+deep))))
+
+    def way_down(self, wall, opening):
+        """1 if the lower side of a door has the larger coordinates, else -1."""
+        return 1 if self.heights[wall.high] < self.heights[wall.low] else -1
 
     # Checks of the whole
 
     def _check_shafts(self):
         for one, two in combinations(self.shafts, 2):
-            if one.rect.meets(two.rect):
+            if one.rect.meets(two.rect) and set(one.levels) & set(two.levels):
                 self.say(f"{one.name} and {two.name} are in the same place")
         for shaft in self.shafts:
             w, d = shaft.rect.sides
-            about = f"{shaft.name} takes {w:.2f} by {d:.2f} m around [{shaft.at[0]:g}, {shaft.at[1]:g}] on every story"
+            where = "every story" if len(shaft.levels) == len(self.rooms) else \
+                f"stories {_list(n+1 for n in shaft.levels)}"
+            about = f"{shaft.name} takes {w:.2f} by {d:.2f} m around [{shaft.at[0]:g}, {shaft.at[1]:g}] on {where}"
             needs = shaft.rect.grown(HALF)
-            for n, rooms in enumerate(self.rooms, 1):
-                if any(r.holds(needs) for r in rooms.values()):
-                    continue
-                cut = [name for name, r in rooms.items() if r.meets(needs)]
-                if not cut:
-                    self.say(f"{about}, but there is no room around it on story {n}")
-                else:
-                    self.say(f"{about} and must stand inside one room. On story {n} it cuts the walls of {_list(cut)}"
-                             + self._better_spot(shaft))
-                break
+            for n in shaft.levels:
+                rooms = self.rooms[n]
+                around = next((name for name, r in rooms.items() if r.holds(needs)), None)
+                if around is None:
+                    cut = [name for name, r in rooms.items() if r.meets(needs)]
+                    self.say(f"{about} and must stand inside one room. On story {n+1} it cuts the walls of {_list(cut)}"
+                             + self._better_spot(shaft) if cut else
+                             f"{about}, but there is no room around it on story {n+1}")
+                    break
+                if self.heights[around]:
+                    self.say(f"{shaft.name} stands in {around}, whose floor is higher or lower than the story. Leave "
+                             f"out the 'rise' of {around} or move the {shaft.kind}")
             else:
                 self._check_way_in(shaft)
 
     def _better_spot(self, shaft):
         """The nearest middle that keeps a shaft inside the rooms around it, if they are large enough."""
-        around = [self.rooms[n][name] for n in range(len(self.rooms))
-                  if (name := self.room_at(n, shaft.at)) != OUTSIDE]
+        around = [self.rooms[n][name] for n in shaft.levels if (name := self.room_at(n, shaft.at)) != OUTSIDE]
         spot = []
         for axis, at, side in zip("xy", shaft.at, shaft.rect.sides):
             low = max(getattr(r, axis)[0] for r in around or [shaft.rect])+side/2+HALF
@@ -435,37 +521,52 @@ class Plan:
         return f". Try \"at\": [{spot[0]:.2f}, {spot[1]:.2f}]"
 
     def _check_way_in(self, shaft):
-        """There must be space in front of an elevator or a staircase."""
-        x, y = ((0, -1), (1, 0), (0, 1), (-1, 0))[shaft.turn % 360//90]
-        deep, side = shaft.size[1]/2, ("south", "east", "north", "west")[shaft.turn % 360//90]
-        for n in range(len(self.rooms)):
-            inside = self.room_at(n, shaft.at)
-            front = self.room_at(n, (shaft.at[0]+x*(deep+1), shaft.at[1]+y*(deep+1)))
-            if front != inside and not any(o.whole and {o.start, o.end} == {front, inside}
-                                           for w in self.walls[n] for o in w.openings):
-                return self.say(f"{shaft.name}: people get in from the {side}, but on story {n+1} a wall is less than "
-                                "1 m in front of it. Move it or change 'turn'")
+        """There must be space where people get in and out."""
+        for n in shaft.levels:
+            for point, side in shaft.ways_in(n):
+                inside, front = self.room_at(n, shaft.at), self.room_at(n, point)
+                if front != inside and not any(o.whole and {o.start, o.end} == {front, inside}
+                                               for w in self.walls[n] for o in w.openings):
+                    return self.say(f"{shaft.name}: people get in from the {side} on story {n+1}, but a wall is less "
+                                    "than 1 m in front of it. Move it or change 'turn'")
 
     def _check_openings(self):
-        for n, walls in enumerate(self.walls, 1):
+        for n, walls in enumerate(self.walls):
+            shafts = [s for s in self.shafts if n in s.levels]
             for wall in walls:
                 for one, two in combinations(wall.openings, 2):
                     if one.lo < two.hi+.1 and two.lo < one.hi+.1:
-                        self.say(f"two doors between {one.start} and {one.end} on story {n} are in the same place. "
+                        self.say(f"two doors between {one.start} and {one.end} on story {n+1} are in the same place. "
                                  "Give each its own 'at'")
                 for o in wall.openings:
-                    before = wall.rect(o.lo, o.hi, -.7, .7)
-                    for shaft in self.shafts:
-                        if not o.whole and before.meets(shaft.rect):
-                            self.say(f"{shaft.name} stands in front of the door from {o.start} to {o.end} on story {n}. "
-                                     "Move one of them")
+                    for shaft in shafts:
+                        if not o.whole and wall.rect(o.lo, o.hi, -.7, .7).meets(shaft.rect):
+                            self.say(f"{shaft.name} stands in front of the door from {o.start} to {o.end} on story {n+1}."
+                                     " Move one of them")
+                    if o.drop and not wall.side:
+                        self._check_steps(n, wall, o, shafts)
+        self._check_entrances()
+
+    def _check_steps(self, level, wall, o, shafts):
+        """Steps and a ramp between two rooms lie in the lower one."""
+        area = self.porch(wall, o)[1]
+        lower = wall.high if self.way_down(wall, o) > 0 else wall.low
+        what = "steps and the ramp" if o.ramp else "steps"
+        hint = "Move the door, or set \"ramp\" to the other way or to \"none\"" if o.ramp else "Move the door"
+        if not self.rooms[level][lower].grown(-HALF).holds(area):
+            self.say(f"the {what} from {o.start} to {o.end} take {area.sides[0]:.2f} by {area.sides[1]:.2f} m and do not "
+                     f"fit into {lower}. {hint}")
+        for shaft in shafts:
+            if shaft.rect.meets(area):
+                self.say(f"the {what} from {o.start} to {o.end} run into {shaft.name}. {hint}")
+
+    def _check_entrances(self):
         for wall in self.walls[0]:
-            for o in wall.openings:
-                if OUTSIDE in (o.start, o.end):
-                    out = SIDES[wall.side][1]
-                    self.canopies[o.name] = wall.rect(o.lo-.35, o.hi+.35, *sorted((0, out*(HALF+SKIN+1.2))))
-                    if self.rise:
-                        self.porches[o.name] = self.porch(wall, o)[1]
+            for o in wall.openings if wall.side else ():
+                out = SIDES[wall.side][1]
+                self.canopies[o.name] = wall.rect(o.lo-.35, o.hi+.35, *sorted((0, out*(HALF+SKIN+1.2))))
+                if o.drop:
+                    self.porches[o.name] = self.porch(wall, o)[1]
         for (a, one), (b, two) in combinations(self.porches.items(), 2):
             if one.meets(two):
                 self.say(f"the steps and ramps of {a} and {b} overlap. Move a door or set \"ramp\" to the other way "
@@ -491,12 +592,13 @@ class Plan:
         if not any(find(name) == find(OUTSIDE) for name in group if name != OUTSIDE):
             self.say("nobody can get in. Add a door with \"from\": \"outside\" to the first story")
         for shaft in self.shafts:
-            stops = [self.room_at(level, shaft.at) for level in range(len(self.rooms))]
+            stops = [self.room_at(n-1, shaft.at) for n in shaft.stories]
             for stop in stops[1:]:
                 group[find(stop)] = find(stops[0])
         for n, rooms in enumerate(self.rooms, 1):
             cut = [name for name in rooms if find(name) != find(OUTSIDE)]
             if len(cut) == len(rooms) and n > 1:
-                self.say(f"nothing leads to story {n}. Add \"stairs\" or \"elevators\" to the building")
+                self.say(f"nothing leads to story {n}. Add \"stairs\", \"elevators\" or \"escalators\" "
+                         "that reach it")
             elif cut:
                 self.say(f"no door leads to {_list(cut)} on story {n}")

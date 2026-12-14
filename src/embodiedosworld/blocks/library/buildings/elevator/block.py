@@ -4,6 +4,7 @@ from embodiedosworld.blocks import Block
 class Elevator(Block):
     """Elevator with call buttons on every floor, buttons in the car, sliding doors and a floor display."""
     floors = 3
+    stories = []  # where it stops, such as [1, 3]. Empty means everywhere.
     story = 3.2
     start = 1
     hold = 8.  # seconds that the doors stay open
@@ -11,10 +12,14 @@ class Elevator(Block):
 
     @property
     def size(self):
-        return 2.1, 2.1, self.floors*self.story+.12
+        return 2.1, 2.1, self.floors*self.story
+
+    @property
+    def stops(self):
+        return self.stories or list(range(1, self.floors+1))
 
     def places(self):
-        return {f"landing_{n}": (0, -1.85, self._height(n), 1.6, 1.4) for n in range(1, self.floors+1)}
+        return {f"landing_{n}": (0, -1.85, self._height(n), 1.6, 1.4) for n in self.stops}
 
     def _height(self, floor):
         return (floor-1)*self.story
@@ -38,12 +43,16 @@ class Elevator(Block):
 
     def _shaft(self, a):
         """The walls around the car and, on every floor, the doors, the call buttons and a display."""
-        top = self.floors*self.story
+        stops = self.stops
+        low, top = self._height(stops[0]), stops[-1]*self.story
         for x in (-1.02, 1.02):
-            a.box("concrete", (x, .05, top/2), (.06, 2., top))
-        a.box("concrete", (0, 1.02, top/2), (1.98, .06, top))
-        a.box("concrete", (0, .05, top+.03), (2.1, 2., .06))
-        for n in range(1, self.floors+1):
+            a.box("concrete", (x, .05, (low+top)/2), (.06, 2., top-low))
+        a.box("concrete", (0, 1.02, (low+top)/2), (1.98, .06, top-low))
+        a.box("concrete", (0, .05, top-.03), (2.1, 2., .06))
+        for n in range(stops[0], stops[-1]):
+            if n not in stops:
+                a.box("lime", (0, -1., self._height(n)+self.story/2), (2.1, .10, self.story))
+        for n in stops:
             z = self._height(n)
             for side in (-1, 1):
                 a.box("lime", (side*.7725, -1., z+self.story/2), (.555, .10, self.story))
@@ -52,16 +61,17 @@ class Elevator(Block):
             a.box("steel", (0, -1.004, z+2.12), (1.06, .112, .05))
             a.box("iron", (0, -.975, z-.02), (.98, .15, .046))
             self.landing[n] = self._doors(a, f"landing_{n}_door", -.925, z)
-            both = .05 if 1 < n < self.floors else 0.
+            both = .05 if stops[0] < n < stops[-1] else 0.
             a.box("iron", (.76, -1.056, z+1.12), (.11, .012, .18+2*both))
-            if n < self.floors:
+            if n < stops[-1]:
                 self.up[n] = a.button(f"up_{n}", (.76, -1.062, z+1.12+both), "up", radius=.022)
-            if n > 1:
+            if n > stops[0]:
                 self.down[n] = a.button(f"down_{n}", (.76, -1.062, z+1.12-both), "down", radius=.022)
-            self.shown.append(a.display(f"display_{n}", (0, -1.06, z+2.32), range(1, self.floors+1), .11))
+            self.shown.append(a.display(f"display_{n}", (0, -1.06, z+2.32), stops, .11))
 
     def _car(self, a):
-        car, self.motor = a.motor("car", (0, 0, 0), (0, 0, 1), (0, self._height(self.floors)), speed=1.2,
+        car, self.motor = a.motor("car", (0, 0, 0), (0, 0, 1),
+                                  (self._height(self.stops[0]), self._height(self.stops[-1])), speed=1.2,
                                   force=9000, acceleration=.7, start=self._height(self.start), stiffness=4e5)
         car.box("rubber", (0, -.025, -.022), (1.66, 1.72, .05))
         car.box("steel", (0, .85, 1.13), (1.72, .04, 2.26))
@@ -80,7 +90,7 @@ class Elevator(Block):
         """The buttons and the display in the car."""
         panel = car.turned((.83, .02, 0), -90)
         panel.box("iron", (0, -.006, 1.15), (.24, .012, .36+.1*self.floors))
-        self.inside = [(n, panel.button(f"floor_{n}", (.03, -.012, .93+.1*n), n)) for n in range(1, self.floors+1)]
+        self.inside = [(n, panel.button(f"floor_{n}", (.03, -.012, .93+.1*n), n)) for n in self.stops]
         self.open = [panel.button("open", (-.03, -.012, .92), color="green")]
         self.close = [panel.button("close", (.06, -.012, .92), color="red")]
         if self.low_panel:
@@ -88,10 +98,10 @@ class Elevator(Block):
             row = car.turned((.83, .50, 1.), -90)
             row.box("iron", (0, -.006, 0), (wide+.04, .012, .11))
             x = [.06+.09*i-wide/2 for i in range(self.floors+2)]
-            self.inside += [(n, row.button(f"low_floor_{n}", (x[n-1], -.012, 0), n)) for n in range(1, self.floors+1)]
+            self.inside += [(n, row.button(f"low_floor_{n}", (x[n-1], -.012, 0), n)) for n in self.stops]
             self.open.append(row.button("low_open", (x[-2], -.012, 0), color="green"))
             self.close.append(row.button("low_close", (x[-1], -.012, 0), color="red"))
-        self.shown.append(panel.display("car_display", (0, -.012, 1.10+.1*self.floors), range(1, self.floors+1), .07))
+        self.shown.append(panel.display("car_display", (0, -.012, 1.10+.1*self.floors), self.stops, .07))
 
     def _next(self):
         """Keep going while anyone is waiting ahead, then turn round."""
@@ -110,7 +120,7 @@ class Elevator(Block):
     def step(self):
         self._collect_calls()
         height = self.motor.position
-        floor = min(range(1, self.floors+1), key=lambda n: abs(self._height(n)-height))
+        floor = min(self.stops, key=lambda n: abs(self._height(n)-height))
         level = self.motor.arrived
         doors = [*self.doors, *self.landing[floor]]
         shut = all(d.position < .01 for d in doors)

@@ -76,7 +76,7 @@ def _texture(ctx, kind, pixels, bounce=False):
     return tex
 
 
-def _options(fast, room=True, kitchen=False, space=None):
+def _options(fast, room=True, kitchen=False, space=None, *, realistic=False):
     # Configure a separate, empty model. These custom values belong only
     # to Studio and must never affect physics, depth or recorded models.
     text = {"cg.tone_mapping": "aces", "cg.output_color_space": "srgb",
@@ -93,6 +93,17 @@ def _options(fast, room=True, kitchen=False, space=None):
         numeric.update({"cg.exposure": .82 if space == "patio" else 1.19,
                         "cg.contrast": 1., "reflections.enabled": int(not fast),
                         "ao.strength": 1.05 if space == "patio" else 1.68})
+    if realistic:
+        # Keep highlights and material colors usable by a perception model.
+        # Retain scene exposure, but use a neutral display transform without
+        # a contrast grade, camera blur or history-dependent pixel effects.
+        text.update({"cg.tone_mapping": "pbr_neutral", "ao.type": "ground_truth",
+                     "ao.low_pass_filter": "high", "dithering.type": "none"})
+        # Short-range ambient occlusion: distant walls must not act like
+        # contact shadows. Bent normals also occlude glossy environment light.
+        numeric.update({"cg.contrast": 1., "ao.radius": .14 if room else .075,
+                        "ao.power": 1.25, "ao.strength": .9, "ao.bent_normals": 1,
+                        "aa.tsaa": 0})
     fields = "".join(f'<{tag} name="filament.{key}" data="{value}"/>'
                      for tag, values in (("text", text), ("numeric", numeric))
                      for key, value in values.items())
@@ -180,17 +191,23 @@ def _read_daylight(renderer, view, buffer, before_retry=None):
 
 
 class Filament:
-    def __init__(self, model, data, width=640, height=480):
+    def __init__(self, model, data, width=640, height=480, *, preset=None):
         self.model = model
+        self.preset = preset if preset is not None else os.environ.get("EOW_RENDER_QUALITY", "quality")
+        if self.preset not in ("quality", "fast", "realistic"):
+            raise ValueError("EOW_RENDER_QUALITY must be quality, fast or realistic")
+        self.fast = fast = self.preset == "fast"
+        self.realistic = self.preset == "realistic"
         from ..camera import BACKEND
         api = getattr(rf.GraphicsApi, "GRAPHICS_API_" + BACKEND.upper())
         ctx = rf.Context(rf.ContextConfig(graphics_api=api))
+        device = mj.MjrRendererInfo()
+        ctx.get_renderer_info(device)
+        self.api, self.device = device.backend, device.renderer
+        if self.realistic and self.api != BACKEND:
+            raise RuntimeError(f"Realistic RGB requires {BACKEND}; Filament started with {self.api}")
         self.renderer = Renderer(ctx)
         scene = self.renderer.scene("lab")
-        preset = os.environ.get("EOW_RENDER_QUALITY", "quality")
-        if preset not in ("quality", "fast"):
-            raise ValueError("EOW_RENDER_QUALITY must be quality or fast")
-        self.fast = fast = preset == "fast"
         self.room = real_room(model)
         from ..scenes import environments
         self.space = space = environments.layout(model)
@@ -198,13 +215,13 @@ class Filament:
         # Fast uses the baked HDR for gloss without tracing reflections
         # in screen space. Retain live reflections for the other scenes.
         self.reflections = not (kitchen and fast)
-        self.settings = _options(fast, self.room, kitchen, space)
+        self.settings = _options(fast, self.room, kitchen, space, realistic=self.realistic)
         scene.configure_from_model(self.settings)
         self.msaa = 1 if fast else 4
         scene.set_msaa(self.msaa)
         # Modeled rooms retain FXAA and quality 4x MSAA at output resolution.
         # Avoid a second 4x increase in pixel and readback cost from supersampling.
-        self.scale = 1 if fast or kitchen else 2
+        self.scale = 1 if fast or kitchen or self.realistic else 2
         self.buffer = np.empty((height*self.scale, width*self.scale, 3), np.uint8)
         self.renderer.target("rgb", self.buffer, _PF.PIXEL_FORMAT_RGB8)
         self.objects = []
@@ -308,7 +325,10 @@ class Filament:
 
     def _contact_shadows(self, model, data):
         self.contacts = self.base = None
-        if self.room and not self.fast and mj.mj_name2id(model, mj.mjtObj.mjOBJ_GEOM, "table") >= 0:
+        # Realistic uses scene shadow maps and GTAO; do not add a second,
+        # hand-shaped dark overlay under the very same objects.
+        if self.room and not (self.fast or self.realistic) and mj.mj_name2id(
+                model, mj.mjtObj.mjOBJ_GEOM, "table") >= 0:
             self.contacts = contact.Contacts(model)
             self.contact_map = self._shadow(contact.plane(self.contacts.center, self.contacts.size),
                                             self.contacts.mask(data))[1]
@@ -376,7 +396,7 @@ class Filament:
             add(rf.LightType.LIGHT_SPOT, *spot,
                 [x, y, floor+z], [0., 0., -1.], range=6., cutoff=63, softness=.5,
                 cast_shadow=not fast and (not self.kitchen or y > -1.),
-                bulb_radius=.12, shadow_map_size=512 if self.kitchen else 1024)
+                bulb_radius=.12, shadow_map_size=512 if self.kitchen and not self.realistic else 1024)
         diffuse = .21 if self.kitchen else (.29 if self.room else .40)
         if space:
             # The indoor probe includes the ceiling and much less sky than

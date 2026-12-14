@@ -6,14 +6,13 @@ This file is for coding agents. It covers how to create a new scene and task in 
 
 ```sh
 uv sync
-uv run scripts/fetch_assets.py
 ```
 
-All commands below start with `uv run python -m embodiedosworld.author`. They print JSON and exit with 0 when the result is good, 1 when it is not.
+Robots, models and textures are downloaded when a command first needs them. All commands below start with `uv run python -m embodiedosworld.author`. They print JSON and exit with 0 when the result is good, 1 when it is not.
 
 ## Work in this order
 
-1. `assets` lists every room, piece of furniture, object, color, surface and part. Use only what it lists.
+1. `assets` lists every room and block, from a cup to an office building, with its options, colors, surfaces and parts. Use only what it lists.
 2. Write `scene.json`.
 3. `check scene.json --output out/my-scene` reports problems and saves `observer.png`, `external.png` and `plan.png`. Fix every problem. **Then look at all three pictures.** The check finds collisions. Only the pictures show whether the room looks right.
 4. Write `task.bddl` and run `check scene.json --task task.bddl`.
@@ -30,14 +29,14 @@ Copy from `examples/studio`, which has all four files. Add `--robot tiago` to st
 | `schema` | `"scene.v1"` |
 | `room` | `x` and `y` as `[low, high]`, `floor`, `windows` and `door`. Walls are `east` (+x), `west`, `north` (+y) and `south`. |
 | `base` | A built-in room, in place of `room`. Built-in furniture is gray in `plan.png`. |
-| `furniture` | `asset` and `at`, optionally `turn`, `on`, `name` and `parts` |
-| `objects` | `asset`, `name`, `on` and `at`, optionally `turn` and `color` |
+| `blocks` | `block` and `at`, optionally `name`, `turn`, `on`, `options` and `parts`. One list for furniture, objects, devices and buildings |
 | `locations` | `name`, `at` and `size` of an area on the floor, for `in_region` |
 | `camera` | `eye` and `target` as `[x, y, z]` above the floor, optionally `fov` |
 
 - Meters and degrees. The robot is at `[0, 0]` and faces +x. The worktable `table.n.02_1` is in front of it and always present. Its surface is 0.40 m in x by 0.62 m in y.
-- Furniture faces -y at `turn` 0. Positive turns are counter-clockwise seen from above. In `plan.png` a black dot marks the front.
-- `at` is the center. With `on` it counts from the center of that surface.
+- A block faces -y at `turn` 0. Positive turns are counter-clockwise seen from above. In `plan.png` a black dot marks the front.
+- `at` is the center. With `on` it counts from the center of that surface: the name of a block with a top, or a place such as `office:lobby`.
+- `options` change a block: `{"block": "cube", "name": "block.n.01_1", "on": "table.n.02_1", "at": [0, 0], "options": {"color": "blue"}}`.
 - Names look like `cup.n.01_1`: a WordNet word, its sense and a number. Only named things can appear in a task.
 - `parts` names doors, drawers and shelves: `"parts": {"drawer_top": "cabinet.n.01_1"}`.
 - A fixed arm reaches about 0.75 m, the circle in `plan.png`. Put what it must handle on the worktable.
@@ -59,7 +58,7 @@ robot.arm.move_tcp(position + [0, 0, .10])
 
 ## Blocks
 
-Blocks are things that work: doors, elevators, traffic lights, machines, whole buildings. `assets` lists them with their options, state and buttons. [Build with blocks](docs/blocks.md) is the full guide.
+Everything in a scene is a block. Many also work: doors, elevators, traffic lights, machines, whole buildings. `assets` lists their state and buttons. [Build with blocks](docs/blocks.md) is the full guide, and [How a block works](docs/inside-a-block.md) explains coordinates, materials and functions.
 
 - `"blocks": [{"block": "elevator", "name": "elevator", "at": [2, 3], "turn": 90, "options": {"floors": 4}}]` places one. Use `"on"` with a place such as `office:lobby` to stand something in a room of a building.
 - `"ground": "paving"` in place of `room` gives an open site. Only `tiago` can be used there, and there is no worktable. Other grounds are `asphalt`, `concrete` and `grass`.
@@ -68,7 +67,7 @@ Blocks are things that work: doors, elevators, traffic lights, machines, whole b
 - The robot dog Unitree Go2 takes curbs, steps and stairs. It runs from Python with `embodiedosworld.robots.go2.Go2`, not in scored tasks yet. [`go2_stairs.py`](examples/street/go2_stairs.py) shows how.
 - The same dog with an arm is `embodiedosworld.robots.go2_piper.Go2Piper`. It opens hinged doors, presses buttons and carries small parcels. [`go2_delivery.py`](examples/street/go2_delivery.py) shows how.
 
-To write a new block, make a folder with `block.py` and `block.json`. Start from [`examples/blocks/wall_lamp`](examples/blocks/wall_lamp) and read the methods of `Builder` in [`blocks/__init__.py`](src/embodiedosworld/blocks/__init__.py).
+To write a new block, make a folder with `block.py` and `block.json`. Start from [`examples/blocks/wall_lamp`](examples/blocks/wall_lamp) and read the methods of `Builder` in [`blocks/builder.py`](src/embodiedosworld/blocks/builder.py).
 
 1. The front faces -y and the origin is on the floor in the middle. All lengths are in meters.
 2. Every part that moves is a `motor`, `switch`, `button` or `belt`. Never set positions directly.

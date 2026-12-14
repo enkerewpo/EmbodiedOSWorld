@@ -2,6 +2,8 @@
 import mujoco as mj
 import numpy as np
 
+from ..downloads import robot_file
+
 BASE_JOINTS = ("base_x", "base_y", "base_yaw")
 
 
@@ -49,7 +51,7 @@ def wheels(spec, robot):
         a.forcelimited, a.forcerange = True, [-force, force]
 
 
-def install(spec, robot, root):
+def install(spec, robot):
     """Keep native linkages, collision shapes and coupled transmissions."""
     for key in list(spec.keys):
         spec.delete(key)
@@ -57,10 +59,7 @@ def install(spec, robot, root):
         if a.target in robot.joints:
             spec.delete(a)
     if robot.hand == "2f85":
-        path = root / "robotiq_2f85/2f85.xml"
-        if not path.exists():
-            raise FileNotFoundError("Robotiq 2F-85 missing. Run scripts/fetch_assets.py")
-        hand = mj.MjSpec.from_file(str(path))
+        hand = mj.MjSpec.from_file(str(robot_file("robotiq_2f85/2f85.xml")))
         spec.option.cone = hand.option.cone
         spec.option.impratio = hand.option.impratio
         spec.attach(hand, prefix="rq_", site=spec.site(robot.mount))

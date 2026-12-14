@@ -6,6 +6,8 @@ from xml.etree import ElementTree
 import mujoco as mj
 import numpy as np
 
+from ..downloads import kitchen_file
+
 _G = mj.mjtGeom
 _HIDDEN = dict(group=3, rgba=[0]*4)
 
@@ -79,8 +81,7 @@ def vessel(spec, body, kind, color=None):
     """Shape a body as a cup, mug, glass, bowl or bottle. It stands on its origin."""
     path, radius, height, half_width, half_height = _VESSELS[kind]
     name = body.name
-    if not (root()/path).is_dir():
-        raise FileNotFoundError(f"The model of the {kind} is missing. Run scripts/fetch_kitchen.py --real")
+    folder = kitchen_file(root(), path)
     outer = radius + .004
     scale = outer / half_width
     offset = [0, 0, height/2]
@@ -99,18 +100,18 @@ def vessel(spec, body, kind, color=None):
             return [*color, 1]
         return rgba
 
-    obj, visual = _visuals(spec, body, root()/path, [scale, scale, height/(2*half_height)],
+    obj, visual = _visuals(spec, body, folder, [scale, scale, height/(2*half_height)],
                            offset, rotation, tint)
     visual(body, obj)
     contact = dict(solref=[.004, 1], solimp=[.95, .99, .001, .5, 2], **_HIDDEN)
     if kind.startswith("bottle"):
         # Sealed bottles retain their complete native decomposition.
         parts = obj.findall("geom[@class='collision']")
-        xml = ElementTree.parse(root()/path/"model.xml")
+        xml = ElementTree.parse(folder/"model.xml")
         for part in parts:
             mesh = xml.find(f"asset/mesh[@name='{part.get('mesh')}']")
             key = name + "_" + mesh.get("name")
-            spec.add_mesh(name=key, file=str(root()/path/mesh.get("file")),
+            spec.add_mesh(name=key, file=str(folder/mesh.get("file")),
                           scale=[scale, scale, height/(2*half_height)])
             body.add_geom(type=_G.mjGEOM_MESH, meshname=key, pos=offset,
                           mass=.096/len(parts), **contact)

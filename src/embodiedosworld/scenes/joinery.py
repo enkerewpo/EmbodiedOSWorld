@@ -9,6 +9,7 @@ from math import cos, pi, sin
 import mujoco as mj
 import numpy as np
 
+from ..downloads import kitchen_file
 from .assembly import Assembly
 from .kitchen_assets import root, texture
 
@@ -298,7 +299,7 @@ def _island(a, table, floor):
 
 
 def build(spec, floor):
-    texture(spec, "oak", root()/"textures/wood/wood_grain_1.png", [1.4, 1.4])
+    texture(spec, "oak", kitchen_file(root(), "textures/wood/wood_grain_1.png"), [1.4, 1.4])
     spec.geom("floor").rgba = [0]*4
     spec.geom("floor").size = [4, 4, .1]
     spec.geom("table").material = "oak"

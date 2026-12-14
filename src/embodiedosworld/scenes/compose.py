@@ -1,11 +1,10 @@
 """Compose Menagerie models and tabletop geometry with MjSpec."""
-import os
-from pathlib import Path
 
 import mujoco as mj
 import numpy as np
 
 from .. import SCENES
+from ..downloads import robot_file
 from ..robots import ROBOTS
 from ..robots.grippers import initialize, install, wheels
 
@@ -92,23 +91,10 @@ def particle_counts(data):
     return counts
 
 
-def _menagerie(name, robot):
-    """The folder with the robot models. The quick start brings its own Panda."""
-    root = Path(os.getenv("EMBODIEDOSWORLD_ASSETS", Path(__file__).resolve().parents[3] /
-                          "third_party/menagerie"))
-    if (name == "panda" and not (root/robot.source).exists()
-            and not os.getenv("EMBODIEDOSWORLD_ASSETS")):
-        root = root.parent/"quickstart"
-    if not (root/robot.source).exists():
-        raise FileNotFoundError(f"{robot.source} missing. Run scripts/fetch_assets.py")
-    return root
-
-
 def _robot(name, outdoors):
     """The robot with its gripper, and the physics that every scene shares."""
     robot = ROBOTS[name]
-    root = _menagerie(name, robot)
-    spec = mj.MjSpec.from_file(str(root/robot.source))
+    spec = mj.MjSpec.from_file(str(robot_file(robot.source)))
     spec.compiler.fusestatic = False
     spec.default.geom.contype = 1
     spec.default.geom.mass = np.nan
@@ -118,7 +104,7 @@ def _robot(name, outdoors):
     if name == "tiago":
         from ..robots import tiago_finishes
         tiago_finishes.install(spec)
-    install(spec, robot, root)
+    install(spec, robot)
     if outdoors:
         wheels(spec, robot)
     opt = spec.option

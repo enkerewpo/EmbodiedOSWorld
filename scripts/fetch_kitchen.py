@@ -126,15 +126,21 @@ def _fetch_group(group):
     return len(data)
 
 
-def fetch_real(*, oak_only=False):
+def fetch_real(only=""):
+    """Fetch everything, or the one file or folder `only`."""
     manifest = json.loads(Path(__file__).with_name("kitchen_assets.json").read_text())
     groups = [(source["url"], files) for source in manifest.values()
               for files in source["groups"]]
-    if oak_only:
-        groups = [(url, [file]) for url, files in groups for file in files
-                  if file[0] == "textures/wood/wood_grain_1.png"]
-        if len(groups) != 1:
-            raise ValueError("Expected one pinned table texture")
+    if only:
+        # One request per folder, which lie together in the archive.
+        chosen = {}
+        for url, files in groups:
+            for file in files:
+                if file[0] == only or file[0].startswith(only+"/"):
+                    chosen.setdefault((url, str(Path(file[0]).parent)), []).append(file)
+        if not chosen:
+            raise ValueError(f"{only} is not in kitchen_assets.json")
+        groups = [(url, files) for (url, _), files in chosen.items()]
     with ThreadPoolExecutor(max_workers=4) as pool:
         downloaded = sum(pool.map(_fetch_group, groups))
     print(f"RoboCasa365 (CC BY 4.0): {sum(len(files) for _, files in groups)} "
@@ -147,10 +153,13 @@ if __name__ == "__main__":
     options = parser.add_mutually_exclusive_group()
     options.add_argument("--oak-only", action="store_true",
                          help="only the table texture for modeled quickstart")
+    options.add_argument("--only", metavar="PATH", help="only this file or folder of the textured files")
     options.add_argument("--real", action="store_true", help="include textured kitchen and vessels")
     args = parser.parse_args()
     if args.oak_only:
-        fetch_real(oak_only=True)
+        fetch_real("textures/wood/wood_grain_1.png")
+    elif args.only:
+        fetch_real(args.only)
     else:
         fetch()
     if args.real:

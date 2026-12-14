@@ -18,12 +18,11 @@ Not sure what to make? The [roadmap](roadmap.md#help-wanted) lists what is missi
 
 ## From an idea to the library
 
-1. **Ask your agent or write it yourself.** In a coding agent: “Read AGENTS.md. Make a revolving door that stops when somebody touches it.” By hand: copy [`examples/blocks/wall_lamp`](../examples/blocks/wall_lamp).
+1. **Ask your agent or write it yourself.** In a coding agent: “Read AGENTS.md. Make a revolving door that stops when somebody touches it.” By hand: copy [`examples/blocks/wall_lamp`](../examples/blocks/wall_lamp), or [start from a 3D model](models.md).
 2. **Check it.** The check presses the buttons and compares the result with the promise. It has to say `"ok": true`.
 
    ```sh
-   uv run python -m embodiedosworld.author \
-     block revolving_door --output out/revolving_door
+   uv run eow block revolving_door --output out/revolving_door
    ```
 
 3. **Look at it.** The check saves three pictures. If it looks wrong to you, it looks wrong to everybody.
@@ -37,7 +36,7 @@ A maintainer reviews it by running the same check, looking at the pictures and r
 | | Here, in the library | In your own repository |
 | --- | --- | --- |
 | Good for | What many people need: doors, elevators, desks | Collections, special machines, large models |
-| Others use it by | Writing its name in a scene | `author add github.com/you/blocks/kiosk@v1.0` |
+| Others use it by | Writing its name in a scene | `eow add github.com/you/blocks/kiosk@v1.0` |
 | You decide | Together with the reviewers | Everything, also the license |
 | People find it | In the [block table](blocks.md#the-blocks-that-come-with-it) | In [Blocks from the community](blocks.md#community), after a one-line pull request |
 
@@ -58,21 +57,7 @@ After the merge we keep a copy of each file under its checksum, so your block su
 
 ## Find your way around the code
 
-| Folder | What is in it |
-| --- | --- |
-| [`src/embodiedosworld`](../src/embodiedosworld) | What you import: `robot.py`, `sdk.py`, `camera.py`, `predicates.py`, and the commands `server` and `cli` |
-| [`blocks/library`](../src/embodiedosworld/blocks/library) | The blocks, one folder each, sorted into buildings, street, furniture, objects, devices and industry |
-| [`blocks`](../src/embodiedosworld/blocks) | What blocks are made of and how they run. [How a block works](inside-a-block.md#where-this-is-in-the-code) goes through the files |
-| [`author`](../src/embodiedosworld/author) | The commands that check a scene or a block, try a solution and write a test |
-| [`scenes`](../src/embodiedosworld/scenes) | Scene files, rooms, materials and the model that MuJoCo runs |
-| [`robots`](../src/embodiedosworld/robots) | Robot data, grippers and the walking robot dog |
-| [`rendering`](../src/embodiedosworld/rendering) | Pictures, baked light and export |
-| [`episodes`](../src/embodiedosworld/episodes) | A scored run: devices, orders, faults, recording and verdict |
-| [`agents`](../agents) | Trials with coding agents in a container |
-| [`scripts`](../scripts) | Downloads, measurements, recordings and solved tasks. The package never imports from here |
-| [`tests`](../tests) | Run them with `uv run pytest` |
-
-`uvx ruff check` must pass.
+[The code and its interfaces](code.md) says what every folder and file is for, and what happens when you run something. `uv run pytest` runs the tests, and `uvx ruff check` must pass.
 
 ## What a reviewer looks for
 

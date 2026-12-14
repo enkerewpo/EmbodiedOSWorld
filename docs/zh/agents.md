@@ -10,54 +10,67 @@ Claude Code、Codex、OpenCode 等工具可以用三种方式控制机器人，�
 
 ## 注册工具 {#register-the-tools}
 
-在测试容器里，`robot` 命令就是 MCP 服务器。大多数客户端都接受下面的配置。
+下面的命令给 Claude Code 加上一台仿真机器人。在仓库目录里运行。
+
+```sh
+claude mcp add embodiedosworld -- uv run eow mcp --robot panda
+```
+
+其他客户端用 JSON 写同样的命令。把路径换成你的仓库目录。
 
 ```json
 {
   "mcpServers": {
-    "robot": {
-      "command": "/usr/local/bin/robot",
-      "args": ["mcp"]
+    "embodiedosworld": {
+      "command": "uv",
+      "args": ["--directory", "/path/to/EmbodiedOSWorld",
+               "run", "eow", "mcp", "--robot", "panda"]
     }
   }
 }
 ```
 
+`--robot` 可以是任何一种机械臂，也可以是 `tiago`。加上 `--scene my-scene.json` 使用你自己的场景，加上 `--kitchen modeled` 使用厨房。
+
+[正式测试](#trial)的容器里已经有 `eow` 命令。在那里写 `eow mcp`，不用指定机器人，因为机器人由测试提供。
+
 ## 智能体可以做什么 {#what-the-agent-can-do}
+
+工具名与 [Python 方法](#write-a-program)相同。
 
 | 工具 | 作用 |
 | --- | --- |
 | `inbox`、`ack` | 读取用户的下一条消息，并确认收到。 |
-| `camera` | 拍一张带深度的彩色图像，可选外部相机、腕部相机或 TIAGo 的头部相机。 |
-| `depth_point` | 把一个像素换算成以米为单位的位置。 |
+| `capture` | 拍一张带深度的彩色图像，可选外部相机 `external`、腕部相机 `wrist` 或 TIAGo 的头部相机 `head`。 |
+| `depth_point` | 把最近一张图像里的一个像素换算成以米为单位的位置。 |
 | `state` | 读取关节角度、关节限位和工具位置。 |
-| `joints`、`tcp`、`gripper` | 转动关节、把工具移到指定位置、开合夹爪。 |
-| `navigate`、`head`、`torso` | 让 TIAGo 行驶到指定位置、转动头部、升高躯干。 |
+| `move_joints`、`move_tcp`、`set_gripper` | 转动关节、把工具移到指定位置、开合夹爪。 |
+| `navigate`、`turn_head`、`move_torso` | 让 TIAGo 行驶到指定位置、转动头部、升高躯干。 |
 | `wait` | 等待动作结束或消息到达，最多 12 秒。 |
 | `status`、`stop` | 查看正在执行的动作，或让机器人停住不动。 |
 
-每次调用消耗 100 ms 仿真时间，调用次数多了，时间就会用完。`wait` 只消耗实际等待的时间。被拒绝的调用不消耗时间。
+位置都在[机器人底座坐标系](coordinates.md#robot-base)里。每次调用消耗 100 ms 仿真时间，调用次数多了，时间就会用完。`wait` 只消耗实际等待的时间。被拒绝的调用不消耗时间，并会说明哪里不对。
 
 ## 手动试用工具 {#try-the-tools-by-hand}
 
-在 shell 里也可以使用这些工具。
+正式测试时，在 shell 里也可以使用这些工具。
 
 ```bash
-robot list
-robot inbox
-robot ack
-robot state
-robot camera '{"name_of_camera":"wrist"}'
+eow tools
+eow call inbox
+eow call ack
+eow call state
+eow call capture '{"camera": "wrist"}'
 ```
 
-要知道某个东西在哪里，就在最近一张图像里选一个像素。图像大小是 640 × 480，像素从左上角开始数，`u` 向右，`v` 向下。`frame_tick` 要填这张图像附带的值。
+要知道某个东西在哪里，就在最近一张图像里选一个像素，从左上角开始数，`u` 向右，`v` 向下。`frame_tick` 要填这张图像附带的值。
 
 ```bash
-robot depth_point '{"name_of_camera":"wrist",
-  "frame_tick":300, "u":320, "v":240}'
+eow call depth_point '{"camera": "wrist", "frame_tick": 300,
+  "u": 320, "v": 240}'
 ```
 
-返回的是机器人底座坐标系中的位置。如果这个像素没有深度，坐标为 null。
+如果这个像素没有深度，坐标为 null。
 
 ## 编写程序 {#write-a-program}
 
@@ -109,11 +122,11 @@ with Robot("panda") as robot:
     print(f"Yellow now sits {rise:.0f} mm above red")
 ```
 
-在仓库目录里用 `uv run examples/stack_blocks.py` 运行。它会打印 `Yellow now sits 48 mm above red`。
+在仓库目录里用 `uv run examples/stack_blocks.py` 运行。
 
 | 机器人的部件 | 可以调用 |
 | --- | --- |
-| `robot.camera`、`robot.wrist` | `capture()` 返回一张图像，包含 `rgb`、以米为单位的 `depth`、标定参数，以及把像素换算成位置的 `point(u, v)`。 |
+| `robot.camera`、`robot.wrist` | `capture()` 返回一张图像，包含 `rgb`、以米为单位的 `depth`、标定参数、换算单个像素位置的 `point(u, v)`，以及换算全部像素的 `points()`。 |
 | `robot.arm` | `move_tcp(position, quaternion)`、`move_joints(angles)`、`get_tcp_pose()`、`get_joint_positions()` |
 | `robot.gripper` | `open()`、`set_width(width)`、`get_width()`，以及 `close()`。夹到东西时 `close()` 返回真。 |
 | `robot.base`、`robot.head`、`robot.torso` | 仅 TIAGo：`navigate(x, y, yaw)`、`turn(pan, tilt)`、`move(height)` |
@@ -156,13 +169,4 @@ except NewMessage as order:
 
 要通过测试，马克杯必须全程保持直立。最后一条消息到达后 1.5 秒内，马克杯要放在桌上，夹爪张开，机器人静止。测试在仿真时间 12 秒时结束。如果智能体一直不动，第二条消息就不会出现，测试失败。
 
-[智能体测试结果](agent-measurements.md)列出了三个智能体的表现。要重复这项测试或加入其他智能体，见[运行智能体测试](agent-trials.md)。
-
-## 测试适配器 {#test-the-adapter}
-
-在仓库根目录下，使用装有 pytest 的[项目环境](setup.md)，并准备好机器人素材和[贴图厨房](kitchen-assets.md)。这些测试不需要 Docker、SSH 或模型密钥。其中的协议转换测试要用到本地编译的 Go 辅助程序，没有编译就会跳过。编译命令见[运行智能体测试](agent-trials.md#run-with-scripted-replies)。
-
-```bash
-. .venv/bin/activate
-PYTHONPATH=src python3 -m pytest -q tests/test_agents.py
-```
+要重复这项测试或加入其他智能体，见[运行智能体测试](agent-trials.md)。

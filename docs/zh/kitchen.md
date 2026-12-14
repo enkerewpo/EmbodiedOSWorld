@@ -11,7 +11,7 @@ uv run scripts/fetch_kitchen.py
 
 ```python
 from embodiedosworld.camera import Camera
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 with Simulation("panda", kitchen=True) as sim:
     sim.step(500)
@@ -32,7 +32,7 @@ with Simulation("panda", kitchen=True) as sim:
 | 下抽屉 | `drawer_bottom` | 0.42 m | `drawer_bottom_inside` |
 | 水槽 | 固定 | — | `sink_inside` |
 
-抽屉的 site 随托盘移动。`fridge_inside` 横跨所有搁板，所以要另外检查接触。水龙头没有接水。固定安装的机械臂够到的范围有限。见[关节测试](../../tests/test_kitchen.py)和[测量结果](scene-measurements.md#compact-kitchen)。
+抽屉的 site 随托盘移动。`fridge_inside` 横跨所有搁板，所以要另外检查接触。水龙头没有接水。固定安装的机械臂够到的范围有限。
 
 ## 署名与修改 {#attribution-and-modifications}
 

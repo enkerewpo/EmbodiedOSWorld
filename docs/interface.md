@@ -2,7 +2,7 @@
 
 This page is for writing a client. [Connect your system](connect.md) explains the idea first.
 
-There is one method, `embodiedosworld.v1.World/Run`. It opens a stream in both directions that stays open for the whole episode. [`world.proto`](../src/embodiedosworld/world.proto) defines the messages.
+There is one method, `embodiedosworld.v1.World/Run`. It opens a stream in both directions that stays open for the whole episode. [`world.proto`](../src/embodiedosworld/connect/world.proto) defines the messages.
 
 <Exchange />
 
@@ -13,7 +13,7 @@ This client completes the handshake, acknowledges instructions and never moves t
 ```python
 import asyncio
 import grpc
-from embodiedosworld import world_pb2 as pb, world_pb2_grpc as rpc
+from embodiedosworld.connect import world_pb2 as pb, world_pb2_grpc as rpc
 
 async def main():
     options = [("grpc.max_receive_message_length", 8 << 20)]
@@ -57,7 +57,7 @@ A `Command` contains one target: joints, tool position, gripper or base.
 | `target_tick` | When the command should start |
 | `expiry_tick` | When it stops being useful. The arm then holds its position and the base stops. The gripper keeps its setting. |
 
-A command that arrives after its target tick expires at once. In realtime, count from `sensors.delivery_tick` and add time for planning and sending. A new arm command replaces the one in progress. [Robots](robots.md#command-limits) lists units and limits.
+A command that arrives after its target tick expires at once. In realtime, count from `sensors.delivery_tick` and add time for planning and sending. A new arm command replaces the one in progress. [Robots](robots.md#command-limits) lists units and limits, and [Coordinates](coordinates.md) says where zero is.
 
 Receipts tell you what happened to each command.
 
@@ -85,5 +85,5 @@ Generate bindings from `world.proto` with `src` as the include directory. After 
 ```sh
 uv run python -m grpc_tools.protoc -Isrc \
   --python_out=src --grpc_python_out=src \
-  src/embodiedosworld/world.proto
+  src/embodiedosworld/connect/world.proto
 ```

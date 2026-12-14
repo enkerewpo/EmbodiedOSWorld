@@ -16,13 +16,13 @@ cd EmbodiedOSWorld
 | --- | --- | --- |
 | [测试我的智能体或操作系统](#test-a-system) | 通过 MCP、shell、Python 或 gRPC 接入 | 一小时 |
 | [搭一个地方](#build-a-place) | 用一句话告诉编程智能体，或者写 10 行 JSON | 几分钟 |
-| [做一种新设备或新建筑](#make-a-block) | 复制一个积木，再修改 | 一个晚上 |
+| [做一种新设备或新建筑](#make-a-block) | 复制一个积木，再修改，或者[从三维模型开始](models.md) | 一个晚上 |
 | [测试导航或操作模型](#test-a-policy) | 用你的模型发送速度或夹爪位姿 | 一小时 |
 | [采集训练数据](#collect-data) | 运行脚本演示 | 几分钟 |
 
 ## 测试一个系统 {#test-a-system}
 
-**编程智能体**，例如 Claude Code 或 Codex，写程序导入机器人库，直接控制机器人。它也可以把机器人当作 MCP 工具或 shell 命令来用。
+**编程智能体**，例如 Claude Code 或 Codex，写程序导入机器人库，直接控制机器人。它也可以把机器人当作 MCP 工具来用。
 
 ```python
 from embodiedosworld import Robot
@@ -32,7 +32,11 @@ picture = robot.camera.capture()
 robot.arm.move_tcp(picture.point(350, 341) + [0, 0, .10])
 ```
 
-[接入编程智能体](agents.md)说明怎样在容器里完成配置。一次测试的费用就是模型服务商收取的费用。
+```sh
+claude mcp add embodiedosworld -- uv run eow mcp --robot panda
+```
+
+两种方式和容器里的正式测试都见[接入编程智能体](agents.md)。
 
 **操作系统或你自己的程序**通过同一个 gRPC 接口接入，任何语言都可以。先看[最小的客户端](../../examples/minimal_os/client.py)，再读[接入你的系统](connect.md)。
 
@@ -62,8 +66,7 @@ office with three stories. Check it and show me the pictures.
 ```
 
 ```sh
-uv run python -m embodiedosworld.author \
-  check my-scene.json --output out/my-scene
+uv run eow check my-scene.json --output out/my-scene
 ```
 
 检查程序会指出哪些东西互相重叠、哪些打不开，并保存图片。街道和建筑见[用积木搭建](blocks.md)，房间和任务见[让模型搭建测试](author.md)。
@@ -73,11 +76,10 @@ uv run python -m embodiedosworld.author \
 手机、收银机、机床，凡是有外形和按钮的东西都可以做成积木。复制[壁灯](../../examples/blocks/wall_lamp)，修改里面的两个文件，然后检查。
 
 ```sh
-uv run python -m embodiedosworld.author \
-  block examples/blocks/wall_lamp --output out/wall_lamp
+uv run eow block examples/blocks/wall_lamp --output out/wall_lamp
 ```
 
-检查程序会逐个按下按钮，看说明里写的效果是否出现。之后就可以[分享出来](contribute.md)。
+检查程序会逐个按下按钮，看说明里写的效果是否出现。怎样给 Blender 里的模型加上按钮和活动部件，见[使用自己的模型和贴图](models.md)。之后就可以[分享出来](contribute.md)。
 
 ## 测试一个策略 {#test-a-policy}
 
@@ -89,7 +91,7 @@ uv run python -m embodiedosworld.author \
 Python 部分很短，策略就在这个循环里运行。
 
 ```python
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 with Simulation("tiago", scene="examples/street/scene.json") as sim:
     for _ in range(100):
@@ -106,7 +108,7 @@ from embodiedosworld.robots.go2 import Go2
 
 dog = Go2("examples/street/scene.json", x=0, y=6.5, yaw=1.57)
 for _ in range(100):
-    picture = dog.picture()
+    picture = dog.camera.capture()
     # your model decides here
     dog.step(forward=.6)
 ```

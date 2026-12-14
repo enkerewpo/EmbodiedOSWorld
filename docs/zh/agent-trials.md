@@ -1,6 +1,6 @@
 # 运行智能体测试
 
-这一页说明怎样用 Claude Code、OpenCode 和 Codex 重做[编程智能体测试](agents.md#trial)。先用预设回复跑一遍，这不花钱。使用真实模型需要 API 密钥，会产生费用。
+这一页说明怎样用 Claude Code、OpenCode 和 Codex 运行[编程智能体测试](agents.md#trial)。先用预设回复跑一遍，这不花钱。使用真实模型需要 API 密钥，会产生费用。
 
 ## 用预设回复运行 {#run-with-scripted-replies}
 
@@ -55,18 +55,13 @@ for subject in claude opencode codex; do
 done
 ```
 
-在 worker 的代码根目录检查全部组合和反问的结果。预算测试在运行时会自己检查拒绝信息。
-
-```bash
-python3 scripts/verify_agents.py out/agents/fixtures \
-  --questions out/agents/questions
-```
+每个目录里都有自己的 `run.json` 和 `verdict.json`。
 
 ## 时间怎么算 {#how-time-is-counted}
 
 仿真频率是 1 kHz。每次成功的工具调用推进 100 ms，`wait` 除外，它只推进实际等待的时间。列出工具和被拒绝的请求不占仿真时间。马克杯必须全程直立。取消后 1.5 s 内，要连续 200 ms 满足：马克杯已松开并立在桌上，夹爪开度超过 96%，机器人静止。结束时也要保持这个状态。之前的目标在被替换或取消时失效。
 
-智能体提前退出后，worker 会继续运行到 12 s。如果到 12 s 时交互还没结束，就记为超时，可以算作有效的失败。另外还有一个按实际时间计时的超时保护，默认一小时。收尾和完成任务的区别见[测试结果](agent-measurements.md)。
+智能体提前退出后，worker 会继续运行到 12 s。如果到 12 s 时交互还没结束，就记为超时，可以算作有效的失败。另外还有一个按实际时间计时的超时保护，默认一小时。
 
 ## 用真实模型运行 {#run-with-a-real-model}
 
@@ -90,4 +85,6 @@ trial codex    panda out/approved-batch/codex    --live
 
 ## 接入其他智能体 {#add-another-agent}
 
-固定它的[容器镜像](../../agents/build.py)版本，配置[启动器](../../agents/launch.py)，并让[中继](../../agents/relay.py)支持它的 API。[机器人适配器](../../agents/robot.py)需要能访问 worker 的 socket。
+固定它的[容器镜像](../../agents/build.py)版本，配置[启动器](../../agents/launch.py)，并让[中继](../../agents/relay.py)支持它的 API。容器里的 [`eow mcp`](../../src/embodiedosworld/connect/mcp.py) 和 Python 库需要能访问 worker 的 socket。
+
+`uv run pytest tests/test_agents.py` 用来测试适配器，不需要 Docker、SSH 或模型密钥。

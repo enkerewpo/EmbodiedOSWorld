@@ -10,7 +10,7 @@ lines = [
     "`Robot` is what an agent's program uses, in [your own simulation or in a trial](agents.md#write-a-program). "
     "`Simulation` gives you the whole world behind it, for tests, training and scripted demonstrations. "
     "Both need the [installation](setup.md#more-examples). A system in another language uses the "
-    "[gRPC interface](interface.md).",
+    "[gRPC interface](interface.md). [The code and its interfaces](code.md) compares them.",
     """```python
 from embodiedosworld import Robot, Simulation
 
@@ -19,7 +19,7 @@ with Robot("panda") as robot:
 
 with Simulation("panda") as sim:
     sim.step(100)
-    rgb = sim.camera.render()
+    picture = sim.camera.capture()
 ```""",
 ]
 
@@ -36,7 +36,7 @@ def describe(node):
         lines.append(text)
 
 
-for module in ("robot", "sdk", "camera", "predicates"):
+for module in ("robot", "simulation", "camera", "predicates"):
     path = package / f"{module}.py"
     tree = ast.parse(path.read_text(encoding="utf-8"))
     lines.append(f"## embodiedosworld.{module}")
@@ -65,5 +65,5 @@ lines.append("[Edit this page on GitHub](https://github.com/enkerewpo/EmbodiedOS
 # The docstrings stay English. Only the introduction changes.
 lines[2] = ("智能体的程序用 `Robot`，在[自己的仿真里或正式测试中](agents.md#write-a-program)都一样。"
             "`Simulation` 提供背后的整个世界，用于测试、训练和脚本演示。两者都要先[安装](setup.md#more-examples)。"
-            "其他语言的系统请用 [gRPC 接口](interface.md)。下面的说明直接取自源代码，所以是英文。")
+            "其他语言的系统请用 [gRPC 接口](interface.md)。几种接口的区别见[代码和接口](code.md)。下面的说明直接取自源代码，所以是英文。")
 (docs / "zh" / "api.md").write_text("\n\n".join(lines).replace("](../src/", "](../../src/") + "\n", encoding="utf-8")

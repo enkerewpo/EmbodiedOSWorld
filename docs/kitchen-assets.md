@@ -12,7 +12,7 @@ uv run scripts/fetch_render.py  # optional, better surfaces
 
 ```python
 from embodiedosworld.camera import Camera
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 with Simulation("panda", kitchen="real") as sim:
     sim.step(500)

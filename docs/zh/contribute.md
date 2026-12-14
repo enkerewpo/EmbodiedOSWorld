@@ -22,8 +22,7 @@ EmbodiedOSWorld 是一个积木库，用的人越多，里面的东西就越多�
 2. **检查。** 检查程序会按下按钮，把结果与说明对照。输出里必须有 `"ok": true`。
 
    ```sh
-   uv run python -m embodiedosworld.author \
-     block revolving_door --output out/revolving_door
+   uv run eow block revolving_door --output out/revolving_door
    ```
 
 3. **自己看一遍。** 检查程序会保存三张图片。你觉得不对，别人也会觉得不对。
@@ -37,7 +36,7 @@ EmbodiedOSWorld 是一个积木库，用的人越多，里面的东西就越多�
 | | 放进这里的积木库 | 放在你自己的仓库 |
 | --- | --- | --- |
 | 适合 | 很多人都需要的东西：门、电梯、桌子 | 成套的积木、专用机器、大模型文件 |
-| 别人怎样使用 | 在场景里写上它的名字 | `author add github.com/you/blocks/kiosk@v1.0` |
+| 别人怎样使用 | 在场景里写上它的名字 | `eow add github.com/you/blocks/kiosk@v1.0` |
 | 由谁决定 | 你和审阅者一起 | 全部由你决定，包括许可证 |
 | 别人在哪里找到 | [积木表](blocks.md#the-blocks-that-come-with-it) | 提交一个只加一行的 PR，就会列入[社区的积木](blocks.md#community) |
 
@@ -58,21 +57,7 @@ EmbodiedOSWorld 是一个积木库，用的人越多，里面的东西就越多�
 
 ## 代码在哪里 {#find-your-way-around-the-code}
 
-| 目录 | 内容 |
-| --- | --- |
-| [`src/embodiedosworld`](../../src/embodiedosworld) | 供你导入的模块：`robot.py`、`sdk.py`、`camera.py`、`predicates.py`，以及命令 `server`、`cli` |
-| [`blocks/library`](../../src/embodiedosworld/blocks/library) | 全部积木，每个一个文件夹，分为建筑、街道、家具、物品、设备和工业 |
-| [`blocks`](../../src/embodiedosworld/blocks) | 积木由什么组成、怎样运转。[积木的原理](inside-a-block.md#where-this-is-in-the-code)逐个介绍这些文件 |
-| [`author`](../../src/embodiedosworld/author) | 检查场景和积木、试跑解法、生成测试文件的命令 |
-| [`scenes`](../../src/embodiedosworld/scenes) | 场景文件、房间、材质，以及 MuJoCo 运行的模型 |
-| [`robots`](../../src/embodiedosworld/robots) | 机器人参数、夹爪、会走路的机器狗 |
-| [`rendering`](../../src/embodiedosworld/rendering) | 画面、烘焙光照和导出 |
-| [`episodes`](../../src/embodiedosworld/episodes) | 一次计分的测试：设备、指令、故障、录制和判定 |
-| [`agents`](../../agents) | 在容器里测试编程智能体 |
-| [`scripts`](../../scripts) | 下载、测量、录制和标准解法。软件包不会反过来导入这里的代码 |
-| [`tests`](../../tests) | 用 `uv run pytest` 运行 |
-
-`uvx ruff check` 必须通过。
+[代码和接口](code.md)说明每个文件夹和文件的用途，以及运行时发生了什么。`uv run pytest` 运行测试，`uvx ruff check` 必须通过。
 
 ## 审阅者看什么 {#what-a-reviewer-looks-for}
 

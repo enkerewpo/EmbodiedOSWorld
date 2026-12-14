@@ -8,13 +8,12 @@ Outdoors, a robot usually knows where it is from satellites. Indoors it does not
 
 This is a recording, not a drawing. TIAGo drives from the crosswalk to the third floor, and the receiver reports ten times a second.
 
-| Part of the way | Satellites (median) | What the receiver could do |
-| --- | ---: | --- |
-| On the crossing | 13 | RTK fixed for 35% of the time, with an error of 6 mm. Float for the rest |
-| On the sidewalk, beside the buildings | 10 | Fixed for 16%, float for 70% at about 0.2 m, nothing for 14% |
-| On the ramp | 3 | Almost nothing |
-| Along the front of the office | 7 | Nothing for 57% of the time, otherwise an error of about 0.5 m |
-| In the door, the lobby, the elevator and upstairs | 0 to 4 | Nothing |
+| Part of the way | What the receiver can do |
+| --- | --- |
+| On the crossing, under open sky | RTK fixed or float |
+| On the sidewalk, beside the buildings | Mostly float, with gaps |
+| On the ramp and along the front of the office | Little or nothing, because the building hides half of the sky |
+| In the door, the lobby, the elevator and upstairs | Nothing |
 
 So the position is good to millimeters in one place and gone ten meters further on. A system that relies on it has to notice, and change to wheels, cameras or a map before it reaches the door.
 

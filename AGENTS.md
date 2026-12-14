@@ -8,7 +8,7 @@ This file is for coding agents. It covers how to create a new scene and task in 
 uv sync
 ```
 
-Robots, models and textures are downloaded when a command first needs them. All commands below start with `uv run python -m embodiedosworld.author`. They print JSON and exit with 0 when the result is good, 1 when it is not.
+Robots, models and textures are downloaded when a command first needs them. All commands below start with `uv run eow`. They print JSON and exit with 0 when the result is good, 1 when it is not.
 
 ## Work in this order
 
@@ -21,6 +21,8 @@ Robots, models and textures are downloaded when a command first needs them. All 
 7. `episode scene.json task.bddl episode.json --text "What the user says."` writes the test file.
 
 Copy from `examples/studio`, which has all four files. Add `--robot tiago` to steps 3 to 7 for a mobile robot.
+
+[Coordinates and units](docs/coordinates.md) says where zero is and which way everything faces.
 
 ## scene.json
 
@@ -54,7 +56,7 @@ position = robot.camera.capture().point(350, 341)
 robot.arm.move_tcp(position + [0, 0, .10])
 ```
 
-[`examples/stack_blocks.py`](examples/stack_blocks.py) is a complete program, and [the guide](docs/agents.md#write-a-program) lists the calls.
+[`examples/stack_blocks.py`](examples/stack_blocks.py) is a complete program, and [the guide](docs/agents.md#write-a-program) lists the calls. [The code map](docs/code.md) says what every file is for.
 
 ## Blocks
 
@@ -67,7 +69,7 @@ Everything in a scene is a block. Many also work: doors, elevators, traffic ligh
 - The robot dog Unitree Go2 takes curbs, steps and stairs. It runs from Python with `embodiedosworld.robots.go2.Go2`, not in scored tasks yet. [`go2_stairs.py`](examples/street/go2_stairs.py) shows how.
 - The same dog with an arm is `embodiedosworld.robots.go2_piper.Go2Piper`. It opens hinged doors, presses buttons and carries small parcels. [`go2_delivery.py`](examples/street/go2_delivery.py) shows how.
 
-To write a new block, make a folder with `block.py` and `block.json`. Start from [`examples/blocks/wall_lamp`](examples/blocks/wall_lamp) and read the methods of `Builder` in [`blocks/builder.py`](src/embodiedosworld/blocks/builder.py).
+To write a new block, make a folder with `block.py` and `block.json`. Start from [`examples/blocks/wall_lamp`](examples/blocks/wall_lamp), or from [`examples/blocks/drawer_cabinet`](examples/blocks/drawer_cabinet) if you have a 3D model ([guide](docs/models.md)), and read the methods of `Builder` in [`blocks/builder.py`](src/embodiedosworld/blocks/builder.py).
 
 1. The front faces -y and the origin is on the floor in the middle. All lengths are in meters.
 2. Every part that moves is a `motor`, `switch`, `button` or `belt`. Never set positions directly.

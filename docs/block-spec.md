@@ -21,8 +21,8 @@ vending_machine/
 ```
 
 - The folder name is the name of the block: lower case, words joined by `_`, a noun in the singular, no brand.
-- The folder holds text only. No file in it may be larger than 1 MB. ✓
-- Models, textures, sounds and pictures are [stored elsewhere](#assets) and listed in `block.json`.
+- Models and textures can lie beside `block.py` while you work. [Use your own model](models.md) shows how.
+- Before you share the block, files over 1 MB [move elsewhere](#assets) and are listed in `block.json`. A block in this repository holds text only. ✓
 
 ## block.json
 
@@ -61,11 +61,11 @@ It may import `embodiedosworld`, `mujoco`, `numpy` and Python's standard library
 
 ## Conventions
 
-- Meters, kilograms, seconds and degrees.
+- Meters, kilograms and seconds. `turn` is in degrees, and joints and motors that turn use radians. [Coordinates and units](coordinates.md) has the details.
 - The origin is on the floor, in the middle of the block. `+z` points up and the front faces `-y`.
 - What a robot can touch is solid. Decoration has no contact.
 - Buttons are pressed by 4 N and at least 12 mm wide. Their name is the name of the action.
-- Nothing moves by setting a position. Parts have motors with a top speed and a top force.
+- Nothing moves by setting a position. What people open by hand, such as a drawer or a fridge, the hand of the robot has to pull. Only what really moves by itself gets a motor, with a top speed and a top force.
 - The block behaves the same every time. Random choices use a seed that is an option.
 
 ## Assets {#assets}
@@ -81,7 +81,7 @@ It may import `embodiedosworld`, `mujoco`, `numpy` and Python's standard library
 ]
 ```
 
-`path` is the name that `block.py` uses: `self.files["snack.glb"]`. The file is downloaded when a scene first needs it, checked and kept on the computer. A file with another checksum is refused. ✓
+`path` is the name that `block.py` uses: `self.files["snack.glb"]`, the same as for a file in the folder. It is downloaded when a scene first needs it, checked and kept on the computer. A file with another checksum is refused. ✓
 
 ### Where to put them
 

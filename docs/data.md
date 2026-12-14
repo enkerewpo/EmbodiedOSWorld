@@ -21,8 +21,7 @@ The last command opens a viewer in your browser. Filter episodes by task, robot 
 Add `--record-fps` to the worker, then start [your client](connect.md) in a second terminal.
 
 ```sh
-uv run python -m embodiedosworld.server \
-  episodes/changes.json out/trial --record-fps 10
+uv run eow serve episodes/changes.json out/trial --record-fps 10
 ```
 
 The data goes to `out/trial/recording/`. Recording does not change what your client receives. Use lockstep if you can, because saving many images may be too slow for realtime.

@@ -13,7 +13,6 @@ import Inside from './Inside.vue'
 import Loop from './Loop.vue'
 import Movie from './Movie.vue'
 import Route from './Route.vue'
-import Speed from './Speed.vue'
 import Timeline from './Timeline.vue'
 import Versus from './Versus.vue'
 
@@ -30,7 +29,6 @@ export default {
     app.component('Loop', Loop)
     app.component('Movie', Movie)
     app.component('Route', Route)
-    app.component('Speed', Speed)
     app.component('Timeline', Timeline)
     app.component('Versus', Versus)
   }

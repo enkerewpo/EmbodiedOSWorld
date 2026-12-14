@@ -2,11 +2,11 @@
 
 > Put the capped bottle upright inside the refrigerator. Release it and close the door.
 
-[Robonix](https://github.com/syswonder/robonix) received this request, a Panda arm and a closed refrigerator. Nobody told it where the handle or the bottle was, and it had no ready-made grasping skill. This page shows how it worked that out from camera images.
+[Robonix](https://github.com/syswonder/robonix) received this request, a Panda arm and a closed refrigerator. Nobody told it where the handle or the bottle was, and it had no ready-made grasping skill. This page shows how such a system works with what EmbodiedOSWorld gives it: pictures, depth and joint angles.
 
 <figure>
 <Movie name="robonix" picture="robonix" label="Robonix opens the refrigerator, stows the bottle and closes the door" />
-<figcaption>2 min 47 s. Movement plays at simulated speed. Pauses while the model thinks are cut to 1.5 s each.</figcaption>
+<figcaption>Movement plays at simulated speed. Pauses while the model thinks are shortened.</figcaption>
 </figure>
 
 ## What Robonix had to work with
@@ -19,9 +19,7 @@ It did not get object positions, a grasp planner, a recorded motion or its score
 
 ![The external camera view with the pixels that were sampled along the door, the handle and the bottle](media/robonix-pixels.png)
 
-The model picked 24 pixels by looking at the images and read the depth along three rows to find the edge of the door. The camera's calibration turns each pixel with depth into a position near the robot.
-
-For example, pixel (382, 341) is 1.346 m from the camera. That puts it 447 mm in front of the robot base, 89 mm to the right and 163 mm up.
+The model chose pixels by looking at the image, on the edge of the door, the handle and the bottle. The depth and the calibration of the camera turn each pixel into a position near the robot. With the Python library this is `picture.point(u, v)`, and [Coordinates](coordinates.md#cameras) shows the calculation.
 
 ## Step 2. Work out the shapes
 
@@ -31,10 +29,8 @@ One pixel only gives a point on a surface. The model combined several points to 
 
 ## Step 3. Move and check
 
-| Time in the video | What happens |
-| --- | --- |
-| 0:00 to 1:22 | It hooks the closed fingertips behind the handle and pulls. When the arm ends up 11 mm from where it should be, it measures again and corrects its tilt. |
-| 1:22 to 2:01 | It estimates the bottle's radius as 31.9 mm and grasps it. The gripper stays 59 to 66 mm open, which confirms that the bottle is still there. It lets go on the lower shelf and looks at the result. |
-| 2:01 to 2:40 | Its first look at the door finds no points, so it looks elsewhere. It estimates that the door is open by 35° and pushes it shut in six moves. |
+1. **Open.** It hooks the closed fingertips behind the handle and pulls along the arc. When the arm does not end up where it should, it measures again and corrects its tilt.
+2. **Stow.** It grasps the bottle and watches the opening of the gripper. As long as the fingers stay apart, the bottle is still there. It lets go on the lower shelf and takes a picture of the result.
+3. **Close.** Its first look at the door finds nothing, so it looks elsewhere, estimates how far the door is open and pushes it shut in short moves.
 
-The [results page](agent-measurements.md#robonix-refrigerator) covers the full run, including the attempt that failed to start.
+The checker knew the true positions all along and confirmed the result. Robonix never saw them.

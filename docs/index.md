@@ -171,23 +171,20 @@ robot.arm.move_tcp(above)
 
 ### Call tools over MCP
 
-`camera`, `depth_point`, `tcp`, `gripper`, `navigate` and more, for any MCP client.
+`capture`, `move_tcp`, `set_gripper`, `navigate` and more, for any MCP client. This is all it takes in Claude Code.
 
-```json
-{"mcpServers": {"robot": {
-  "command": "/usr/local/bin/robot",
-  "args": ["mcp"]
-}}}
+```sh
+claude mcp add embodiedosworld -- \
+  uv run eow mcp --robot panda
 ```
 
 ### Use a shell
 
-The same tools as commands. Each one prints JSON.
+The same tools as commands, inside a trial. Each one prints JSON.
 
 ```sh
-robot inbox
-robot camera '{"name_of_camera":"wrist"}'
-robot gripper '{"width_m":0.04,"force_n":10}'
+eow call inbox
+eow call capture '{"camera": "wrist"}'
 ```
 
 ### Speak gRPC
@@ -208,7 +205,7 @@ service World {
 
 | System | How it drives the robot | Tested so far |
 | --- | --- | --- |
-| Claude Code, Codex, OpenCode | Programs that import the library, MCP tools or a shell | [One full trial each, over MCP](agent-measurements.md) |
+| Claude Code, Codex, OpenCode | Programs that import the library, MCP tools or a shell | [Full trials](agents.md#trial), over MCP |
 | Gemini CLI, Cursor, GitHub Copilot, Qwen Code, Cline | The same three ways. Each one speaks MCP and runs commands | Not tried yet |
 | [Robonix](https://github.com/syswonder/robonix) | Its model writes Python that calls the cameras and the arm | [Puts a bottle in the fridge](robonix.md) |
 | [PhyAgentOS](https://github.com/PhyAgentOS/PhyAgentOS-core), [OM1](https://github.com/OpenMind/OM1), [InsightOS](https://github.com/insightos-community/Semantic-Framework) | MCP tools, through the client each one already has | [Connection only](connect.md#operating-systems), no full trial yet |
@@ -246,11 +243,7 @@ One setting changes the renderer. The physics stays the same.
 
 </div>
 
-BEHAVIOR-1K and Isaac Lab-Arena need an NVIDIA GPU to run at all, and ManiSkill3 needs a GPU to draw. Here a GPU is optional. With one, Filament's fast setting draws a 1280 × 720 picture in 5.5 to 7 ms.
-
-<Speed />
-
-The scenes differ, so read this as a guide and not a ranking. [All measurements](scene-measurements.md#speed-beside-other-simulators) include physics, where the other two cover more simulated time per second.
+A GPU is optional. BEHAVIOR-1K and Isaac Lab-Arena need an NVIDIA GPU to run at all, and ManiSkill3 needs a GPU to draw.
 
 ## Beside other simulators
 

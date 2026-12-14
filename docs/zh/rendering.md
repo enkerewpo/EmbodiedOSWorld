@@ -15,11 +15,11 @@
 在 Python 中这样拍一张图。
 
 ```python
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 with Simulation("panda") as sim:
-    rgb, depth, K, pose = sim.camera.capture()
-    print(rgb.shape, depth.shape)
+    picture = sim.camera.capture()
+    print(picture.rgb.shape, picture.depth.shape)
 ```
 
 ## 选择实时渲染器 {#choose-the-real-time-renderer}
@@ -47,9 +47,9 @@ EOW_RENDERER=filament uv run pytest -q tests/test_render.py
 
 在贴图厨房中，`EOW_RENDER_QUALITY=quality` 使用 ACES、sRGB、4× MSAA、FXAA，以及每个轴 2× 的超采样。直射光的阴影会随物体移动。Cycles 烘焙提供静态漫反射光、环境光遮蔽和一个反射探针。反射中看不到移动的物体。有 C++17 编译器时，会对玻璃和水启用近似的单界面折射，只使用当前图像中的内容。它只影响 RGB，在物体轮廓处可能出错。
 
-`EOW_RENDER_QUALITY=fast` 保留室外 HDR、ACES、FXAA 和 1024 像素的太阳阴影。在这个厨房里，它不使用烘焙、表面贴图、接触阴影、折射和超采样。[建模厨房的两种预设](modeled-kitchen.md#render)都使用烘焙。见[每帧耗时和烘焙耗时](scene-measurements.md#textured-kitchen)。
+`EOW_RENDER_QUALITY=fast` 保留室外 HDR、ACES、FXAA 和 1024 像素的太阳阴影。在这个厨房里，它不使用烘焙、表面贴图、接触阴影、折射和超采样。[建模厨房的两种预设](modeled-kitchen.md#render)都使用烘焙。
 
-## 烘焙与验证 {#bake-and-verify}
+## 烘焙光照 {#bake-the-light}
 
 下载[贴图素材](kitchen-assets.md)，并在 `PATH` 中安装 Blender 4.x，或者把 `EOW_BLENDER_PYTHON` 设为带 `bpy` 的 Python。校验[可选贴图](#assets)，并预先计算 TIAGo 场景的光照。
 
@@ -60,24 +60,7 @@ uv run python -m scripts.bake_kitchen --robot tiago
 
 第一次以 quality 预设绘制且没有缓存时，会尝试在 CPU 上烘焙（32 个采样，种子 23）。设置 `EOW_LIGHT_CACHE` 可以换掉默认目录 `third_party/kitchen/render/lighting/`。缓存键由静态布局、材质、采样和光照决定。`EOW_AUTO_BAKE=0` 只复用已有的烘焙结果。缺少烘焙时改用室外光照，缺少 HDR 时改用自带的全景图。渲染过程从不下载文件。如果你的 Cycles 版本支持，可以使用 `--device CUDA`、`OPTIX`、`HIP` 或 `METAL`。
 
-下面的命令检查六种机器人场景的材质，把深度与经典渲染结果对比，渲染机位相同的 Cycles 视图，并按测试中的相机时间表测量物理耗时。
-
-```sh
-for robot in panda tiago ur5e gen3 xarm7 piper; do
-  uv run python -m scripts.bake_kitchen --robot "$robot"
-done
-mkdir -p out
-uv run python -m scripts.render_audit out/materials.csv
-EOW_RENDERER=filament uv run python -m scripts.render_check \
-  out/check/after --robots tiago
-uv run python -m scripts.bake_kitchen \
-  --cameras out/check/after/tiago/cameras.json \
-  --samples 64 --output out/check/cycles
-EOW_RENDERER=filament uv run python -m scripts.render_rates \
-  episodes/pour.json out/rates.json
-```
-
-这个时间表不包括录制、RPC 和策略运行。如果 `out/check/before` 中有之前的图像，运行 `uv run python -m scripts.render_compare out/check`，比较位姿、深度哈希和图像。用[离线回放](replay.md)渲染一帧厨房画面：
+用[离线回放](replay.md)渲染记录里的一帧：
 
 ```sh
 uv run scripts/replay.py --cycles out/run --camera kitchen --stop 1 \
@@ -86,7 +69,7 @@ uv run scripts/replay.py --cycles out/run --camera kitchen --stop 1 \
 
 ## 烘焙公寓、露台和室内外连通场景 {#bake-the-apartment-patio-and-connected-scenes}
 
-这一步需要 Linux、Vulkan GPU 和 Blender 4.0.2。把 `GPU_UUID` 设为要使用的 GPU。`render_scenes` 保存每个相机的图片。加上 `--clip`，它会拍摄 TIAGo 穿过门口的过程。
+这一步需要 Linux、Vulkan GPU 和 Blender 4.0.2。
 
 ```sh
 uv run scripts/fetch_render.py
@@ -95,11 +78,7 @@ export EGL_PLATFORM=surfaceless
 export EOW_RENDERER=filament EOW_RENDER_QUALITY=quality
 for scene in apartment patio connected; do
   uv run python -m scripts.bake_kitchen --scene "$scene"
-  uv run python -m scripts.render_scenes out/photos \
-    --scene "$scene" --uuid "$GPU_UUID"
 done
-uv run python -m scripts.render_scenes out/photos \
-  --scene connected --clip --uuid "$GPU_UUID"
 ```
 
 本站上机器人和场景的图片都由 Cycles 渲染。你可以用 `uv run python scripts/render_gallery.py apartment out/gallery --device CUDA` 自己渲染一张。

@@ -171,23 +171,20 @@ robot.arm.move_tcp(above)
 
 ### 通过 MCP 调用工具 {#call-tools-over-mcp}
 
-`camera`、`depth_point`、`tcp`、`gripper`、`navigate` 等工具，任何 MCP 客户端都能用。
+`capture`、`move_tcp`、`set_gripper`、`navigate` 等工具，任何 MCP 客户端都能用。在 Claude Code 里只要这一条命令。
 
-```json
-{"mcpServers": {"robot": {
-  "command": "/usr/local/bin/robot",
-  "args": ["mcp"]
-}}}
+```sh
+claude mcp add embodiedosworld -- \
+  uv run eow mcp --robot panda
 ```
 
 ### 使用 shell {#use-a-shell}
 
-同样的工具，以命令的形式使用。每条命令都输出 JSON。
+在正式测试里，同样的工具也能以命令的形式使用。每条命令都输出 JSON。
 
 ```sh
-robot inbox
-robot camera '{"name_of_camera":"wrist"}'
-robot gripper '{"width_m":0.04,"force_n":10}'
+eow call inbox
+eow call capture '{"camera": "wrist"}'
 ```
 
 ### 使用 gRPC {#speak-grpc}
@@ -208,7 +205,7 @@ service World {
 
 | 系统 | 怎样控制机器人 | 目前测试到哪一步 |
 | --- | --- | --- |
-| Claude Code、Codex、OpenCode | 写程序导入库、MCP 工具或 shell | [各完成一次完整测试，走 MCP](agent-measurements.md) |
+| Claude Code、Codex、OpenCode | 写程序导入库、MCP 工具或 shell | [完整测试](agents.md#trial)，走 MCP |
 | Gemini CLI、Cursor、GitHub Copilot、Qwen Code、Cline | 同样的三种方式。它们都支持 MCP，也都能执行命令 | 还没有试过 |
 | [Robonix](https://github.com/syswonder/robonix) | 由模型编写 Python，调用相机和机械臂 | [把瓶子放进冰箱](robonix.md) |
 | [PhyAgentOS](https://github.com/PhyAgentOS/PhyAgentOS-core)、[OM1](https://github.com/OpenMind/OM1)、[InsightOS](https://github.com/insightos-community/Semantic-Framework) | MCP 工具，使用各自已有的客户端 | [只验证了连接](connect.md#operating-systems)，还没有完整测试 |
@@ -246,11 +243,7 @@ Check the scene, solve the task once and show me the video.
 
 </div>
 
-BEHAVIOR-1K 和 Isaac Lab-Arena 没有 NVIDIA GPU 就无法运行，ManiSkill3 绘制图像需要 GPU。在这里，GPU 可有可无。有 GPU 时，Filament 的快速设置绘制一张 1280 × 720 的图像只要 5.5 到 7 ms。
-
-<Speed />
-
-各家的场景不同，所以这些数字只供参考，不是排名。[全部测量结果](scene-measurements.md#speed-beside-other-simulators)还包括物理仿真，在这一项上，另外两个仿真器每秒推进的仿真时间更多。
+GPU 可有可无。BEHAVIOR-1K 和 Isaac Lab-Arena 没有 NVIDIA GPU 就无法运行，ManiSkill3 绘制图像需要 GPU。
 
 ## 与其他仿真器比较 {#beside-other-simulators}
 

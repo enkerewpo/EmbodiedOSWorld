@@ -5,7 +5,7 @@
 下面的代码往杯子里装 80 mL 水，并显示水在哪里。
 
 ```python
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 water = {"particles": 512, "volume_ml": 80, "backend": "cpu"}
 with Simulation(liquid=water) as sim:

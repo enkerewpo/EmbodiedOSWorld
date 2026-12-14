@@ -13,11 +13,12 @@ All three come from the same lines of `build`. Each line says what a part is, wh
 | `a.box` | A painted panel | The same panel | No |
 | `a.picture` | A printed label | Nothing | No |
 | `a.button` | A cap with a lit ring and a number | The cap | 5 mm in, on a spring |
+| `a.joint` | Whatever you put into it | The same | When a hand pulls it, like a drawer or a door |
 | `a.motor` | Whatever you put into it | The same | To a target, with a top speed and a top force |
 | `a.display` | Digits | Nothing | The right digit lights up |
-| `a.scan` | A model made by somebody else | Nothing, until you add `a.collide` | No |
+| `a.scan` | A 3D model with its textures | Nothing, until you add `a.collide` | With the part it is in |
 
-The last line is how a large model gets in. A scan has too many triangles to collide with, so you put a few invisible boxes where it is solid.
+The last line is how a large model gets in. A scan has too many triangles to collide with, so you put a few invisible boxes where it is solid. Put a scan into a motor and it moves. [Use your own model and textures](models.md) does this step by step.
 
 ## Where things are
 
@@ -36,7 +37,7 @@ You never convert coordinates. Parts inside a door or a drawer are written where
 {"block": "bottle", "on": "office:lobby", "at": [0.2, 0]}
 ```
 
-`at` and `turn` put it on the ground. With `on`, `at` counts from the middle of a place that another block offers, such as a tabletop or a room. A block can hold others: the building contains the elevator, and the elevator contains its doors and buttons.
+`at` and `turn` put it on the ground. With `on`, `at` counts from the middle of a place that another block offers, such as a tabletop or a room. A block can hold others: the building contains the elevator, and the elevator contains its doors and buttons. [Coordinates and units](coordinates.md) covers the rest.
 
 ## Colors, materials and textures
 
@@ -53,7 +54,7 @@ a.wall(brick, x=(0, 6), y=(0, .3), z=(0, 3))
 
 All three renderers read the same list. [Classic](rendering.md) uses the plain color. Filament and Cycles use the photographs for color, relief and roughness.
 
-The photographs and models are not in git. `block.json` lists each with its address, checksum and license, and it is downloaded when a scene first needs it. `self.files["Diffuse.jpg"]` is then the copy on your computer.
+`self.files` holds every file beside `block.py`, and every file that `block.json` lists with an address. Listed files are downloaded when a scene first needs them. [Where the files are](models.md#where-the-files-are) has a table.
 
 ## From a press to a can {#function}
 
@@ -93,8 +94,7 @@ To give a thing a function, you need three parts: something to read, something t
 `block.json` promises what each button does, for example that `key_1` fills the tray within 4 seconds. The check builds the block, presses every button with 4 N and waits for that promise.
 
 ```sh
-uv run python -m embodiedosworld.author \
-  block vending_machine --output out/vending
+uv run eow block vending_machine --output out/vending
 ```
 
 ## Where this is in the code

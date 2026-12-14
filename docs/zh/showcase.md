@@ -66,11 +66,11 @@ uv run scripts/replay.py --cycles "$run" --camera external \
   --start "$sample" --stop "$((sample + 1))" --samples 32
 ```
 
-## 抓取和倒水的测量值 {#grasp-and-pour-measurements}
+## `result.json` 里的其他数值 {#more-values-in-result-json}
 
 `result.json` 还包含下面这些数值，它们不影响判定结果。
 
-| 字段 | 测量内容 |
+| 字段 | 含义 |
 | --- | --- |
 | `max_finger_overlap_mm` | 所有 tick 中手指嵌入物体的最大深度，没有嵌入时为零 |
 | `min_glass_clearance_mm` | 倒水期间，在手指与玻璃杯高度重叠的 tick 中，两者外观间距下界的最小值 |

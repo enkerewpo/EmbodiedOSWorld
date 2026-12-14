@@ -4,7 +4,7 @@
 
 ```python
 from embodiedosworld.predicates import Predicates
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 with Simulation("panda", kitchen=True) as sim:
     sim.step(400)

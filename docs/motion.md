@@ -9,8 +9,7 @@ You need the [robot models and the compact kitchen](setup.md#more-examples).
 This moves Panda's hand to the cup, closes the gripper and lifts 10 cm. Then it takes a picture and turns the depth into 3D points.
 
 ```python
-from embodiedosworld.camera import point_cloud
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 with Simulation("panda", kitchen=True) as sim:
     sim.step(400)  # let everything settle
@@ -21,16 +20,15 @@ with Simulation("panda", kitchen=True) as sim:
     sim.gripper.close()
     sim.arm.move_tcp([x, y, z + .146], rotation)
 
-    rgb, depth, K, pose = sim.camera.capture()
-    points = point_cloud(depth, K, pose)
+    points = sim.camera.capture().points()  # one per pixel
 ```
 
-Positions are in meters in the world frame. Rotations are quaternions with the scalar first. `move_tcp` returns when the arm arrives. Pass `blocking=False` to continue at once, and call `sim.step()` to let time pass.
+Positions are in meters in the [world frame](coordinates.md#world). Rotations are quaternions with the scalar first. Leave the rotation out to keep the hand as it is. `move_tcp` returns when the arm arrives. Pass `blocking=False` to continue at once, and call `sim.step()` to let time pass.
 
 ## Open the gripper part of the way
 
 ```python
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 with Simulation("ur5e") as sim:
     hand = sim.gripper
@@ -45,7 +43,7 @@ with Simulation("ur5e") as sim:
 ## Drive TIAGo
 
 ```python
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 with Simulation("tiago", kitchen=True) as sim:
     sim.base.set_velocity(.1, 0.)  # forward m/s, turn rad/s
@@ -59,7 +57,7 @@ The base keeps moving until you stop it. `reset_odometry` makes the current plac
 
 ## Test all six arms
 
-Run all six arms or select a [robot](robots.md) with `--robot`, for example `uv run scripts/demo.py --robot ur5e`. Check the lift height and final placement error in the terminal.
+Run all six arms or select a [robot](robots.md) with `--robot`, for example `uv run scripts/demo.py --robot ur5e`.
 
 ```sh
 uv run pytest -q tests/test_embodiedosworld.py tests/test_robots.py
@@ -75,5 +73,5 @@ The [Menagerie single-arm TIAGo](https://github.com/google-deepmind/mujoco_menag
 [arm](https://github.com/pal-robotics/tiago_robot/blob/234b653b2a063e89bcdf7c9b2c419272531eab5a/tiago_description/urdf/arm/arm.urdf.xacro#L56-L182)
 and [lift](https://docs.pal-robotics.com/tiago-dual/_images/Torso_lifter.png).
 
-TIAGo starts with its torso at 0.15 m and uses separate shank and pad collision boxes. The [surface maps](../src/embodiedosworld/robots/tiago_finishes.py) share UVs in Filament and Cycles. Dark windows are cosmetic. Classic uses solid colors. See [reset measurements](early-measurements.md#robot-checks).
+TIAGo starts with its torso at 0.15 m and uses separate shank and pad collision boxes. The [surface maps](../src/embodiedosworld/robots/tiago_finishes.py) share UVs in Filament and Cycles. Dark windows are cosmetic. Classic uses solid colors.
 :::

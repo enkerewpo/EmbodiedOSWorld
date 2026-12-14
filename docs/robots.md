@@ -64,11 +64,11 @@ from embodiedosworld.robots.go2 import Go2
 
 dog = Go2("examples/street/scene.json", x=0, y=6.5, yaw=1.57)
 dog.walk(0, 12.2)      # up the entrance steps and through the automatic door
-image = dog.picture()  # RGB from the camera in its head
+picture = dog.camera.capture()  # color and depth from the camera in its head
 dog.step(forward=.6)   # or 20 ms at a time, for your own controller
 ```
 
-This climbs to the second floor and comes back down. From 30 random starts in front of the door, facing any direction, the dog finished the route every time, in about 110 simulated seconds.
+This climbs to the second floor and comes back down.
 
 ```sh
 uv run python examples/street/go2_stairs.py
@@ -86,7 +86,7 @@ We trained this gait ourselves, on stairs of many sizes with steps of up to abou
 uv run python examples/street/go2_delivery.py
 ```
 
-In this example the dog leaves a room on the third floor, walks down the stairs and fetches a parcel from the locker on the street. It takes the elevator back up and puts the parcel on a desk. The run takes about 300 simulated seconds. The dog finished all 50 runs we made. Their starts varied by up to 30 cm and 23 degrees either way, and the rest of the scene was the same.
+In this example the dog leaves a room on the third floor, walks down the stairs and fetches a parcel from the locker on the street. It takes the elevator back up and puts the parcel on a desk. The run takes about 300 simulated seconds.
 
 Everything moves by contact and friction, within the joint and torque limits that both makers state. Some things are easier than in a real building:
 
@@ -101,16 +101,7 @@ Everything moves by contact and friction, within the joint and torque limits tha
 
 By weight, yes. The arm, its mount, the tray and the parcel weigh 5.4 kg. Unitree rates the [Go2](https://www.unitree.com/go2) X and EDU for about 8 kg, and the AIR for about 7 kg. Others have mounted this arm on the similar Go1 EDU ([HANDO](https://arxiv.org/abs/2510.09221)). We found no report of exactly this pair on real hardware.
 
-We ran the whole errand with more and more extra weight on the back, and compared the knee torque with its limit of 45.4 N·m.
-
-| On the back | Errand finished | Highest knee torque |
-| --- | :---: | ---: |
-| 5.4 kg, as shown | Yes | 36.2 N·m |
-| 7.4 kg | Yes | 36.4 N·m |
-| 8.4 kg | Yes | 40.7 N·m |
-| 9.4 kg | Yes | 43.9 N·m |
-
-The knees have room left at 5.4 kg and almost none at 9.4 kg. The thigh motors reach their limit of 23.7 N·m for moments on the stairs at every weight, also without extra load.
+In the simulation the dog still finishes the errand with 4 kg more on its back. Its knees are then close to their limit.
 
 For a real robot, plan for these things, which the simulation does not cover:
 

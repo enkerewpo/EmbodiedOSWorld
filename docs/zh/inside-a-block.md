@@ -13,11 +13,12 @@
 | `a.box` | 一块烤漆面板 | 同一块面板 | 不动 |
 | `a.picture` | 印好的标签 | 没有 | 不动 |
 | `a.button` | 按钮帽、灯圈和数字 | 按钮帽 | 装在弹簧上，能按进去 5 mm |
+| `a.joint` | 你放进去的东西 | 同样的东西 | 用手拉动，例如抽屉和门 |
 | `a.motor` | 你放进去的东西 | 同样的东西 | 朝目标移动，有最高速度和最大力 |
 | `a.display` | 数字 | 没有 | 对应的数字亮起来 |
-| `a.scan` | 别人做好的模型 | 没有，要用 `a.collide` 加上 | 不动 |
+| `a.scan` | 别人做好的模型 | 没有，要用 `a.collide` 加上 | 跟着它所在的部件动 |
 
-大模型就是用最后一行放进来的。扫描模型的三角面太多，不适合直接算碰撞，所以在实心的地方放几个看不见的方块来代替。
+大模型就是用最后一行放进来的。扫描模型的三角面太多，不适合直接算碰撞，所以在实心的地方放几个看不见的方块来代替。把扫描模型放进活动部件，它就会动。具体步骤见[使用自己的模型和贴图](models.md)。
 
 ## 东西放在哪里 {#where-things-are}
 
@@ -36,7 +37,7 @@ a.button("key_1", (.305, -.39, 1.28), label=1)
 {"block": "bottle", "on": "office:lobby", "at": [0.2, 0]}
 ```
 
-`at` 和 `turn` 决定它在地面上的位置和朝向。写了 `on`，`at` 就从另一个积木提供的位置中心算起，例如桌面或房间。积木里还可以有积木：楼里有电梯，电梯里有门和按钮。
+`at` 和 `turn` 决定它在地面上的位置和朝向。写了 `on`，`at` 就从另一个积木提供的位置中心算起，例如桌面或房间。积木里还可以有积木：楼里有电梯，电梯里有门和按钮。其他约定见[坐标系和单位](coordinates.md)。
 
 ## 颜色、材质和贴图 {#colors-materials-and-textures}
 
@@ -53,7 +54,7 @@ a.wall(brick, x=(0, 6), y=(0, .3), z=(0, 3))
 
 三种渲染器读的是同一份材质表。[Classic](rendering.md) 只用颜色，Filament 和 Cycles 用照片提供颜色、凹凸和粗糙度。
 
-照片和模型不放在 git 里。`block.json` 登记每个文件的地址、校验和与许可证，场景第一次用到时才下载。`self.files["Diffuse.jpg"]` 就是下载到你电脑上的那一份。
+`self.files` 里有 `block.py` 旁边的所有文件，以及 `block.json` 里登记了网址的所有文件。登记的文件在场景第一次用到时下载。各种文件的位置见[这张表](models.md#where-the-files-are)。
 
 ## 从按下按钮到饮料落下 {#function}
 
@@ -93,8 +94,7 @@ def step(self):
 `block.json` 写明每个按钮的效果，例如按下 `key_1` 后 4 秒内取货口里有饮料。检查程序搭出积木，用 4 N 的力按下每个按钮，等待这个效果出现。
 
 ```sh
-uv run python -m embodiedosworld.author \
-  block vending_machine --output out/vending
+uv run eow block vending_machine --output out/vending
 ```
 
 ## 对应的源码 {#where-this-is-in-the-code}

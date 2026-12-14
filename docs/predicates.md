@@ -4,7 +4,7 @@ The [checker](../src/embodiedosworld/predicates.py) evaluates these 18 atoms at 
 
 ```python
 from embodiedosworld.predicates import Predicates
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 with Simulation("panda", kitchen=True) as sim:
     sim.step(400)

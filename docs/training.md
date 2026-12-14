@@ -72,28 +72,3 @@ Install LeRobot's extra for the policy, then replace `--steps 5000`.
 - SmolVLA: `--policy smolvla --base PATH --batch-size 2 --steps 500`
 
 For SmolVLA, `PATH` is a local copy of `lerobot/smolvla_base` together with the SmolVLM2 processor and tokenizer. Set `input_features` and `output_features` to `{}` in its config so that the sizes are read from your data. SmolVLA also receives the instruction text. ACT does not.
-
-## Train SmolVLA on several machines
-
-Reserve one GPU per Linux host for one BF16 worker. Install Bash, tmux, GNU coreutils, NVIDIA drivers and CUDA training dependencies. Use identical checkouts at `~/EmbodiedOSWorld`. Copy the same dataset, model and tokenizer locally.
-
-Adapt this silent, untracked `out/train.env` per host. Find the reserved UUID with `nvidia-smi -L`. Add network settings here.
-
-```sh
-source .venv/bin/activate
-DATASET="$PWD/out/lifts-v3"
-BASE="$PWD/out/base"
-GPU_UUID=GPU-replace-with-reserved-uuid
-```
-
-Put `sshb HOST COMMAND` on the controller’s PATH. It must run Bash from the remote home directory and forward stdout and exit status. Choose distinct hosts in rank order, a free port and fresh run name. All ranks must reach rank zero by name or `MASTER_ADDR`. Divide the batch evenly.
-
-```sh
-NODES=host1,host2 MASTER_PORT=29500 \
-  STEPS=20000 GLOBAL_BATCH=64 \
-  bash scripts/spark/train.sh lift-01
-```
-
-The [launcher](../scripts/spark/train.sh) compares dataset/model hashes and rechecks GPU availability. Check each host’s `out/runs/lift-01/` for `train.log` and `done` or `failed`. Rank zero writes `model/checkpoints/`. Inspect existing tmux sessions before retrying a partial launch.
-
-See [measured SmolVLA throughput](data-measurements.md#measured-scaling).

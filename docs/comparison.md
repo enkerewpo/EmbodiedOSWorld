@@ -86,4 +86,4 @@ EmbodiedOSWorld fits when you want to know whether a complete system, with its m
 
 ## How we checked
 
-We read each project's code and documentation at the version linked in the table. We did not run the other projects for it. [Scene measurements](scene-measurements.md#speed-beside-other-simulators) compares physics and camera speed with two of them.
+We read each project's code and documentation at the version linked in the table. We did not run them.

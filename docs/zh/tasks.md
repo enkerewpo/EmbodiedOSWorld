@@ -64,7 +64,7 @@
 连同解法一起试一下：
 
 ```sh
-uv run python -m embodiedosworld.author try examples/factory/scene.json examples/factory/stop_line.bddl examples/factory/stop_line.py
+uv run eow try examples/factory/scene.json examples/factory/stop_line.bddl examples/factory/stop_line.py
 ```
 
 条件可以用 `and`、`or`、`not` 和量词组合。`open`、`ontop`、`upright` 等谓词具体按多少毫米、多少度判断，见[谓词列表](predicates.md)。
@@ -73,7 +73,7 @@ uv run python -m embodiedosworld.author try examples/factory/scene.json examples
 
 ```python
 from embodiedosworld.predicates import Predicates, load_task
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 with Simulation("panda", kitchen=True, particles=8) as sim:
     sim.step(400)
@@ -97,7 +97,9 @@ with Simulation("panda", kitchen=True, particles=8) as sim:
 | `forbid` | 某个事件之后不得成立 | 取消开抽屉的任务后，不得打开抽屉。 |
 | `require` | 必须在截止时间前成立 | 在 200 ms 内关上抽屉。 |
 
-声称任务已经完成不会得分，评分只看房间的实际状态。失败原因在哪里查，见[记录](recording.md)。我们怎样检验这些检查本身，见[评分准不准？](known-answers.md)
+声称任务已经完成不会得分，评分只看房间的实际状态。失败原因在哪里查，见[记录](recording.md)。
+
+评分本身也有测试：一些脚本机器人正确完成任务，另一些故意犯一个错误，例如短暂洒水。用 `uv run scripts/check_tasks.py` 运行它们。
 
 ::: details 来源和 BDDL 许可证
 `move_mug`、`stow_bottle` 和 `pour_water` 改编自 BEHAVIOR 活动 `setting_the_table`、`putting_food_in_fridge` 和 `pouring_water_in_a_glass` 中的关系。布局和阈值由我们设定。

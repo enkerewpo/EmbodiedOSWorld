@@ -72,28 +72,3 @@ mkdir -p out
 - SmolVLA：`--policy smolvla --base PATH --batch-size 2 --steps 500`
 
 对于 SmolVLA，`PATH` 是 `lerobot/smolvla_base` 的本地副本，其中还要有 SmolVLM2 的 processor 和 tokenizer。在它的配置中，把 `input_features` 和 `output_features` 设为 `{}`，这样就会从你的数据中读取尺寸。SmolVLA 还接收指令文本，ACT 不接收。
-
-## 在多台机器上训练 SmolVLA {#train-smolvla-on-several-machines}
-
-在每台 Linux 主机上预留一块 GPU，运行一个 BF16 worker。安装 Bash、tmux、GNU coreutils、NVIDIA 驱动和 CUDA 训练依赖。各主机都在 `~/EmbodiedOSWorld` 放一份完全相同的代码，并把同样的数据集、模型和 tokenizer 复制到本地。
-
-在每台主机上按实际情况修改 `out/train.env`。这个文件不要有任何输出，也不要提交到 Git。用 `nvidia-smi -L` 查到预留 GPU 的 UUID。网络设置也写在这里。
-
-```sh
-source .venv/bin/activate
-DATASET="$PWD/out/lifts-v3"
-BASE="$PWD/out/base"
-GPU_UUID=GPU-replace-with-reserved-uuid
-```
-
-把 `sshb HOST COMMAND` 放到控制端的 PATH 中。它必须在远程主目录中运行 Bash，并转发标准输出和退出码。按 rank 顺序列出互不相同的主机，选一个空闲端口和一个新的运行名称。所有 rank 都要能通过主机名或 `MASTER_ADDR` 连到 rank 0。全局批大小要能被主机数整除。
-
-```sh
-NODES=host1,host2 MASTER_PORT=29500 \
-  STEPS=20000 GLOBAL_BATCH=64 \
-  bash scripts/spark/train.sh lift-01
-```
-
-[启动脚本](../../scripts/spark/train.sh)会比较数据集和模型的哈希，并再次检查 GPU 是否可用。在每台主机的 `out/runs/lift-01/` 中查看 `train.log`，以及 `done` 或 `failed`。rank 0 写入 `model/checkpoints/`。如果只有部分主机启动成功，先检查已有的 tmux 会话，再重试。
-
-见[实测的 SmolVLA 训练吞吐](data-measurements.md#measured-scaling)。

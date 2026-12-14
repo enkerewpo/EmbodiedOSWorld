@@ -142,7 +142,7 @@ In an episode file, set `"scene": "apartment"` or `"kitchen": "modeled"`. From P
 
 ```python
 from embodiedosworld.camera import Camera
-from embodiedosworld.sdk import Simulation
+from embodiedosworld.simulation import Simulation
 
 with Simulation("tiago", scene="apartment") as sim:
     sim.step(250)
@@ -155,8 +155,6 @@ Each of the three larger scenes has a scripted reference run and several runs th
 uv run scripts/fetch_assets.py
 uv run python -m scripts.check_scenes --output out/scene-tasks
 ```
-
-[Rendering speed](scene-measurements.md#lockstep) reports how fast they run.
 
 ## Assets and licenses
 

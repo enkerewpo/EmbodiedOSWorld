@@ -11,15 +11,15 @@ const downloads = new Set()
 const menu = [
   ['Get started', '开始', [
     ['about', 'What is it?', '这是什么'], ['use', 'How to use it', '怎么用'], ['setup', 'Installation', '安装'], ['first-episode', 'Your first episode', '第一次测试'],
-    ['connect', 'Connect your system', '接入你的系统']]],
+    ['connect', 'Connect your system', '接入你的系统'], ['comparison', 'Other simulators', '与其他仿真器比较']]],
   ['Join in', '参与建设', [
     ['contribute', 'Contribute', '怎样贡献'], ['roadmap', 'Goal and roadmap', '目标和路线图'], ['block-spec', 'Block specification', '积木规范']]],
   ['What is in the box', '有什么', [
-    ['blocks', 'Building blocks', '积木'], ['inside-a-block', 'How a block works', '积木的原理'], ['scenes', 'Scenes', '场景'], ['positioning', 'Outdoor positioning', '户外定位'],
+    ['blocks', 'Building blocks', '积木'], ['inside-a-block', 'How a block works', '积木的原理'], ['models', 'Your own model and textures', '自己的模型和贴图'], ['scenes', 'Scenes', '场景'], ['positioning', 'Outdoor positioning', '户外定位'],
     ['robots', 'Robots', '机器人'], ['tasks', 'Tasks and scoring', '任务和评分'], ['events', 'Instructions and faults', '指令和故障'],
     ['world', 'Simulated time', '仿真时间'], ['recording', 'Recordings', '记录']]],
   ['Guides', '指南', [
-    ['author', 'Let a model build the test', '让模型搭建测试'], ['agents', 'Connect a coding agent', '接入编程智能体'],
+    ['author', 'Let a model build the test', '让模型搭建测试'], ['agents', 'Connect a coding agent', '接入编程智能体'], ['agent-trials', 'Run agent trials', '运行智能体测试'],
     ['robonix', 'Robonix stows a bottle', 'Robonix 把瓶子放进冰箱'], ['motion', 'Script a robot', '用脚本控制机器人'],
     ['showcase', 'Scripted demonstrations', '脚本演示'], ['liquid', 'Pour liquid', '倒液体'], ['rendering', 'Rendering', '渲染'],
     ['replay', 'Replay a recording', '回放记录'], ['data', 'Collect data', '采集数据'], ['training', 'Train a policy', '训练策略']]],
@@ -27,13 +27,9 @@ const menu = [
     ['modeled-kitchen', 'Modeled kitchen', '建模厨房'], ['kitchen-assets', 'Textured kitchen', '贴图厨房'],
     ['kitchen', 'Compact kitchen', '精简厨房']]],
   ['Reference', '参考', [
+    ['code', 'The code and its interfaces', '代码和接口'], ['coordinates', 'Coordinates and units', '坐标系和单位'],
     ['interface', 'gRPC protocol', 'gRPC 协议'], ['api', 'Python API', 'Python API'], ['names', 'Command line', '命令行'],
-    ['predicates', 'Task predicates', '任务谓词'], ['data-format', 'Data format', '数据格式']]],
-  ['Measurements', '测量结果', [
-    ['comparison', 'Compared with other simulators', '与其他仿真器比较'], ['known-answers', 'Is the scoring right?', '评分准不准'],
-    ['agent-trials', 'Run agent trials', '运行智能体测试'], ['agent-measurements', 'Agent results', '智能体测试结果'],
-    ['scene-measurements', 'Rendering speed', '渲染速度'], ['data-measurements', 'Data and training speed', '数据和训练速度'],
-    ['early-measurements', 'Physics speed', '物理速度']]]
+    ['predicates', 'Task predicates', '任务谓词'], ['data-format', 'Data format', '数据格式']]]
 ]
 const top = [['use', 'Get started', '开始'], ['blocks', 'Blocks', '积木'], ['scenes', 'Scenes', '场景'], ['robots', 'Robots', '机器人'],
   ['tasks', 'Tasks', '任务'], ['contribute', 'Contribute', '参与贡献'], ['roadmap', 'Roadmap', '路线图']]

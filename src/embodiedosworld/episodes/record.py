@@ -101,7 +101,7 @@ class ShowcaseRecorder(ExitStack):
             raise RuntimeError("Observer encoding failed")
 
     def _result(self, verdict):
-        verdict["sha256"] = {str(p.relative_to(self.root)): _digest(p)
+        verdict["sha256"] = {p.relative_to(self.root).as_posix(): _digest(p)
                              for p in sorted(self.root.rglob("*")) if p.is_file()}
         _save(self.root/"result.json", verdict)
 

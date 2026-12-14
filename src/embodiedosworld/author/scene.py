@@ -202,7 +202,9 @@ def episode(source, task, text, output, robot=None, seconds=60):
     output = Path(output)
     here = output.resolve().parent
     robot = _robot(json.loads(Path(source).read_text(encoding="utf-8")), robot)
-    source, task = (Path(os.path.relpath(Path(p).resolve(), here)).as_posix() for p in (source, task))
+    # Windows has no relative path from one drive to another.
+    source, task = (Path(os.path.relpath(p, here) if p.drive == here.drive else p).as_posix()
+                    for p in (Path(source).resolve(), Path(task).resolve()))
     ticks = round(1000*seconds)
     result = dict(schema="episode.v1", instance=f"{Path(source).stem}/{Path(task).stem}", scene=source,
                   robot=robot, seed=1, physics_hz=1000, settle_ticks=SETTLE, end_tick=ticks, decision_ticks=50,

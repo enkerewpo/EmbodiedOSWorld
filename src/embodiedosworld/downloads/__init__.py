@@ -4,18 +4,21 @@ from pathlib import Path
 import subprocess
 import sys
 
-_ROOT = Path(__file__).resolve().parents[2]
+CACHE = Path(os.getenv("EMBODIEDOSWORLD_CACHE", Path.home()/".cache/embodiedosworld"))
+_CHECKOUT = Path(__file__).resolve().parents[3]
+# An installed package has no checkout around it, and its own folder may be deleted at any time.
+STORE = (_CHECKOUT if (_CHECKOUT/"pyproject.toml").exists() else CACHE)/"third_party"
 
 
 def _run(script, *args, **env):
-    subprocess.run([sys.executable, str(_ROOT/"scripts"/script), *args], check=True, stdout=sys.stderr,
+    subprocess.run([sys.executable, str(Path(__file__).with_name(script)), *args], check=True, stdout=sys.stderr,
                    env={**os.environ, **env})
 
 
 def robot_file(path):
     """A file of MuJoCo Menagerie. The quick start brings a Panda of its own."""
     chosen = os.getenv("EMBODIEDOSWORLD_ASSETS")
-    folders = [Path(chosen)] if chosen else [_ROOT/"third_party/menagerie", _ROOT/"third_party/quickstart"]
+    folders = [Path(chosen)] if chosen else [STORE/"menagerie", STORE/"quickstart"]
     for attempt in range(2):
         for folder in folders:
             if (folder/path).exists():

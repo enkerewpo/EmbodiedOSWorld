@@ -54,7 +54,7 @@ Next, put something of your own in place of the script.
 - [Build a street or a room](docs/use.md#build-a-place) from a short file.
 - [Understand what you saw](docs/first-episode.md), step by step.
 - [Connect an agent](docs/agents.md) or start from the [minimal gRPC client](examples/minimal_os/client.py). Claude Code, OpenCode and Codex are examples of connected clients.
-- [Let a model build the test](docs/author.md). Ask Codex, Claude Code or another coding agent for a new room and a BDDL task. It checks the scene, solves the task and shows you the video.
+- [Let a model build the test](docs/author.md). Tell Codex, Claude Code or another coding agent, in any folder: “Read https://embodiedos.world/AGENTS.md and build a library on two stories beside a street.” It installs the command, checks the scene, solves a task in it and shows you the video.
 - [Record demonstrations](docs/data.md) and export LeRobot v3, RLDS/TFDS or robomimic HDF5.
 
 ## What it tests on the way to the goal
@@ -70,7 +70,7 @@ Most robot simulators ask whether a policy reached the goal at the end. Embodied
 | Your system connects over the network, in any language | **Yes** | Yes | Partly | Yes | – | Yes |
 | Runs without a GPU | **Yes** | No | Yes | No | Partly | No |
 
-A dash means we found nothing about it in that project's code or documentation on December 13, 2026. [The full comparison](docs/comparison.md) covers nine projects with a source for each entry, and says when another simulator is the better choice.
+A dash means we found nothing about it in that project's code or documentation on December 13, 2026. [The full comparison](docs/comparison.md) covers more than 30 projects, from connected worlds to generated buildings and agents that drive robots, and says when another one is the better choice.
 
 Runs on Linux (x86 and Arm) and macOS. [GitHub's standard machines](https://github.com/enkerewpo/EmbodiedOSWorld/actions/workflows/quickstart.yml) run the quick start on all three.
 

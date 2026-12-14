@@ -44,12 +44,12 @@ Either way you get a verdict, a video and a recording. The test can [change orde
 
 ## Build a place {#build-a-place}
 
-Open the repository in your coding agent and ask.
+Ask your coding agent, in any folder. It installs the command itself.
 
 ```text
-Read AGENTS.md. Build a street corner with a crossing, a café and an
-library on two stories with an elevator and stairs. Check it and
-show me the pictures.
+Read https://embodiedos.world/AGENTS.md.
+Build a street corner with a crossing, a café and an office on two
+stories with an elevator and stairs. Check it and show me the pictures.
 ```
 
 Or write the scene yourself.

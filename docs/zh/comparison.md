@@ -1,8 +1,63 @@
+---
+pageClass: compare
+---
+
 # 与其他仿真器的比较
 
-多数机器人仿真器只问一个问题：策略有没有达到目标？EmbodiedOSWorld 还要看整个系统在过程中的表现。指令会变，相机会出故障，时间不会停，每一刻都在检查。
+EmbodiedOSWorld 给机器人一整个地方：街道、楼房，还有楼上的房间。编程智能体听一句话就能把它搭出来，而这里的一天不会照计划进行。
 
-## 各项目支持什么 {#what-each-project-supports}
+## 新在哪里 {#what-is-new}
+
+<div class="catalog">
+
+<Plate title="从街上到顶楼，同一个世界" clip="press" alt="TIAGo 按下电梯按钮，按钮亮起" caption="机器人过马路，走坡道进楼，用自己的手指按电梯按钮，上楼后走出来。中途不换场景，也不会瞬间移动。" link="/zh/scenes.html#street-and-office" />
+
+<Plate title="说一句话，智能体就搭好" clip="build" alt="一间书房由积木一块块搭起来" caption="整栋楼就是一份简短的文本文件。智能体写文件，检查工具用普通的话指出问题，最后得到场景、任务和可评分的测试。不用 GPU，也不用 3D 编辑器。" link="/zh/author.html" />
+
+<Plate title="不会照计划进行的一天" clip="stop" alt="TIAGo 按下传送带的停止按钮" caption="指令中途会变，相机会黑屏，模型思考时时钟照走。违反了规则，事后补救也算数。" link="/zh/events.html" />
+
+</div>
+
+## 同类项目一览 {#newer-benchmarks}
+
+现在有很多项目在研究其中某一个问题。下表把它们放在一起：有相连的室内外世界、自动生成的场景，也有控制机器人的智能体和中途会变的测试。
+
+| | 室内外相连 | 多层楼 | 动手操作物体 | 智能体控制机器人 | 智能体搭建场景 | 中途换指令或出故障 | 时钟不等人 | 有人走动 |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **EmbodiedOSWorld** | [**是**](scenes.md#street-and-office) | [**是**](author.md#a-building) | [**是**](robots.md) | [**是**](agents.md) | [**是**](author.md) | [**是**](events.md) | [**是**](world.md) | – |
+| [SpatialWorld](https://arxiv.org/abs/2612.14607) | 是 | 是 | 是 | – | – | – | – | – |
+| [EmbodiedWorldBench](https://arxiv.org/abs/2607.10350) | 是 | – | – | 是 | – | 部分 | – | 是 |
+| [EmbodiedExploreGym](https://arxiv.org/abs/2611.36464) | 是 | – | – | 是 | – | 是 | – | 是 |
+| [Virtual Community](https://arxiv.org/abs/2508.14893) | 是 | – | 是 | 是 | – | – | – | 是 |
+| [TongSIM](https://arxiv.org/abs/2512.20206) | 部分 | – | 是 | 是 | – | – | – | 是 |
+| [GRUtopia](https://arxiv.org/abs/2407.10943) | 部分 | – | 是 | 是 | – | – | – | 是 |
+| [NavVerse](https://arxiv.org/abs/2607.19695) | 是 | – | – | – | – | – | – | – |
+| [I2O2I-Nav](https://arxiv.org/abs/2610.18307) | 是 | 是 | – | 是 | – | – | – | – |
+| [SimWorld-Robotics](https://arxiv.org/abs/2512.10046) | – | – | – | 是 | – | – | – | 是 |
+| [ODYSSEY](https://arxiv.org/abs/2508.08240) | 部分 | – | 是 | 是 | – | – | – | – |
+| [MetaUrban](https://arxiv.org/abs/2407.08725) | – | – | – | – | – | – | – | 是 |
+| [MANSION](https://arxiv.org/abs/2603.11554) | – | 部分 | 部分 | 是 | 是 | – | – | – |
+| [SimWorld Studio](https://arxiv.org/abs/2605.09423) | – | – | – | – | 是 | – | – | – |
+| [Holodeck](https://arxiv.org/abs/2312.09067) | – | – | – | – | 是 | – | – | – |
+| [Code2Worlds-2](https://arxiv.org/abs/2610.17651) | – | – | 是 | – | 是 | – | – | – |
+| [RoboSimReady](https://arxiv.org/abs/2612.00957) | – | – | 是 | – | 是 | – | – | – |
+| [RoboARCade](https://arxiv.org/abs/2611.08209) | – | – | 是 | 是 | – | – | – | – |
+| [RobotWorld](https://arxiv.org/abs/2610.10409) | – | – | 是 | 是 | – | – | – | – |
+| [CaP-X](https://arxiv.org/abs/2603.22435) | – | – | 是 | 是 | – | – | – | – |
+| [RoboMite](https://arxiv.org/abs/2611.37041) | – | – | 是 | 是 | – | – | – | – |
+| [DTU-Bench](https://arxiv.org/abs/2611.34538) | – | – | 是 | – | – | 是 | – | – |
+| [MAGMA-Bench](https://arxiv.org/abs/2610.13534) | – | – | – | 是 | – | 是 | – | – |
+| [RT-Safe](https://arxiv.org/abs/2610.09294) | – | – | – | 是 | – | – | 是 | 是 |
+| [VLALagBench](https://arxiv.org/abs/2611.03103) | – | – | 是 | – | – | – | 是 | – |
+| [vla-eval](https://arxiv.org/abs/2603.13966) | – | – | 是 | – | – | – | 是 | – |
+
+- **SpatialWorld** 的室内有两层。**MANSION** 每次只加载一层，机器人通过 `UseElevator` 这样的命令行动。
+- **TongSIM**、**GRUtopia** 和 **ODYSSEY** 有室内场景，也有室外场景。我们没有看到它们在一次运行里把两者连起来。
+- **EmbodiedWorldBench** 的任务进行中，人和物体会变化。该基准尚未发布。
+
+短横线表示我们在论文里没有找到。这份名单并不完整，如果有遗漏或错误，请[告诉我们](https://github.com/enkerewpo/EmbodiedOSWorld/issues)。
+
+## 常用仿真器 {#what-each-project-supports}
 
 1. **中途换指令。** 测试过程中，指令会变更或取消，评分也随之改用新指令。
 2. **预定故障。** 在设定的时刻，相机黑屏，或者轮子响应变慢。
@@ -36,54 +91,18 @@
 - **Genesis** 可以让部分传感器延迟，但不包括相机。
 - **MuJoCo Playground** 有一个任务会移动目标位置，并加入最多 4 ms 的控制延迟。它可以在 CPU 上安装，但没有说明没有 GPU 时能否绘制图像。
 
-## 编程智能体 {#coding-agents}
-
-其他项目中有两个也支持编程智能体，各做了其中一个方面。EmbodiedOSWorld 两方面都支持。
-
-- **MuJoCo Playground** 让智能体控制桌面机械臂。智能体[看一张腕部图像，用 Python 计划作答](https://github.com/google-deepmind/mujoco_playground/blob/5b407ae3cf9c84d77ff4fac4503ef0e1c1846c8f/mujoco_playground/tasks/agentic/tabletop_v0/README.md)，仿真和真实机械臂都可以用。
-- **Isaac Lab-Arena** 让智能体[把任务描述变成环境](https://github.com/isaac-sim/IsaacLab-Arena/blob/c0538a1b4195e6d989e8ff0037b11ed9c7b0d249/docs/pages/example_workflows/agentic_authoring/index.rst)，并检查任务能否完成。
-- **EmbodiedOSWorld** 两方面都支持。智能体可以[控制机器人](agents.md)，也可以[搭建场景和任务](author.md)。
-
-表中其他项目的文档里，我们没有找到这两方面的内容。
-
-## 较新的基准 {#newer-benchmarks}
-
-近来有几个基准深入研究了上面的一个或几个问题。
-
-| 基准 | 测试内容 |
-| --- | --- |
-| [DTU-Bench](https://arxiv.org/abs/2611.34538) | 40 个任务，机器人工作途中目标会修改 |
-| [RoboARCade](https://arxiv.org/abs/2611.08209) | 大模型智能体直接充当机器人策略，完成长操作任务，同样基于 MuJoCo |
-| [EmbodiedWorldBench](https://arxiv.org/abs/2607.10350) | 在 16 个室内、室外和混合场景里测试智能体操作系统，包含对话和动态事件 |
-| [vla-eval](https://arxiv.org/abs/2603.13966) | 实时模式，世界不等模型 |
-| [VLALagBench](https://arxiv.org/abs/2611.03103) | 目标在移动，模型延迟经过实测 |
-| [SafeVLA-Bench](https://arxiv.org/abs/2606.00773) | 对记录下来的整条路径检查安全规则 |
-| [ForesightSafety-VLA](https://arxiv.org/abs/2606.27079) | 每一步都检查，区分安全的成功和不安全的成功 |
-
-我们没有找到另一个基准，在文档中同时写明计入评分的指令变更、按计划注入的故障、持续走动的时钟和贯穿整次测试的规则检查。我们的查找并不彻底。如果有遗漏，请[提交 issue](https://github.com/enkerewpo/EmbodiedOSWorld/issues)。
-
-## 一次运行里既有室内也有室外 {#indoors-and-outdoors-in-one-run}
-
-已有几个导航基准把楼房和街道连在一起。在 EmbodiedOSWorld 里，机器人还要操作途中遇到的东西。
-
-| 基准 | 覆盖内容 |
-| --- | --- |
-| [NavVerse](https://arxiv.org/abs/2607.19695) | 在 100 个室内、50 个室外和 50 个相连的场景里寻找物体和地点，基于 Isaac Sim |
-| [I2O2I-Nav](https://arxiv.org/abs/2610.18307) | 从一栋楼出来再进另一栋的长路线，不涉及移动物体 |
-| [SimWorld-Robotics](https://arxiv.org/abs/2512.10046) | 在自动生成的城市里导航和协作，基于 Unreal Engine 5 |
-| **EmbodiedOSWorld** | [一条街道和一栋办公楼](scenes.md#street-and-office)。机器人用手指按电梯按钮，门和灯各自运行自己的程序，[卫星定位](positioning.md)靠近墙时变差 |
-
-它们的场景和计分路线多得多。EmbodiedOSWorld 的场景还很少，但任何人或编程智能体都能[用积木继续搭](blocks.md)，不需要 GPU。
-
 ## 什么时候该用别的工具 {#when-to-use-something-else}
 
-- **比较大模型智能体的精细操作能力：** RoboARCade 公布了主流模型的得分。
-- **大规模强化学习训练：** ManiSkill3、Isaac Lab 和 MuJoCo Playground 能在一块 GPU 上并行运行几千个世界。
-- **大量家务活动和示范：** BEHAVIOR-1K 和 RoboCasa 的任务和录制数据多得多。
-- **场景里有人：** Habitat 3 可以仿真在机器人旁边活动的人。
+- **整座城市，或接近照片的画面：** SpatialWorld 在真实街道上有上万个商铺和办公室。
+- **大量计分的室内外路线：** NavVerse 和 I2O2I-Nav。
+- **机器人身边有人：** Virtual Community、GRUtopia 和 Habitat 3。
+- **大模型控制机器人的成绩榜：** RoboARCade、CaP-X，以及还包括驾驶和飞行的 RobotWorld。
+- **同时在几千个世界里做强化学习：** ManiSkill3、Isaac Lab 和 MuJoCo Playground。
+- **家务活动和录制好的示范：** BEHAVIOR-1K 和 RoboCasa。
+- **深入研究安全规则：** [SafeVLA-Bench](https://arxiv.org/abs/2606.00773)、[ForesightSafety-VLA](https://arxiv.org/abs/2606.27079) 和 RT-Safe。
 
-如果你想知道一个完整的系统，连同它的模型、规划器和驱动，在事情不按计划发展时能不能应付，就适合用 EmbodiedOSWorld。
+如果你想知道一个完整的系统，连同它的模型、规划器和驱动，能不能应付真实的一天，就适合用 EmbodiedOSWorld。
 
 ## 我们怎么核对的 {#how-we-checked}
 
-我们阅读了各项目的代码和文档，版本就是表中链接的版本。我们没有运行这些项目。
+第二张表里的仿真器，我们阅读了所链接版本的代码和文档。第一张表里的项目，我们在 2026 年 12 月 14 日阅读了论文。我们没有运行这些项目。

@@ -192,8 +192,13 @@ export default defineConfig({
         writeFileSync(join(outDir, name), plain(readFileSync(name, 'utf8'), zh))
       }
     }
+    // The guide for coding agents, with links that work wherever an agent reads it.
+    writeFileSync(join(outDir, 'AGENTS.md'), readFileSync('../AGENTS.md', 'utf8')
+      .replace(/\]\(docs\/([\w-]+\.md)/g, `](${site}/$1`)
+      .replace(/\]\(((?:examples|src)\/[^)]+)\)/g, `](${repo}/blob/main/$1)`)
+      .replace(/`(examples\/[\w-]+)`/g, `[\`$1\`](${repo}/tree/main/$1)`))
     const read = file => readFileSync(join(outDir, file + '.md'), 'utf8')
-    writeFileSync(join(outDir, 'llms.txt'), `# EmbodiedOSWorld\n\n> ${summary}\n\nSource: ${repo}\nChinese: ${site}/zh/\nEverything in one file: ${site}/llms-full.txt\n\n` +
+    writeFileSync(join(outDir, 'llms.txt'), `# EmbodiedOSWorld\n\n> ${summary}\n\nSource: ${repo}\nChinese: ${site}/zh/\nEverything in one file: ${site}/llms-full.txt\nGuide for coding agents that build scenes, tasks and blocks: ${site}/AGENTS.md\n\n` +
       menu.map(([title, , list]) => `## ${title}\n\n` + list.map(([file, name]) => `- [${name}](${site}/${file}.md): ${opening(read(file))}`).join('\n')).join('\n\n') + '\n')
     writeFileSync(join(outDir, 'llms-full.txt'), pages.filter(([file]) => file !== 'api').map(([file]) => `<!-- ${site}/${file}.html -->\n\n${read(file)}`).join('\n\n'))
     // Vite bundles inline images, but videos and plain download links need their original paths.

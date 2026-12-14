@@ -254,3 +254,7 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--vp-c-tex
     td:has(img)::before { display: block; margin-bottom: .3rem; }
   }
 }
+/* Eight columns fit beside the project names, and our own row stands out. */
+.compare .vp-doc table :is(th, td) { min-width: 0; padding-left: .3rem; padding-right: .3rem; }
+.compare .vp-doc table :is(th, td):first-child { padding-left: .7rem; }
+.compare .vp-doc tbody tr:first-child td { background: var(--vp-c-brand-soft); }

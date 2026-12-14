@@ -219,11 +219,12 @@ service World {
 
 ## 测试也由智能体搭建 {#agents-build-the-tests-too}
 
-向编程智能体提一个要求就行，不用打开 3D 编辑器。
+在任何文件夹里向编程智能体提一个要求就行。它用一条命令装好需要的东西，不用打开 3D 编辑器。
 
 ```text
-Read AGENTS.md. Build a small study with a window, and a task in which
-the robot tidies two blocks into a basket without moving the mug.
+Read https://embodiedos.world/AGENTS.md.
+Build a small study with a window, and a task in which the robot
+tidies two blocks into a basket without moving the mug.
 Check the scene, solve the task once and show me the video.
 ```
 
@@ -253,11 +254,15 @@ GPU 可有可无。BEHAVIOR-1K 和 Isaac Lab-Arena 没有 NVIDIA GPU 就无法�
 
 ## 与其他仿真器比较 {#beside-other-simulators}
 
+有的项目连通了街道和房屋，有的能生成楼房，有的让智能体控制机器人。在这里，它们是同一个世界，里面的每件事都由机器人亲自完成。
+
+<Versus world />
+
 大多数仿真器只问机器人有没有达成目标。EmbodiedOSWorld 还要看整个系统在过程中表现如何。
 
 <Versus />
 
-我们没有找到其他仿真器的文档同时写明前四项。短横线表示，截至 2026 年 12 月 13 日，我们在该项目的代码和文档里没有找到相应内容。[完整比较](comparison.md)列出了依据，也说明了什么情况下更适合选用其他仿真器。
+“只有这里有”是与各表中的项目相比。短横线表示，截至 2026 年 12 月 14 日，我们在该项目的代码、文档或论文里没有找到相应内容。[完整比较](comparison.md)收录了 30 多个项目并附有出处，也说明了什么情况下更适合选用其他项目。
 
 ## Robonix 把瓶子放进冰箱 {#robonix-puts-a-bottle-in-the-fridge}
 

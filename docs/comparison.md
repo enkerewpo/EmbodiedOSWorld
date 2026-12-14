@@ -1,8 +1,63 @@
+---
+pageClass: compare
+---
+
 # Compared with other simulators
 
-Most robot simulators ask one question: did the policy reach the goal? EmbodiedOSWorld asks how the whole system behaves on the way there. Instructions change, cameras fail, time keeps running and every moment is checked.
+EmbodiedOSWorld is a whole place for a robot: streets, buildings and the floors above. A coding agent builds it from a sentence, and the day in it does not go to plan.
 
-## What each project supports
+## What is new here {#what-is-new}
+
+<div class="catalog">
+
+<Plate title="One world, from the street to the top floor" clip="press" alt="TIAGo pressing the elevator button, which lights up" caption="The robot crosses the street, takes the ramp, presses the elevator button with its own finger and gets out upstairs. Nothing is reloaded, nobody is teleported." link="/scenes.html#street-and-office" />
+
+<Plate title="Say it, and an agent builds it" clip="build" alt="A study is put together block by block" caption="A whole building is a short text file. The agent writes it, a check answers in plain words, and you get a place, a task and a scored test. No GPU, no 3D editor." link="/author.html" />
+
+<Plate title="A day that does not go to plan" clip="stop" alt="TIAGo presses the stop button of a conveyor" caption="Orders change halfway, cameras go dark, and the clock keeps running while the model thinks. A broken rule counts, even if it is put right later." link="/events.html" />
+
+</div>
+
+## The field at a glance {#newer-benchmarks}
+
+Many projects now work on one of these questions. This table puts them side by side, from connected worlds and generated scenes to agents that control robots and tests that change midway.
+
+| | Indoors and outdoors joined | Several stories | Robot handles things | Agents drive the robot | Agents build the place | Orders or faults midway | Clock never waits | People |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **EmbodiedOSWorld** | [**Yes**](scenes.md#street-and-office) | [**Yes**](author.md#a-building) | [**Yes**](robots.md) | [**Yes**](agents.md) | [**Yes**](author.md) | [**Yes**](events.md) | [**Yes**](world.md) | – |
+| [SpatialWorld](https://arxiv.org/abs/2612.14607) | Yes | Yes | Yes | – | – | – | – | – |
+| [EmbodiedWorldBench](https://arxiv.org/abs/2607.10350) | Yes | – | – | Yes | – | Partly | – | Yes |
+| [EmbodiedExploreGym](https://arxiv.org/abs/2611.36464) | Yes | – | – | Yes | – | Yes | – | Yes |
+| [Virtual Community](https://arxiv.org/abs/2508.14893) | Yes | – | Yes | Yes | – | – | – | Yes |
+| [TongSIM](https://arxiv.org/abs/2512.20206) | Partly | – | Yes | Yes | – | – | – | Yes |
+| [GRUtopia](https://arxiv.org/abs/2407.10943) | Partly | – | Yes | Yes | – | – | – | Yes |
+| [NavVerse](https://arxiv.org/abs/2607.19695) | Yes | – | – | – | – | – | – | – |
+| [I2O2I-Nav](https://arxiv.org/abs/2610.18307) | Yes | Yes | – | Yes | – | – | – | – |
+| [SimWorld-Robotics](https://arxiv.org/abs/2512.10046) | – | – | – | Yes | – | – | – | Yes |
+| [ODYSSEY](https://arxiv.org/abs/2508.08240) | Partly | – | Yes | Yes | – | – | – | – |
+| [MetaUrban](https://arxiv.org/abs/2407.08725) | – | – | – | – | – | – | – | Yes |
+| [MANSION](https://arxiv.org/abs/2603.11554) | – | Partly | Partly | Yes | Yes | – | – | – |
+| [SimWorld Studio](https://arxiv.org/abs/2605.09423) | – | – | – | – | Yes | – | – | – |
+| [Holodeck](https://arxiv.org/abs/2312.09067) | – | – | – | – | Yes | – | – | – |
+| [Code2Worlds-2](https://arxiv.org/abs/2610.17651) | – | – | Yes | – | Yes | – | – | – |
+| [RoboSimReady](https://arxiv.org/abs/2612.00957) | – | – | Yes | – | Yes | – | – | – |
+| [RoboARCade](https://arxiv.org/abs/2611.08209) | – | – | Yes | Yes | – | – | – | – |
+| [RobotWorld](https://arxiv.org/abs/2610.10409) | – | – | Yes | Yes | – | – | – | – |
+| [CaP-X](https://arxiv.org/abs/2603.22435) | – | – | Yes | Yes | – | – | – | – |
+| [RoboMite](https://arxiv.org/abs/2611.37041) | – | – | Yes | Yes | – | – | – | – |
+| [DTU-Bench](https://arxiv.org/abs/2611.34538) | – | – | Yes | – | – | Yes | – | – |
+| [MAGMA-Bench](https://arxiv.org/abs/2610.13534) | – | – | – | Yes | – | Yes | – | – |
+| [RT-Safe](https://arxiv.org/abs/2610.09294) | – | – | – | Yes | – | – | Yes | Yes |
+| [VLALagBench](https://arxiv.org/abs/2611.03103) | – | – | Yes | – | – | – | Yes | – |
+| [vla-eval](https://arxiv.org/abs/2603.13966) | – | – | Yes | – | – | – | Yes | – |
+
+- **SpatialWorld** has two-story interiors. **MANSION** loads one story at a time, and its robots act through commands such as `UseElevator`.
+- **TongSIM**, **GRUtopia** and **ODYSSEY** have indoor and outdoor scenes. We did not find that they join them in one run.
+- **EmbodiedWorldBench** announces people and objects that change during a task. It is not released yet.
+
+A dash means that we did not find it in the paper. The list is not complete. [Tell us](https://github.com/enkerewpo/EmbodiedOSWorld/issues) if a project is missing or an entry is wrong.
+
+## Widely used simulators {#what-each-project-supports}
 
 1. **New orders midway.** Instructions change or are canceled during the episode, and the score follows the new ones.
 2. **Planned faults.** A camera goes dark or the wheels respond late, at a set time.
@@ -36,54 +91,18 @@ Notes on the entries:
 - **Genesis** can delay some sensors, but not cameras.
 - **MuJoCo Playground** moves the target position during one task and adds up to 4 ms of control delay. It installs on a CPU, with no statement about drawing images without a GPU.
 
-## Coding agents
-
-Two of the other projects also work with coding agents, each from one side. EmbodiedOSWorld covers both.
-
-- **MuJoCo Playground** lets an agent control a tabletop arm. The agent [reads a wrist picture and answers with a Python plan](https://github.com/google-deepmind/mujoco_playground/blob/5b407ae3cf9c84d77ff4fac4503ef0e1c1846c8f/mujoco_playground/tasks/agentic/tabletop_v0/README.md), in simulation or on a real arm.
-- **Isaac Lab-Arena** lets an agent [turn a task description into an environment](https://github.com/isaac-sim/IsaacLab-Arena/blob/c0538a1b4195e6d989e8ff0037b11ed9c7b0d249/docs/pages/example_workflows/agentic_authoring/index.rst) and check that the task can be completed.
-- **EmbodiedOSWorld** does both. An agent can [control the robot](agents.md) and [build the scene and the task](author.md).
-
-We found nothing about either in the documentation of the other projects in the table.
-
-## Newer benchmarks
-
-Several recent benchmarks study one or more of these questions in depth.
-
-| Benchmark | What it tests |
-| --- | --- |
-| [DTU-Bench](https://arxiv.org/abs/2611.34538) | 40 tasks whose goal is revised while the robot is working |
-| [RoboARCade](https://arxiv.org/abs/2611.08209) | LLM agents acting as robot policies in long manipulation tasks, also on MuJoCo |
-| [EmbodiedWorldBench](https://arxiv.org/abs/2607.10350) | Agent operating systems in 16 indoor, outdoor and mixed scenes, with dialogue and dynamic events |
-| [vla-eval](https://arxiv.org/abs/2603.13966) | A live mode where the world does not wait for the model |
-| [VLALagBench](https://arxiv.org/abs/2611.03103) | Moving targets under measured model delay |
-| [SafeVLA-Bench](https://arxiv.org/abs/2606.00773) | Safety rules over the whole recorded path |
-| [ForesightSafety-VLA](https://arxiv.org/abs/2606.27079) | Safe and unsafe successes, checked at every step |
-
-We did not find another benchmark that documents scored instruction changes, scheduled faults, a running clock and rules checked throughout the episode together. The search was not exhaustive. [Open an issue](https://github.com/enkerewpo/EmbodiedOSWorld/issues) if we missed one.
-
-## Indoors and outdoors in one run
-
-Several benchmarks join buildings and streets for navigation. In EmbodiedOSWorld the robot also operates what it meets on the way.
-
-| Benchmark | What it covers |
-| --- | --- |
-| [NavVerse](https://arxiv.org/abs/2607.19695) | Finding objects and places in 100 indoor, 50 outdoor and 50 connected scenes, on Isaac Sim |
-| [I2O2I-Nav](https://arxiv.org/abs/2610.18307) | Long routes that leave one building and enter another. Moving objects is outside its scope |
-| [SimWorld-Robotics](https://arxiv.org/abs/2512.10046) | Navigation and teamwork in generated cities, on Unreal Engine 5 |
-| **EmbodiedOSWorld** | [One street with an office](scenes.md#street-and-office). The robot presses the elevator button with its finger, doors and lights run their own programs, and [satellite positioning](positioning.md) fades near walls |
-
-They have many more scenes and scored routes. EmbodiedOSWorld has few scenes, and anyone, or any coding agent, can [build more from blocks](blocks.md) without a GPU.
-
 ## When to use something else
 
-- **Training with reinforcement learning at scale:** ManiSkill3, Isaac Lab and MuJoCo Playground run thousands of worlds in parallel on a GPU.
-- **Many household activities and demonstrations:** BEHAVIOR-1K and RoboCasa have far more tasks and recorded data.
-- **Ranking LLM agents on precise manipulation:** RoboARCade publishes scores for leading models.
-- **People in the scene:** Habitat 3 simulates humans working beside the robot.
+- **A whole city, or pictures close to photographs:** SpatialWorld has thousands of shops and offices on real streets.
+- **Scored routes indoors and outdoors:** NavVerse and I2O2I-Nav.
+- **People around the robot:** Virtual Community, GRUtopia and Habitat 3.
+- **A leaderboard of language models that control robots:** RoboARCade, RobotWorld, which also drives and flies, and CaP-X.
+- **Reinforcement learning on thousands of worlds at once:** ManiSkill3, Isaac Lab and MuJoCo Playground.
+- **Household activities with recorded demonstrations:** BEHAVIOR-1K and RoboCasa.
+- **Safety rules examined in depth:** [SafeVLA-Bench](https://arxiv.org/abs/2606.00773), [ForesightSafety-VLA](https://arxiv.org/abs/2606.27079) and RT-Safe.
 
-EmbodiedOSWorld fits when you want to know whether a complete system, with its model, planner and drivers, copes with a day that does not go to plan.
+EmbodiedOSWorld fits when you want to know whether a complete system, with its model, planner and drivers, copes with a real day.
 
 ## How we checked
 
-We read each project's code and documentation at the version linked in the table. We did not run them.
+For the simulators in the second table we read the code and documentation at the linked version. For the projects in the first table we read the papers on December 14, 2026. We did not run them.

@@ -44,12 +44,12 @@ claude mcp add embodiedosworld -- uv run eow mcp --robot panda
 
 ## 搭一个地方 {#build-a-place}
 
-用编程智能体打开仓库，直接提要求。
+在任何文件夹里对你的编程智能体说。它会自己装好命令。
 
 ```text
-Read AGENTS.md. Build a street corner with a crossing, a café and an
-library on two stories with an elevator and stairs. Check it and
-show me the pictures.
+Read https://embodiedos.world/AGENTS.md.
+Build a street corner with a crossing, a café and an office on two
+stories with an elevator and stairs. Check it and show me the pictures.
 ```
 
 也可以自己写场景。

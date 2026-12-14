@@ -4,6 +4,7 @@ import '@fontsource-variable/dm-sans/standard-italic.css'
 import '@fontsource-variable/jetbrains-mono'
 import './style.css'
 import Board from './Board.vue'
+import Clip from './Clip.vue'
 import Plate from './Plate.vue'
 import Exchange from './Exchange.vue'
 import Features from './Features.vue'
@@ -21,6 +22,7 @@ export default {
   extends: Theme,
   enhanceApp({ app }) {
     app.component('Board', Board)
+    app.component('Clip', Clip)
     app.component('Plate', Plate)
     app.component('Exchange', Exchange)
     app.component('Features', Features)

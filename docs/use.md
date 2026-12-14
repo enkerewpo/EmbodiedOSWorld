@@ -38,7 +38,7 @@ claude mcp add embodiedosworld -- uv run eow mcp --robot panda
 
 [Connect a coding agent](agents.md) has both ways, and a scored trial in a container.
 
-**An operating system or your own program** connects through one gRPC interface, in any language. Start from the [smallest client](../examples/minimal_os/client.py), then read [Connect your system](connect.md).
+**An operating system or your own program** connects through one gRPC interface, in any language. Start from the [smallest client](../examples/minimal_os/client.py), then read [Connect your system](connect.md). Software for ROS 2 uses the [bridge](ros2.md).
 
 Either way you get a verdict, a video and a recording. The test can [change orders and break devices](events.md) while your system works.
 

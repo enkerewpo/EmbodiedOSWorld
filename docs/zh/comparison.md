@@ -106,6 +106,10 @@ EmbodiedOSWorld 为机器人提供完整的活动空间，包括街道、楼宇�
 
 Isaac Sim 的优势在于其他方面，包括实时光线追踪、激光雷达与雷达传感器仿真，以及通过 Isaac Lab 并行训练大量机器人。
 
+## ROS 2 {#ros2}
+
+Isaac Sim、Gazebo、Webots、O3DE、CARLA 以及配合 `ros2_control` 的 MuJoCo 同样支持 ROS 2。[ROS 2 页面](ros2.md#compare)对比了各项目的连接方式、传感器和版本。
+
 ## 适用其他工具的情形 {#when-to-use-something-else}
 
 - **整座城市，或接近照片的画面：** SpatialWorld 在真实街道上有数千个商铺和办公室。

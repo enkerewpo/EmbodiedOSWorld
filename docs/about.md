@@ -5,7 +5,7 @@ EmbodiedOSWorld is an open-source simulator and benchmark environment for embodi
 | | |
 | --- | --- |
 | **Tests** | LLM and VLM agents, coding agents, agentic operating systems, navigation (VLN) and manipulation (VLA) policies |
-| **Connects through** | Programs in any language, MCP, a shell, gRPC |
+| **Connects through** | Programs in any language, MCP, a shell, gRPC, ROS 2 |
 | **World** | Streets, an office with a working elevator, a factory hall, an apartment, a patio and kitchens, built from 64 blocks |
 | **Robots** | Franka Panda, PAL TIAGo (mobile), UR5e, Kinova Gen3, xArm7, AgileX PiPER, Unitree Go2 (robot dog) |
 | **Sensors** | RGB-D cameras, joints, gripper, odometry, GNSS with RTK |
@@ -25,7 +25,7 @@ Both parts are there. The simulator supplies the world, the robots and the fault
 
 ## Which agents can it test?
 
-Claude Code, Codex, OpenCode and Robonix have driven robots in it. PhyAgentOS, OM1 and InsightOS connect through their own MCP clients. Any other system can use [MCP, a shell, Python](agents.md) or [gRPC](connect.md). The interface for VLN and VLA models exists, but no public model has been tried through it yet.
+Claude Code, Codex, OpenCode and Robonix have driven robots in it. PhyAgentOS, OM1 and InsightOS connect through their own MCP clients. Any other system can use [MCP, a shell, Python](agents.md), [gRPC](connect.md) or [ROS 2](ros2.md). The interface for VLN and VLA models exists, but no public model has been tried through it yet.
 
 ## What does it test that success rate does not?
 

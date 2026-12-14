@@ -34,3 +34,5 @@ One pixel only gives a point on a surface. The model combined several points to 
 3. **Close.** Its first look at the door finds nothing, so it looks elsewhere, estimates how far the door is open and pushes it shut in short moves.
 
 The checker knew the true positions all along and confirmed the result. Robonix never saw them.
+
+Robonix can also map, navigate and plan arm motion here, with [its existing services](robonix-services.md).

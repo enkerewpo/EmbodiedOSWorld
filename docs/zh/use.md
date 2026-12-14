@@ -38,7 +38,7 @@ claude mcp add embodiedosworld -- uv run eow mcp --robot panda
 
 两种方式以及容器中的评分试验见[接入编程智能体](agents.md)。
 
-**操作系统或自有程序**通过统一的 gRPC 接口接入，不限语言。可先参考[最小客户端](../../examples/minimal_os/client.py)，再阅读[接入系统](connect.md)。
+**操作系统或自有程序**通过统一的 gRPC 接口接入，不限语言。可先参考[最小客户端](../../examples/minimal_os/client.py)，再阅读[接入系统](connect.md)。基于 ROS 2 的软件可使用[桥接程序](ros2.md)。
 
 两种方式均会得到判定结果、视频和记录。系统运行期间，测试还可以[变更指令并使设备发生故障](events.md)。
 

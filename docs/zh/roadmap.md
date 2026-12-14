@@ -13,7 +13,7 @@
 | **[户外定位](positioning.md)** | 支持 RTK 的 GPS、Galileo 和北斗，会受建筑遮挡 | 反射，以及来自特定方向的干扰 |
 | **意外情况** | [变更的指令与故障](events.md)，涉及相机、机械臂、夹爪、车轮、里程计和卫星 | 门、电梯和网络的故障 |
 | **[评分](tasks.md)** | 以 BDDL 编写目标并附加规则，每毫秒检查一次 | 持续一小时、跨越多栋建筑的任务 |
-| **[任何系统均可接入](connect.md)** | 程序、MCP、命令行、gRPC。Claude Code、Codex、OpenCode 和 Robonix 均已控制过机器人 | 对更多系统进行完整试验，并支持 VLN 和 VLA 模型 |
+| **[任何系统均可接入](connect.md)** | 程序、MCP、命令行、gRPC、[ROS 2](ros2.md)。Claude Code、Codex、OpenCode 和 Robonix 均已控制过机器人 | 对更多系统进行完整试验，并支持 VLN 和 VLA 模型 |
 | **由智能体构建测试** | 由一句话生成[房间和任务](author.md)，由描述生成积木 | 由地图或照片生成整个街区 |
 
 ## 参与贡献的方向 {#help-wanted}

@@ -1,6 +1,6 @@
 # 接入系统
 
-被测系统与 EmbodiedOSWorld 的通信方式与其和真实机器人的通信方式相同：接收关节位置、相机图像和指令，发送运动命令。连接为单条 [gRPC](https://grpc.io/) 流，因此可使用 gRPC 支持的任意语言。
+被测系统与 EmbodiedOSWorld 的通信方式与其和真实机器人的通信方式相同：接收关节位置、相机图像和指令，发送运动命令。连接为单条 [gRPC](https://grpc.io/) 流，因此可使用 gRPC 支持的任意语言。基于 ROS 2 的系统可使用 [ROS 2 桥接](ros2.md)。
 
 本页先手动启动两端，再说明被测系统的接入位置。
 
@@ -78,7 +78,7 @@ mcp_servers:
            run, eow, mcp, --robot, panda]
 ```
 
-[Robonix](robonix.md) 采用另一种方式：由其模型编写调用相机和机械臂的 Python 代码。
+[Robonix](robonix.md) 采用另一种方式：由其模型编写调用相机和机械臂的 Python 代码。其[建图、导航和机械臂服务](robonix-services.md)通过 ROS 2 接入。
 
 ## 保证测试公平 {#keep-the-test-fair}
 

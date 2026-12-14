@@ -1,6 +1,6 @@
 # Connect your system
 
-Your system talks to EmbodiedOSWorld the way it would talk to a robot. It receives joint positions, camera images and instructions, and it sends motion commands. The connection is a single [gRPC](https://grpc.io/) stream, so you can use any language that gRPC supports.
+Your system talks to EmbodiedOSWorld the way it would talk to a robot. It receives joint positions, camera images and instructions, and it sends motion commands. The connection is a single [gRPC](https://grpc.io/) stream, so you can use any language that gRPC supports. Systems for ROS 2 use the [ROS 2 bridge](ros2.md).
 
 This page starts the two sides by hand and shows where your system fits.
 
@@ -78,7 +78,7 @@ mcp_servers:
            run, eow, mcp, --robot, panda]
 ```
 
-[Robonix](robonix.md) takes another route. Its model writes Python that calls the cameras and the arm.
+[Robonix](robonix.md) takes another route. Its model writes Python that calls the cameras and the arm. Its [mapping, navigation and arm services](robonix-services.md) connect through ROS 2.
 
 ## Keep the test fair
 

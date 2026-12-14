@@ -33,7 +33,7 @@ const words = zh ? { y: '有', p: '部分', x: '没有', '-': '未找到' } : { 
     <thead><tr><td></td><th v-for="p in projects" :key="p" scope="col"><span>{{ p }}</span></th></tr></thead>
     <tbody>
       <tr v-for="[name, marks] in rows" :key="name">
-        <th scope="row">{{ name }}<em v-if="marks.lastIndexOf('y') === 0">{{ t('Only here', '只有这里有') }}</em></th>
+        <th scope="row">{{ name }}</th>
         <td v-for="(m, i) in marks" :key="i">
           <svg viewBox="0 0 20 20" :class="m" aria-hidden="true"><path :d="shapes[m]" /></svg>
           <span :class="{ words: 'px'.includes(m), hidden: 'y-'.includes(m) }">{{ words[m] }}</span>
@@ -55,7 +55,6 @@ const words = zh ? { y: '有', p: '部分', x: '没有', '-': '未找到' } : { 
 .vp-doc .versus :is(thead td, tbody th) { width: 28%; padding-left: 0; padding-right: .9rem; text-align: left; font-size: 1rem; font-weight: 550; color: var(--vp-c-text-1); }
 .vp-doc .versus thead th:nth-child(2) { width: 15%; border-radius: .5rem .5rem 0 0; color: var(--vp-c-brand-1); }
 .vp-doc .versus :is(th, td):nth-child(2) { background: var(--vp-c-brand-soft); }
-th em { display: inline-block; margin-left: .5rem; padding: .05rem .5rem; border-radius: 1rem; background: var(--vp-c-brand-soft); color: var(--vp-c-brand-1); font-size: .85rem; font-style: normal; font-weight: 600; white-space: nowrap; }
 svg { display: inline-block; width: 1.35rem; height: 1.35rem; fill: none; stroke: var(--vp-c-text-2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
 svg.y { stroke: var(--vp-c-brand-1); stroke-width: 2.8; }
 td svg:is(.p, .x) { display: none; }

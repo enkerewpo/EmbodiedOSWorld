@@ -47,7 +47,8 @@ class Receiver:
         self._up = np.array([np.cos(lat)*np.cos(lon), np.cos(lat)*np.sin(lon), np.sin(lat)])
         east = np.array([-np.sin(lon), np.cos(lon), 0])
         self._enu = np.stack([east, np.cross(self._up, east), self._up])   # earth-fixed to east, north, up
-        self._scene = _turn(np.radians(north))                             # east, north, up to scene axes
+        self.north = np.radians(north)
+        self._scene = _turn(self.north)                             # east, north, up to scene axes
         self._random = np.random.default_rng(seed)
         count = sum(planes*each for _, _, planes, each in ORBITS)
         self._bias = self._random.normal(0, ATMOSPHERE, count)

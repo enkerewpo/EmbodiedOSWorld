@@ -9,6 +9,8 @@ radians, forces newtons and quaternions scalar first.
 """
 from abc import ABC, abstractmethod
 
+import numpy as np
+
 
 class Arm(ABC):
     @abstractmethod
@@ -95,12 +97,31 @@ class Driver(ABC):
         """Runs every millisecond, before the physics."""
 
 
+class ArmDriver(Arm, Driver):
+    """An arm that can also follow the path of a motion planner."""
+
+    @abstractmethod
+    def follow(self, points, times):
+        """Start to go through joint angles, each at its time in seconds from now."""
+
+    def _check_path(self, points, times):
+        points, times = np.asarray(points, float), np.asarray(times, float)
+        low, high = np.asarray(self.limits).T
+        if (points.ndim != 2 or points.shape != (len(times), len(low)) or not len(times)
+                or not (np.isfinite(points).all() and np.isfinite(times).all())
+                or times[0] < 0 or (np.diff(times) <= 0).any()
+                or (points < low).any() or (points > high).any()):
+            raise ValueError("Invalid trajectory")
+        return points, times
+
+
 class BaseDriver(Base, Driver):
     """A base that follows a velocity and knows how to get somewhere with its kind of body."""
     max_linear = max_sideways = max_angular = 0.
     velocity = (0., 0., 0.)  # ahead, turning and sideways, as last commanded
     radius = .3       # of the circle that it needs to turn around
     near = .1         # from here on it only adjusts its place
+    stands = 0.       # height of that body above the floor, as the robot starts
     laser = 0.        # height of the laser above the body that carries the robot
     sees = None       # geom groups that the laser sees, if not all
     level = False     # the laser stays level while the body sways

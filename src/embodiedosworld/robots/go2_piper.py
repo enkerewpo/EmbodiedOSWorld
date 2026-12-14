@@ -104,7 +104,7 @@ class Fingers(SlidingFingers):
     max_force = 20.  # N on each finger
 
 
-class CarriedArm(interfaces.Arm, interfaces.Driver):
+class CarriedArm(interfaces.ArmDriver):
     """The arm on the back. A hand at a target stays at that place in the world, whatever the trunk does."""
     max_speed = float(SPEED)
     max_distance = 1.2
@@ -121,6 +121,7 @@ class CarriedArm(interfaces.Arm, interfaces.Driver):
         self.joint_target, self.posture, self._speed = CARRY.copy(), CARRY.copy(), 1.5
         self.tcp_target = None
         self._rate, self._follow, self._line, self._tick = 0., False, iter(()), 0
+        self._path = None
         self._alone = spec().compile()  # the robot without a scene, to solve for arm poses
         self._pose = mj.MjData(self._alone)
 
@@ -159,9 +160,16 @@ class CarriedArm(interfaces.Arm, interfaces.Driver):
         if q.shape != self.posture.shape or not (q >= low).all() or not (q <= high).all() or not 0 < speed < np.inf:
             raise ValueError("Invalid joint target or speed")
         self.joint_target, self._speed, self._follow = q.copy(), speed, False
-        self.tcp_target, self._line, self.moving = None, iter(()), True
+        self.tcp_target, self._line, self._path, self.moving = None, iter(()), None, True
         if blocking:
             self._wait("Something holds the arm")
+
+    def follow(self, points, times):
+        points, times = self._check_path(points, times)
+        now = np.arange(1, max(1, round(times[-1]*1000/PERIOD))+1)*PERIOD/1000
+        knots, path = (times, points) if times[0] == 0 else (np.r_[0, times], np.vstack((self.posture, points)))
+        self._path = iter(np.column_stack([np.interp(now, knots, q) for q in path.T]))
+        self.tcp_target, self._line, self.moving = None, iter(()), True
 
     def move_tcp(self, position, quaternion=None, speed=.15, blocking=True):
         start, before = self.get_tcp_pose()
@@ -186,7 +194,7 @@ class CarriedArm(interfaces.Arm, interfaces.Driver):
             if joints is None:
                 raise ValueError(f"The hand cannot get there, it stops after {100*part:.0f}% of the way")
         steps = max(1, round(seconds*1000/PERIOD))
-        self._line = iter([pose((k+1)/steps) for k in range(steps)])
+        self._line, self._path = iter([pose((k+1)/steps) for k in range(steps)]), None
         self._goal, self.tcp_target, self.moving = pose(1), np.r_[point, target], True
         if blocking:
             self._wait("The hand did not get there")
@@ -211,6 +219,12 @@ class CarriedArm(interfaces.Arm, interfaces.Driver):
             pose = next(self._line, None)
             self.moving = pose is not None
             self.aim(*(pose or self._goal), exact=True)
+        elif self._path is not None and self._tick % PERIOD == 0:
+            q = next(self._path, None)
+            if q is None:
+                self._path, self.moving = None, False
+            else:
+                self.joint_target, self._follow = q, True
         self._tick += 1
         gap = self.joint_target-self.posture
         far = abs(gap).max()

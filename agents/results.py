@@ -114,7 +114,7 @@ def check(path):
         return f"expected result.v1 with the fields {', '.join(sorted(FIELDS))}"
     if result["clock"] not in ("waits", "runs"):
         return "clock is waits or runs"
-    if not result["said"]:
+    if not result["said"] and not result["stopped"]:  # an agent that runs out of time may not have said a word
         return "what the agent said is missing, so nobody can judge the trial"
     found = score(replay(result)[0])
     if found["success"] != result["score"]["success"]:

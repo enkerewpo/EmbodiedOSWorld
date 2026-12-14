@@ -160,75 +160,106 @@ def _stand(world, station, top, floor, kind):
                        size=[.105, h, 0], rgba=_ink)
 
 
-def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False,
-          legacy_objects=False, domain=None, scene=None, blocks=None):
-    """Return a compiled model and initialized data, ready for mj_step. `blocks` collects those of a scene."""
-    custom = None
-    if scene is not None and scene not in SCENES:
-        from . import files
-        if isinstance(scene, str) and not scene.endswith(".json"):
-            raise ValueError(f"Choose a scene from {SCENES} or give a .json scene file")
-        custom = files.read(scene)
-        if particles or cloth:
-            raise ValueError("Scene files support liquid, not legacy particles or cloth")
-        if "ground" in custom and ROBOTS[name].hand != "tiago":
-            raise ValueError("A scene with 'ground' needs a robot that drives: tiago")
-    outdoors = custom is not None and "ground" in custom
+def _scene_file(scene, name, particles, cloth):
+    """The contents of a scene file, or None for a built-in scene."""
+    if scene is None or scene in SCENES:
+        return None
+    from . import files
+    if isinstance(scene, str) and not scene.endswith(".json"):
+        raise ValueError(f"Choose a scene from {SCENES} or give a .json scene file")
+    custom = files.read(scene)
+    if particles or cloth:
+        raise ValueError("Scene files support liquid, not legacy particles or cloth")
+    if "ground" in custom and ROBOTS[name].hand != "tiago":
+        raise ValueError("A scene with 'ground' needs a robot that drives: tiago")
+    return custom
+
+
+def _check_options(scene, kitchen, legacy_objects, particles):
     if scene is not None and kitchen:
         raise ValueError(f"Choose a scene from {SCENES} or a kitchen, separately")
     if kitchen not in (False, True, "real", "modeled"):
         raise ValueError("kitchen must be a boolean, 'real' or 'modeled'")
     if type(legacy_objects) is not bool or (legacy_objects and kitchen != "modeled"):
         raise ValueError("legacy_objects is a boolean override for the modeled kitchen")
-    furnished = kitchen in ("real", "modeled")
-    textured_objects = furnished and not legacy_objects
-    if textured_objects and particles:
+    if kitchen in ("real", "modeled") and not legacy_objects and particles:
         raise ValueError("Use liquid with the real kitchen, not legacy particles")
+
+
+def _table(world, station):
+    x, y, z = station
+    world.add_geom(name="table", type=_G.mjGEOM_BOX, pos=[x+.045, y, z-.022],
+                   size=[.235, .36, .022], rgba=[.69, .59, .47, 1], **_contact)
+
+
+def _table_legs(world, station, floor):
+    x, y, z = station
+    h = (z-.044-floor)/2
+    for dx in (-.15, .24):
+        for dy in (-.32, .32):
+            world.add_geom(type=_G.mjGEOM_BOX, pos=[x+dx, y+dy, floor+h],
+                           size=[.018, .018, h], rgba=_ink)
+
+
+def _cubes(world, station):
+    for i, color in enumerate(([.92, .67, .08, 1], [.77, .1, .19, 1])):
+        b = world.add_body(name=f"block{i}", pos=station+[.12, -.13+.08*i, .024])
+        b.add_freejoint()
+        b.add_geom(type=_G.mjGEOM_BOX, size=[.024]*3, rgba=color, mass=.08, **_contact)
+
+
+def _furnish(spec, station, floor, custom, scene, kitchen, legacy_objects):
+    """Add the surroundings. Returns the blocks of a scene file."""
+    if custom:
+        from . import files
+        return files.build(spec, custom, floor, station)
+    if scene:
+        from .environments import build as populate
+        populate(spec, scene, floor)
+    elif kitchen in ("real", "modeled"):
+        from .kitchen import add_real
+        add_real(spec, station, modeled=kitchen == "modeled", legacy_objects=legacy_objects)
+    elif kitchen:
+        from .kitchen import add
+        add(spec, station)
+    return []
+
+
+def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False,
+          legacy_objects=False, domain=None, scene=None, blocks=None):
+    """Return a compiled model and initialized data, ready for mj_step. `blocks` collects those of a scene."""
+    custom = _scene_file(scene, name, particles, cloth)
+    _check_options(scene, kitchen, legacy_objects, particles)
+    outdoors = custom is not None and "ground" in custom
+    furnished = kitchen in ("real", "modeled")
     fixed = name != "tiago"
     spec, robot = _robot(name, outdoors)
     robot_geoms = set(spec.geoms)
     world = spec.worldbody
     origin = np.array(robot.station)
-    x, y, z = origin
     if not outdoors:
-        world.add_geom(name="table", type=_G.mjGEOM_BOX, pos=[x+.045, y, z-.022],
-                       size=[.235, .36, .022], rgba=[.69, .59, .47, 1], **_contact)
+        _table(world, origin)
     floor = -.025 if fixed else 0
     if fixed and (scene or furnished):
         # Fixed arms have a base at z=0, TIAGo has wheels on the floor.
         # Keep the calibrated robot and work coordinates while lowering the room.
-        floor = z - .83
+        floor = origin[2] - .83
     world.add_geom(name="floor", type=_G.mjGEOM_PLANE, pos=[0, 0, floor],
                    size=[0, 0, .1], rgba=[.27, .32, .39, 1])
     if fixed:
         _stand(world, origin, spec.body(robot.base).pos[2], floor,
                "counter" if furnished else "bench" if scene else "pedestal")
-    h = (z-.044-floor)/2
-    for dx in () if outdoors else (-.15, .24):
-        for dy in (-.32, .32):
-            world.add_geom(type=_G.mjGEOM_BOX, pos=[x+dx, y+dy, floor+h],
-                           size=[.018, .018, h], rgba=_ink)
-    if not textured_objects and not custom:
-        _container(world, "cup", origin, [.9, .26, .09, 1])
-        _container(world, "bowl", origin+[.02, .235, 0], _blue, fixed=not (kitchen or scene))
-        _container(world, "mug", origin+[-.11, .11, 0], [.28, .65, .49, 1])
-    for i, color in enumerate(() if custom else ([.92, .67, .08, 1], [.77, .1, .19, 1])):
-        b = world.add_body(name=f"block{i}", pos=origin+[.12, -.13+.08*i, .024])
-        b.add_freejoint()
-        b.add_geom(type=_G.mjGEOM_BOX, size=[.024]*3, rgba=color, mass=.08, **_contact)
-    if custom:
-        made = files.build(spec, custom, floor, origin)
-        if blocks is not None:
-            blocks += made
-    elif scene:
-        from .environments import build as populate
-        populate(spec, scene, floor)
-    elif furnished:
-        from .kitchen import add_real
-        add_real(spec, origin, modeled=kitchen == "modeled", legacy_objects=legacy_objects)
-    elif kitchen:
-        from .kitchen import add
-        add(spec, origin)
+    if not outdoors:
+        _table_legs(world, origin, floor)
+    if not custom:
+        if not furnished or legacy_objects:
+            _container(world, "cup", origin, [.9, .26, .09, 1])
+            _container(world, "bowl", origin+[.02, .235, 0], _blue, fixed=not (kitchen or scene))
+            _container(world, "mug", origin+[-.11, .11, 0], [.28, .65, .49, 1])
+        _cubes(world, origin)
+    made = _furnish(spec, origin, floor, custom, scene, kitchen, legacy_objects)
+    if blocks is not None:
+        blocks += made
     # Particles collide with each other and rigid scene surfaces. Exclude the
     # robot's detailed link meshes and visual-only geoms from bead contacts.
     for geom in set(spec.geoms) - robot_geoms:
@@ -247,7 +278,7 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False,
                      xyaxes=[1, .85, 0, -.85*.65, .65, .85**2+1], fovy=46)
     # Apple's OpenGL turns every surface behind a spot light black, walls included.
     lamp = dict(cutoff=180, diffuse=[.33]*3) if scene else {}
-    world.add_light(pos=[x+.35, y-.4, z+1.25], dir=[-.35, .4, -1], castshadow=False, **lamp)
+    world.add_light(pos=origin+[.35, -.4, 1.25], dir=[-.35, .4, -1], castshadow=False, **lamp)
     if domain:
         if name != "panda" or (kitchen is not True and not legacy_objects) or particles or cloth:
             raise ValueError("Lift randomization requires Panda with the original lift objects")

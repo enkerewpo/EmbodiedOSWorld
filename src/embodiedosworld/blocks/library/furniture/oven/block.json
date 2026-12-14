@@ -1,0 +1,9 @@
+{
+  "schema": "block.v1",
+  "description": "Range with an oven below",
+  "author": "EmbodiedOSWorld",
+  "license": "Apache-2.0",
+  "parts": {
+    "stove_door": "door, opens downward"
+  }
+}

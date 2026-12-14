@@ -208,69 +208,94 @@ class Predicates:
             args = (*args, "water")
         if len(args) != _LEGACY[predicate]:
             raise ValueError(f"{predicate} expects {_LEGACY[predicate]} arguments")
-        a = args[0]
-        if predicate == "state":
-            state = self.blocks[a].state
-            if args[1] not in state:
-                raise ValueError(f"{a} has no property '{args[1]}'. Use {', '.join(state) or 'none'}")
-            value = state[args[1]]
-            return str(args[2]).lower() in [str(v).lower() for v in (value if isinstance(value, list) else [value])]
-        if predicate == "touching":
-            # For manipulation the agent's contact surface is its two fingers.
-            if "agent" in args:
-                item = args[1] if a == "agent" else a
-                return any(self._touching(item, finger) for finger in self.fingers)
-            return self._touching(*args)
-        if predicate == "grasped":
-            return all(self._touching(a, finger) for finger in self.fingers)
-        if predicate in ("in_region", "grasped_in_region"):
-            # Regions track a body's origin (e.g. the mobile base), unlike
-            # containment, which requires every corner to fit inside a vessel.
-            if a == "agent":
-                a = self.base
-            site = self.data.site(args[1])
-            if self.model.site_type[site.id] != mj.mjtGeom.mjGEOM_BOX:
-                raise ValueError("Expected a box site for a region")
-            local = (self.data.body(a).xpos - site.xpos) @ site.xmat.reshape(3, 3)
-            inside = bool(np.all(np.abs(local) <= self.model.site_size[site.id]))
-            return inside and (predicate == "in_region" or self.test("grasped", a))
-        if predicate == "released":
-            return not self.test("touching", "agent", a)
-        if predicate == "upright":
-            return bool(self.data.body(a).xmat[8] >= np.cos(np.deg2rad(15)))
-        if predicate == "nextto":
-            delta = self.data.body(a).xpos - self.data.body(args[1]).xpos
-            return bool(a != args[1] and np.linalg.norm(delta[:2]) <= .15 and abs(delta[2]) <= .05)
-        if predicate == "open":
-            return bool(self._opening(a) >= .8)
-        if predicate == "closed":
-            return bool(self._opening(a) <= .05)
-        if predicate == "lifted":
-            return bool(self._corners(a)[:, 2].min() >= self._corners(args[1])[:, 2].max() + .06)
-        if predicate == "ontop":
-            return bool(self._ontop(*args))
-        if predicate == "in":
-            return bool(self._in(*args))
-        if predicate == "inside":
-            return bool(self._inside(*args))
-        if predicate == "volume_at_least":
-            threshold = float(args[1])
-            if not 0 <= threshold < np.inf:
-                raise ValueError("Expected a nonnegative finite volume in mL")
-            return bool(self.volume_ml(a) >= threshold)
-        if predicate == "spilled":
-            if a != "water":
-                raise ValueError(f"Unknown liquid {a}")
-            return self.volume_ml("spilled") > 0
-        if predicate == "filled" and args[1] != "water":
-            raise ValueError(f"Unknown particle group {args[1]}")
+        return bool(getattr(self, f"_is_{predicate}")(*args))
+
+    # One method per predicate of a task file, named after it.
+
+    def _is_state(self, block, key, wanted):
+        state = self.blocks[block].state
+        if key not in state:
+            raise ValueError(f"{block} has no property '{key}'. Use {', '.join(state) or 'none'}")
+        value = state[key]
+        return str(wanted).lower() in [str(v).lower() for v in (value if isinstance(value, list) else [value])]
+
+    def _is_touching(self, a, b):
+        # For manipulation the agent's contact surface is its two fingers.
+        if "agent" in (a, b):
+            item = b if a == "agent" else a
+            return any(self._touching(item, finger) for finger in self.fingers)
+        return self._touching(a, b)
+
+    def _is_grasped(self, item):
+        return all(self._touching(item, finger) for finger in self.fingers)
+
+    def _is_released(self, item):
+        return not self._is_touching("agent", item)
+
+    def _is_in_region(self, a, region):
+        # Regions track a body's origin (e.g. the mobile base), unlike
+        # containment, which requires every corner to fit inside a vessel.
+        site = self.data.site(region)
+        if self.model.site_type[site.id] != mj.mjtGeom.mjGEOM_BOX:
+            raise ValueError("Expected a box site for a region")
+        body = self.data.body(self.base if a == "agent" else a)
+        local = (body.xpos - site.xpos) @ site.xmat.reshape(3, 3)
+        return np.all(np.abs(local) <= self.model.site_size[site.id])
+
+    def _is_grasped_in_region(self, item, region):
+        return self._is_in_region(item, region) and self._is_grasped(item)
+
+    def _is_upright(self, item):
+        return self.data.body(item).xmat[8] >= np.cos(np.deg2rad(15))
+
+    def _is_nextto(self, a, b):
+        delta = self.data.body(a).xpos - self.data.body(b).xpos
+        return a != b and np.linalg.norm(delta[:2]) <= .15 and abs(delta[2]) <= .05
+
+    def _is_open(self, part):
+        return self._opening(part) >= .8
+
+    def _is_closed(self, part):
+        return self._opening(part) <= .05
+
+    def _is_lifted(self, item, support):
+        return self._corners(item)[:, 2].min() >= self._corners(support)[:, 2].max() + .06
+
+    def _is_ontop(self, a, b):
+        return self._ontop(a, b)
+
+    def _is_in(self, a, b):
+        return self._in(a, b)
+
+    def _is_inside(self, a, b):
+        return self._inside(a, b)
+
+    def _is_volume_at_least(self, vessel, ml):
+        if not 0 <= float(ml) < np.inf:
+            raise ValueError("Expected a nonnegative finite volume in mL")
+        return self.volume_ml(vessel) >= float(ml)
+
+    def _is_spilled(self, liquid):
+        if liquid != "water":
+            raise ValueError(f"Unknown liquid {liquid}")
+        return self.volume_ml("spilled") > 0
+
+    def _is_filled(self, vessel, liquid):
+        if liquid != "water":
+            raise ValueError(f"Unknown particle group {liquid}")
+        return self._holds(vessel, 4)
+
+    def _is_no_spill(self, vessel):
+        return self._holds(vessel, 5)
+
+    def _holds(self, vessel, fifths):
+        """Whether so many fifths of all the liquid are in the vessel."""
         if self.liquid is not None:
             counts = self.liquid.counts()
-            if a in ("flight", "spilled"):
-                raise ValueError(f"{a} is not a container")
-            return counts[a] * 5 >= sum(counts.values()) * (5 if predicate == "no_spill" else 4)
-        count = particle_counts(self.data)[a]
-        return self.drops > 0 and count >= self.drops * (1 if predicate == "no_spill" else .8)
+            if vessel in ("flight", "spilled"):
+                raise ValueError(f"{vessel} is not a container")
+            return counts[vessel]*5 >= sum(counts.values())*fifths
+        return self.drops > 0 and particle_counts(self.data)[vessel]*5 >= self.drops*fifths
 
 
 class _Atom(AtomicFormula):

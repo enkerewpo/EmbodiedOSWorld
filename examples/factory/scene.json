@@ -3,8 +3,7 @@
   "ground": "concrete",
   "camera": {"eye": [-4.6, -3.4, 2.7], "target": [1.4, 4.2, 1.1], "fov": 60},
   "blocks": [
-    {"block": "building", "name": "hall", "at": [1, 4.6],
-     "options": {"floors": [["shop"]], "width": 19, "depth": 12.5, "story": 4.8, "elevator": false, "stairs": false, "front": false, "furnished": false, "floor": "concrete"}},
+    {"block": "building", "name": "hall", "at": [1, 4.6], "options": {"floors": [["shop"]], "width": 19, "depth": 12.5, "story": 4.8, "elevator": false, "stairs": false, "front": false, "furnished": false, "floor": "concrete"}},
     {"block": "conveyor", "name": "line", "at": [1.2, 2.6], "options": {"length": 6, "speed": 0.1}},
     {"block": "conveyor", "name": "branch", "at": [6.4, 4.4], "turn": 90, "options": {"length": 3}},
     {"block": "pallet_rack", "name": "rack_1", "at": [-4.2, 9.6]},
@@ -13,11 +12,9 @@
     {"block": "pallet_rack", "name": "rack_4", "at": [4.5, 9.6]},
     {"block": "workstation", "name": "bench_1", "at": [-6.6, 5.2], "turn": 90},
     {"block": "workstation", "name": "bench_2", "at": [-6.6, 2.9], "turn": 90},
-    {"block": "power_box", "name": "power", "at": [8.2, 7.6], "turn": -90}
-  ],
-  "objects": [
-    {"asset": "block", "name": "block.n.01_1", "color": "blue", "on": "line:belt", "at": [-1.6, 0]},
-    {"asset": "block", "name": "block.n.01_2", "color": "orange", "on": "line:belt", "at": [-0.5, 0.03]},
-    {"asset": "block", "name": "block.n.01_3", "color": "green", "on": "line:belt", "at": [0.6, -0.04]}
+    {"block": "power_box", "name": "power", "at": [8.2, 7.6], "turn": -90},
+    {"block": "cube", "name": "block.n.01_1", "on": "line:belt", "at": [-1.6, 0], "options": {"color": "blue"}},
+    {"block": "cube", "name": "block.n.01_2", "on": "line:belt", "at": [-0.5, 0.03], "options": {"color": "orange"}},
+    {"block": "cube", "name": "block.n.01_3", "on": "line:belt", "at": [0.6, -0.04], "options": {"color": "green"}}
   ]
 }

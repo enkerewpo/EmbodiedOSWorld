@@ -1,0 +1,11 @@
+{
+  "schema": "block.v1",
+  "description": "Open shelf with three boards",
+  "author": "EmbodiedOSWorld",
+  "license": "Apache-2.0",
+  "parts": {
+    "shelf_low": "board 0.30 m up",
+    "shelf_middle": "board 0.74 m up",
+    "shelf_high": "board 1.18 m up"
+  }
+}

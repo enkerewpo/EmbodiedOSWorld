@@ -5,13 +5,13 @@ robot would have to find them with its cameras.
 """
 import numpy as np
 
-from ..scenes.files import ITEMS
+from ..blocks import load
 from .go2 import PERIOD, wrap
 from .go2_piper import CARRY, OVER_TRAY, TRAY
 
 UP = np.array([0., 0., 1.])
 OPEN = .07    # m between the fingers
-_, DEPTH, HEIGHT = ITEMS["parcel"].size
+_, DEPTH, HEIGHT = load("parcel").size
 GRASP = .045  # how far the fingers reach over a parcel
 LEVER = .66   # rad, turns the lever of a door far enough to draw the bolt
 

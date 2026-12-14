@@ -14,7 +14,7 @@ Robots, models and textures are downloaded when a command first needs them. All 
 
 1. `assets` lists every room and block, from a cup to a whole building, with its options, colors, surfaces and parts. Use only what it lists.
 2. Write `scene.json`.
-3. `check scene.json --output out/my-scene` reports problems and saves `observer.png`, `external.png`, `plan.png` and, for buildings, one `story_N.png` per story. Fix every problem and read the notes. **Then look at all pictures.** The check finds collisions. Only the pictures show whether the room looks right.
+3. `check scene.json --output out/my-scene` reports problems and saves `observer.png`, `external.png`, `plan.png` and, for buildings, one `story_N.png` per story. `observer.png` is taken by the `camera` of the scene file, `external.png` by the robot's outside camera. `plan.png` shows the ground floor with all furniture, and `story_N.png` where robots can go. Fix every problem and read the notes. **Then look at all pictures.** The check finds collisions. Only the pictures show whether the room looks right.
 4. Write `task.bddl` and run `check scene.json --task task.bddl`.
 5. Write `solve.py` and run `try scene.json task.bddl solve.py --output out/my-scene`. Watch `attempt.mp4`.
 6. Also try a solution that does nothing and one that does the wrong thing. Both must fail.
@@ -39,7 +39,7 @@ Copy from `examples/studio` for a room with a worktable, or from `examples/town_
 - A block faces -y at `turn` 0. Positive turns are counter-clockwise seen from above. In `plan.png` a black dot marks the front.
 - `at` is the center. With `on` it counts from the center of that surface: the name of a block with a top, or a place such as `office:lobby`.
 - `options` change a block: `{"block": "cube", "name": "block.n.01_1", "on": "table.n.02_1", "at": [0, 0], "options": {"color": "blue"}}`.
-- Names look like `cup.n.01_1`: a WordNet word, its sense and a number. Only named things can appear in a task.
+- What a task mentions needs a name such as `cup.n.01_1`: a WordNet word, its sense and a number. Any other name will do for the rest.
 - `parts` names doors, drawers and shelves: `"parts": {"drawer_top": "cabinet.n.01_1"}`.
 - A fixed arm reaches about 0.75 m, the circle in `plan.png`. Put what it must handle on the worktable.
 - Leave 0.6 m in front of doors and drawers, and 0.9 m where TIAGo has to pass.
@@ -60,6 +60,7 @@ Describe a building with the block `building`. [A building, story by story](docs
 ```
 
 - `floors` lists the stories, the ground floor first. `x` and `y` of a room are `[low, high]` in meters, counted from the building's `at`. Rooms that touch share the same coordinate. Leave no gap for the wall.
+- `floor` of a room is `wood`, `tile`, `paving`, `terrazzo`, `concrete` or `carpet`. A single `room` without a building has the first three.
 - Every room name occurs once in a building. Upstairs use names such as `hall_2`.
 - `rise` on a room sets its floor higher or lower than its story. Lead into it with an `open` door that has a `width`. It gets steps and a ramp of 12 times the height beside the wall, in the lower room. `"ramp"` is a direction or `"none"`.
 - `doors` joins two rooms of one story, or `outside` and a room. `kind` is `open` (no wall, or a doorway if you give `width`), `hinged_door`, `sliding_door` (2.1 m wide) or `automatic_door` (3.2 m wide, with `"badge": true` it opens from the side of `from` only after a press on `<building>:<room in to>_door:badge`). `at` is the coordinate of its middle along the wall.

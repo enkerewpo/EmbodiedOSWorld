@@ -1,4 +1,5 @@
 """Finds blocks by name, loads them and fetches their large files. See docs/block-spec.md."""
+import difflib
 from functools import lru_cache
 import hashlib
 import importlib.util
@@ -59,8 +60,9 @@ def _folder(kind):
         return path
     if folder := _folders().get(str(kind)):
         return folder
-    raise ValueError(f"unknown block '{kind}'. Use {', '.join(kinds())}, the path of a .py file, "
-                     "or a folder with block.json")
+    similar = difflib.get_close_matches(str(kind), kinds())
+    raise ValueError(f"unknown block '{kind}'. "+(f"Did you mean {' or '.join(similar)}? " if similar else "")
+                     + "'eow assets' lists all. The path of a .py file or of a folder with block.json works too")
 
 
 def fetch(entry):

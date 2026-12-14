@@ -17,6 +17,7 @@ from ..scenes.checks import validate
 from ..simulation import Simulation
 from .plan import plan
 from .problems import blocked, label, overlaps, reach, readable
+from .routes import routes
 
 SETTLE = 1000
 HOLD = 200
@@ -84,6 +85,10 @@ def check(source, robot=None, task=None, output=None):
             notes += about
         if output is not None:
             pictures = _photos(sim, scene, Path(output))
+        if not problems:
+            problems, about, stories = routes(sim, scene, output and Path(output))
+            notes += about
+            pictures += [str(path) for path in stories]
     return dict(ok=not problems, problems=list(dict.fromkeys(problems)), notes=notes,
                 names=sorted(names), pictures=pictures)
 

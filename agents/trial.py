@@ -55,7 +55,9 @@ def run(args, root):
         command = ["env", "PYTHONPATH=src", "EOW_RENDERER=classic", "MUJOCO_GL=egl",
                    "__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json", "LIBGL_ALWAYS_SOFTWARE=1",
                    "GALLIUM_DRIVER=llvmpipe", "LP_NUM_THREADS=2", args.python, "agents/run.py",
-                   args.agent, args.robot, args.out, "--tunnel", remote, "--seconds", str(args.seconds)]
+                   args.agent, args.robot, args.out, "--tunnel", remote, "--seconds", str(args.seconds),
+                   *(["--episode", args.episode, "--clock", args.clock, "--total-usd", str(args.total_usd)]
+                     if args.episode else [])]
         with socket.socket(socket.AF_UNIX) as listener:
             if args.fixture_budget:
                 command.append("--fixture-budget")
@@ -89,6 +91,9 @@ if __name__ == "__main__":
     p.add_argument("--workdir", required=True, help="worker checkout relative to home or absolute")
     p.add_argument("--python", default="python3")
     p.add_argument("--seconds", type=int, default=3600, choices=range(1, 3601), metavar="1..3600")
+    p.add_argument("--episode", help="episode file in the worker's checkout, instead of the trial with the cups")
+    p.add_argument("--clock", choices=("waits", "runs"), default="waits", help="what the world does while the model thinks")
+    p.add_argument("--total-usd", type=float, default=1, help="spending limit of all trials in the output folder")
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--fixture-budget", action="store_true", help="mock a local budget refusal")
     mode.add_argument("--fixture-question", action="store_true", help="mock a final unanswered question")
@@ -99,7 +104,7 @@ if __name__ == "__main__":
         p.error("Invalid proxy port")
     if args.check_model and args.agent != "script":
         p.error("Model availability check requires script")
-    if args.live and (args.agent not in LIVE or args.robot != "panda"):
-        p.error("Live mode requires a supported CLI and Panda")
+    if args.live and (args.agent not in LIVE or not (args.episode or args.robot == "panda")):
+        p.error("Live mode requires a supported CLI, and Panda for the cups")
     with tempfile.TemporaryDirectory(dir="/tmp") as tmp:
         raise SystemExit(run(args, Path(tmp)))

@@ -14,12 +14,15 @@ import tempfile
 import threading
 import time
 
+import numpy as np
+
+from embodiedosworld.episodes.episode import load_episode, scene_options
 from embodiedosworld.simulation import Simulation
 from budget import Budget
 from egress import preflight, available
 from images import pinned
 from relay import LIVE, Model, HAIKU, NATIVE, SUBJECTS, ENDPOINT
-from worker import END, PROMPT, TEXT, Worker
+from worker import EpisodeWorker, Worker
 from accounting import reconcile
 
 
@@ -77,7 +80,7 @@ class Local(socketserver.UnixStreamServer):
 
     def verify_request(self, request, client_address):
         # The CLI may submit another turn while Docker is removing it.
-        return self.episode is None or self.episode.tick < END
+        return self.episode is None or self.episode.tick < self.episode.end
 
     def get_request(self):
         sock, addr = super().get_request()
@@ -180,7 +183,7 @@ def supervise(proc, name, robot, api, deadline):
     try:
         while proc.poll() is None and not output.overflow.is_set() and not expired.is_set():
             robot.handle_request()
-            if robot.worker.tick >= END:
+            if robot.worker.tick >= robot.worker.end:
                 break
             if api.refusal:
                 # Forwarding is already closed. Let the CLI emit the JSON error.
@@ -242,7 +245,7 @@ def execute(args, worker, scratch):
     cmd = container(name, scratch, [key] if key else
                     ["PROBE_PATHS=" + json.dumps(probes, default=str)] if probes else [])
     cmd += ["-i"] if authenticated else []
-    cmd += [image, model, PROMPT]
+    cmd += [image, model, worker.prompt]
     cmd += ["--live" if args.live else "--check-model"] if authenticated else []
 
     def redact(text):
@@ -271,12 +274,12 @@ def execute(args, worker, scratch):
         robot.worker, robot.timeout = worker, .1
         robot.inspect_name, robot.observed = (None if authenticated else name), None
         api.agent, api.live, api.token, api.proxy = agent, args.live, token, args.tunnel/"exit"
-        api.fixture_question, api.prompt = args.fixture_question, PROMPT
+        api.fixture_question, api.prompt = args.fixture_question, worker.prompt
         api.fixture_budget, api.refusal = args.fixture_budget, None
         api.ledger, api.step, api.halted = [], 0, threading.Event()
         if args.live:
             journal = stack.enter_context((out.parent/"ledger.jsonl").open("a+"))
-            api.budget = Budget(journal, agent)
+            api.budget = Budget(journal, agent, run=out.name if args.episode else None, total=round(args.total_usd*1e9))
             # Crossing twice the estimated cost only warns. Budget enforces the spending limits.
             api.alert_nusd = 2 * (15 if agent == "opencode" else 14) * 2_256_000
 
@@ -297,7 +300,7 @@ def execute(args, worker, scratch):
                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         wall_timeout, overflow, texts = supervise(proc, name, robot, api, start + args.seconds)
         wall = time.monotonic() - start
-        sim_timeout = worker.tick >= END
+        sim_timeout = worker.tick >= worker.end
         timed_out = wall_timeout or sim_timeout
         stdout, stderr = map(redact, texts)
         (out/"stdout.jsonl").write_text(stdout)
@@ -310,12 +313,15 @@ def execute(args, worker, scratch):
                                 "host_probe_files_verified": list(probes)})
         save("tools.json", worker.log)
         save("catalog.json", worker.tools)
-        save("inputs.json", TEXT)
-        save("prompt.json", PROMPT)
+        save("inputs.json", worker.texts)
+        save("prompt.json", worker.prompt)
         active_ticks = worker.tick
         verdict = worker.finish()
         save("verdict.json", verdict)
-        save("frozen.json", {"clock": "lockstep", "physics_hz": 1000, "decision_ticks": 100,
+        if args.episode:
+            np.savez_compressed(out/"trace.npz", qpos=np.array(worker.trace, "f4"))
+        save("frozen.json", {"name": args.episode.stem if args.episode else "cups",
+                             "clock": args.clock if args.episode else "lockstep", "episode": worker.config, "physics_hz": 1000, "decision_ticks": 100,
                              "renderer": os.environ.get("EOW_RENDERER", "auto"), "sha256": versions()})
         reports, signal = transcript(agent, stdout)
         valid = not (robot.failed or api.failed or api.halted.is_set() or wall_timeout
@@ -331,11 +337,14 @@ def execute(args, worker, scratch):
         stop = api.refusal or ("simulation_time" if sim_timeout else "wall_watchdog" if wall_timeout else None)
         outcome = ("budget_error" if api.refusal else "timeout" if timed_out else "invalid" if not valid
                    else "unanswered_question" if signal else "finished")
+        accounts = reconcile(agent, api.ledger, reports)
         summary = dict(agent=agent, robot=args.robot, image=image, live=args.live, model=model,
                        endpoint=ENDPOINT if args.live else None, seconds_limit=args.seconds,
                        wall_s=wall, active_sim_s=active_ticks/1000, final_sim_s=worker.tick/1000,
                        exit=proc.returncode, interrupted=timed_out, overflow=overflow,
-                       accounting=reconcile(agent, api.ledger, reports), valid=valid,
+                       accounting=accounts, isolated=True, valid=valid,
+                       spent=dict(requests=len(api.ledger), tokens=accounts["meter"]["tokens"] and accounts["meter"]["tokens"]["total"],
+                                  cost_usd=accounts["meter"]["cost_usd"]),
                        success=valid and not timed_out and verdict["success"], calls=len(worker.log),
                        stop_reason=stop, outcome=outcome, clarification_signal=signal,
                        prompt_sha256=digest("prompt.json"), input_sha256=digest("inputs.json"),
@@ -367,10 +376,13 @@ def main():
     mode.add_argument("--check-model", action="store_true")
     mode.add_argument("--live", action="store_true", help="enable paid API relay (default: local fixtures)")
     parser.add_argument("--tunnel", type=Path, required=True)
+    parser.add_argument("--episode", type=Path, help="run this episode file instead of the trial with the cups")
+    parser.add_argument("--clock", choices=("waits", "runs"), default="waits", help="what the world does while the model thinks")
+    parser.add_argument("--total-usd", type=float, default=1, help="spending limit of all trials in the output folder")
     args = parser.parse_args()
     if args.check_model and args.agent != "script":
         parser.error("Check requires stand-in")
-    if args.live and (args.agent not in LIVE or args.robot != "panda"):
+    if args.live and (args.agent not in LIVE or not (args.episode or args.robot == "panda")):
         parser.error("Unsupported live wire protocol")
     if not 1 <= args.seconds <= 3600:
         parser.error("Invalid duration")
@@ -382,10 +394,13 @@ def main():
         (args.out/"exit.json").write_text('{"verified":false}\n')
         raise SystemExit("No verified Singapore exit. Trial refused.") from None
     (args.out/"exit.json").write_text(json.dumps(result)+"\n")
-    with tempfile.TemporaryDirectory() as tmp, Simulation(args.robot, kitchen="real") as sim:
+    episode = load_episode(args.episode) if args.episode else None
+    options = scene_options(episode) if episode else dict(kitchen="real")
+    with tempfile.TemporaryDirectory() as tmp, Simulation(args.robot, **options) as sim:
         bridge = Path(tmp) / "bridge"
         bridge.mkdir()
-        execute(args, Worker(sim, args.robot), bridge)
+        execute(args, EpisodeWorker(sim, episode, args.episode.parent, args.clock) if episode
+                else Worker(sim, args.robot), bridge)
 
 
 if __name__ == "__main__":

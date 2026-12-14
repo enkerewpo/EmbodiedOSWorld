@@ -1,0 +1,44 @@
+name: Results
+
+# Repeats what the agents told the robot, without a model, and compares the scores.
+on:
+  push:
+    branches: [main]
+    paths: ["results/**", "episodes/agents/**"]
+  pull_request:
+    paths: ["results/**", "episodes/agents/**", "agents/worker.py", "agents/results.py"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      MUJOCO_GL: osmesa
+      EOW_RENDERER: classic
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install uv
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Install OSMesa
+        run: sudo apt-get update && sudo apt-get install -y libosmesa6
+      - run: uv sync
+      - run: uv run scripts/fetch_assets.py
+      - name: Replay
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # A pull request with results replays those. Anything else that is watched may touch every result.
+          if [ -n "$BASE" ] && git diff --quiet "$BASE"... -- episodes agents; then
+            git diff --name-only --diff-filter=AM -z "$BASE"... -- 'results/*.json'
+          else
+            find results -name '*.json' -print0
+          fi | xargs -0 -r -P 4 -n 1 uv run python agents/results.py check

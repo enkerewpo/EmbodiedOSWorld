@@ -236,7 +236,8 @@ def test_egress_rechecked(meter):
 def test_pose_planning():
     assert navigation.waypoint(np.array([[.6, .0]]), (.6, 0), .31) is None
     assert navigation.waypoint(np.array([[.6, .0]]), (1.2, 0), .31) is not None
-    assert navigation.waypoint(np.empty((0, 2)), (7., 0), .31) is None
+    step = navigation.waypoint(np.empty((0, 2)), (7., 0), .31)
+    assert step[0] > 0 and step[1] == 0  # one step toward a goal beyond the scan
 
 
 def test_text_only_no_timer():
@@ -806,7 +807,7 @@ def test_wait_wakes_at_exact_issue_and_terminal_ticks():
 
 def test_no_new_model_request_after_episode(meter):
     post, api, transport, sg = meter
-    api.episode = Mock(tick=worker.END)
+    api.episode = Mock(tick=worker.END, end=worker.END)
     with pytest.raises((http.client.RemoteDisconnected, ConnectionResetError, BrokenPipeError)):
         post()
     assert not transport.called and not sg.called and not api.ledger and not api.budget.pending

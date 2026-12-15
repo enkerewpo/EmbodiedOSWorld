@@ -6,7 +6,7 @@ The renderer changes images, not physics. Choose a configuration from the [setup
 | --- | --- | --- | --- |
 | Classic | Plain colors | Software OpenGL; no GPU needed | Tests and development |
 | Filament | Raster RGB with textures, reflections and shadows; Classic depth | A working graphics backend | Training and evaluation images |
-| [Metal RT](render-profiles.md#what-works-today) | Experimental RGB-D; noisy, averaged texture colors | Apple M3 or later; backend probe must pass | Open tabletop experiments only; apartment nearly black, modeled kitchen refused for glass |
+| [Metal RT](render-profiles.md#what-works-today) | Experimental RGB-D with textures, soft shadows and one bounce | Apple M3 or later; backend probe must pass | Scenes without glass, such as the tabletop and the apartment |
 | [Vulkan RT](render-profiles.md#what-works-today) | Experimental RGB-D | Supported Vulkan RT GPU and driver | Compiles on Linux; no physical GPU test yet |
 | [NVIDIA OVRTX](render-profiles.md#what-works-today) | Experimental RGB-D; scene translation handles textures and glass | Supported RTX GPU on native Linux | No physical RTX GPU test yet; includes offline PathTracing |
 | [Cycles](replay.md) | Path tracing | Blender | Pictures and videos |

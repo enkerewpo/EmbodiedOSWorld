@@ -57,9 +57,13 @@ print(sim.camera.render_profile())
 
 | 后端 | 验证平台 | 结果 |
 | --- | --- | --- |
-| Metal RT | Apple M3 | 尚不可用于正式实验。已构建、通过探测，并绘制 640 × 480 RGB-D。预热后连续 30 次外部相机拍摄的单次耗时中位数：桌面场景 3.4 ms，公寓 7.6 ms。仅一次反弹且无降噪器，图像有噪声；纹理被简化为单一平均颜色。公寓画面几乎全黑，目前仅建议用于开放桌面场景。建模厨房含有玻璃，因此被拒绝渲染。 |
-| Vulkan RT | 仅验证 Linux 编译 | 可在 Linux 上编译，尚未在实体 GPU 上测试。 |
+| Metal RT | Apple M3 | 可绘制带纹理、软阴影和一次反弹的 RGB-D，每像素 4 个样本并经过降噪。预热后连续 20 次外部相机拍摄（640 × 480）的单次耗时中位数：桌面场景 17 ms，公寓 31 ms；同一台计算机上 Filament 分别为 5 ms 和 17 ms。目前不支持玻璃，因此建模厨房、图书馆和街道场景会被拒绝渲染。 |
+| Vulkan RT | 尚未在 GPU 上测试 | 着色部分已与 Metal RT 同步修改，但新着色器尚未编译或运行。 |
 | OVRTX | 尚无实体 RTX GPU 测试 | 场景转换支持纹理和玻璃，尚未在实体 RTX GPU 上测试。 |
+
+![桌面场景与公寓的 Filament 与 Metal RT 对比](../media/filament-metal-rt.jpg)
+
+左侧为 Filament，右侧为 Metal RT；每行使用同一相机，均在 Apple M3 上绘制。
 
 训练与评估图像建议使用 Filament；图片与视频建议使用 Cycles。
 

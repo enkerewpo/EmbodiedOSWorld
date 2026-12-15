@@ -57,9 +57,13 @@ Check `rgb`, `depth`, `profile` and `classic_device`. Filament prints the name o
 
 | Backend | Tested on | Result |
 | --- | --- | --- |
-| Metal RT | Apple M3 | Not ready for use. Built, passed the probe, and drew RGB-D at 640 × 480. Median external camera capture time over 30 warm captures: 3.4 ms on the tabletop and 7.6 ms in the apartment. One bounce and no denoiser produce noisy images. Textures become one average color. The apartment is almost black, so use only the open tabletop for now. The modeled kitchen is refused because it has glass. |
-| Vulkan RT | Linux compilation only | Compiles on Linux. Not tested on a physical GPU yet. |
+| Metal RT | Apple M3 | Draws RGB-D with textures, soft shadows and one bounce, four samples per pixel and a denoiser. Median external camera capture over 20 warm captures at 640 × 480: 17 ms on the tabletop and 31 ms in the apartment. Filament took 5 ms and 17 ms on the same computer. Glass is not supported yet, so the modeled kitchen, the library and the street are refused. |
+| Vulkan RT | Not tested on a GPU | Has the same shading changes as Metal RT, but the new shader has not been compiled or run yet. |
 | OVRTX | No physical RTX GPU test | Handles textures and glass in scene translation. Not tested on a physical RTX GPU yet. |
+
+![The tabletop and the apartment in Filament and in Metal RT](media/filament-metal-rt.jpg)
+
+Left: Filament. Right: Metal RT. The camera is the same in each row, both on an Apple M3.
 
 Use Filament for training and evaluation images. Use Cycles for pictures and videos.
 

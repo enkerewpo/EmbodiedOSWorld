@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | Classic | 纯色 | 软件 OpenGL，无需 GPU | 测试与开发 |
 | Filament | 含纹理、反射和阴影的光栅 RGB；Classic 深度 | 可用的图形后端 | 训练与评估图像 |
-| [Metal RT](render-profiles.md#what-works-today) | 实验性 RGB-D；有噪声，纹理简化为平均颜色 | Apple M3 或更新芯片，并通过后端探测 | 目前仅用于开放桌面；公寓几乎全黑，建模厨房因玻璃被拒绝 |
+| [Metal RT](render-profiles.md#what-works-today) | 实验性 RGB-D，支持纹理、软阴影和一次反弹 | Apple M3 或更新芯片，并通过后端探测 | 不含玻璃的场景，例如桌面和公寓 |
 | [Vulkan RT](render-profiles.md#what-works-today) | 实验性 RGB-D | 支持 Vulkan RT 的 GPU 和驱动 | 可在 Linux 编译，尚未在实体 GPU 测试 |
 | [NVIDIA OVRTX](render-profiles.md#what-works-today) | 实验性 RGB-D；场景转换支持纹理和玻璃 | 原生 Linux 上受支持的 RTX GPU | 尚未在实体 RTX GPU 测试；包含离线 PathTracing |
 | [Cycles](replay.md) | 路径追踪 | Blender | 图片与视频 |

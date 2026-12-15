@@ -147,6 +147,9 @@ def _check_rules(rules, ids, goals):
     """Every goal needs one rule that judges it. The other rules refer to an event."""
     for c in rules:
         _check_unused(c)
+        if "maintain" in c and (type(c["maintain"]) is not bool or "require" not in c
+                                or "always" in c or "final" in c):
+            raise ValueError("maintain must be a boolean on a require rule")
         if "final" in c:
             hold = c.get("hold_ticks", 1)
             if c["for"] not in goals or type(hold) is not int or hold < 1:
@@ -300,8 +303,12 @@ class Checker:
                 r.setdefault("verified_tick", tick)
         for rule in self.rules:
             if "outcome" in rule:
-                continue
-            if "always" in rule:
+                # A maintained cleanup can still fail after its first successful tick.
+                if not rule["outcome"] or not rule.get("maintain"):
+                    continue
+                if self.state.test(*rule["require"]):
+                    continue
+            elif "always" in rule:
                 if self.state.test(*rule["always"]):
                     continue
             else:

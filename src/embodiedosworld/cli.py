@@ -7,6 +7,7 @@ import sys
 
 from . import SCENES
 from .robots import ROBOTS
+from .rendering.rt_config import RT_BACKENDS, RT_PROFILES
 
 
 def author(args):
@@ -56,6 +57,21 @@ def urdf(args):
 def quickstart(args):
     from . import quickstart as first
     return first.run(args.clock, args.kitchen, args.scene)
+
+
+def render_capabilities(args):
+    from dataclasses import asdict
+    from .rendering.rt_config import probe_rt_backend
+
+    try:
+        active = os.environ.get("EOW_RENDER_PROFILE")
+        profile = args.profile or (active if active in RT_PROFILES else "realtime-rt")
+        result = probe_rt_backend(args.backend or os.environ.get("EOW_RT_BACKEND", "auto"), profile)
+    except ValueError as exc:
+        print(json.dumps({"available": False, "selected": None, "reason": str(exc)}, indent=2))
+        return 2
+    print(json.dumps(asdict(result), indent=2))
+    return 2 if args.require and not result.available else 0
 
 
 def _author_commands(commands):
@@ -115,6 +131,8 @@ def _episode_commands(commands):
     server.add_argument("--clock", choices=("lockstep", "realtime"), default="lockstep")
     _room(server, "episode")
     server.add_argument("--record-fps", type=int, help="also archive training transitions")
+    server.add_argument("--no-observer-video", action="store_true",
+                        help="skip the separate observer video and video encoding; leave sensor frames unchanged")
     server.add_argument("--privileged", action="store_true", help="include private poses and masks")
     server.add_argument("--source", choices=("os", "teleop"), default="os")
     server.set_defaults(run=serve)
@@ -130,7 +148,16 @@ def main(argv=None):
     _episode_commands(commands)
     _author_commands(commands)
     _connect_commands(commands)
+    capability = commands.add_parser("render-capabilities", help="probe hardware ray tracing without loading a scene")
+    capability.add_argument("--backend", choices=RT_BACKENDS, help="default: EOW_RT_BACKEND or auto")
+    capability.add_argument("--profile", choices=RT_PROFILES,
+                            help="default: active RT profile, otherwise realtime-rt")
+    capability.add_argument("--require", choices=("raytrace",), help="exit 2 if hardware ray tracing is unavailable")
+    capability.set_defaults(run=render_capabilities)
     args = parser.parse_args(argv)
+    if (getattr(args, "clock", None) == "realtime" and
+            os.environ.get("EOW_RENDER_PROFILE") == "pathtrace-reference"):
+        parser.error("pathtrace-reference is offline; use --clock lockstep")
     return args.run(args)
 
 

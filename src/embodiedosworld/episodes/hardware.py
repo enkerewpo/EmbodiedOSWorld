@@ -4,6 +4,7 @@ from hashlib import sha256
 import mujoco as mj
 import numpy as np
 
+from ..camera import Camera
 from .. import sensors
 from ..connect import world_pb2 as pb
 from ..urdf import describe
@@ -142,6 +143,9 @@ class Hardware:
             if self.capture and tick:
                 names = [c.name for c in self.cameras if c.name not in replaced]
                 self.capture.start(sim.data, names)
+            if not self.capture:
+                live = (cam for cam in self.cameras if cam.name not in replaced)
+                images = Camera.render_group(live)
             for cam in self.cameras:
                 last = replaced.get(cam.name)
                 valid = cam.name not in replaced or last is not None
@@ -149,7 +153,7 @@ class Hardware:
                 if last is not None:
                     image.rgb8, image.depth_f32_le = last.rgb8, last.depth_f32_le
                 elif valid and not self.capture:
-                    rgb, depth = cam.render(), cam.render(depth=True)
+                    rgb, depth = images[cam.name]
                     image.rgb8 = rgb.tobytes()
                     image.depth_f32_le = depth.astype("<f4", copy=False).tobytes()
                     self.pictures[cam.name] = image

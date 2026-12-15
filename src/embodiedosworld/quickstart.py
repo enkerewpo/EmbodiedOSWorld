@@ -25,6 +25,9 @@ GL = {"darwin": ("cgl", "/System/Library/Frameworks/OpenGL.framework/OpenGL"), "
 
 
 def check_host():
+    # Strict RT uses native RGB and axial depth, not the Classic GL path.
+    if os.getenv("EOW_RENDER_PROFILE") in ("realtime-rt", "pathtrace-reference"):
+        return
     if sys.platform in GL:
         library = GL[sys.platform][1]
     elif sys.platform == "linux":
@@ -63,13 +66,22 @@ def probe():
 
 
 def preflight():
-    os.environ.setdefault("MUJOCO_GL", GL.get(sys.platform, ("osmesa",))[0])
-    os.environ.setdefault("EOW_RENDERER", "classic")
-    check_host()
+    from .rendering.rt_config import RT_PROFILES, require_rt_backend, resolve_render_config
+
+    config = resolve_render_config()
+    if config.profile not in RT_PROFILES:
+        os.environ.setdefault("MUJOCO_GL", GL.get(sys.platform, ("osmesa",))[0])
+        os.environ.setdefault("EOW_RENDERER", "classic")
+        check_host()
     if sys.version_info < (3, 11):
         raise RuntimeError("Run uv python install 3.12")
     uv = subprocess.check_output(["uv", "--version"], text=True).strip()
     print(f"{uv}, Python {sys.version.split()[0]}", flush=True)
+    if config.profile in RT_PROFILES:
+        print(f"Probing {config.profile}; first-time shader compilation can take minutes.", flush=True)
+        backend = require_rt_backend(config)
+        print(f"{backend.selected} RGB-D probe passed; running the scored Panda episode next.", flush=True)
+        return
     test = subprocess.run([sys.executable, "-c", "from embodiedosworld.quickstart import probe; probe()"],
                           capture_output=True, text=True, timeout=60)
     if test.returncode:
@@ -87,10 +99,11 @@ def trial(clock, kitchen="legacy", *, scene=None, episode="episodes/changes.json
         cmd.extend(["--kitchen", kitchen])
     if scene is not None:
         cmd.extend(["--scene", scene])
+    rt = os.getenv("EOW_RENDER_PROFILE") in ("realtime-rt", "pathtrace-reference")
     with (root/"worker.log").open("w") as log, (root/"client.log").open("w") as client_log:
         worker = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=log, text=True)
         try:
-            late = threading.Timer(30, worker.kill)
+            late = threading.Timer(420 if rt else 30, worker.kill)
             late.start()
             banner = worker.stdout.readline().strip()
             late.cancel()
@@ -99,7 +112,7 @@ def trial(clock, kitchen="legacy", *, scene=None, episode="episodes/changes.json
             address = banner.split()[-1]
             print(f"Running {clock} on {address} (logs in {root})", flush=True)
             client = subprocess.run([sys.executable, "examples/minimal_os/client.py", address],
-                                    stdout=client_log, stderr=subprocess.STDOUT, timeout=150)
+                                    stdout=client_log, stderr=subprocess.STDOUT, timeout=480 if rt else 150)
             if client.returncode:
                 raise RuntimeError(f"Trial aborted. See {root}/client.log and {root}/worker.log")
             output, _ = worker.communicate(timeout=15)
@@ -120,8 +133,10 @@ def run(clock, kitchen, scene):
         return 2
     try:
         preflight()
-    except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
-        print(exc, HELP, sep="\n", file=sys.stderr)
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+        print(exc, file=sys.stderr)
+        if not os.getenv("EOW_RENDER_PROFILE"):
+            print(HELP, file=sys.stderr)
         return 2
     try:
         subprocess.run([sys.executable, "-m", "embodiedosworld.downloads.fetch_panda"], check=True, timeout=300)

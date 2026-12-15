@@ -32,4 +32,6 @@ uv run python -m json.tool out/my-first-run/result.json | less
 | `scene.gltf`、`scene.bin`、`poses.jsonl.gz` | 用于[回放](replay.md)的形状和运动数据 |
 | `volumes.json`、`liquid/` | 存在[液体](liquid.md)时的水量和水面数据 |
 
+gRPC worker 在 `result.json` 的 `rendering` 字段中记录实际使用的渲染配置。比较实验时须固定渲染器和观测设置；渲染器名称相同不代表像素完全一致。`manifest.json` 的输入校验值使用带命名空间的键（`code/`、`inputs/`），旧记录则只使用文件名。
+
 如需保存相机图像用于训练，在 worker 上添加 `--record-fps 10`。`--privileged` 还会保存物体的真实位置和分割掩码，这两类数据对被测系统均不可见。两者的用法见[采集数据](data.md)。

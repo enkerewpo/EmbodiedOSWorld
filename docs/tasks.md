@@ -95,7 +95,9 @@ The episode file links each instruction to a goal and can add rules that must ho
 | --- | --- | --- |
 | `always` | Must be true at every step | Do not spill the cup. |
 | `forbid` | Must not become true after an event | Do not open the drawer after it was canceled. |
-| `require` | Must become true before a deadline | Close the drawer within 200 ms. |
+| `require` | Must be true at least once by the deadline, inclusive | Close the drawer within 200 ms. |
+
+Add `"maintain": true` to a `require` rule to keep checking it after the first success, through the last tick. For example, the [first episode](../episodes/changes.json) requires the drawer to close within 200 ms of cancellation and stay closed. If it is already closed at cancellation, even a brief half-opening fails: the drawer is no longer `closed` even though it has not reached the `open` threshold. Without `maintain`, meeting the deadline once is enough.
 
 Saying that a task is finished earns nothing. Only the state of the room counts. [Recordings](recording.md) shows where to find the reason for a failure.
 

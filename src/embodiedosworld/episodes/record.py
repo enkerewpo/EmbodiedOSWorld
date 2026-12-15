@@ -24,6 +24,23 @@ def _digest(path):
         return digest.hexdigest()
 
 
+def _input_hashes(package, episode, cfg, start):
+    """Address inputs by role and relative path, never by basename alone."""
+    code = [*package.rglob("*.py"), *package.rglob("*.cpp"), package/"connect/world.proto"]
+    files = {f"code/{p.relative_to(package).as_posix()}": p for p in code}
+    episode = Path(episode)
+    files["inputs/episode.json"] = episode
+    for index, rule in enumerate(cfg["checks"]):
+        if "final" in rule:
+            path = episode.parent/rule["final"]
+            files[f"inputs/goals/{index}/{path.name}"] = path
+    lock = package.parents[1]/"uv.lock"
+    if lock.is_file():
+        files["uv.lock"] = lock
+    files["start.npy"] = start
+    return {name: _digest(path) for name, path in sorted(files.items())}
+
+
 def _save(path, payload):
     path.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 
@@ -56,20 +73,23 @@ def settle(sim, cfg):
 class ShowcaseRecorder(ExitStack):
     """Capture sampled poses and RGB for an SDK trajectory, including replay assets."""
 
-    def __init__(self, sim, output, camera="external", video_ticks=40, *, hd=False):
+    def __init__(self, sim, output, camera="external", video_ticks=40, *, hd=False, observer_video=True):
         super().__init__()
         if video_ticks <= 0:
             raise ValueError("Expected positive video_ticks")
         self.root, self.sim, self.video_ticks = Path(output), sim, video_ticks
         self.camera = Camera(sim, camera)
         self.hd = hd
-        self.observer = None
+        self.observer = self.video = None
+        self.observer_video = observer_video
         self.root.mkdir(parents=True, exist_ok=False)
 
     def __enter__(self):
         try:
             self.export = Exporter(self.sim.model, self.root)
             self.callback(self.export.close)
+            if not self.observer_video:
+                return self
             hz = round(1 / self.sim.model.opt.timestep)
             width, height = self.camera.width, self.camera.height
             if self.hd:
@@ -91,13 +111,15 @@ class ShowcaseRecorder(ExitStack):
 
     def sample(self, tick):
         self.export.record(self.sim.data, tick, liquid=self.sim.liquid)
+        if self.video is None:
+            return
         rgb = (self.observer.render(self.sim.data, self.camera.name, self.sim.liquid)
                if self.observer else self.camera.render())
         self.video.stdin.write(rgb.tobytes())
 
     def _finalize(self):
         self.close()
-        if self.video.returncode:
+        if self.video is not None and self.video.returncode:
             raise RuntimeError("Observer encoding failed")
 
     def _result(self, verdict):
@@ -111,9 +133,9 @@ class ShowcaseRecorder(ExitStack):
 
 
 class Recorder(ShowcaseRecorder):
-    def __init__(self, root, episode, cfg, sim, state, hello, epoch):
+    def __init__(self, root, episode, cfg, sim, state, hello, epoch, *, observer_video=True):
         camera = "observer" if "scene" in cfg else "kitchen"
-        super().__init__(sim, root, camera, cfg["video_ticks"])
+        super().__init__(sim, root, camera, cfg["video_ticks"], observer_video=observer_video)
         self.snapshots = None
         self.video_plane = self.pending_frame = None
         self.collection = None
@@ -121,17 +143,12 @@ class Recorder(ShowcaseRecorder):
         self.trace, self.ticks, self.logs, self.volumes = [], [], {}, []
         np.save(self.root/"start.npy", state)
         package = Path(__file__).parents[1]
-        files = [*package.rglob("*.py"), *package.rglob("*.cpp"), package/"connect/world.proto", Path(episode)]
-        files.extend(Path(episode).parent/c["final"] for c in cfg["checks"] if "final" in c)
-        lock = package.parents[1]/"uv.lock"
-        if lock.is_file():
-            files.append(lock)
         binary = np.empty(mj.mj_sizeModel(sim.model), dtype=np.uint8)
         mj.mj_saveModel(sim.model, None, binary)
         _save(self.root/"manifest.json", dict(
             episode=cfg, epoch=epoch, hello=MessageToDict(hello),
             mujoco=mj.__version__, model_sha256=sha256(binary).hexdigest(),
-            sha256={p.name: _digest(p) for p in [*files, self.root/"start.npy"]}))
+            sha256=_input_hashes(package, episode, cfg, self.root/"start.npy")))
 
     def __enter__(self):
         super().__enter__()
@@ -146,13 +163,15 @@ class Recorder(ShowcaseRecorder):
     def defer_video(self):
         # Short classic episodes can retain exact states and render after the
         # timed loop. Bound the snapshot count for longer recordings.
-        if self.cfg["end_tick"] <= 32 * self.video_ticks:
+        if self.video is not None and self.cfg["end_tick"] <= 32 * self.video_ticks:
             self.snapshots = []
             self.callback(self._write_video)
 
     def pipeline_video(self):
         # Plane snapshots the scene on the simulation thread. Only the GL draw
         # runs on its own thread, using a separate context from the sensors.
+        if self.video is None:
+            return
         from .realtime import Plane
         self.video_plane = Plane(self, self.sim.model, self.camera.name)
         self.callback(self.drain_video)
@@ -184,7 +203,7 @@ class Recorder(ShowcaseRecorder):
             self.trace.append(integration(self.sim))
             if self.sim.liquid is not None:
                 self.volumes.append(self.sim.liquid.volumes())
-        if video:
+        if video and self.video is not None:
             if self.snapshots is not None:
                 self.snapshots.append(copy(self.sim.data))
             elif self.video_plane is not None:
@@ -197,6 +216,9 @@ class Recorder(ShowcaseRecorder):
             self.drain_video()
 
     def finish(self, verdict):
+        verdict["observer_video"] = self.observer_video
+        if self.sim._renderer is not None:
+            verdict["rendering"] = self.camera.render_profile()
         if self.collection:
             self.collection.finish(verdict.copy())
         self._finalize()

@@ -39,7 +39,7 @@ Claude Code、Codex、OpenCode 和 Robonix 均已在其中控制过机器人。P
 
 ## 快速开始
 
-支持 Windows、macOS 和 Ubuntu，需安装两个免费工具：[Git 和 uv](docs/zh/setup.md)。无需 GPU 或 AI 服务账号。
+在 Windows、macOS 或 Ubuntu 上安装 [Git 和 uv](docs/zh/setup.md)。Ubuntu 还需安装 `libosmesa6` 以使用软件渲染。Windows 需要可用的 OpenGL；无 GPU 时可参考 [Windows CI 的 Mesa 配置](.github/actions/windows/action.yml)。首次测试无需模型或 API 密钥。
 
 ```sh
 git clone https://github.com/enkerewpo/EmbodiedOSWorld.git
@@ -47,7 +47,9 @@ cd EmbodiedOSWorld
 ./quickstart
 ```
 
-首次运行需下载 Python 软件包和一个机械臂模型，耗时数分钟。随后由一段简短脚本执行一次测试：先指令机械臂移动马克杯，中途改为拿起橙色杯子，且相机黑屏半秒。结束时输出 `VALID — PASS` 和一个文件夹名称，该文件夹中的 `observer.mp4` 为测试录像。之后可[实时观察街道并亲自控制机器人](docs/zh/setup.md#watch-it-live)。
+请在仓库根目录运行快速开始命令，因为它要读取仓库中的测试文件和客户端脚本。首次运行会下载 Python 软件包、Panda 机械臂模型和一个小型厨房场景。指令变更后，脚本拿起橙色杯子。脚本已知杯子的位置，因此腕部相机短暂失效不影响抓取。
+
+终端应输出 `VALID — PASS` 以及 `observer.mp4` 和 `result.json` 的路径。这一步验证安装和评分流程，不检验模型是否理解了新指令。接下来可[试运行一个预期失败的客户端](docs/zh/connect.md)，或[亲自控制机器人](docs/zh/setup.md#watch-it-live)。
 
 后续可替换为其他系统或内容：
 
@@ -73,7 +75,7 @@ cd EmbodiedOSWorld
 
 短横线表示截至 2026 年 12 月 13 日，在该项目的代码和文档中未找到相关内容。[完整比较](docs/zh/comparison.md)涵盖 30 多个项目，包括相连的世界、生成的楼宇和控制机器人的智能体，并说明在哪些情形下其他项目是更合适的选择。
 
-支持 Windows、macOS 和 Linux（x86 与 Arm）。[GitHub 标准运行器](https://github.com/enkerewpo/EmbodiedOSWorld/actions/workflows/quickstart.yml)不配备 GPU，在这四种平台上均运行了快速开始流程。
+[快速开始工作流](https://github.com/enkerewpo/EmbodiedOSWorld/actions/workflows/quickstart.yml)覆盖 Windows、macOS 和 Linux（x86 与 Arm）。它验证默认的锁步测试，不代表能达到实时帧率。参见[渲染方式与测速结果](docs/zh/rendering.md)。
 
 ## 引用
 

@@ -15,10 +15,11 @@ from embodiedosworld.connect import world_pb2 as pb, world_pb2_grpc as rpc
 from embodiedosworld.connect.server import World, serve
 
 
-def test_reference_trial(tmp_path):
+@pytest.mark.parametrize("observer_video", [True, False])
+def test_reference_trial(tmp_path, observer_video):
     root = Path(__file__).parents[1]
     output = tmp_path/"trial"
-    world = World(root/"episodes/changes.json", output)
+    world = World(root/"episodes/changes.json", output, observer_video=observer_video)
     server, port = serve(world, "127.0.0.1:0")
     try:
         subprocess.run([sys.executable, str(root/"scripts/client.py"),
@@ -28,6 +29,12 @@ def test_reference_trial(tmp_path):
     assert world.done.is_set() and world.error is None
     result = json.loads((output/"result.json").read_text(encoding="utf-8"))
     assert result["success"] and result["active"] == result["passed"] == 1
+    assert result["observer_video"] is observer_video
+    assert (output/"observer.mp4").is_file() is observer_video
+    assert result["rendering"]["rgb"] in {"classic", "filament"}
+    assert result["rendering"]["depth"] == "classic"
+    manifest = json.loads((output/"manifest.json").read_text(encoding="utf-8"))
+    assert {"code/__init__.py", "code/robots/__init__.py", "inputs/episode.json"} <= manifest["sha256"].keys()
     assert result["events"][2]["held"] >= 200
     assert all(check["outcome"] for check in result["checks"])
     for name, digest in result["sha256"].items():

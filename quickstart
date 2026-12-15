@@ -13,11 +13,17 @@ if [ "$(uname)" = Linux ]; then
     if [ -d third_party/mesa/usr/lib ]; then
         export LD_LIBRARY_PATH="$PWD/third_party/mesa/usr/lib/$(uname -m)-linux-gnu:${LD_LIBRARY_PATH:-}"
     fi
-    if [ "${EOW_RENDERER:-classic}" = filament ]; then
-        export MUJOCO_GL=egl
-    else
-        export MUJOCO_GL="${MUJOCO_GL:-osmesa}"
-    fi
+    case "${EOW_RENDER_PROFILE:-}" in
+        realtime-rt|pathtrace-reference) ;;  # The ray-tracing backend supplies its own RGB and depth.
+        nogpu) export MUJOCO_GL=osmesa ;;
+        gpu-fast|gpu-pbr) export MUJOCO_GL=egl ;;
+        *)
+            if [ "${EOW_RENDERER:-classic}" = filament ]; then
+                export MUJOCO_GL=egl
+            else
+                export MUJOCO_GL="${MUJOCO_GL:-osmesa}"
+            fi ;;
+    esac
 fi
 if command -v python3 >/dev/null; then
     python3 src/embodiedosworld/quickstart.py

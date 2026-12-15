@@ -73,7 +73,7 @@ class Collection:
                 rgb = np.frombuffer(image.rgb8, np.uint8).reshape(h, w, 3)
                 depth = np.frombuffer(image.depth_f32_le, "<f4").reshape(h, w)
             else:
-                rgb, depth = cam.render(), cam.render(depth=True)
+                rgb, depth = cam.render_rgbd()
             images.update({name + "_rgb": rgb, name + "_depth": depth,
                            name + "_valid": valid, name + "_K": cam.K,
                            name + "_T_world_camera": cam.T_world_camera})

@@ -25,8 +25,8 @@ def test_collection_dispatch_and_fault(tmp_path, monkeypatch):
         for camera in hw.cameras:
             monkeypatch.setattr(camera, "height", 2)
             monkeypatch.setattr(camera, "width", 4)
-            monkeypatch.setattr(camera, "render", lambda depth=False: np.full((2, 4), .123, np.float32)
-                                if depth else np.ones((2, 4, 3), np.uint8))
+            monkeypatch.setattr(camera, "render_rgbd", lambda: (np.ones((2, 4, 3), np.uint8),
+                                                                np.full((2, 4), .123, np.float32)))
         root = tmp_path / "episode"
         with pytest.raises(ValueError):
             Collection(root, hw, checker, 1001, "os")

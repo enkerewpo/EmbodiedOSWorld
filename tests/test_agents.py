@@ -674,8 +674,8 @@ def test_calibrated_pixel(monkeypatch, robot, camera):
     axial = np.full((480, 640), 1.2344)
     axial[0, :4] = [0, float("nan"), float("inf"), 1000]
     axial[20, 40] = .4128
-    monkeypatch.setattr("embodiedosworld.connect.tools.Camera.render", lambda cam, depth=False:
-                        axial if depth else np.zeros((480, 640, 3), dtype=np.uint8))
+    monkeypatch.setattr("embodiedosworld.connect.tools.Camera.render_rgbd", lambda cam:
+                        (np.zeros((480, 640, 3), dtype=np.uint8), axial))
     with Simulation(robot, kitchen="real") as sim:
         w = worker.Worker(sim, robot)
         def call(name, **params):

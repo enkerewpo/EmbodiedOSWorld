@@ -1,30 +1,77 @@
 # Rendering profiles and hardware ray tracing
 
-Start with the [ordinary quick start](setup.md). It does not install an RTX runtime, build native ray-tracing components, or require an NVIDIA GPU. If you leave `EOW_RENDER_PROFILE` unset, the old renderer and quality settings keep their existing behavior.
+## Setup {#setup}
 
-| `EOW_RENDER_PROFILE` | RGB and depth | Intended use |
+| Your computer | Choose | To try ray tracing |
 | --- | --- | --- |
-| `nogpu` | Classic RGB-D with software OpenGL | A fixed CPU-rendered baseline. Linux and WSL use OSMesa; macOS requires a software context and Windows requires Mesa software OpenGL. |
-| `gpu-fast` | Filament fast raster RGB and Classic depth | A lower-cost raster profile. |
-| `gpu-pbr` | Filament realistic PBR raster RGB and Classic depth | Higher-quality raster observations, not hardware ray tracing. |
-| `realtime-rt` | A hardware ray-traced RGB-D backend | Interactive experiments on a supported driver and GPU. |
-| `pathtrace-reference` | OVRTX offline PathTracing RGB-D | A fixed 32-samples-per-pixel reference. Use lockstep, not `--clock realtime`. |
+| No GPU | `nogpu` | Not available |
+| Mac with M1 or M2 | `gpu-pbr` | Not available |
+| Mac with M3 or later | `gpu-pbr` | `metal-rt` |
+| Linux with a Vulkan GPU | `gpu-pbr` | `vulkan-rt`, or `ovrtx` on NVIDIA RTX |
+| Windows with a GPU | `gpu-pbr` | `vulkan-rt` |
+| WSL2 | `nogpu`, or `gpu-pbr` if WSLg reaches the GPU | `vulkan-rt` if the probe passes |
 
-An explicit profile takes precedence over `EOW_RENDERER` and `EOW_RENDER_QUALITY`. It does not silently change algorithms. The names of the two Filament profiles do not prove acceleration: inspect the renderer's actual device. Set the variables **before** starting Python or the worker. In PowerShell, use syntax like `$env:EOW_RENDER_PROFILE = "nogpu"`.
+`nogpu` is the Classic renderer and `gpu-pbr` is Filament. Follow the [base setup](setup.md) first. Then set the profile and start the program in the same shell.
 
-On Linux and Windows, explicit `nogpu` leaves a CPU available for simulation where possible and caps the default llvmpipe worker count at eight. Set `LP_NUM_THREADS` before launch to override that count.
-
-## Find a ray-tracing backend
-
-From the repository root, install the desired backend below, then run:
+On macOS, Linux and WSL2:
 
 ```sh
-uv run --locked eow render-capabilities --require raytrace
+export EOW_RENDER_PROFILE=gpu-pbr
+./quickstart
 ```
 
-This reports accepted backends, attempted probes and the selected backend as JSON. Without `--require raytrace`, the command still reports an unavailable result; with it, that result exits with status 2. Each probe must complete a small native RGB-D draw. A Python import, a graphics loader, a GPU's marketing name and an advertised driver extension alone are insufficient. For the offline profile, add `--profile pathtrace-reference`.
+On Windows, in PowerShell:
 
-For `EOW_RT_BACKEND=auto`, discovery tries **Metal RT** on Apple Silicon, **OVRTX then Vulkan RT** on native Linux, and **Vulkan RT** on Windows or WSL. On WSL, OVRTX is not a supported deployment of this integration. Specify an exact backend for research (or `--backend` for the probe); a failed explicit request will not try a different renderer.
+```powershell
+$env:EOW_RENDER_PROFILE = "gpu-pbr"
+./quickstart.cmd
+```
+
+For ray tracing, build or install the [backend](#backend-details) once and name it:
+
+```sh
+export EOW_RENDER_PROFILE=realtime-rt EOW_RT_BACKEND=metal-rt
+./quickstart
+```
+
+On WSL2 with `gpu-pbr`, also set `EOW_FILAMENT_API=opengl`. `nogpu` needs OSMesa on Linux and WSL2, a software context on macOS, or Mesa software OpenGL on Windows.
+
+## Check what ran
+
+```sh
+uv run --locked eow render-capabilities
+```
+
+This probes hardware RT, not the renderer used by a running camera. To require a particular backend, use `eow render-capabilities --backend metal-rt --require raytrace` (or `vulkan-rt` or `ovrtx`). An unavailable backend exits with status 2 when `--require raytrace` is set. For the offline profile, add `--profile pathtrace-reference`.
+
+After a camera capture, inspect its actual renderer:
+
+```python
+sim.camera.capture()
+print(sim.camera.render_profile())
+```
+
+Check `rgb`, `depth`, `profile` and `classic_device`. Filament prints the name of the GPU when it starts, for example `[Apple M3]`. RT reports `backend`. A successful probe covers its small fixture, not every scene. An explicit profile overrides `EOW_RENDERER` and `EOW_RENDER_QUALITY`; an explicit RT backend fails rather than switching renderers.
+
+## What works today
+
+| Backend | Tested on | Result |
+| --- | --- | --- |
+| Metal RT | Apple M3 | Built, passed the probe, and drew RGB-D at 640 × 480. Median external camera capture time over 30 warm captures: 3.4 ms on the tabletop and 7.6 ms in the apartment. One bounce and no denoiser produce noisy images. Textures become one average color. The apartment is almost black, so use only the open tabletop for now. The modeled kitchen is refused because it has glass. |
+| Vulkan RT | Linux compilation only | Compiles on Linux. Not tested on a physical GPU yet. |
+| OVRTX | No physical RTX GPU test | Handles textures and glass in scene translation. Not tested on a physical RTX GPU yet. |
+
+![Filament and Metal RT on the same tabletop](media/filament-metal-rt.jpg)
+
+Left: Filament. Right: Metal RT. Both use the same tabletop and camera.
+
+Use Filament for training and evaluation images. Use Cycles for pictures and videos.
+
+## Backend details
+
+`gpu-fast` selects Filament fast RGB; `gpu-pbr` selects Filament PBR RGB. Both use Classic depth. `nogpu` uses software Classic RGB-D. `realtime-rt` uses the selected RT backend for RGB-D. `pathtrace-reference` uses OVRTX PathTracing at 32 samples per pixel in lockstep.
+
+Automatic RT discovery tries Metal RT on Apple Silicon, OVRTX then Vulkan RT on native Linux, and Vulkan RT on Windows or WSL. OVRTX is not supported under WSL.
 
 ### Metal RT (macOS)
 

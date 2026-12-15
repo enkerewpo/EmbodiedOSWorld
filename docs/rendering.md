@@ -1,14 +1,15 @@
 # Rendering
 
-The renderer changes the images, not the physics. Choose an explicit [rendering profile](render-profiles.md) to record a reproducible CPU, Filament or hardware ray-tracing configuration.
+The renderer changes images, not physics. Choose a configuration from the [setup table](render-profiles.md#setup), then check which backend actually ran.
 
-| Renderer | Looks | Needs | Use it for |
+| Renderer | Images | Needs | Use it for |
 | --- | --- | --- | --- |
-| Classic | Plain colors | Any computer | Tests and development |
-| Filament | Textures, reflections and sun shadows in real time | A Mac, or Linux with a Vulkan GPU | Camera images for your system |
-| [Native RT](render-profiles.md) | Metal RT, Vulkan RT or OVRTX realtime RGB-D | A GPU and driver that pass the specific backend probe | Ray-traced observations |
-| [Offline reference](render-profiles.md) | OVRTX PathTracing | An eligible native Linux RTX host | Lockstep high-sample reference |
-| [Cycles](replay.md) | Path traced, like a photograph | Blender, a few seconds to a minute per image | Pictures and videos |
+| Classic | Plain colors | Software OpenGL; no GPU needed | Tests and development |
+| Filament | Raster RGB with textures, reflections and shadows; Classic depth | A working graphics backend | Training and evaluation images |
+| [Metal RT](render-profiles.md#what-works-today) | Experimental RGB-D; noisy, averaged texture colors | Apple M3 or later; backend probe must pass | Open tabletop experiments only; apartment nearly black, modeled kitchen refused for glass |
+| [Vulkan RT](render-profiles.md#what-works-today) | Experimental RGB-D | Supported Vulkan RT GPU and driver | Compiles on Linux; no physical GPU test yet |
+| [NVIDIA OVRTX](render-profiles.md#what-works-today) | Experimental RGB-D; scene translation handles textures and glass | Supported RTX GPU on native Linux | No physical RTX GPU test yet; includes offline PathTracing |
+| [Cycles](replay.md) | Path tracing | Blender | Pictures and videos |
 
 | Filament | Cycles |
 | --- | --- |

@@ -228,7 +228,7 @@ Check the scene, solve the task once and show me the video.
 
 ## 渲染方式 {#choose-how-it-looks}
 
-渲染器可通过一项设置切换，不影响物理仿真。
+渲染器可通过一项设置切换，不影响物理仿真。各类计算机对应的命令见[设置表](render-profiles.md#setup)。
 
 <div class="catalog">
 
@@ -241,6 +241,8 @@ Check the scene, solve the task once and show me the video.
 </div>
 
 支持 Windows、macOS 和 Linux，GPU 为可选配置。作为对比，Isaac Sim 6.0 的最低配置为 [GeForce RTX 4080](comparison.md#where-it-runs)，ManiSkill3 的图像渲染依赖 GPU。[各场景的渲染速度](rendering.md#speed)列出了 Mac 与 NVIDIA 设备的实测数据。
+
+新增的 RGB-D 硬件光线追踪目前为实验功能，包括 Apple M3 及更新芯片上的 Metal、Vulkan 以及 NVIDIA OVRTX，测试情况见[当前验证情况](render-profiles.md#what-works-today)。
 
 ## 与其他仿真器比较 {#beside-other-simulators}
 

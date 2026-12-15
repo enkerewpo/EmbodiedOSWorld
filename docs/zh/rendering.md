@@ -1,14 +1,15 @@
 # 渲染
 
-切换渲染器会改变画面，不会改变物理仿真。使用显式[渲染档位](render-profiles.md)，可记录可复现的 CPU、Filament 或硬件光追配置。
+切换渲染器只改变图像，不改变物理仿真。请按[设置表](render-profiles.md#setup)选择配置，再检查实际使用的后端。
 
-| 渲染器 | 画面 | 需求 | 用途 |
+| 渲染器 | 图像 | 需求 | 用途与限制 |
 | --- | --- | --- | --- |
-| Classic | 纯色 | 任意计算机 | 测试和开发 |
-| Filament | 实时绘制贴图、反射和太阳阴影 | Mac，或带 Vulkan GPU 的 Linux | 为被测系统提供相机图像 |
-| [原生硬件光追](render-profiles.md) | Metal RT、Vulkan RT 或 OVRTX 实时 RGB-D | 通过后端探测的 GPU 和驱动 | 交互式光追观测 |
-| [离线参考](render-profiles.md) | OVRTX PathTracing | 支持 OVRTX 的原生 Linux RTX 主机 | 锁步高样本参考 |
-| [Cycles](replay.md) | 路径追踪，效果近似照片 | Blender，每张图像需几秒到一分钟 | 图片和视频 |
+| Classic | 纯色 | 软件 OpenGL，无需 GPU | 测试与开发 |
+| Filament | 含纹理、反射和阴影的光栅 RGB；Classic 深度 | 可用的图形后端 | 训练与评估图像 |
+| [Metal RT](render-profiles.md#what-works-today) | 实验性 RGB-D；有噪声，纹理简化为平均颜色 | Apple M3 或更新芯片，并通过后端探测 | 目前仅用于开放桌面；公寓几乎全黑，建模厨房因玻璃被拒绝 |
+| [Vulkan RT](render-profiles.md#what-works-today) | 实验性 RGB-D | 支持 Vulkan RT 的 GPU 和驱动 | 可在 Linux 编译，尚未在实体 GPU 测试 |
+| [NVIDIA OVRTX](render-profiles.md#what-works-today) | 实验性 RGB-D；场景转换支持纹理和玻璃 | 原生 Linux 上受支持的 RTX GPU | 尚未在实体 RTX GPU 测试；包含离线 PathTracing |
+| [Cycles](replay.md) | 路径追踪 | Blender | 图片与视频 |
 
 | Filament | Cycles |
 | --- | --- |
@@ -72,7 +73,7 @@ MUJOCO_GL=egl EGL_PLATFORM=surfaceless EOW_RENDERER=filament \
   uv run pytest -q tests/test_studio_lighting.py --basetemp out/studio-light-test
 ```
 
-跨机器比较固定采样 tick 的传感器帧，见 [RGB-D 验证](../rgbd-validation.md)（英文）。
+跨机器比较固定采样 tick 的传感器帧，见 [RGB-D 验证](rgbd-validation.md)。
 
 该档位不改变物理、相机标定、采样 tick 或 Classic 米制深度。训练前预烘焙并固定光照资源；要求观测条件一致的评测不要混用其他档位。CPU 软件 Vulkan 可作为离线渲染候选，但不能保证实时，也不能保证与 GPU 逐像素相同。即使是同一设备，不同进程也可能出现少量 RGB 差异；要求输入完全相同应回放同一份传感器帧。可用 `EOW_RENDERER=filament uv run pytest -q tests/test_render.py -k realistic` 对照运动目标的 RGB 与深度。
 

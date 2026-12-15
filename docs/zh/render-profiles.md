@@ -1,30 +1,77 @@
-# 渲染档位与硬件光追
+# 渲染档位与硬件光线追踪
 
-建议先运行[普通快速开始](setup.md)。它不会安装 RTX 运行时，也不会编译原生光追组件，不需要 NVIDIA GPU。不设置 `EOW_RENDER_PROFILE` 时，旧有渲染器和质量设置保持不变。
+## 设置表 {#setup}
 
-| `EOW_RENDER_PROFILE` | RGB 与深度 | 用途 |
+| 计算机 | 建议选择 | 试用光线追踪 |
 | --- | --- | --- |
-| `nogpu` | 软件 OpenGL 的 Classic RGB-D | 固定 CPU 基线。Linux 和 WSL 用 OSMesa；macOS 需软件上下文，Windows 需 Mesa 软件 OpenGL。 |
-| `gpu-fast` | Filament 快速光栅 RGB，Classic 深度 | 开销较低的光栅化。 |
-| `gpu-pbr` | Filament 真实感 PBR 光栅 RGB，Classic 深度 | 更高质量的光栅观测，不是硬件光追。 |
-| `realtime-rt` | 硬件光追后端的 RGB-D | 用于驱动与显卡支持的交互式试验。 |
-| `pathtrace-reference` | OVRTX 离线路径追踪 RGB-D | 每像素固定 32 个样本的参考档。使用锁步，不使用 `--clock realtime`。 |
+| 无 GPU | `nogpu` | 不支持 |
+| M1 或 M2 Mac | `gpu-pbr` | 不支持 |
+| M3 或更新的 Mac | `gpu-pbr` | `metal-rt` |
+| 配有 Vulkan GPU 的 Linux | `gpu-pbr` | `vulkan-rt`，NVIDIA RTX 显卡也可选 `ovrtx` |
+| 配有 GPU 的 Windows | `gpu-pbr` | `vulkan-rt` |
+| WSL2 | `nogpu`；WSLg 可访问 GPU 时选 `gpu-pbr` | 通过探测后可选 `vulkan-rt` |
 
-显式档位优先于 `EOW_RENDERER` 和 `EOW_RENDER_QUALITY`，不会静默切换算法。Filament 档位名称并不证明硬件加速，请检查实际渲染设备。请在启动 Python 或 worker **之前**设置变量。PowerShell 写法如 `$env:EOW_RENDER_PROFILE = "nogpu"`。
+`nogpu` 对应 Classic 渲染器，`gpu-pbr` 对应 Filament。请先完成[基础设置](setup.md)，再在同一终端中设置档位并启动程序。
 
-在 Linux 与 Windows 中，显式 `nogpu` 尽量为仿真留出一个 CPU，默认 llvmpipe 线程上限为八个。可在启动前通过 `LP_NUM_THREADS` 覆盖。
-
-## 探测光追后端
-
-在仓库根目录安装所需后端后运行：
+macOS、Linux 和 WSL2：
 
 ```sh
-uv run --locked eow render-capabilities --require raytrace
+export EOW_RENDER_PROFILE=gpu-pbr
+./quickstart
 ```
 
-命令以 JSON 返回探测记录和选中的后端。即使不可用也会输出 JSON；加 `--require raytrace` 时不可用退出码为 2。每个探测都必须通过小型原生 RGB-D 绘制，不能仅依据 Python 导入成功、加载器、显卡型号或驱动声明。探测离线档时加 `--profile pathtrace-reference`。
+Windows（PowerShell）：
 
-`EOW_RT_BACKEND=auto` 在 Apple Silicon 上尝试 **Metal RT**，原生 Linux 上按顺序尝试 **OVRTX、Vulkan RT**，Windows 和 WSL 上只尝试 **Vulkan RT**。本项目不在 WSL 下启用 OVRTX。科研运行建议指定后端；探测时可用 `--backend`，指定的后端失败时不会改用其他渲染器。
+```powershell
+$env:EOW_RENDER_PROFILE = "gpu-pbr"
+./quickstart.cmd
+```
+
+使用光线追踪时，先构建或安装一次相应的[后端](#backend-details)，再指定其名称：
+
+```sh
+export EOW_RENDER_PROFILE=realtime-rt EOW_RT_BACKEND=metal-rt
+./quickstart
+```
+
+在 WSL2 上使用 `gpu-pbr` 时，还需设置 `EOW_FILAMENT_API=opengl`。`nogpu` 在 Linux 和 WSL2 上需要 OSMesa，在 macOS 上需要软件上下文，在 Windows 上需要 Mesa 软件 OpenGL。
+
+## 确认实际渲染器 {#check-what-ran}
+
+```sh
+uv run --locked eow render-capabilities
+```
+
+该命令探测硬件光追能力，不代表运行中的相机实际使用了哪个渲染器。指定后端可用 `eow render-capabilities --backend metal-rt --require raytrace`，也可将后端替换为 `vulkan-rt` 或 `ovrtx`。设置 `--require raytrace` 后，不可用时退出码为 2。探测离线档位时加 `--profile pathtrace-reference`。
+
+拍摄一帧后检查相机报告：
+
+```python
+sim.camera.capture()
+print(sim.camera.render_profile())
+```
+
+检查 `rgb`、`depth`、`profile` 以及 `classic_device`；光追还会报告 `backend`。Filament 在启动时输出 GPU 名称，例如 `[Apple M3]`。探测成功仅适用于探测场景。显式档位优先于 `EOW_RENDERER` 和 `EOW_RENDER_QUALITY`；指定光追后端失败时会报错，不会切换渲染器。
+
+## 当前验证情况 {#what-works-today}
+
+| 后端 | 验证平台 | 结果 |
+| --- | --- | --- |
+| Metal RT | Apple M3 | 已构建、通过探测，并绘制 640 × 480 RGB-D。预热后连续 30 次外部相机拍摄的单次耗时中位数：桌面场景 3.4 ms，公寓 7.6 ms。仅一次反弹且无降噪器，图像有噪声；纹理被简化为单一平均颜色。公寓画面几乎全黑，目前仅建议用于开放桌面场景。建模厨房含有玻璃，因此被拒绝渲染。 |
+| Vulkan RT | 仅验证 Linux 编译 | 可在 Linux 上编译，尚未在实体 GPU 上测试。 |
+| OVRTX | 尚无实体 RTX GPU 测试 | 场景转换支持纹理和玻璃，尚未在实体 RTX GPU 上测试。 |
+
+![同一桌面场景的 Filament 与 Metal RT 对比](../media/filament-metal-rt.jpg)
+
+左侧为 Filament，右侧为 Metal RT；两者使用相同的桌面场景和相机。
+
+训练与评估图像建议使用 Filament；图片与视频建议使用 Cycles。
+
+## 后端说明 {#backend-details}
+
+`gpu-fast` 使用 Filament 快速 RGB，`gpu-pbr` 使用 Filament PBR RGB，两者均使用 Classic 深度。`nogpu` 使用软件 Classic RGB-D。`realtime-rt` 由选定光追后端生成 RGB-D。`pathtrace-reference` 在锁步模式下使用每像素 32 个样本的 OVRTX PathTracing。
+
+自动发现时，Apple Silicon 尝试 Metal RT，原生 Linux 依次尝试 OVRTX、Vulkan RT，Windows 和 WSL 尝试 Vulkan RT。本集成不支持在 WSL 下运行 OVRTX。
 
 ### Metal RT（macOS）
 

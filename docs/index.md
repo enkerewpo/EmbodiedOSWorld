@@ -228,7 +228,7 @@ Check the scene, solve the task once and show me the video.
 
 ## Choose how it looks
 
-One setting changes the renderer. The physics stays the same.
+One setting changes the renderer. The physics stays the same. The [setup table](render-profiles.md#setup) has the command for your computer.
 
 <div class="catalog">
 
@@ -241,6 +241,8 @@ One setting changes the renderer. The physics stays the same.
 </div>
 
 It runs on Windows, macOS and Linux, and a GPU is optional. Isaac Sim 6.0 asks for [at least a GeForce RTX 4080](comparison.md#where-it-runs), and ManiSkill3 needs a GPU to draw. [How fast each scene runs](rendering.md#speed) has measurements from a Mac and an NVIDIA computer.
+
+Hardware ray tracing for color and depth is new and experimental: Metal on an Apple M3 or later, Vulkan, and NVIDIA OVRTX. [What works today](render-profiles.md#what-works-today) lists what we have tested.
 
 ## Beside other simulators
 

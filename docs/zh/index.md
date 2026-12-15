@@ -242,8 +242,6 @@ Check the scene, solve the task once and show me the video.
 
 支持 Windows、macOS 和 Linux，GPU 为可选配置。作为对比，Isaac Sim 6.0 的最低配置为 [GeForce RTX 4080](comparison.md#where-it-runs)，ManiSkill3 的图像渲染依赖 GPU。[各场景的渲染速度](rendering.md#speed)列出了 Mac 与 NVIDIA 设备的实测数据。
 
-新增的 RGB-D 硬件光线追踪目前为实验功能，包括 Apple M3 及更新芯片上的 Metal、Vulkan 以及 NVIDIA OVRTX，测试情况见[当前验证情况](render-profiles.md#what-works-today)。
-
 ## 与其他仿真器比较 {#beside-other-simulators}
 
 现有项目分别实现了街道与房屋的连通、建筑生成或由智能体控制机器人。EmbodiedOSWorld 将这些能力置于同一场景，其中的操作均由机器人完成。

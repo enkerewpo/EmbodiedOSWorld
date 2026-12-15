@@ -2,7 +2,7 @@
 
 ## Setup {#setup}
 
-| Your computer | Choose | To try ray tracing |
+| Your computer | Choose | Ray tracing (in development) |
 | --- | --- | --- |
 | No GPU | `nogpu` | Not available |
 | Mac with M1 or M2 | `gpu-pbr` | Not available |
@@ -57,13 +57,9 @@ Check `rgb`, `depth`, `profile` and `classic_device`. Filament prints the name o
 
 | Backend | Tested on | Result |
 | --- | --- | --- |
-| Metal RT | Apple M3 | Built, passed the probe, and drew RGB-D at 640 × 480. Median external camera capture time over 30 warm captures: 3.4 ms on the tabletop and 7.6 ms in the apartment. One bounce and no denoiser produce noisy images. Textures become one average color. The apartment is almost black, so use only the open tabletop for now. The modeled kitchen is refused because it has glass. |
+| Metal RT | Apple M3 | Not ready for use. Built, passed the probe, and drew RGB-D at 640 × 480. Median external camera capture time over 30 warm captures: 3.4 ms on the tabletop and 7.6 ms in the apartment. One bounce and no denoiser produce noisy images. Textures become one average color. The apartment is almost black, so use only the open tabletop for now. The modeled kitchen is refused because it has glass. |
 | Vulkan RT | Linux compilation only | Compiles on Linux. Not tested on a physical GPU yet. |
 | OVRTX | No physical RTX GPU test | Handles textures and glass in scene translation. Not tested on a physical RTX GPU yet. |
-
-![Filament and Metal RT on the same tabletop](media/filament-metal-rt.jpg)
-
-Left: Filament. Right: Metal RT. Both use the same tabletop and camera.
 
 Use Filament for training and evaluation images. Use Cycles for pictures and videos.
 

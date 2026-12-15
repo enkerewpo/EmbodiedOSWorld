@@ -79,7 +79,7 @@ static void create_scene(EOWMetalState *state, const EowMesh *meshes, uint32_t c
     require(count > 0 && meshes, "Metal ray tracing requires at least one triangle mesh");
     std::vector<MeshInfo> material(count);
     size_t vertices = 0, triangles = 0, texels = 256;
-    std::unordered_map<const uint8_t *, uint32_t> texture_mesh;
+    std::unordered_map<const uint8_t *, uint32_t> texture_mesh, roughness_mesh;
     for (uint32_t i=0; i<count; ++i) {
         const EowMesh &mesh = meshes[i];
         require(mesh.positions && mesh.triangles && mesh.normals && mesh.uvs && mesh.vertex_count && mesh.triangle_count,
@@ -89,6 +89,8 @@ static void create_scene(EOWMetalState *state, const EowMesh *meshes, uint32_t c
         std::copy(mesh.rgb, mesh.rgb+3, material[i].base_roughness);
         material[i].base_roughness[3] = mesh.roughness;
         material[i].metal_pad[0] = mesh.metallic;
+        material[i].metal_pad[1] = mesh.casts_shadow ? 1.f : 0.f;
+        material[i].metal_pad[2] = mesh.emission;
         require(mesh.texture ? mesh.texture_width && mesh.texture_height :
                 !mesh.texture_width && !mesh.texture_height, "Invalid Metal texture dimensions");
         if (mesh.texture) {
@@ -106,6 +108,24 @@ static void create_scene(EOWMetalState *state, const EowMesh *meshes, uint32_t c
             }
             material[i].texture_info[1] = mesh.texture_width;
             material[i].texture_info[2] = mesh.texture_height;
+        }
+        require(mesh.roughness_texture ? mesh.roughness_width && mesh.roughness_height :
+                !mesh.roughness_width && !mesh.roughness_height, "Invalid Metal roughness dimensions");
+        if (mesh.roughness_texture) {
+            auto [entry, added] = roughness_mesh.emplace(mesh.roughness_texture, i);
+            if (added) {
+                const uint64_t pixels = uint64_t(mesh.roughness_width)*mesh.roughness_height;
+                require(pixels <= UINT32_MAX-texels, "Too many Metal roughness texels");
+                material[i].roughness_info[0] = uint32_t(texels);
+                texels += pixels;
+            } else {
+                const EowMesh &first = meshes[entry->second];
+                require(first.roughness_width == mesh.roughness_width && first.roughness_height == mesh.roughness_height,
+                        "Inconsistent shared Metal roughness dimensions");
+                material[i].roughness_info[0] = material[entry->second].roughness_info[0];
+            }
+            material[i].roughness_info[1] = mesh.roughness_width;
+            material[i].roughness_info[2] = mesh.roughness_height;
         }
         vertices += mesh.vertex_count;
         triangles += mesh.triangle_count;
@@ -131,6 +151,11 @@ static void create_scene(EOWMetalState *state, const EowMesh *meshes, uint32_t c
         const EowMesh &mesh = meshes[index];
         std::memcpy(static_cast<uint32_t *>(state.texels.contents)+material[index].texture_info[0],
                     pixels, size_t(mesh.texture_width)*mesh.texture_height*sizeof(uint32_t));
+    }
+    for (const auto &[pixels, index] : roughness_mesh) {
+        const EowMesh &mesh = meshes[index];
+        std::memcpy(static_cast<uint32_t *>(state.texels.contents)+material[index].roughness_info[0],
+                    pixels, size_t(mesh.roughness_width)*mesh.roughness_height*sizeof(uint32_t));
     }
 
     auto *descriptors = [NSMutableArray<MTLPrimitiveAccelerationStructureDescriptor *> array];
@@ -208,7 +233,8 @@ static void update_instances(EOWMetalState *state, id<MTLCommandBuffer> command,
         MTLAccelerationStructureInstanceDescriptor &instance = instances[i];
         std::memcpy(&instance.transformationMatrix, columns, sizeof(columns));
         instance.options = MTLAccelerationStructureInstanceOptionOpaque;
-        instance.mask = 0xff;
+        // Bit 0 is camera/ordinary rays; bit 1 is physical shadow visibility.
+        instance.mask = 1u | (static_cast<const MeshInfo *>(state.materials.contents)[i].metal_pad[1] > .5f ? 2u : 0u);
         instance.accelerationStructureIndex = i;
         instance.intersectionFunctionTableOffset = 0;
     }
@@ -232,6 +258,7 @@ extern "C" void *eow_metal_create(const char *shader_path, uint32_t width, uint3
         @try {
             try {
                 require(width > 0 && height > 0 && shader_path, "Invalid Metal image dimensions or shader path");
+                require(uint64_t(width)*height <= UINT32_MAX/(4*SCALE*SCALE), "Metal image is too large");
                 EOWMetalState *state = [EOWMetalState new];
                 state.device = hardware_device();
                 state.queue = [state.device newCommandQueue];
@@ -270,7 +297,7 @@ extern "C" void *eow_metal_create(const char *shader_path, uint32_t width, uint3
     }
 }
 
-extern "C" uint32_t eow_metal_abi() { return 3; }
+extern "C" uint32_t eow_metal_abi() { return 8; }
 
 extern "C" int eow_metal_render(void *handle, const float *transforms, int update,
                                  const float *cameras, uint32_t nview,
@@ -282,14 +309,17 @@ extern "C" int eow_metal_render(void *handle, const float *transforms, int updat
                 require(handle && transforms && cameras && rgba && depth && nview>0 && (!light_count || lights),
                         "Missing Metal RGB-D input or output buffer");
                 EOWMetalState *state = (__bridge EOWMetalState *)handle;
-                const size_t pixels = size_t(state.width)*state.height*nview;
-                require(pixels <= UINT32_MAX, "Metal RGB-D batch is too large");
+                const uint64_t frame_pixels = uint64_t(state.width)*state.height;
+                require(frame_pixels <= UINT32_MAX/(4*SCALE*SCALE)/nview, "Metal RGB-D batch is too large");
+                const size_t pixels = frame_pixels*nview;
+                require(pixels <= state.device.maxBufferLength/(SCALE*SCALE*16*sizeof(float)),
+                        "Metal supersampled RGB buffer exceeds the device maximum length");
                 if (state.cameraCapacity < nview) {
                     state.cameras = buffer(state.device, nview*camera_bytes, MTLResourceStorageModeShared);
                     state.rgba = buffer(state.device, pixels*4, MTLResourceStorageModeShared);
                     state.depth = buffer(state.device, pixels*sizeof(float), MTLResourceStorageModeShared);
-                    state.rawColor = buffer(state.device, pixels*16*sizeof(float), MTLResourceStorageModePrivate);
-                    state.guide = buffer(state.device, pixels*8*sizeof(float), MTLResourceStorageModePrivate);
+                    state.rawColor = buffer(state.device, pixels*SCALE*SCALE*16*sizeof(float), MTLResourceStorageModePrivate);
+                    state.guide = buffer(state.device, pixels*SCALE*SCALE*8*sizeof(float), MTLResourceStorageModePrivate);
                     state.cameraCapacity = nview;
                 }
                 std::memcpy(state.cameras.contents, cameras, nview*camera_bytes);
@@ -315,7 +345,7 @@ extern "C" int eow_metal_render(void *handle, const float *transforms, int updat
                 [encoder setBuffer:state.cameras offset:0 atIndex:5];
                 [encoder setBuffer:state.rgba offset:0 atIndex:6];
                 [encoder setBuffer:state.depth offset:0 atIndex:7];
-                const ImageSize size{state.width,state.height,nview,light_count};
+                const ImageSize size{SCALE*state.width,SCALE*state.height,nview,light_count};
                 [encoder setBytes:&size length:sizeof(size) atIndex:8];
                 [encoder setBuffer:state.lights offset:0 atIndex:9];
                 [encoder setBuffer:state.normals offset:0 atIndex:10];
@@ -326,12 +356,12 @@ extern "C" int eow_metal_render(void *handle, const float *transforms, int updat
                 const NSUInteger w = state.pipeline.threadExecutionWidth;
                 const NSUInteger h = std::max(NSUInteger(1), std::min(NSUInteger(4),
                     state.pipeline.maxTotalThreadsPerThreadgroup/w));
-                [encoder dispatchThreads:MTLSizeMake(state.width,state.height,nview)
+                [encoder dispatchThreads:MTLSizeMake(size.width,size.height,nview)
                      threadsPerThreadgroup:MTLSizeMake(w,h,1)];
                 [encoder endEncoding];
                 // Each encoder completes its writes before the next reads the
                 // tracked ping-pong buffers. No CPU waits between filter passes.
-                for (uint32_t stage=0; stage<6; ++stage) {
+                for (uint32_t stage=0; stage<9; ++stage) {
                     encoder = [command computeCommandEncoder];
                     require(encoder != nil, "Could not start Metal RGB filter encoder");
                     [encoder setComputePipelineState:state.filterPipeline];
@@ -344,7 +374,7 @@ extern "C" int eow_metal_render(void *handle, const float *transforms, int updat
                     const NSUInteger fw = state.filterPipeline.threadExecutionWidth;
                     const NSUInteger fh = std::max(NSUInteger(1), std::min(NSUInteger(4),
                         state.filterPipeline.maxTotalThreadsPerThreadgroup/fw));
-                    [encoder dispatchThreads:MTLSizeMake(state.width,state.height,nview)
+                    [encoder dispatchThreads:MTLSizeMake(size.width/(stage == 8 ? SCALE : 1),size.height/(stage == 8 ? SCALE : 1),nview)
                          threadsPerThreadgroup:MTLSizeMake(fw,fh,1)];
                     [encoder endEncoding];
                 }

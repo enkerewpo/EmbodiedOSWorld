@@ -2,30 +2,37 @@
 
 from dataclasses import dataclass
 from functools import cache
+from pathlib import Path
 
 import numpy as np
 
 
-@cache
-def _studio_environment():
-    from .ibl import _radiance
-    from .studio import STUDIO
+SAMPLES_PER_PIXEL = 64
+MAX_BOUNCES = 4
+ATROUS_PASSES = 5
+COLOR_FILTER = f"demodulated-atrous-{ATROUS_PASSES}-depth-normal-variance-fxaa-2x2"
 
-    rgb = _radiance(STUDIO)
-    h, w, _ = rgb.shape
-    theta, phi = np.meshgrid((np.arange(w)+.5)*2*np.pi/w-np.pi,
-                            (np.arange(h)+.5)*np.pi/h)
-    weight = np.sin(phi)
-    # The bright emitters are represented by direct lights. Fit their residual
-    # broad fill using the same 98th-percentile split as studio_key.
-    luma = rgb @ [.2126, .7152, .0722]
-    rgb *= np.minimum(1., np.percentile(luma, 98)/np.maximum(luma, 1e-8))[..., None]
-    # First-order radiance SH, with the panorama's Y-up -> world Z-up rotation.
-    basis = (np.ones_like(phi), 3*weight*np.cos(theta),
-             -3*weight*np.sin(theta), 3*np.cos(phi))
-    packet = np.zeros((1, 4, 4), dtype=np.float32)
-    packet[0, :, :3] = [np.einsum("ij,ijk->k", b*weight, rgb)/weight.sum() for b in basis]
-    packet[0, 0, 3] = 4
+
+@cache
+def _environment(path, strength, clamp):
+    from .ibl import _radiance
+    # Integrate small HDR texel blocks, retaining the physical panorama rather
+    # than a local unoccluded irradiance approximation.
+    image = np.minimum(_radiance(Path(path)), clamp)
+    h, w = image.shape[:2]
+    factor = max(1, (w+2047)//2048)
+    # Area-average partial edge blocks too, without dropping panorama coverage.
+    if factor > 1:
+        rows, cols = np.arange(0,h,factor), np.arange(0,w,factor)
+        image = np.add.reduceat(np.add.reduceat(image,rows,axis=0),cols,axis=1)
+        counts = np.minimum(factor,h-rows)[:,None]*np.minimum(factor,w-cols)[None,:]
+        image = image/counts[...,None]
+    image = image*strength
+    h,w = image.shape[:2]
+    packet = np.zeros((-(-h*w//4)+1,4,4),np.float32)  # four texels in each packet
+    packet[:-1].reshape(-1,4)[:h*w,:3] = image.reshape(-1,3)
+    packet[-1,0] = [0,w,h,4]  # first texel is filled when direct lights are prepended
+    packet.setflags(write=False)
     return packet
 
 
@@ -40,6 +47,9 @@ class Mesh:
     normals: np.ndarray | None = None
     uv: np.ndarray | None = None
     texture: np.ndarray | None = None
+    casts_shadow: bool = True
+    emission: float = 0.
+    roughness_texture: np.ndarray | None = None
 
 
 def mesh_normals(normals, positions):
@@ -82,19 +92,18 @@ class RigidScene:
     material_mode = "opaque-pbr-color-texture"
 
     def __init__(self, model, data):
-        from .studio import parts, real_room
-        from ..scenes.environments import layout
+        from .studio import parts
+        from .lighting import build_lighting
 
         if model.nflex:
             raise ValueError("Portable hardware RT does not yet support deformable flex geometry")
         draws, images = parts(model)
         self.model = model
-        space = layout(model)
-        self.environment = _studio_environment() if not (space or real_room(model)) else None
-        # Model diffuse uses unit irradiance, not Filament's lux/lumen values.
-        # Retain Studio's indoor exposure compensation on that normalized scale.
-        ev = (0.82 if space == "patio" else 1.19) if space else (0.82 if real_room(model) else 0.0)
-        self.exposure = float(2**ev)
+        self.lighting = build_lighting(model, data)
+        self.exposure = 1.  # the common HDR output stage applies the rig's EV
+        self.environment = _environment(self.lighting.environment_image,
+                                        self.lighting.environment_strength,
+                                        self.lighting.environment_clamp)
         meshes, geom_ids, textures = [], [], {}
         for part in draws:
             vertices, normals, uv, faces = part.mesh
@@ -104,6 +113,8 @@ class RigidScene:
                 continue
             if part.color[3] < .999:
                 raise ValueError(f"Portable hardware RT does not yet support translucent geometry: {part.name}")
+            if "emissive" in part.maps:
+                raise ValueError(f"Portable hardware RT does not yet support emissive textures: {part.name}")
             vertices = np.ascontiguousarray(vertices, dtype=np.float32)
             indices = np.asarray(faces)
             if (vertices.ndim != 2 or vertices.shape[1] != 3 or not np.isfinite(vertices).all()
@@ -120,11 +131,23 @@ class RigidScene:
                 if key not in textures:
                     textures[key] = color_texture(images[key])
                 texture = textures[key]
+            roughness_texture = None
+            role = "roughness" if "roughness" in part.maps else "orm" if "orm" in part.maps else None
+            if role:
+                key = (role, part.maps[role])
+                if key not in textures:
+                    pixels = images[part.maps[role]]
+                    # Cycles Non-Color: ORM green; scalar RGB maps use luminance.
+                    if pixels.ndim == 3:
+                        pixels = (pixels[..., 1] if role == "orm" else
+                                  np.rint(pixels[..., :3] @ np.array([.2126, .7152, .0722])))
+                    textures[key] = color_texture(np.asarray(pixels, dtype=np.uint8))
+                roughness_texture = textures[key]
             rgb = np.ascontiguousarray(np.clip(rgb, 0, 1), dtype=np.float32)
             for array in (vertices, faces, rgb, normals, uv):
                 array.setflags(write=False)
             meshes.append(Mesh(vertices, faces, rgb, float(np.clip(part.rough, .03, 1)),
-                               float(np.clip(part.metal, 0, 1)), normals, uv, texture))
+                               float(np.clip(part.metal, 0, 1)), normals, uv, texture, part.cast_shadow, part.emission, roughness_texture))
             geom_ids.append(-1 if part.geom is None else int(part.geom))
         if not meshes:
             raise ValueError("Portable hardware RT requires renderable triangles")
@@ -144,52 +167,28 @@ class RigidScene:
         return transforms
 
     def lights(self, data):
-        """Pack active model lights as four float4s, refreshed for every frame.
-
-        Types are directional=0, point=1, spot=2, ambient=3 and environment SH=4. MuJoCo diffuse is scaled
-        by pi so a Lambert surface under a normal light retains its diffuse
-        color. Authored ambient is constant irradiance; direct lights always
-        test visibility. diffuse.w is emitter radius (radians for the sun,
-        meters otherwise), rather than the old arbitrary 9-degree sun disk.
-        """
-        model = self.model
-        ids = np.flatnonzero(model.light_active)
-        result = np.zeros((len(ids), 4, 4), dtype=np.float32)
-        if hasattr(model, "light_type"):
-            import mujoco as mj
-            types = model.light_type[ids]
-            enum = mj.mjtLightType
-            if np.any(~np.isin(types, [int(enum.mjLIGHT_DIRECTIONAL), int(enum.mjLIGHT_POINT),
-                                      int(enum.mjLIGHT_SPOT)])):
-                raise ValueError("Portable hardware RT supports directional, point and spot model lights")
-            directional = types == int(enum.mjLIGHT_DIRECTIONAL)
-            spot = (types == int(enum.mjLIGHT_SPOT)) & (model.light_cutoff[ids] < 90)
-        else:
-            directional = model.light_directional[ids].astype(bool)
-            spot = ~directional & (model.light_cutoff[ids] < 90)
-        result[:, 0, :3] = data.light_xpos[ids]
-        result[:, 0, 3] = np.where(directional, 0, np.where(spot, 2, 1))
-        direction = np.asarray(data.light_xdir[ids], dtype=np.float64)
-        length = np.linalg.norm(direction, axis=1, keepdims=True)
-        if np.any((directional | spot) & (length[:, 0] < 1e-12)):
-            raise ValueError("Portable hardware RT light direction must be nonzero")
-        result[:, 1, :3] = np.divide(direction, length, out=np.zeros_like(direction), where=length > 1e-12)
-        result[:, 1, 3] = np.cos(np.deg2rad(model.light_cutoff[ids]))
-        result[:, 2, :3] = np.maximum(model.light_diffuse[ids], 0) * np.pi
-        radius = np.asarray(getattr(model, "light_bulbradius", np.full(len(model.light_active), .02)))
-        result[:, 2, 3] = np.where(directional, .00465, np.maximum(radius[ids], 0))
-        result[:, 3, :3] = np.maximum(model.light_attenuation[ids], 0)
-        result[:, 3, 3] = np.maximum(model.light_exponent[ids], 0)
-        ambient = np.maximum(getattr(model, "light_ambient", np.zeros((len(model.light_active), 3)))[ids], 0).sum(axis=0)
-        if np.any(ambient):
-            fill = np.zeros((1, 4, 4), dtype=np.float32)
-            fill[0, 0, 3] = 3
-            fill[0, 2, :3] = ambient
-            result = np.concatenate((result, fill))
-        if getattr(self, "environment", None) is not None:
-            result = np.concatenate((result, self.environment))
-        if not np.isfinite(result).all():
-            raise ValueError("Non-finite portable RT model light")
+        """Radiometric emitters followed by a visibility-tested HDR panorama."""
+        from .lighting import IES_SAMPLES
+        direct = self.lighting.lights
+        profile = np.zeros((len(IES_SAMPLES) if any(l.ies for l in direct) else 0,4,4),np.float32)
+        if len(profile):
+            profile[:,0,:2] = IES_SAMPLES
+        result = np.zeros((len(direct),4,4),np.float32)
+        for record, light in zip(result,direct):
+            record[0,:3] = light.position
+            record[0,3] = dict(sun=0,point=1,disk=2,rectangle=3)[light.kind]
+            direction = np.asarray(light.direction,float)
+            record[1,:3] = direction/np.linalg.norm(direction)
+            record[1,3] = light.ies
+            record[2,:3] = np.asarray(light.color)*light.power
+            record[2,3] = np.tan(light.angle/2) if light.kind == "sun" else light.size[0]/2
+            record[3,0] = light.size[1]/2
+            record[3,1] = light.ies_scale if light.ies else 0.
+            if light.ies:
+                record[3,2:] = [len(direct), len(profile)]
+        result = np.concatenate((result,profile,self.environment))
+        result[-1,0,0] = len(direct)+len(profile)
+        result[-1,1,0] = len(direct)
         return result
 
     def camera(self, data, name, width, height):

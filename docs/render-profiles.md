@@ -57,13 +57,13 @@ Check `rgb`, `depth`, `profile` and `classic_device`. Filament prints the name o
 
 | Backend | Tested on | Result |
 | --- | --- | --- |
-| Metal RT | Apple M3 | Draws RGB-D with textures, soft shadows and one bounce, four samples per pixel and a denoiser. Median external camera capture over 20 warm captures at 640 × 480: 17 ms on the tabletop and 31 ms in the apartment. Filament took 5 ms and 17 ms on the same computer. Glass is not supported yet, so the modeled kitchen, the library and the street are refused. |
-| Vulkan RT | Not tested on a GPU | Has the same shading changes as Metal RT, but the new shader has not been compiled or run yet. |
-| OVRTX | No physical RTX GPU test | Handles textures and glass in scene translation. Not tested on a physical RTX GPU yet. |
+| Metal RT | Apple M3 | Draws RGB-D with textures, soft shadows, reflections and up to four bounces. It traces 64 samples per pixel and denoises them. A 640 × 480 picture takes about 0.4 s on the tabletop and 2.3 s in the apartment, so it is for still pictures, not for live views. Glass and glowing textures are not supported yet, so the modeled kitchen, the library and the street are refused. |
+| Vulkan RT | Not tested on a GPU | Uses the same method as Metal RT, but the shader has not been compiled or run yet. |
+| OVRTX | GeForce RTX 2060, Linux | Draws the tabletop, the apartment and the modeled kitchen, with textures and glass. In its real-time mode, a 640 × 480 picture takes about 0.1 s. In path tracing mode it takes 5 to 9 s. |
 
-![The tabletop and the apartment in Filament and in Metal RT](media/filament-metal-rt.jpg)
+![The tabletop and the apartment in Cycles, Metal RT and OVRTX](media/ray-tracing.jpg)
 
-Left: Filament. Right: Metal RT. The camera is the same in each row, both on an Apple M3.
+From left to right: Cycles as the reference, Metal RT, and OVRTX in path tracing mode. All three use the same lights, camera and scene state.
 
 Use Filament for training and evaluation images. Use Cycles for pictures and videos.
 

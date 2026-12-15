@@ -17,6 +17,8 @@ from threading import Lock
 
 import numpy as np
 
+from .portable_rt_scene import SAMPLES_PER_PIXEL, MAX_BOUNCES, COLOR_FILTER
+
 _SOURCES = Path(__file__).with_name("metal_rt")
 _BUILD_HINT = "python -m embodiedosworld.rendering.metal_rt_backend --build"
 _F32 = POINTER(c_float)
@@ -24,7 +26,7 @@ _U32 = POINTER(c_uint32)
 _U8 = POINTER(c_uint8)
 _TEXT = POINTER(c_char)
 _ERROR_SIZE = 2048
-_ABI = 3
+_ABI = 8
 
 
 class _Mesh(Structure):
@@ -39,6 +41,8 @@ class _Mesh(Structure):
         ("normals", _F32),
         ("uvs", _F32), ("texture", _U8),
         ("texture_width", c_uint32), ("texture_height", c_uint32),
+        ("casts_shadow", c_uint32), ("emission", c_float),
+        ("roughness_texture", _U8), ("roughness_width", c_uint32), ("roughness_height", c_uint32),
     ]
 
 
@@ -52,7 +56,7 @@ def _require_mac():
 
 def _library_path():
     key = sha256()
-    key.update(b"eow-metal-abi-v3-macos14-arm64")
+    key.update(b"eow-metal-abi-v7-macos14-arm64")
     for file in ("abi.h", "host.mm", "trace.metal"):
         key.update((_SOURCES / file).read_bytes())
     default = Path.home() / "Library" / "Caches"
@@ -132,9 +136,15 @@ def _mesh_buffers(meshes):
                                     or not texture.flags.c_contiguous or min(texture.shape[:2]) < 1
                                     or texture.shape[0] * texture.shape[1] >= 2**32):
             raise ValueError(f"Invalid Metal color texture for mesh {i}")
+        roughness_texture = mesh.roughness_texture
+        if roughness_texture is not None and (roughness_texture.ndim != 3 or roughness_texture.shape[2] != 4
+                or roughness_texture.dtype != np.uint8 or not roughness_texture.flags.c_contiguous
+                or min(roughness_texture.shape[:2]) < 1):
+            raise ValueError(f"Invalid Metal roughness texture for mesh {i}")
         rgb = np.asarray(mesh.rgb, dtype=np.float32)
-        rough, metallic = float(mesh.roughness), float(mesh.metallic)
-        if (rgb.shape != (3,) or not np.isfinite(rgb).all() or not np.isfinite([rough, metallic]).all()):
+        rough, metallic, emission = float(mesh.roughness), float(mesh.metallic), float(mesh.emission)
+        if (rgb.shape != (3,) or not np.isfinite(rgb).all()
+                or not np.isfinite([rough, metallic, emission]).all() or emission < 0):
             raise ValueError(f"Invalid Metal material for mesh {i}")
         native[i] = _Mesh(
             positions.ctypes.data_as(_F32), len(positions),
@@ -143,8 +153,12 @@ def _mesh_buffers(meshes):
             normals.ctypes.data_as(_F32),
             uv.ctypes.data_as(_F32), texture.ctypes.data_as(_U8) if texture is not None else None,
             texture.shape[1] if texture is not None else 0, texture.shape[0] if texture is not None else 0,
+            int(mesh.casts_shadow), emission,
+            roughness_texture.ctypes.data_as(_U8) if roughness_texture is not None else None,
+            roughness_texture.shape[1] if roughness_texture is not None else 0,
+            roughness_texture.shape[0] if roughness_texture is not None else 0,
         )
-        arrays.append((positions, triangles, normals, uv, texture))
+        arrays.append((positions, triangles, normals, uv, texture, roughness_texture))
     return native, arrays
 
 
@@ -174,7 +188,7 @@ class MetalRenderer:
 
         if not isinstance(width, int) or not isinstance(height, int) or min(width, height) < 1:
             raise ValueError("Metal requires positive integer image dimensions")
-        if width * height >= 2**32:
+        if width * height > (2**32-1)//16:
             raise ValueError("Metal image dimensions exceed the native RGB-D buffer")
         self._library = _native()
         self._width, self._height = width, height
@@ -203,7 +217,7 @@ class MetalRenderer:
         names = tuple(dict.fromkeys(cameras))
         if not names:
             raise ValueError("Metal ray tracing needs at least one camera")
-        if len(names) * self._width * self._height >= 2**32:
+        if len(names) * self._width * self._height > (2**32-1)//16:
             raise ValueError("Metal RGB-D batch exceeds the native pixel index")
         with self._lock:
             if not self._handle:
@@ -230,7 +244,8 @@ class MetalRenderer:
                 raise RuntimeError("Metal kernel returned invalid axial depth")
             self._last_poses = transforms.copy()
             self._rendered = True
-            rgb = np.ascontiguousarray(rgba[..., :3])
+            from .display import unpack_hdr
+            rgb = unpack_hdr(rgba.view(np.uint32)[..., 0], self._scene.lighting)
             return {name: (rgb[i], depth[i]) for i, name in enumerate(names)}
 
     def render_rgbd(self, data, camera):
@@ -242,10 +257,10 @@ class MetalRenderer:
         return {
             "backend": "metal", "api": "metal", "hardware": True, "mode": "hardware-ray-tracing",
             "device": self._device, "gpu_family": "Apple9+", "width": self._width, "height": self._height,
-            "rgb": "metal", "depth": "metal", "max_bounces": 1, "history": False,
-            "depth_units": "axial-meters", "depth_no_hit": 0., "lighting": "model-lights-studio-sh-neutral-v4",
-            "samples_per_pixel": 4, "depth_samples_per_pixel": 1, "temporal_history": False,
-            "color_filter": "demodulated-atrous-3-depth-normal-variance-fxaa",
+            "rgb": "metal", "depth": "metal", "max_bounces": MAX_BOUNCES, "history": False,
+            "depth_units": "axial-meters", "depth_no_hit": 0., "lighting": "shared-cycles-radiometry-v6",
+            "samples_per_pixel": SAMPLES_PER_PIXEL, "depth_samples_per_pixel": 1, "temporal_history": False,
+            "color_filter": COLOR_FILTER,
             "exposure": getattr(self._scene, "exposure", 1.0),
             "backend_abi": _ABI,
             "material_mode": self._scene.material_mode, "shader_sha256": self._shader_sha256,

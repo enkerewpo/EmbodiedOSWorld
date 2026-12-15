@@ -37,6 +37,22 @@ class Part:
     glow: float = -1.
     inward_positive: bool = False
 
+    @property
+    def visible_secondary(self):
+        """Scenery cards are camera backdrops, not indirect light sources."""
+        return "/fixture:horizon:" not in self.name
+
+    @property
+    def emission(self):
+        """Cycles' scalar and textured emission strengths."""
+        return (.9 if self.glow > 0 else self.glow) if "emissive" in self.maps else 4. if self.glow > 0 else 0.
+
+    @property
+    def cast_shadow(self):
+        """Keep visual backdrops and glazing out of shadow rays, not camera rays."""
+        return (self.color[3] >= .5 and self.visible_secondary
+                and "/fixture:pane:" not in self.name)
+
 
 def _mesh(model, i):
     p, f, n, uv = _geometry(model, i)

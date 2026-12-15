@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix
 import numpy as np
 
 
@@ -223,39 +223,6 @@ def construct():
         return target
 
 
-def lighting():
-    scene.world.use_nodes = True
-    tree = scene.world.node_tree
-    env = tree.nodes.new("ShaderNodeTexEnvironment")
-    env.image = bpy.data.images.load(cfg["park"])
-    sky = env.outputs[0]
-    if cfg.get("scene"):
-        # Split off the HDR sun disc. Without a clamp it casts a second,
-        # lower shadow in addition to the resolved directional source.
-        clamp = tree.nodes.new("ShaderNodeVectorMath")
-        clamp.operation = "MINIMUM"
-        clamp.inputs[1].default_value = (12., 12., 12.)
-        tree.links.new(sky, clamp.inputs[0])
-        sky = clamp.outputs[0]
-    tree.links.new(sky, tree.nodes["Background"].inputs[0])
-    tree.nodes["Background"].inputs[1].default_value = .85
-    sun = object_for("Sun", bpy.data.lights.new("Sun", "SUN"))
-    sun.rotation_euler = Vector(cfg["sun"]).to_track_quat("-Z", "Y").to_euler()
-    sun.data.energy, sun.data.angle, sun.data.color = 5., .028, (1., .89, .73)
-    if cfg.get("scene"):
-        scene.view_settings.exposure = 0 if cfg["scene"] == "patio" else 1.65
-        sun.data.energy, sun.data.angle, sun.data.color = 4., .012, (1., .92, .79)
-    for x, y, z in cfg["lamps"]:
-        lamp = object_for("Ceiling light", bpy.data.lights.new("Ceiling light", "AREA"))
-        lamp.location = x, y, z+cfg["floor"]
-        lamp.data.shape, lamp.data.size = "DISK", .37
-        lamp.data.energy, lamp.data.color = 74, (1., .84, .68)
-        if cfg.get("scene"):
-            # Approximate warm-white LED luminous efficacy of radiation.
-            lamp.data.energy = cfg["lumens"]/300.
-            lamp.data.color = (1., .84, .66)
-
-
 def render(path, size):
     scene.render.resolution_x, scene.render.resolution_y = size
     scene.render.filepath = str(path)
@@ -340,10 +307,9 @@ modeled = cfg.get("modeled", False)
 if modeled:
     sys.path.insert(0, str(Path(__file__).parent))
     import blender_joinery as joinery
-if modeled and not cfg.get("scene"):
-    joinery.light(scene, cfg, object_for)
-else:
-    lighting()
+sys.path.insert(0, str(Path(__file__).parent))
+from lighting import apply_cycles
+apply_cycles(scene, cfg, object_for)
 target = construct()
 if cfg["views"]:
     for name, view in cfg["views"].items():

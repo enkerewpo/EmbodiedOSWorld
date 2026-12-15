@@ -57,13 +57,13 @@ print(sim.camera.render_profile())
 
 | 后端 | 验证平台 | 结果 |
 | --- | --- | --- |
-| Metal RT | Apple M3 | 可绘制带纹理、软阴影和一次反弹的 RGB-D，每像素 4 个样本并经过降噪。预热后连续 20 次外部相机拍摄（640 × 480）的单次耗时中位数：桌面场景 17 ms，公寓 31 ms；同一台计算机上 Filament 分别为 5 ms 和 17 ms。目前不支持玻璃，因此建模厨房、图书馆和街道场景会被拒绝渲染。 |
-| Vulkan RT | 尚未在 GPU 上测试 | 着色部分已与 Metal RT 同步修改，但新着色器尚未编译或运行。 |
-| OVRTX | 尚无实体 RTX GPU 测试 | 场景转换支持纹理和玻璃，尚未在实体 RTX GPU 上测试。 |
+| Metal RT | Apple M3 | 可绘制带纹理、软阴影、反射和最多四次反弹的 RGB-D，每像素 64 个样本并经过降噪。一张 640 × 480 的图像在桌面场景约需 0.4 s，在公寓约需 2.3 s，适合静态出图，不适合实时画面。目前不支持玻璃和发光贴图，因此建模厨房、图书馆和街道场景会被拒绝渲染。 |
+| Vulkan RT | 尚未在 GPU 上测试 | 方法与 Metal RT 相同，但着色器尚未编译或运行。 |
+| OVRTX | GeForce RTX 2060，Linux | 可绘制桌面场景、公寓和建模厨房，支持纹理和玻璃。一张 640 × 480 的图像在实时模式下约需 0.1 s，在路径追踪模式下需 5 至 9 s。 |
 
-![桌面场景与公寓的 Filament 与 Metal RT 对比](../media/filament-metal-rt.jpg)
+![桌面场景与公寓的 Cycles、Metal RT 与 OVRTX 对比](../media/ray-tracing.jpg)
 
-左侧为 Filament，右侧为 Metal RT；每行使用同一相机，均在 Apple M3 上绘制。
+从左到右依次为作为参考的 Cycles、Metal RT 和 OVRTX 路径追踪模式，三者使用相同的灯光、相机和场景状态。
 
 训练与评估图像建议使用 Filament；图片与视频建议使用 Cycles。
 

@@ -8,7 +8,7 @@ struct MeshInfo {
     uint4 offsets;                 // vertex and triangle offsets, in elements
     float4 base_roughness;        // linear base RGB and perceptual roughness
     float4 metal_pad;
-    uint4 texture_info;
+    uint4 texture_info, roughness_info;
 };
 struct RigidTransform { float4 row[4]; };
 struct CameraInput {
@@ -20,8 +20,12 @@ struct ImageSize { uint width, height, cameras, light_count; };
 
 using TriangleIntersector = intersector<triangle_data, instancing>;
 using Hit = TriangleIntersector::result_type;
-struct Light { float4 position_type, direction_cutoff, diffuse, attenuation_exponent; };
-constant uint SAMPLES = 4;
+struct Light { float4 position_type, direction_cutoff, diffuse, falloff_shadow; };
+// RGB is traced and filtered at twice the output width and height, then averaged.
+// Every subpixel sees one surface, so the filter never mixes two materials.
+constant uint SCALE = 2;
+constant uint SAMPLES = 16;
+constant uint BOUNCES = 4;
 constant float PI = 3.14159265359f;
 constant float EPSILON = 0.00015f;
 
@@ -44,7 +48,8 @@ static bool blocked(instance_acceleration_structure scene, ray r) {
     TriangleIntersector intersector;
     intersector.assume_geometry_type(geometry_type::triangle);
     intersector.accept_any_intersection(true);
-    return intersector.intersect(r, scene).type != intersection_type::none;
+    // Renderer-only horizon and panes remain visible to camera/depth rays.
+    return intersector.intersect(r, scene, 2u).type != intersection_type::none;
 }
 
 static float3 normal_for(Hit hit, float3 incoming,
@@ -95,23 +100,49 @@ float3 texture_color(device const uint *texels,  uint4 info, float2 uv) {
                mix(texel_linear(texels,  info,cell+int2(0,1)),texel_linear(texels,  info,cell+int2(1,1)),f.x),f.y);
 }
 
+float texel_roughness(device const uint *texels,  uint4 info, int2 xy) {
+    int2 size = int2(info.yz);
+    xy = ((xy % size) + size) % size;
+    uint rgba = texels[info.x + uint(xy.y)*info.y + uint(xy.x)];
+    return float(rgba & 255u)/255.0;
+}
+
+float texture_roughness(device const uint *texels,  uint4 info, float2 uv) {
+    if (info.y == 0u || info.z == 0u) return float(1.0);
+    // Repeat with texel-center bilinear filtering in linear color space.
+    float2 p = fract(uv)*float2(info.yz)-.5;
+    int2 cell = int2(floor(p));
+    float2 f = fract(p);
+    return mix(mix(texel_roughness(texels,  info,cell),texel_roughness(texels,  info,cell+int2(1,0)),f.x),
+               mix(texel_roughness(texels,  info,cell+int2(0,1)),texel_roughness(texels,  info,cell+int2(1,1)),f.x),f.y);
+}
+
 static float3 base_for(Hit hit, device const packed_uint3 *triangles,
                        device const MeshInfo *meshes, device const packed_float2 *uvs,
-                       device const uint *texels) {
+                       device const uint *texels, thread float &roughness) {
     MeshInfo m = meshes[hit.instance_id];
     uint3 tri = uint3(triangles[m.offsets.y+hit.primitive_id])+m.offsets.x;
     float2 b = hit.triangle_barycentric_coord;
     float2 uv = (1.0-b.x-b.y)*float2(uvs[tri.x])+b.x*float2(uvs[tri.y])+b.y*float2(uvs[tri.z]);
+    roughness = m.roughness_info.y > 0u ? texture_roughness(texels,m.roughness_info,uv) : m.base_roughness.w;
     return m.base_roughness.xyz*texture_color(texels,m.texture_info,uv);
 }
 
 static float3 sky(float3 direction, device const Light *lights, uint light_count) {
-    if (light_count > 0u && lights[light_count-1u].position_type.w > 3.5f) {
-        Light env = lights[light_count-1u];
-        return max(float3(0.0f),env.position_type.xyz+direction.x*env.direction_cutoff.xyz
-                   +direction.y*env.diffuse.xyz+direction.z*env.attenuation_exponent.xyz);
-    }
-    return mix(float3(.075f,.085f,.11f), float3(.30f,.36f,.45f), max(direction.z,0.0f));
+    if (light_count == 0u) return float3(0.0);
+    float4 info = lights[light_count-1u].position_type;
+    if (info.w != 4.0) return float3(0.0);
+    uint width = uint(info.y), height = uint(info.z), start = uint(info.x);
+    device const float4 *texels = (device const float4 *)(lights+start);
+    float u = fract(.5-atan2(direction.y,direction.x)/(2.0*PI));
+    float v = acos(clamp(direction.z,-1.0,1.0))/PI;
+    float2 p = float2(u*float(width)-.5,v*float(height)-.5);
+    int x = int(floor(p.x)), y = int(floor(p.y));
+    float2 f = fract(p);
+    uint x0 = uint((x+int(width))%int(width)), x1 = (x0+1u)%width;
+    uint y0 = uint(clamp(y,0,int(height)-1)), y1 = uint(clamp(y+1,0,int(height)-1));
+    return mix(mix(texels[y0*width+x0].xyz,texels[y0*width+x1].xyz,f.x),
+               mix(texels[y1*width+x0].xyz,texels[y1*width+x1].xyz,f.x),f.y);
 }
 
 static float3 around(float3 axis, float2 offset) {
@@ -130,10 +161,10 @@ static uint hash_sample(uint seed) {
 }
 
 static float2 sample_2d(uint pixel, uint sample_index, uint stream) {
-    // Four Latin-hypercube strata for light and BSDF sampling.
+    // Hammersley points with a random shift per pixel. SAMPLES is a power of two.
     uint seed = hash_sample(pixel ^ (stream*0x9e3779b9u));
-    uint i = sample_index ^ (seed & 3u);
-    uint j = ((i & 1u)<<1) | (((i>>1)^(i & 1u)) & 1u);
+    uint i = sample_index ^ (seed & (SAMPLES-1u));
+    uint j = SAMPLES == 1u ? 0u : (reverse_bits(sample_index)>>(clz(SAMPLES)+1u)) ^ ((seed>>8) & (SAMPLES-1u));
     uint jitter = hash_sample(seed ^ (sample_index*0x85ebca6bu));
     float2 offset = float2(float(jitter >> 8), float(hash_sample(jitter) >> 8))/16777216.0;
     return (float2(float(i),float(j))+offset)/float(SAMPLES);
@@ -150,64 +181,90 @@ static float3 hemisphere(float3 n, float2 sample_point) {
     return disk.x*tangent + disk.y*cross(n,tangent) + sqrt(max(0.0f,1.0f-sample_point.x))*n;
 }
 
-static float3 bounce_direction(float3 incoming, float3 n, float roughness, float metallic, float2 sample_point) {
-    // A dielectric always receives diffuse samples, even when polished.
-    float probability = .25 + .75*metallic;
-    bool glossy = sample_point.x < probability;
-    sample_point.x = glossy ? sample_point.x/probability :
-                             (sample_point.x-probability)/(1.0-probability);
-    return glossy ? around(reflect(incoming,n),.55*roughness*roughness*disk_sample(sample_point)) :
-                    hemisphere(n,sample_point);
+float ggx_alpha(float roughness) { return max(roughness*roughness, 1e-4); }
+
+float ggx_D(float nh, float a) {
+    nh = clamp(nh,0.0,1.0);
+    float a2 = a*a, d = (1.0-nh)*(1.0+nh)+nh*nh*a2;
+    return a2/(PI*d*d);
 }
 
-static float3 bounce_weight(float3 incoming, float3 n, float3 base, float roughness, float metallic, float2 sample_point) {
-    float3 f0 = mix(float3(.04f),base,metallic);
-    float3 fresnel = f0+(1.0f-f0)*pow(1.0f-max(dot(n,-incoming),0.0f),5.0f);
-    float probability = .25 + .75*metallic;
-    return sample_point.x < probability ? fresnel/probability :
-        (1.0-fresnel)*(1.0-metallic)*base/(1.0-probability);
+float ggx_lambda(float cosine, float a) {
+    return .5*(sqrt(1.0+a*a*(1.0-cosine*cosine)/(cosine*cosine))-1.0);
 }
 
-static float3 brdf(float3 n, float3 v, float3 light, float3 base, float roughness, float metallic) {
-    const float nl = max(dot(n, light), 0.0f);
-    const float nv = max(dot(n, v), .0001f);
-    const float3 h = normalize(light + v);
-    const float nh = max(dot(n,h), 0.0f);
-    const float vh = max(dot(v,h), 0.0f);
-    const float a = max(.05f, roughness*roughness);
-    const float a2 = a*a;
-    const float d0 = nh*nh*(a2-1.0f)+1.0f;
-    const float distribution = a2/(PI*d0*d0);
-    const float k = (roughness+1.0f)*(roughness+1.0f)*.125f;
-    const float g = (nv/(nv*(1.0f-k)+k))*(nl/(nl*(1.0f-k)+k));
-    const float3 f0 = mix(float3(.04f), base, metallic);
-    const float3 f = f0 + (1.0f-f0)*pow(1.0f-vh, 5.0f);
-    const float3 diffuse = (1.0f-f)*(1.0f-metallic)*base/PI;
-    const float3 glossy = f*g*distribution/max(4.0f*nv*nl, .0001f);
-    return (diffuse + glossy)*nl;
+float3 fresnel(float vh, float3 base, float metallic) {
+    // Principled default IOR 1.5: exact unpolarized dielectric Fresnel.
+    float ct = sqrt(1.0-(1.0-vh*vh)/(1.5*1.5));
+    float rs = (vh-1.5*ct)/(vh+1.5*ct), rp = (1.5*vh-ct)/(1.5*vh+ct);
+    return mix(float3(.5*(rs*rs+rp*rp)),base+(1.0-base)*pow(1.0-vh,5.0),metallic);
+}
+
+float3 brdf(float3 n, float3 v, float3 light, float3 base, float roughness, float metallic) {
+    float nl = dot(n,light), nv = dot(n,v);
+    if (nl <= 0.0 || nv <= 0.0) return float3(0.0);
+    float3 h = normalize(light+v);
+    float a = ggx_alpha(roughness);
+    float g = 1.0/(1.0+ggx_lambda(nv,a)+ggx_lambda(nl,a));
+    float3 f = fresnel(clamp(dot(v,h),0.0,1.0),base,metallic);
+    return (1.0-f)*(1.0-metallic)*base*(nl/PI)
+           + f*g*ggx_D(max(dot(n,h),0.0),a)/(4.0*nv);
+}
+
+float3 bounce_direction(float3 incoming, float3 n, float roughness, float metallic, float2 sample_point) {
+    float probability = .25+.75*metallic;
+    if (sample_point.x >= probability) {
+        sample_point.x = (sample_point.x-probability)/(1.0-probability);
+        return hemisphere(n,sample_point);
+    }
+    sample_point.x /= probability;
+    // GGX visible-normal sampling: stretch view, sample projected disk,
+    // unstretch normal. alpha = perceptual roughness squared, as in Cycles.
+    float a = ggx_alpha(roughness);
+    float3 t = normalize(cross(abs(n.z) < .98 ? float3(0,0,1) : float3(0,1,0),n));
+    float3 b = cross(n,t), v = -incoming;
+    float3 vh = normalize(float3(a*dot(v,t),a*dot(v,b),dot(v,n)));
+    float lensq = vh.x*vh.x+vh.y*vh.y;
+    float3 t1 = lensq > 0.0 ? float3(-vh.y,vh.x,0.0)/sqrt(lensq) : float3(1,0,0);
+    float3 t2 = cross(vh,t1);
+    float2 disk = disk_sample(sample_point);
+    float s = .5*(1.0+vh.z);
+    disk.y = (1.0-s)*sqrt(max(0.0,1.0-disk.x*disk.x))+s*disk.y;
+    float3 nh = disk.x*t1+disk.y*t2+sqrt(max(0.0,1.0-dot(disk,disk)))*vh;
+    float3 h = normalize(float3(a*nh.x,a*nh.y,max(0.0,nh.z)));
+    return reflect(incoming,h.x*t+h.y*b+h.z*n);
+}
+
+float3 bounce_weight(float3 incoming, float3 n, float3 outgoing, float3 base, float roughness, float metallic) {
+    float nv = dot(n,-incoming), nl = dot(n,outgoing);
+    if (nv <= 0.0 || nl <= 0.0) return float3(0.0);
+    float3 h = normalize(outgoing-incoming);
+    float a = ggx_alpha(roughness), probability = .25+.75*metallic;
+    // p_h = D(h) G1(v) (v.h)/(n.v); reflection Jacobian = 1/(4 v.h).
+    float glossy_pdf = ggx_D(max(dot(n,h),0.0),a)/(4.0*nv*(1.0+ggx_lambda(nv,a)));
+    float pdf = probability*glossy_pdf+(1.0-probability)*nl/PI;
+    // Evaluate the whole BSDF once, divided by the mixture PDF, whichever
+    // lobe generated the ray. No extra Fresnel or specular term is added.
+    return brdf(n,-incoming,outgoing,base,roughness,metallic)/max(pdf,1e-20);
 }
 
 static float3 direct(instance_acceleration_structure scene, device const Light *lights, uint light_count,
                      float3 p, float3 n, float3 geometric, float3 v,
-                     float3 base, float roughness, float metallic,
+                     float3 base, float roughness, float metallic, float emission,
                      uint pixel, uint sample_index, uint stream) {
-    float3 color = float3(0.0f);
+    // Cycles scalar emission uses the surface color.
+    float3 color = base*emission;
     // Uniform next-event light sampling: one shadow ray, with its PDF weight.
-    // Trailing ambient/environment packets are not sampled as direct emitters.
-    uint count = light_count;
-    while (count > 0u && lights[count-1u].position_type.w > 2.5) --count;
+    // Trailing environment packets are sampled only along visible bounce rays.
+    uint count = light_count > 0u && lights[light_count-1u].position_type.w == 4.0 ? uint(lights[light_count-1u].direction_cutoff.x) : light_count;
     uint selected = count > 0u ? min(uint(sample_2d(pixel,sample_index,stream+2048u).x*float(count)),count-1u) : 0u;
-    for (uint i = 0; i < light_count; ++i) {
+    for (uint i = 0; i < count; ++i) {
         if (lights[i].position_type.w > 3.5f || (i < count && i != selected)) continue;
         float2 sample_point = disk_sample(sample_2d(pixel,sample_index,stream+i));
         float3 light;
         Light source = lights[i];
         float3 radiance = source.diffuse.xyz;
         if (max(radiance.x,max(radiance.y,radiance.z)) <= 0.0f) continue;
-        if (source.position_type.w > 2.5f) {
-            color += radiance*(1.0f-metallic)*base;
-            continue;
-        }
         radiance *= float(count);
         float limit = 1000.0f;
         if (source.position_type.w < .5f) {
@@ -216,22 +273,28 @@ static float3 direct(instance_acceleration_structure scene, device const Light *
             float3 delta = source.position_type.xyz-p;
             float distance = length(delta);
             if (distance <= 2.0f*EPSILON) continue;
-            float3 axis = delta/distance;
-            float3 tangent = normalize(cross(abs(axis.z) < .98f ? float3(0,0,1) : float3(0,1,0),axis));
-            // A small disk emitter softens point and spot shadows in world meters.
-            delta += source.diffuse.w*(sample_point.x*tangent + sample_point.y*cross(axis,tangent));
+            float3 axis = source.direction_cutoff.xyz;
+            float3 tangent = normalize(cross(abs(axis.z) < .98 ? float3(0,0,1) : float3(0,1,0),axis));
+            float2 point = source.position_type.w > 2.5 ? 2.0*sample_2d(pixel,sample_index,stream+i)-1.0 : sample_point;
+            delta += source.diffuse.w*point.x*tangent + source.falloff_shadow.x*point.y*cross(axis,tangent);
             limit = length(delta)-EPSILON;
             light = normalize(delta);
-            float3 attenuation = source.attenuation_exponent.xyz;
-            radiance /= max(dot(attenuation,float3(1.0f,distance,distance*distance)),.0001f);
-            if (source.position_type.w > 1.5f) {
-                float cone = dot(-light,source.direction_cutoff.xyz);
-                if (cone < source.direction_cutoff.w) continue;
-                radiance *= pow(max(cone,0.0f),source.attenuation_exponent.w);
+            radiance /= PI*max(dot(delta,delta),.0001);
+            if (source.position_type.w > 1.5) radiance *= max(dot(-light,axis),0.0);
+            else radiance *= .25;
+            if (source.direction_cutoff.w > .5) {
+                // Sample the shared rotationally symmetric LM-63 table in degrees/candela.
+                float angle = acos(clamp(dot(-light,axis),-1.0,1.0))*180.0/PI;
+                uint start = uint(source.falloff_shadow.z), count = uint(source.falloff_shadow.w);
+                uint j = 0u;
+                while (j+2u < count && angle > lights[start+j+1u].position_type.x) ++j;
+                float2 a = lights[start+j].position_type.xy, b = lights[start+j+1u].position_type.xy;
+                float t = clamp((angle-a.x)/(b.x-a.x),0.0,1.0);
+                radiance *= source.falloff_shadow.y*mix(a.y,b.y,t);
             }
         }
         if (dot(n,light) <= 0.0f || dot(geometric,light) <= 0.0f) continue;
-        // Geometry always occludes model lights, including raster lights without shadows.
+        // Every physical emitter is blocked by opaque scene geometry.
         if (!blocked(scene,make_ray(p+EPSILON*geometric,light,EPSILON,limit)))
             color += brdf(n,v,light,base,roughness,metallic)*radiance;
     }
@@ -239,17 +302,17 @@ static float3 direct(instance_acceleration_structure scene, device const Light *
 }
 
 
-float3 display_color(float3 c) {
-    c = max(c,float3(0.0));
-    float low = min(c.x,min(c.y,c.z));
-    c -= low < .08 ? low-6.25*low*low : .04;
+uint pack_hdr(float3 c) {
+    c = clamp(c,0.0,65408.0);
     float peak = max(c.x,max(c.y,c.z));
-    if (peak < .76) return c;
-    float compressed = 1.0-.24*.24/(peak-.52);
-    c *= compressed/peak;
-    float desaturate = 1.0-1.0/(.15*(peak-compressed)+1.0);
-    return mix(c,float3(compressed),desaturate);
+    int exponent = max(-16,int(floor(log2(max(peak,1e-20)))))+1;
+    float scale = exp2(float(9-exponent));
+    if (floor(peak*scale+.5) > 511.0) { exponent += 1; scale *= .5; }
+    uint3 m = uint3(floor(c*scale+.5));
+    return m.x | (m.y<<9) | (m.z<<18) | (uint(exponent+15)<<27);
 }
+
+float4 subpixel_intrinsics(float4 k) { return float4(float(SCALE)*k.xy,float(SCALE)*k.zw+.5*float(SCALE-1u)); }
 
 kernel void eow_trace_rgbd(
     instance_acceleration_structure scene [[buffer(0)]],
@@ -271,67 +334,69 @@ kernel void eow_trace_rgbd(
     if (tid.x >= size.width || tid.y >= size.height || tid.z >= size.cameras)
         return;
     const uint pixel = (tid.z*size.height + tid.y)*size.width + tid.x;
-    const CameraInput cam = cameras[tid.z];
+    CameraInput cam = cameras[tid.z];
+    if (tid.x%SCALE == 0u && tid.y%SCALE == 0u) {
+        // Depth keeps the exact center ray of the output pixel.
+        uint3 out = uint3(tid.xy/SCALE,tid.z);
+        float3 d = normalize(cam.forward.xyz+(float(out.x)-cam.intrinsics.z)/cam.intrinsics.x*cam.right.xyz
+                             +(cam.intrinsics.w-float(out.y))/cam.intrinsics.y*cam.up.xyz);
+        float cosine = dot(d,cam.forward.xyz);
+        Hit center = trace(scene,make_ray(cam.origin.xyz,d,cam.clip.x/cosine,cam.clip.y/cosine));
+        depth[(out.z*(size.height/SCALE)+out.y)*(size.width/SCALE)+out.x] =
+            center.type == intersection_type::triangle ? center.distance*cosine : 0.0f;
+    }
+    cam.intrinsics = subpixel_intrinsics(cam.intrinsics);
     const float u = (float(tid.x)-cam.intrinsics.z)/cam.intrinsics.x;
     const float v = (cam.intrinsics.w-float(tid.y))/cam.intrinsics.y;
     const float3 dir = normalize(cam.forward.xyz + u*cam.right.xyz + v*cam.up.xyz);
     const float axis_cos = dot(dir, cam.forward.xyz);
     const ray primary = make_ray(cam.origin.xyz, dir, cam.clip.x/axis_cos, cam.clip.y/axis_cos);
     const Hit hit = trace(scene, primary);
-    // Keep this center ray and its depth arithmetic independent of RGB sampling.
-    depth[pixel] = 0.0f;
-    if (hit.type == intersection_type::triangle)
-        depth[pixel] = hit.distance*axis_cos;
     float3 center_normal = float3(0.0f), center_geometric = float3(0.0f);
     float3 base = float3(1.0f);
-    float roughness = 1.0f, metallic = 0.0f;
+    float roughness = 1.0f;
     if (hit.type == intersection_type::triangle) {
-        base = base_for(hit,triangles,meshes,uvs,texels);
-        roughness = meshes[hit.instance_id].base_roughness.w;
-        metallic = meshes[hit.instance_id].metal_pad.x;
+        base = base_for(hit,triangles,meshes,uvs,texels,roughness);
         center_normal = normal_for(hit,dir,vertices,triangles,meshes,poses,normals,center_geometric);
     }
     float3 albedo = max(base,float3(.04f));
-    guide[2*pixel] = float4(center_normal,depth[pixel]);
+    guide[2*pixel] = float4(center_normal,hit.type == intersection_type::triangle ? hit.distance*axis_cos : 0.0f);
     guide[2*pixel+1] = float4(albedo,roughness);
     const uint seed = tid.x + tid.y*size.width;
     float4 direct_sum = float4(0.0f), indirect_sum = float4(0.0f);
-    float3 d = dir, n = center_normal, geometric = center_geometric;
-    float3 p = cam.origin.xyz+(depth[pixel] > 0.0f ? hit.distance : 0.0f)*d;
-    // Reuse the center hit; antialias reconstructed RGB after denoising.
+    float metallic = hit.type == intersection_type::triangle ? meshes[hit.instance_id].metal_pad.x : 0.0f;
+    float3 d = dir, n = center_normal, geometric = center_geometric, p = cam.origin.xyz+hit.distance*d;
     for (uint sample_index = 0; sample_index < SAMPLES; ++sample_index) {
         if (hit.type != intersection_type::triangle) {
-            // A fitted environment only lights the scene; the studio background is black.
-            if (size.light_count == 0u || lights[size.light_count-1u].position_type.w < 3.5f)
-                direct_sum.xyz += sky(d,lights,size.light_count)*cam.clip.w;
+            // Camera misses see the same physical sky as indirect rays.
+            direct_sum.xyz += sky(d,lights,size.light_count)*cam.clip.w;
             continue;
         }
         float3 sample_color = direct(scene,lights,size.light_count,p,n,geometric,-d,
-                                     base,roughness,metallic,seed,sample_index,16u);
-        float3 bounce_dir = bounce_direction(d,n,roughness,metallic,sample_2d(seed,sample_index,2u));
-        float3 indirect = float3(0.0f);
-        if (dot(bounce_dir,geometric) > 0.0f) {
-            ray secondary = make_ray(p+EPSILON*geometric,bounce_dir,EPSILON,1000.0f);
-            Hit bounce = trace(scene,secondary);
-            indirect = sky(bounce_dir,lights,size.light_count);
-            if (bounce.type == intersection_type::triangle) {
-                MeshInfo bm = meshes[bounce.instance_id];
-                float3 bounce_base = base_for(bounce,triangles,meshes,uvs,texels);
-                float3 q = secondary.origin+bounce.distance*bounce_dir;
-                float3 bg;
-                float3 bn = normal_for(bounce,bounce_dir,vertices,triangles,meshes,poses,normals,bg);
-                indirect = direct(scene,lights,size.light_count,q,bn,bg,-bounce_dir,
-                                  bounce_base,bm.base_roughness.w,bm.metal_pad.x,
-                                  seed,sample_index,1040u);
-                // Terminal environment is visibility-tested: walls must not leak sky light.
-                float3 env_dir = bounce_direction(bounce_dir,bn,bm.base_roughness.w,bm.metal_pad.x,
-                                                  sample_2d(seed,sample_index,3u));
-                if (dot(env_dir,bg) > 0.0f && !blocked(scene,make_ray(q+EPSILON*bg,env_dir,EPSILON,1000.0f)))
-                    indirect += sky(env_dir,lights,size.light_count)*bounce_weight(bounce_dir,bn,bounce_base,
-                                                         bm.base_roughness.w,bm.metal_pad.x,sample_2d(seed,sample_index,3u));
+                                     base,roughness,metallic,meshes[hit.instance_id].metal_pad.z,seed,sample_index,16u);
+        // Follow the path through the room: indoors most light arrives after several bounces.
+        float3 indirect = float3(0.0f), weight = float3(1.0f);
+        float3 q = p, incoming = d, qn = n, qg = geometric, q_base = base;
+        float q_roughness = roughness, q_metallic = metallic;
+        for (uint bounce = 0; bounce < BOUNCES; ++bounce) {
+            float2 chance = sample_2d(seed,sample_index,2u+bounce);
+            float3 outgoing = bounce_direction(incoming,qn,q_roughness,q_metallic,chance);
+            if (dot(outgoing,qg) <= 0.0f) break;
+            weight *= bounce_weight(incoming,qn,outgoing,q_base,q_roughness,q_metallic);
+            ray next = make_ray(q+EPSILON*qg,outgoing,EPSILON,1000.0f);
+            Hit found = trace(scene,next);
+            if (found.type != intersection_type::triangle) {
+                indirect += weight*sky(outgoing,lights,size.light_count);
+                break;
             }
+            MeshInfo mesh = meshes[found.instance_id];
+            q = next.origin+found.distance*outgoing; incoming = outgoing;
+            q_base = base_for(found,triangles,meshes,uvs,texels,q_roughness);
+            q_metallic = mesh.metal_pad.x;
+            qn = normal_for(found,outgoing,vertices,triangles,meshes,poses,normals,qg);
+            indirect += weight*direct(scene,lights,size.light_count,q,qn,qg,-outgoing,q_base,q_roughness,
+                                      q_metallic,mesh.metal_pad.z,seed,sample_index,1040u+64u*bounce);
         }
-        indirect *= bounce_weight(d,n,base,roughness,metallic,sample_2d(seed,sample_index,2u));
         sample_color *= cam.clip.w/albedo;
         indirect *= cam.clip.w/albedo;
         direct_sum += float4(sample_color,pow(dot(sample_color,float3(.2126f,.7152f,.0722f)),2.0f));
@@ -379,22 +444,29 @@ kernel void eow_filter_rgb(
     int2 p = int2(tid.xy), shape = int2(size.width,size.height);
     uint offset = tid.z*size.width*size.height;
     CameraInput cam = cameras[tid.z];
-    float4 intrinsics = cam.intrinsics;
+    float4 intrinsics = subpixel_intrinsics(cam.intrinsics);
     float3 forward = cam.forward.xyz, right = cam.right.xyz, up = cam.up.xyz;
     uint pixel = offset+uint(p.y*shape.x+p.x);
     uint count = uint(shape.x*shape.y), base = 4*offset;
     uint local = 2*(pixel-offset);
     float4 center = guide[2*pixel], material = guide[2*pixel+1];
-    // Clamp -> three a-trous passes at steps 1, 2, 4 -> remodulate -> AA.
+    // Clamp -> five a-trous passes at steps 1 to 16 -> remodulate -> AA.
     uint source = base+(stage%2)*2*count, target = base+(1-stage%2)*2*count;
-    if (stage == 4u) {
+    if (stage == 6u) {
         float3 c = (raw_color[base+local].xyz+raw_color[base+local+1].xyz)*material.xyz;
-        c = display_color(c);
-        c = select(1.055*pow(c,float3(1.0/2.4))-.055,12.92*c,c <= float3(.0031308));
-        raw_color[base+2*count+local] = float4(clamp(c,0.0,1.0),0.0);
+        raw_color[base+2*count+local] = float4(max(c,float3(0.0)),0.0);
         return;
     }
-    if (stage == 5u) {
+    if (stage == 8u) {
+        // Dispatched once per output pixel.
+        float3 c = float3(0.0);
+        for (uint y=0; y<SCALE; ++y) for (uint x=0; x<SCALE; ++x)
+            c += raw_color[base+2*((tid.y*SCALE+y)*size.width+tid.x*SCALE+x)].xyz;
+        rgb[(tid.z*(size.height/SCALE)+tid.y)*(size.width/SCALE)+tid.x] =
+            as_type<uchar4>(pack_hdr(c/float(SCALE*SCALE)));
+        return;
+    }
+    if (stage == 7u) {
         uint start = base+2*count;
         float3 c = raw_color[start+local].xyz;
         float nw = luminance(filtered_sample(raw_color,start,shape,float2(p)+float2(-1,-1)));
@@ -414,7 +486,7 @@ kernel void eow_filter_rgb(
             float l = luminance(b);
             c = l < low || l > high ? a : b;
         }
-        rgb[pixel] = uchar4(uchar3(clamp(c*255.0+.5,0.0,255.0)),255);
+        raw_color[base+local] = float4(c,0.0);
         return;
     }
     float4 a = raw_color[source+local], b = raw_color[source+local+1];

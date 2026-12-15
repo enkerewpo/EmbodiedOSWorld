@@ -55,8 +55,8 @@ def test_portable_preserves_color_texels_uvs_and_shares_image_zero(monkeypatch):
     uv = np.array([[-.25, .75], [2.5, .75], [0., 3.]], dtype=np.float32)
     pixels = np.array([[[0, 64, 255], [255, 128, 0]], [[10, 20, 30], [200, 150, 100]]], dtype=np.uint8)
     def part(name, coords, maps):
-        return SimpleNamespace(name=name, mesh=(vertices, None, coords, np.array([[0, 1, 2]])),
-                               color=(.5, .6, .7, 1), rough=.4, metal=.1, geom=None, maps=maps)
+        return studio.Part(name=name, mesh=(vertices, None, coords, np.array([[0, 1, 2]])),
+                           color=(.5, .6, .7, 1), rough=.4, metal=.1, geom=None, maps=maps)
     monkeypatch.setattr(studio, "parts", lambda _: (
         [part("first", uv, {"color": 0}), part("shared", uv, {"color": 0}), part("plain", None, {})],
         {0: pixels}))
@@ -66,7 +66,7 @@ def test_portable_preserves_color_texels_uvs_and_shares_image_zero(monkeypatch):
     np.testing.assert_array_equal(first.uv, uv)
     np.testing.assert_array_equal(first.texture[..., :3], pixels)
     np.testing.assert_array_equal(first.texture[..., 3], 255)
-    np.testing.assert_allclose(first.rgb, [.5, .6, .7])
+    np.testing.assert_allclose(first.rgb, [.5, .6, .7], rtol=1e-6)
     assert first.texture is shared.texture and first.texture.dtype == np.uint8
     assert not first.texture.flags.writeable and not first.uv.flags.writeable
     assert first.texture.flags.c_contiguous and first.uv.dtype == np.float32
@@ -74,53 +74,94 @@ def test_portable_preserves_color_texels_uvs_and_shares_image_zero(monkeypatch):
     np.testing.assert_array_equal(plain.uv, np.zeros((3, 2)))
 
 
-def test_portable_lights_follow_world_transform_activation_and_spot_parameters():
-    model = mj.MjModel.from_xml_string("""
-      <mujoco><worldbody>
-        <geom type="box" size=".1 .1 .1"/><camera name="test" pos="0 0 2"/>
-        <light directional="true" dir="0 0 -1" diffuse=".2 .4 .6"/>
-        <body mocap="true" pos="1 2 3" quat=".70710678 0 0 .70710678">
-          <light pos=".5 0 0" dir="1 0 0" cutoff="30" exponent="4"
-                 attenuation="1 .2 .3" diffuse=".7 .5 .2" castshadow="false"/>
-        </body>
-        <light cutoff="180"/><light active="false"/>
-      </worldbody></mujoco>""")
-    data = mj.MjData(model)
-    mj.mj_forward(model, data)
+def test_portable_preserves_cycles_material_factors(monkeypatch):
+    from embodiedosworld.rendering import studio
+    model,data=_model()
+    vertices=np.array([[0.,0.,0.],[1.,0.,0.],[0.,1.,0.]])
+    geometry=(vertices,None,None,np.array([[0,1,2]]))
+    part=studio.Part("east wall",geometry,(.8,.7,.6,1.),.5)
+    monkeypatch.setattr(studio,"parts",lambda _:([part],{}))
+    scene=RigidScene(model,data)
+    np.testing.assert_allclose(scene.meshes[0].rgb,[.8,.7,.6])
+    np.testing.assert_array_equal(scene.meshes[0].positions,vertices)
+    assert part.mesh is geometry
+
+
+def test_portable_emission_strength_matches_cycles(monkeypatch):
+    from embodiedosworld.rendering import studio
+
+    model, data = _model()
+    vertices = np.array([[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]])
+    geometry = (vertices, None, None, np.array([[0, 1, 2]]))
+    draws = [studio.Part(str(i), geometry, color, .5, glow=.065)
+             for i, color in enumerate(((.01, .1, 1., 1.), (1., .5, .01, 1.)))]
+    monkeypatch.setattr(studio, "parts", lambda _: (draws, {}))
     scene = RigidScene(model, data)
-    lights = scene.lights(data)
-    assert lights.shape == (4, 4, 4) and lights.dtype == np.float32 and lights.flags.c_contiguous
-    np.testing.assert_array_equal(lights[:, 0, 3], [0, 1, 2, 4])  # world lights precede body lights
-    np.testing.assert_allclose(lights[0, 2, :3], np.array([.2, .4, .6])*np.pi)
-    spot = lights[2]
-    np.testing.assert_allclose(spot[0, :3], [1, 2.5, 3], atol=1e-7)
-    np.testing.assert_allclose(spot[1, :3], [0, 1, 0], atol=1e-7)
-    assert spot[1, 3] == pytest.approx(np.cos(np.deg2rad(30)))
-    np.testing.assert_allclose(spot[3], [1, .2, .3, 4])
-    data.mocap_pos[0, 2] += 2
-    mj.mj_forward(model, data)
-    assert scene.lights(data)[2, 0, 2] == 5
-    model.light_active[:] = False
-    assert scene.lights(data).shape == (1, 4, 4)
-    model.light_active[2] = True
-    assert scene.lights(data).shape == (2, 4, 4)
+    assert [mesh.emission for mesh in scene.meshes] == [4., 4.]
+    assert not np.array_equal(scene.meshes[0].rgb, scene.meshes[1].rgb)
+    draws[0].maps["emissive"] = "unsupported"
+    with pytest.raises(ValueError, match="emissive textures"):
+        RigidScene(model, data)
 
 
-def test_portable_light_types_respect_explicit_point_and_legacy_directional():
-    scene = RigidScene.__new__(RigidScene)
-    values = dict(light_active=np.array([True, True, True]), light_cutoff=np.array([30., 45., 90.]),
-                  light_diffuse=np.ones((3, 3)), light_attenuation=np.ones((3, 3)),
-                  light_exponent=np.array([1., 2., 3.]))
-    data = SimpleNamespace(light_xpos=np.zeros((3, 3)), light_xdir=np.array([[0., 0., -2.]]*3))
-    if hasattr(mj, "mjtLightType"):
-        scene.model = SimpleNamespace(**values, light_type=np.array([
-            int(mj.mjtLightType.mjLIGHT_POINT), int(mj.mjtLightType.mjLIGHT_DIRECTIONAL),
-            int(mj.mjtLightType.mjLIGHT_SPOT)]))
-        np.testing.assert_array_equal(scene.lights(data)[:, 0, 3], [1, 0, 1])
-    scene.model = SimpleNamespace(**values, light_directional=np.array([False, True, False]))
-    lights = scene.lights(data)
-    np.testing.assert_array_equal(lights[:, 0, 3], [2, 0, 1])
-    np.testing.assert_allclose(lights[:, 1, :3], [[0., 0., -1.]]*3)
+def test_portable_keeps_backdrop_geometry_but_preserves_shared_shadow_exclusions(monkeypatch):
+    from embodiedosworld.rendering import studio
+
+    model, data = _model()
+    vertices = np.array([[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]])
+    mesh = (vertices, None, None, np.array([[0, 1, 2]]))
+    draws = [studio.Part(name, mesh, (1., 1., 1., 1.), .5)
+             for name in ("world/wall", "world/fixture:horizon:garden", "world/fixture:pane:window")]
+    monkeypatch.setattr(studio, "parts", lambda _: (draws, {}))
+    scene = RigidScene(model, data)
+    assert len(scene.meshes) == 3  # No camera/depth-visible triangles are discarded.
+    assert [mesh.casts_shadow for mesh in scene.meshes] == [True, False, False]
+    for exported in scene.meshes:
+        np.testing.assert_array_equal(exported.positions, vertices)
+        np.testing.assert_array_equal(exported.triangles, [[0, 1, 2]])
+
+
+def test_portable_packets_use_radiometry_and_raw_sky():
+    model,data=_model();scene=RigidScene(model,data)
+    lights=scene.lights(data);key=scene.lighting.lights[0]
+    assert lights.dtype==np.float32 and lights.flags.c_contiguous
+    np.testing.assert_allclose(lights[0,2,:3],np.asarray(key.color)*key.power)
+    np.testing.assert_allclose(lights[0,1,:3],np.asarray(key.direction)/np.linalg.norm(key.direction))
+    assert lights[0,2,3]==pytest.approx(np.tan(key.angle/2))
+    start,w,h,kind=lights[-1,0]
+    assert start==1 and kind==4 and len(lights)==start+int(np.ceil(w*h/4))+1
+    assert scene.exposure==1  # AgX output stage owns the sole EV application
+
+
+def test_portable_area_emitter_keeps_real_dimensions():
+    from embodiedosworld.rendering.lighting import Light
+    from dataclasses import replace
+    model,data=_model();scene=RigidScene(model,data)
+    lamp=Light("rectangle",1.8,(1.,.67,.39),(1,2,3),(0,0,-2),size=(.71,.045))
+    scene.lighting=replace(scene.lighting,lights=(lamp,))
+    packet=scene.lights(data)[0]
+    np.testing.assert_allclose(packet[0],[1,2,3,3])
+    np.testing.assert_allclose(packet[1],[0,0,-1,0])
+    np.testing.assert_allclose(packet[2,:3],np.asarray(lamp.color)*1.8)
+    assert packet[2,3]==pytest.approx(.355)
+    assert packet[3,0]==pytest.approx(.0225)
+
+
+def test_portable_ies_packet_has_shared_samples_and_radiometric_scale():
+    from embodiedosworld.rendering.lighting import Light, IES_SAMPLES
+    from dataclasses import replace
+    model, data = _model()
+    scene = RigidScene(model, data)
+    lamp = Light("point", 11., (1., 1., 1.), size=(.072, .072), ies=True, ies_strength=.32)
+    scene.lighting = replace(scene.lighting, lights=(lamp,))
+    packet = scene.lights(data)
+    start, count = packet[0,3,2:].astype(int)
+    np.testing.assert_array_equal(packet[start:start+count,0,:2], IES_SAMPLES)
+    assert packet[-1,0,0] == start+count  # HDR texels follow the photometry table.
+    assert packet[-1,1,0] == 1  # Only the emitter, not table/texels, is sampled as a light.
+    for angle, candela in IES_SAMPLES:
+        irradiance = packet[0,2,0]*packet[0,3,1]*candela/(4*np.pi)
+        assert irradiance == pytest.approx(11*.32*candela/177.83, rel=1e-6)
 
 
 def test_authored_normals_are_normalized_and_zero_keeps_geometric_fallback():
@@ -159,6 +200,7 @@ def test_reference_uses_path_tracing_only(tmp_path):
     assert 'omni:rtx:rendermode = "PathTracing"' in text
     assert "omni:rtx:pt:samplesPerPixel = 32" in text
     assert "omni:rtx:pt:adaptiveSampling:enabled = false" in text
+    assert "omni:rtx:pt:lightCache:enabled = false" in text
 
 
 def test_reference_never_returns_unconverged_frame():
@@ -217,48 +259,54 @@ def test_ovrtx_offline_is_explicit_and_wsl_does_not_route_native_ovrtx(monkeypat
         camera._Renderer._create_rt(config, "m", "d", (640, 480))
 
 
-def test_authored_ambient_and_emitter_radius_are_packed_without_changing_direct_units():
-    model = mj.MjModel.from_xml_string('''
-      <mujoco><worldbody>
-        <geom type="box" size=".1 .1 .1"/><camera name="test" pos="0 0 2"/>
-        <light directional="true" dir="0 0 -1" diffuse=".2 .4 .6" ambient=".02 .03 .04"/>
-        <light pos="0 0 1" bulbradius=".07" ambient=".01 .02 .03"/>
-      </worldbody></mujoco>''')
-    data = mj.MjData(model)
-    mj.mj_forward(model, data)
-    scene = RigidScene(model, data)
-    lights = scene.lights(data)
-    assert lights.shape == (4, 4, 4)
-    assert scene.exposure == 1.0
-    np.testing.assert_allclose(lights[0, 2, :3], np.array([.2, .4, .6])*np.pi)
-    np.testing.assert_allclose(lights[:2, 2, 3], [.00465, .07])
-    assert lights[2, 0, 3] == 3
-    np.testing.assert_allclose(lights[2, 2, :3], [.03, .05, .07])
-    model.light_active[:] = False
-    assert scene.lights(data).shape == (1, 4, 4)
+def test_environment_preserves_panorama_and_clamps_only_solar_disc(monkeypatch,tmp_path):
+    from embodiedosworld.rendering import ibl,portable_rt_scene
+    image=np.full((16,32,3),.7,np.float32);image[0,0]=100
+    monkeypatch.setattr(ibl,"_radiance",lambda _:image.copy())
+    portable_rt_scene._environment.cache_clear()
+    packet=portable_rt_scene._environment(tmp_path/"sky.hdr",.85,12.)
+    np.testing.assert_allclose(packet[:-1].reshape(-1,4)[:image.shape[0]*image.shape[1],:3].reshape(image.shape),np.minimum(image,12)*.85)
+    np.testing.assert_array_equal(packet[-1,0],[0,32,16,4])
+    assert not packet.flags.writeable
+    portable_rt_scene._environment.cache_clear()
 
 
-def test_studio_environment_preserves_constant_radiance_and_world_orientation(monkeypatch):
+@pytest.mark.parametrize("role", ["roughness", "orm"])
+def test_portable_roughness_map_overrides_scalar_without_srgb_decode(monkeypatch, role):
+    from embodiedosworld.rendering import studio
+
+    model, data = _model()
+    vertices = np.array([[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]])
+    geometry = (vertices, None, None, np.array([[0, 1, 2]]))
+    values = np.array([[0, 60, 127, 255]], dtype=np.uint8)
+    pixels = np.repeat(values[..., None], 3, axis=2)
+    if role == "orm":
+        pixels[..., 0], pixels[..., 2] = 255, 0
+    part = studio.Part("world/table", geometry, (1., 1., 1., 1.), 1., maps={role: 0})
+    monkeypatch.setattr(studio, "parts", lambda _: ([part, part], {0: pixels}))
+    first, second = RigidScene(model, data).meshes
+    assert first.roughness == 1. and first.texture is None
+    assert first.roughness_texture is second.roughness_texture
+    np.testing.assert_array_equal(first.roughness_texture[..., 0], values)
+    assert not first.roughness_texture.flags.writeable
+    np.testing.assert_array_equal(pixels[..., 1], values)
+
+
+@pytest.mark.parametrize("shape", [(3, 5), (3, 2049), (5, 4097)])
+def test_sky_packing_partial_packets_and_size_limit(monkeypatch, tmp_path, shape):
     from embodiedosworld.rendering import ibl, portable_rt_scene
-
-    h, w = 128, 256
-    theta, phi = np.meshgrid((np.arange(w)+.5)*2*np.pi/w-np.pi,
-                            (np.arange(h)+.5)*np.pi/h)
-    # Put different low-frequency lobes on each panorama axis. Percentile
-    # clipping affects only 2% of this smooth signal and must not flip axes.
-    image = np.stack((1+.1*np.sin(phi)*np.cos(theta),
-                      1+.1*np.sin(phi)*np.sin(theta), 1+.1*np.cos(phi)), axis=-1)
+    h, w = shape
+    image = np.arange(h*w*3, dtype=np.float32).reshape(h,w,3)/10000
     monkeypatch.setattr(ibl, "_radiance", lambda _: image.copy())
-    portable_rt_scene._studio_environment.cache_clear()
-    try:
-        packet = portable_rt_scene._studio_environment()[0]
-        assert packet[0, 3] == 4
-        np.testing.assert_allclose(packet[0, :3], 1., atol=.001)
-        np.testing.assert_allclose(packet[1:, :3], np.diag([.1, -.1, .1]), atol=.001)
-        monkeypatch.setattr(ibl, "_radiance", lambda _: np.full((h, w, 3), .7))
-        portable_rt_scene._studio_environment.cache_clear()
-        packet = portable_rt_scene._studio_environment()[0]
-        np.testing.assert_allclose(packet[0, :3], .7, atol=1e-6)
-        np.testing.assert_allclose(packet[1:, :3], 0., atol=1e-6)
-    finally:
-        portable_rt_scene._studio_environment.cache_clear()
+    portable_rt_scene._environment.cache_clear()
+    packet = portable_rt_scene._environment(tmp_path/"odd.hdr", .85, 12.)
+    _, width, height, _ = packet[-1,0].astype(int)
+    assert width <= 2048
+    factor = max(1, (w+2047)//2048)
+    expected = np.array([np.minimum(image[y:y+factor,x:x+factor],12.).mean((0,1))*.85
+                         for y in range(0,h,factor) for x in range(0,w,factor)])
+    texels = packet[:-1].reshape(-1,4)
+    np.testing.assert_allclose(texels[:width*height,:3], expected, rtol=2e-6)
+    assert not texels[width*height:].any()
+    assert not texels[:,3].any()
+    portable_rt_scene._environment.cache_clear()

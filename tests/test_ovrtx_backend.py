@@ -1,13 +1,18 @@
 """CPU checks for the optional OVRTX integration; native RT is tested separately."""
 
 from types import SimpleNamespace
+from io import StringIO
 
 import mujoco as mj
 import numpy as np
 import pytest
 
 from embodiedosworld.rendering import ovrtx_backend as rt
-from embodiedosworld.rendering.ovrtx_scene import DEPTH_VAR, RGB_VAR, row_transform, write_scene
+from embodiedosworld.rendering.ovrtx_scene import (
+    DEPTH_VAR, RGB_VAR, _camera, _light, _lights, _mesh, _Materials,
+    row_transform, write_scene,
+)
+from embodiedosworld.rendering.lighting import Light, build_lighting
 
 
 def _scene():
@@ -16,6 +21,7 @@ def _scene():
         <geom name="table" type="box" size=".5 .5 .025"/>
         <body name="target" mocap="true" pos="0 0 .2">
             <geom type="box" size=".04 .04 .07" rgba=".9 .1 .1 1"/>
+            <light pos="0 0 .1" dir="1 0 -1"/>
         </body>
         <camera name="external" pos="0 0 1"/>
         <camera name="wrist" pos=".1 0 .8"/>
@@ -39,6 +45,7 @@ def test_retained_usd_exports_known_sensors_and_tracks_mocap(tmp_path):
     assert 'token omni:rtx:rendermode = "RealTimePathTracing"' in scene
     assert f'rel orderedVars = [</Render/{RGB_VAR}>, </Render/{DEPTH_VAR}>]' in scene
     assert 'frameGenerationInterpolatedFrameCount = 0' in scene
+    assert RGB_VAR == 'HdrColor'
 
 
 def test_usd_parses_if_openusd_is_available(tmp_path):
@@ -50,6 +57,10 @@ def test_usd_parses_if_openusd_is_available(tmp_path):
     write_scene(path, model, data, 128, 96, environment=False)
     stage = Usd.Stage.Open(str(path))
     assert UsdGeom.GetStageUpAxis(stage) == "Z" and UsdGeom.GetStageMetersPerUnit(stage) == 1
+    dome = UsdGeom.Xformable(stage.GetPrimAtPath("/World/Environment"))
+    rotation = np.asarray(dome.GetLocalTransformation())[:3, :3]
+    np.testing.assert_allclose([0, 1, 0] @ rotation, [0, -1, 0])
+    np.testing.assert_allclose([0, 0, 1] @ rotation, [0, 0, 1])
     prim = stage.GetPrimAtPath("/Render/Camera_1")
     product = UsdRender.Product(prim)
     assert tuple(product.GetResolutionAttr().Get()) == (128, 96)
@@ -78,28 +89,115 @@ def test_rt_config_enables_ray_tracing_only():
     assert config.active_cuda_gpus == "0"
 
 
-def test_native_aov_decode_retains_metric_values_and_validates_shapes(monkeypatch):
-    rgba = np.arange(24, dtype=np.uint8).reshape(2, 3, 4)
-    depth = np.array([[[1.1], [2.2], [np.inf]], [[3.3], [4.4], [5.5]]], dtype=np.float32)
+def test_native_aov_decode_inverts_reverse_z_and_validates_shapes(monkeypatch):
+    rgba = np.arange(24, dtype=np.float32).reshape(2, 3, 4)
+    near, far = .02, 100.
+    expected = np.array([[1.1, 2.2, np.inf], [3.3, 4.4, 5.5]], dtype=np.float32)
+    depth = ((near*far/expected-near)/(far-near)).clip(0)[..., None]
     images = {RGB_VAR: rgba, DEPTH_VAR: depth}
     monkeypatch.setattr(rt, "_read_aov", lambda _frame, name, _device: images[name])
-    rgb, axial = rt._decode(None, 2, 3, None)
-    np.testing.assert_array_equal(rgb, rgba[:, :, :3])
-    np.testing.assert_array_equal(axial, depth[:, :, 0])
+    rgb, axial = rt._decode(None, 2, 3, None, near, far)
+    from embodiedosworld.rendering.display import display_rgb
+    np.testing.assert_array_equal(rgb, display_rgb(rgba[:, :, :3]))
+    np.testing.assert_allclose(axial, expected, rtol=1e-6)
     assert rgb.flags.c_contiguous and axial.flags.c_contiguous
     depth[0, 0, 0] = np.nan
-    with pytest.raises(RuntimeError, match="invalid axial depth"):
-        rt._decode(None, 2, 3, None)
+    with pytest.raises(RuntimeError, match="invalid reverse-Z depth"):
+        rt._decode(None, 2, 3, None, near, far)
     depth[0, 0, 0] = 0.
-    with pytest.raises(RuntimeError, match="unexpected LdrColor"):
-        rt._decode(None, 3, 2, None)
+    with pytest.raises(RuntimeError, match="unexpected HdrColor"):
+        rt._decode(None, 3, 2, None, near, far)
+
+
+@pytest.mark.parametrize("invalid", [-.01, 1.01, np.inf, -np.inf])
+def test_depth_rejects_values_outside_reverse_z(monkeypatch, invalid):
+    images = {RGB_VAR: np.zeros((1, 1, 4), dtype=np.float16),
+              DEPTH_VAR: np.array([[[invalid]]], dtype=np.float32)}
+    monkeypatch.setattr(rt, "_read_aov", lambda _frame, name, _device: images[name])
+    with pytest.raises(RuntimeError, match="invalid reverse-Z depth"):
+        rt._decode(None, 1, 1, None, .1, 100)
+
+
+def test_depth_is_axial_including_off_axis_and_maps_misses(monkeypatch):
+    # Measured on the 1.20 m plane on GB10, with near=.02 and far=100.
+    images = {RGB_VAR: np.zeros((3, 5, 4), dtype=np.float32),
+              DEPTH_VAR: np.full((3, 5, 1), .016469961032271385, dtype=np.float32)}
+    images[DEPTH_VAR][0, 0] = 0
+    images[DEPTH_VAR][2, 4] = 1
+    monkeypatch.setattr(rt, "_read_aov", lambda _frame, name, _device: images[name])
+    _, axial = rt._decode(None, 3, 5, None, .02, 100)
+    np.testing.assert_allclose(axial[1], 1.2, atol=1e-6)
+    assert np.isposinf(axial[0, 0])
+    assert axial[2, 4] == pytest.approx(.02)
+
+
+def test_usd_ignores_mujoco_lights_and_uses_shared_rig_exposure(tmp_path):
+    model = mj.MjModel.from_xml_string('''<mujoco><worldbody>
+        <geom type="box" size=".5 .5 .025"/>
+        <light type="directional" dir="1 0 -1" diffuse=".6 .4 .2"/>
+        <light pos="0 0 1" diffuse=".3 .3 .3"/>
+        <light active="false"/>
+        <camera name="external" pos="0 0 1"/>
+    </worldbody></mujoco>''')
+    data = mj.MjData(model)
+    mj.mj_forward(model, data)
+    path = tmp_path / "scene.usda"
+    write_scene(path, model, data, 128, 96, environment=False)
+    scene = path.read_text()
+    assert 'def DistantLight "Light_0"' in scene
+    assert 'def SphereLight' not in scene
+    assert '"Light_1"' not in scene
+    rig = build_lighting(model, data, environment_image=".")
+    assert f'float inputs:intensity = {rig.lights[0].power / np.pi:.9g}' in scene
+    assert 'float exposure:fStop = 1' in scene
+    assert 'float exposure:time = 1' in scene
+    assert 'omni:rtx:autoExposure:enabled = false' in scene
+
+
+def test_camera_leaves_hdr_unexposed_for_common_agx():
+    model, data = _scene()
+    out = StringIO()
+    _camera(out, 0, model, data, 128, 96)
+    assert 'float exposure:time = 1' in out.getvalue()
+    assert 'float fStop = 0' in out.getvalue()  # No depth-of-field blur.
+
+
+def test_apartment_uses_layout_lamps_even_with_modeled_fixtures():
+    model = mj.MjModel.from_xml_string('''<mujoco><worldbody>
+        <geom name="floor" type="plane" size="5 5 .1"/>
+        <geom name="fixture:wall" type="box" size=".1 3 1.5"/>
+        <site name="scene:apartment"/>
+    </worldbody></mujoco>''')
+    data = mj.MjData(model)
+    mj.mj_forward(model, data)
+    out = StringIO()
+    rig = build_lighting(model, data, environment_image=".")
+    _lights(out, rig)
+    text = out.getvalue()
+    assert text.count('def DiskLight') == 6
+    assert text.count('def DistantLight') == 1
+    assert 'inputs:shadow:enable = false' not in text
+    assert text.count('inputs:shadow:enable = true') == 7
 
 
 def test_batch_publishes_mocap_and_both_cameras_at_one_ordinal():
-    model, data = _scene()
+    model = mj.MjModel.from_xml_string("""<mujoco><worldbody>
+        <geom name="floor" type="plane" size="5 5 .1"/>
+        <site name="scene:apartment"/>
+        <body mocap="true" pos="0 0 .2">
+            <geom type="box" size=".04 .04 .07"/>
+            <site name="skylight" pos="0 0 .1"/>
+        </body>
+        <camera name="external" pos="0 0 1"/>
+        <camera name="wrist" pos=".1 0 .8"/>
+    </worldbody></mujoco>""")
+    data = mj.MjData(model)
+    mj.mj_forward(model, data)
     scene = rt.OvrTxRenderer.__new__(rt.OvrTxRenderer)
+    scene._model = model
     scene._geom_ids = np.array([1])
     scene._cam_ids = np.array([0, 1])
+    scene._light_ids = np.array([0])
     scene._last_transforms = None
     scene._ordinal, scene._query, scene._attribute, scene._dtype = 1, object(), "omni:xform", "matrix"
     scene._stage_api = SimpleNamespace(make_dltensor=lambda values, **_: values,
@@ -121,7 +219,10 @@ def test_batch_publishes_mocap_and_both_cameras_at_one_ordinal():
     assert operations[0][:2] == ("write", 2)
     assert operations[1] == ("publish", 2)
     np.testing.assert_allclose(operations[0][2][0, 3, :3], data.geom_xpos[1])
-    np.testing.assert_allclose(operations[0][2][1:, 3, :3], data.cam_xpos)
+    np.testing.assert_allclose(operations[0][2][1:3, 3, :3], data.cam_xpos)
+    np.testing.assert_allclose(operations[0][2][3, 3, :3], [0,0,0])
+    direction=np.asarray(build_lighting(model,data,environment_image=".").lights[0].direction)
+    np.testing.assert_allclose(-operations[0][2][3, 2, :3],direction/np.linalg.norm(direction))
     scene._publish(data)
     assert len(operations) == 2
     data.mocap_pos[0, 0] += .1
@@ -129,4 +230,155 @@ def test_batch_publishes_mocap_and_both_cameras_at_one_ordinal():
     scene._publish(data)
     assert operations[-1] == ("publish", 3)
     assert operations[-2][2][0, 3, 0] == pytest.approx(.1)
+    assert operations[-2][2][3, 3, 0] == pytest.approx(0.)
 
+
+def test_radiometric_area_units_and_solar_angle():
+    sun=Light("sun",4.,(1.,.92,.79),angle=.012)
+    disk=Light("disk",74.,(1.,.84,.68),size=(.37,.37))
+    for light in (sun,disk):
+        out=StringIO();_light(out,"Test",light);text=out.getvalue()
+        assert f'float inputs:intensity = {light.power/np.pi:.9g}' in text
+        assert 'inputs:shadow:enable = true' in text
+        assert 'inputs:normalize = true' in text
+        assert 'cone' not in text and 'range' not in text
+    assert 'inputs:radius = 0.185' in text
+
+
+def test_physical_ies_preserves_candela_without_double_area_normalization():
+    light = Light("point", 11., (1., 1., 1.), size=(.072, .072), ies=True, ies_strength=.32)
+    out = StringIO()
+    _light(out, "Downlight", light)
+    text = out.getvalue()
+    assert '"PhysicalLightIlluminantAPI"' in text
+    assert 'PhotometricAreaLightAPI' not in text  # Its default 1600 lm would override the profile.
+    assert f'inputs:intensity = {11*.32/177.83:.9g}' in text
+    assert 'inputs:normalize = false' in text
+    assert 'inputs:shaping:ies:normalize = false' in text
+    assert 'cone' not in text
+
+
+def test_uv_origin_and_opengl_normal_relief_are_preserved(tmp_path):
+    # An asymmetric height ramp h = .2*x + .4*y on an XY plane. The source
+    # image's row coordinate points -Y, so patina's (-dx,+dy,1) is the world
+    # normal (-.2,-.4,1) after converting the top-left UV to USD bottom-left.
+    positions = np.array([[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]])
+    uv = np.array([[0., 1.], [1., 1.], [0., 0.]])
+    original = uv.copy()
+    normal = np.array([-.2, -.4, 1.])
+    normal /= np.linalg.norm(normal)
+    texel = np.round((normal+1)*127.5).astype(np.uint8)
+    part = SimpleNamespace(name="ramp", mesh=(positions, np.tile([0., 0., 1.], (3, 1)), uv,
+                                 np.array([[0, 1, 2]])),
+                           maps={"normal": "ramp"}, color=(1., 1., 1., 1.),
+                           cast_shadow=True, visible_secondary=True, emission=0.,
+                           rough=.5, metal=0., glow=0.)
+    out = StringIO()
+    _mesh(out, 0, part, np.eye(4), "/Materials/Test")
+    assert 'primvars:st = [(0, 0), (1, 0), (0, 1)]' in out.getvalue()
+    np.testing.assert_array_equal(uv, original)
+    out = StringIO()
+    mats = _Materials(out, tmp_path, {"ramp": np.tile(texel, (2, 2, 1))})
+    mats.path(part)
+    mats.write()
+    text = out.getvalue()
+    assert 'inputs:sourceColorSpace = "raw"' in text
+    assert 'inputs:scale = (2, 2, 2, 1)' in text
+    assert 'inputs:bias = (-1, -1, -1, 0)' in text
+    from PIL import Image
+    encoded = np.asarray(Image.open(tmp_path/"Texture_0.png"))[0, 0]
+    decoded = encoded/255.*2-1
+    np.testing.assert_allclose(decoded, normal, atol=1/255.)
+    # Inverting the green channel would turn the .4 slope into a depression.
+    assert decoded[1] < 0
+
+
+def test_environment_uses_physical_park_with_solar_disc_clamped(tmp_path):
+    from embodiedosworld.rendering.ibl import _radiance
+    model,data=_scene();path=tmp_path/"scene.usda"
+    _,_,hdr=write_scene(path,model,data,128,96)
+    rig=build_lighting(model,data);text=path.read_text()
+    assert hdr=="rooitou_park_2k.hdr"
+    from pathlib import Path
+    np.testing.assert_allclose(_radiance(tmp_path/"Environment.hdr"),np.minimum(_radiance(Path(rig.environment_image)),12),rtol=.01,atol=.01)
+    assert not (tmp_path/"IndirectEnvironment.hdr").exists()
+    assert text.count('def DomeLight')==1
+    assert 'inputs:shadow:enable = false' not in text
+    assert 'float inputs:intensity = 0.85' in text
+    assert 'visibleInPrimaryRay = true' in text
+
+
+def test_shadow_links_preserve_backdrop_and_glass_primary_geometry(tmp_path, monkeypatch):
+    from embodiedosworld.rendering import studio
+    from embodiedosworld.rendering.studio import Part
+    model, data = _scene()
+    vertices = np.array([[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]])
+    mesh = (vertices, np.tile([0., 0., 1.], (3, 1)), np.zeros((3, 2)), np.array([[0, 1, 2]]))
+    draws = [Part("world/fixture:horizon:1", mesh, (1., 1., 1., 1.), .5),
+             Part("world/fixture:pane:2", mesh, (1., 1., 1., 1.), .5),
+             Part("glass/window", mesh, (1., 1., 1., .14), .5),
+             Part("world/wall", mesh, (1., 1., 1., 1.), .5)]
+    monkeypatch.setattr(studio, "parts", lambda _model: (draws, {}))
+    path = tmp_path/"scene.usda"
+    write_scene(path, model, data, 128, 96, environment=False)
+    text = path.read_text()
+    exclusion = 'rel collection:shadowLink:excludes = [</World/Mesh_0>, </World/Mesh_1>, </World/Mesh_2>]'
+    assert text.count(exclusion) == 2  # Studio key and dome; walls remain casters.
+    assert text.count('def Mesh "Mesh_') == 4
+    assert 'token visibility = "invisible"' not in text
+    meshes = text.split('def Mesh "Mesh_')[1:]
+    assert len(meshes) == 4
+    assert 'primvars:doNotCastShadows = true' in meshes[0]  # Opaque backdrop.
+    assert 'primvars:invisibleToSecondaryRays = true' in meshes[0]
+    assert all('invisibleToSecondaryRays' not in mesh for mesh in meshes[1:])
+    assert 'primvars:doNotCastShadows = true' in meshes[1]  # Opaque visual pane.
+    assert 'doNotCastShadows' not in meshes[2]  # Preserve translucent glass depth.
+    assert 'doNotCastShadows' not in meshes[3]  # Physical wall still blocks daylight.
+
+
+def test_material_base_factor_matches_cycles_and_texture_decodes_once(tmp_path):
+    from embodiedosworld.rendering.studio import Part
+    part = Part("paint", (), (.5, .25, 1., .7), .5, maps={"color": "paint"})
+    out = StringIO()
+    materials = _Materials(out, tmp_path, {"paint": np.full((2, 2, 3), 128, np.uint8)})
+    materials.path(part)
+    materials.write()
+    text = out.getvalue()
+    expected = part.color
+    assert expected[0] == pytest.approx(.5, abs=1e-7)
+    assert expected[1] == pytest.approx(.25, abs=1e-7)
+    assert expected[2:] == pytest.approx((1., .7), abs=1e-7)
+    factor = ", ".join(format(value, ".9g") for value in expected)
+    assert f'inputs:scale = ({factor})' in text
+    assert text.count('inputs:sourceColorSpace = "sRGB"') == 1
+    from PIL import Image
+    np.testing.assert_array_equal(np.asarray(Image.open(tmp_path/"Texture_0.png")), 128)
+
+
+def test_scalar_emission_matches_cycles_color_and_strength(tmp_path):
+    from embodiedosworld.rendering.studio import Part
+    part = Part("panel", (), (.1, .2, .3, 1.), .5, glow=.065)
+    out = StringIO()
+    materials = _Materials(out, tmp_path, {})
+    materials.path(part)
+    materials.write()
+    assert 'color3f inputs:emissiveColor = (0.4, 0.8, 1.2)' in out.getvalue()
+
+
+@pytest.mark.parametrize("glow, factor", [(-1., -1.), (0., 0.), (.065, .9)])
+def test_emissive_texture_is_linear_and_scaled_once(tmp_path, glow, factor):
+    from embodiedosworld.rendering.studio import Part
+    from PIL import Image
+    pixels = np.array([[[16, 80, 240], [200, 12, 30]],
+                       [[31, 127, 64], [128, 255, 0]]], dtype=np.uint8)
+    part = Part("emitter", (), (.1, .2, .3, 1.), .5, maps={"emissive": "source"}, glow=glow)
+    out = StringIO()
+    materials = _Materials(out, tmp_path, {"source": pixels})
+    materials.path(part)
+    materials.write()
+    text = out.getvalue()
+    assert 'inputs:emissiveColor.connect = </Materials/Material_0/emissive.outputs:rgb>' in text
+    assert 'token inputs:sourceColorSpace = "raw"' in text
+    assert f'inputs:scale = ({factor:.9g}, {factor:.9g}, {factor:.9g}, 1)' in text
+    assert 'sourceColorSpace = "sRGB"' not in text
+    np.testing.assert_array_equal(np.asarray(Image.open(tmp_path/"Texture_0.png")), pixels)

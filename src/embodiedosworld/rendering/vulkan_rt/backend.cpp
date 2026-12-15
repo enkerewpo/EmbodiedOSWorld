@@ -35,9 +35,15 @@ struct Mesh {
     const float* uvs;
     const uint8_t* texture;
     uint32_t texture_width, texture_height;
+    uint32_t casts_shadow;
+    float emission;
+    const uint8_t* roughness_texture;
+    uint32_t roughness_width, roughness_height;
 };
-static_assert(sizeof(Mesh) == 80 && offsetof(Mesh, normals) == 48 && offsetof(Mesh, uvs) == 56 &&
-              offsetof(Mesh, texture) == 64 && offsetof(Mesh, texture_width) == 72, "Python mesh ABI");
+static_assert(sizeof(Mesh) == 104 && offsetof(Mesh, normals) == 48 && offsetof(Mesh, uvs) == 56 &&
+              offsetof(Mesh, texture) == 64 && offsetof(Mesh, texture_width) == 72 && offsetof(Mesh, casts_shadow) == 80 && offsetof(Mesh, emission) == 84, "Python mesh ABI");
+
+static_assert(offsetof(Mesh, roughness_texture)==88 && offsetof(Mesh, roughness_width)==96);
 
 struct Info {
     char device[VK_MAX_PHYSICAL_DEVICE_NAME_SIZE];
@@ -56,9 +62,10 @@ struct alignas(16) Surface {
     float color[4];
     float pbr[4];
     uint32_t geometry[4];
-    uint32_t texture_info[4];
+    uint32_t texture_info[4], roughness_info[4];
 };
-static_assert(sizeof(Surface) == 64 && offsetof(Surface, texture_info) == 48, "GLSL std430 material layout");
+static_assert(offsetof(Surface, roughness_info)==64);
+static_assert(sizeof(Surface) == 80 && offsetof(Surface, texture_info) == 48, "GLSL std430 material layout");
 
 void checked(VkResult result, const char* operation) {
     if (result != VK_SUCCESS)
@@ -331,8 +338,8 @@ public:
         if (!mesh || !n || n >= (1u << 24) || n > as_properties.maxInstanceCount)
             throw std::runtime_error("Unsupported Vulkan scene mesh/instance count");
         uint64_t nv = 0, ni = 0, nt = 256;
-        std::vector<std::array<uint32_t, 4>> texture_info(n);
-        std::unordered_map<const uint8_t*, uint32_t> texture_mesh;
+        std::vector<std::array<uint32_t, 4>> texture_info(n), roughness_info(n);
+        std::unordered_map<const uint8_t*, uint32_t> texture_mesh, roughness_mesh;
         for (uint32_t i = 0; i < n; ++i) {
             if (!mesh[i].positions || !mesh[i].triangles || !mesh[i].normals || !mesh[i].uvs || !mesh[i].vertex_count ||
                 !mesh[i].triangle_count || mesh[i].triangle_count > as_properties.maxPrimitiveCount)
@@ -354,6 +361,21 @@ public:
                         throw std::runtime_error("Inconsistent shared Vulkan texture dimensions");
                 }
             }
+            if (m.roughness_texture ? !m.roughness_width || !m.roughness_height : m.roughness_width || m.roughness_height)
+                throw std::runtime_error("Invalid Vulkan roughness dimensions");
+            if (m.roughness_texture) {
+                auto [entry, added] = roughness_mesh.emplace(m.roughness_texture, i);
+                if (added) {
+                    const uint64_t pixels = uint64_t(m.roughness_width)*m.roughness_height;
+                    if (pixels > UINT32_MAX-nt) throw std::runtime_error("Too many Vulkan roughness texels");
+                    roughness_info[i] = {uint32_t(nt), m.roughness_width, m.roughness_height, 0};
+                    nt += pixels;
+                } else {
+                    roughness_info[i] = roughness_info[entry->second];
+                    if (roughness_info[i][1] != m.roughness_width || roughness_info[i][2] != m.roughness_height)
+                        throw std::runtime_error("Inconsistent shared Vulkan roughness dimensions");
+                }
+            }
         }
         const auto range = properties.limits.maxStorageBufferRange;
         if (nv * 16 > range || ni * 4 > range || uint64_t(n) * sizeof(Surface) > range || nt * 4 > range)
@@ -372,6 +394,9 @@ public:
         for (const auto& [pixels, index] : texture_mesh)
             std::memcpy(static_cast<uint32_t*>(texels.mapped)+texture_info[index][0], pixels,
                         uint64_t(mesh[index].texture_width)*mesh[index].texture_height*sizeof(uint32_t));
+        for (const auto& [pixels, index] : roughness_mesh)
+            std::memcpy(static_cast<uint32_t*>(texels.mapped)+roughness_info[index][0], pixels,
+                        uint64_t(mesh[index].roughness_width)*mesh[index].roughness_height*sizeof(uint32_t));
         indices = buffer(ni * 4, input | storage, true);
         surfaces = buffer(uint64_t(n) * sizeof(Surface), storage, true);
         instances = buffer(uint64_t(n) * sizeof(VkAccelerationStructureInstanceKHR), input, true);
@@ -396,9 +421,11 @@ public:
                 ip[j] = m.triangles[j] + voff;
             }
             static_cast<Surface*>(surfaces.mapped)[i] = Surface{
-                {m.color[0], m.color[1], m.color[2], 1.f}, {m.roughness, m.metallic, 0, 0}, {ioff, 0, 0, 0}};
+                {m.color[0], m.color[1], m.color[2], 1.f}, {m.roughness, m.metallic, float(m.casts_shadow != 0), m.emission}, {ioff, 0, 0, 0}};
             std::copy(texture_info[i].begin(), texture_info[i].end(),
                       static_cast<Surface*>(surfaces.mapped)[i].texture_info);
+            std::copy(roughness_info[i].begin(), roughness_info[i].end(),
+                      static_cast<Surface*>(surfaces.mapped)[i].roughness_info);
             auto& g = geometries[i];
             g = vkstruct<VkAccelerationStructureGeometryKHR>(VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_GEOMETRY_KHR);
             g.geometryType = VK_GEOMETRY_TYPE_TRIANGLES_KHR; g.flags = VK_GEOMETRY_OPAQUE_BIT_KHR;
@@ -458,19 +485,24 @@ public:
         submit();
     }
 
+    static constexpr uint32_t SCALE = 2;
+
     void configure(const char* spv) {
         if (properties.limits.maxPerStageDescriptorStorageBuffers < 10 ||
             properties.limits.maxDescriptorSetStorageBuffers < 10)
             throw std::runtime_error("Vulkan RT requires 10 compute storage buffers");
-        if (!width || !height || !max_views || width > properties.limits.maxComputeWorkGroupCount[0]*uint64_t(8) ||
-            height > properties.limits.maxComputeWorkGroupCount[1]*uint64_t(8))
+        if (!width || !height || !max_views || uint64_t(width)*SCALE > properties.limits.maxComputeWorkGroupCount[0]*uint64_t(8) ||
+            uint64_t(height)*SCALE > properties.limits.maxComputeWorkGroupCount[1]*uint64_t(8))
             throw std::runtime_error("Unsupported Vulkan compute image size");
-        auto bytes = uint64_t(width) * height * max_views * 8;
-        if (bytes * 8 > properties.limits.maxStorageBufferRange)
+        const uint64_t frame_pixels = uint64_t(width)*height;
+        if (frame_pixels > UINT32_MAX/(4*SCALE*SCALE)/max_views)
+            throw std::runtime_error("Vulkan RGB-D batch exceeds shader index limit");
+        const auto bytes = frame_pixels * max_views * 8;
+        if (bytes * 8 * SCALE * SCALE > properties.limits.maxStorageBufferRange)
             throw std::runtime_error("Vulkan RGB-D output exceeds storage buffer limit");
         output = buffer(bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
-        radiance = buffer(bytes * 8, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false);
-        guide = buffer(bytes * 4, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false);
+        radiance = buffer(bytes * 8 * SCALE * SCALE, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false);
+        guide = buffer(bytes * 4 * SCALE * SCALE, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false);
         lights = buffer(16*sizeof(float), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
         std::array<VkDescriptorSetLayoutBinding, 11> bindings{};
         for (uint32_t i = 0; i < bindings.size(); ++i) {
@@ -557,7 +589,9 @@ public:
             for (size_t i = 0; i < blas.size(); ++i) {
                 VkAccelerationStructureInstanceKHR entry{};
                 std::memcpy(entry.transform.matrix, transforms + i*16, 12*sizeof(float));
-                entry.instanceCustomIndex = static_cast<uint32_t>(i); entry.mask = 0xff;
+                entry.instanceCustomIndex = static_cast<uint32_t>(i);
+                // Bit 0 keeps camera/depth hits; bit 1 selects physical shadow casters.
+                entry.mask = 1u | (static_cast<const Surface*>(surfaces.mapped)[i].pbr[2] > .5f ? 2u : 0u);
                 entry.flags = VK_GEOMETRY_INSTANCE_TRIANGLE_FACING_CULL_DISABLE_BIT_KHR;
                 entry.accelerationStructureReference = blas[i].address;
                 input[i] = entry;
@@ -585,15 +619,16 @@ public:
             // not be aligned to the C++/GLSL vec4 alignment.
             Camera camera{};
             std::memcpy(&camera, static_cast<const uint8_t*>(cameras) + i*sizeof(Camera), sizeof(Camera));
-            camera.image[0] = width; camera.image[1] = height; camera.image[2] = i*width*height;
+            camera.image[0] = SCALE*width; camera.image[1] = SCALE*height; camera.image[2] = i*width*height*SCALE*SCALE;
             camera.image[3] = light_count;
-            // Trace, clamp, three a-trous passes, remodulate, then edge AA.
-            for (int pass=0; pass<7; ++pass) {
+            // Trace, clamp, five a-trous passes, remodulate, edge AA, then 2x2 resolve.
+            for (int pass=0; pass<10; ++pass) {
                 if (pass) barrier(VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
                                   VK_ACCESS_SHADER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT);
                 camera.clip[2] = float(pass);
                 vkCmdPushConstants(command, layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(camera), &camera);
-                vkCmdDispatch(command, (width+7)/8, (height+7)/8, 1);
+                const uint32_t scale = pass == 9 ? 1 : SCALE;
+                vkCmdDispatch(command, (scale*width+7)/8, (scale*height+7)/8, 1);
             }
         }
         barrier(VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_HOST_BIT,
@@ -605,7 +640,7 @@ public:
 };
 } // namespace
 
-EOW_EXPORT uint32_t eow_vk_abi() { return 3; }
+EOW_EXPORT uint32_t eow_vk_abi() { return 8; }
 
 EOW_EXPORT void* eow_vk_open(const char* shader_path, const Mesh* meshes, uint32_t mesh_count,
                             uint32_t width, uint32_t height, uint32_t max_views, int physical_index,

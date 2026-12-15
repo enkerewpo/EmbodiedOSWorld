@@ -13,9 +13,11 @@ from uuid import UUID
 
 import numpy as np
 
+from .portable_rt_scene import SAMPLES_PER_PIXEL, MAX_BOUNCES, COLOR_FILTER
+
 from .portable_rt_scene import RigidScene
 
-_ABI = 3
+_ABI = 8
 _F32 = ct.POINTER(ct.c_float)
 _U32 = ct.POINTER(ct.c_uint32)
 _U8 = ct.POINTER(ct.c_uint8)
@@ -31,6 +33,8 @@ class _Mesh(ct.Structure):
         ("normals", _F32),
         ("uvs", _F32), ("texture", _U8),
         ("texture_width", ct.c_uint32), ("texture_height", ct.c_uint32),
+        ("casts_shadow", ct.c_uint32), ("emission", ct.c_float),
+        ("roughness_texture", _U8), ("roughness_width", ct.c_uint32), ("roughness_height", ct.c_uint32),
     ]
 
 
@@ -118,9 +122,10 @@ def _camera_data(scene, data, name, width, height, camera_clip):
     )
 
 
-def _unpack(packed):
+def _unpack(packed, rig=None):
     color = packed[..., 0]
-    rgb = np.stack([color, color >> 8, color >> 16], axis=-1).astype(np.uint8)
+    from .display import unpack_hdr
+    rgb = unpack_hdr(color, rig)
     depth = np.array(packed[..., 1].view(np.float32), copy=True, order="C")
     if not np.isfinite(depth).all() or np.any(depth < 0):
         raise RuntimeError("Vulkan ray-query kernel returned invalid axial depth")
@@ -155,7 +160,10 @@ class VulkanRenderer:
                   m.normals.ctypes.data_as(_F32), m.uv.ctypes.data_as(_F32),
                   m.texture.ctypes.data_as(_U8) if m.texture is not None else None,
                   m.texture.shape[1] if m.texture is not None else 0,
-                  m.texture.shape[0] if m.texture is not None else 0)
+                  m.texture.shape[0] if m.texture is not None else 0, int(m.casts_shadow), m.emission,
+                  m.roughness_texture.ctypes.data_as(_U8) if m.roughness_texture is not None else None,
+                  m.roughness_texture.shape[1] if m.roughness_texture is not None else 0,
+                  m.roughness_texture.shape[0] if m.roughness_texture is not None else 0)
             for m in scene.meshes
         ])
         error = ct.create_string_buffer(2048)
@@ -192,7 +200,7 @@ class VulkanRenderer:
             )
             if rc:
                 raise RuntimeError(error.value.decode(errors="replace") or "Vulkan ray-query render failed")
-            result = {name: _unpack(item) for name, item in zip(names, packed)}
+            result = {name: _unpack(item, self._scene.lighting) for name, item in zip(names, packed)}
             self._last = transforms
             self._rendered = True
             return result
@@ -218,9 +226,9 @@ class VulkanRenderer:
                 "vulkan_driver_version_raw": info.driver_version,
                 "host": "wsl" if "microsoft" in platform.release().lower() else sys.platform,
                 "frame_generation": False, "temporal_history": False,
-                "lighting": "model-lights-studio-sh-neutral-v4", "samples_per_pixel": 4,
-                "depth_samples_per_pixel": 1, "max_bounces": 1,
-                "color_filter": "demodulated-atrous-3-depth-normal-variance-fxaa",
+                "lighting": "shared-cycles-radiometry-v6", "samples_per_pixel": SAMPLES_PER_PIXEL,
+                "depth_samples_per_pixel": 1, "max_bounces": MAX_BOUNCES,
+                "color_filter": COLOR_FILTER,
                 "exposure": getattr(self._scene, "exposure", 1.0),
                 "material_mode": self._scene.material_mode, "backend_abi": _ABI,
                 "native_library_sha256": self._native_hash, "shader_spirv_sha256": self._shader_hash,

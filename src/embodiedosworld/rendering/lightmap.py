@@ -319,20 +319,13 @@ def _prepare(draws, images, data, floor, work, views, out, samples, device):
             detail(draws, images, data.model)
     for key, pixels in images.items():
         Image.fromarray(pixels).save(work/f"{key}.png")
+    from .lighting import scene_facts
     fields = dict(device=device, probe=(*PROBE[:2], floor+PROBE[2]),
-                  samples=samples, size=SIZE, park=str(PARK.resolve()), sun=SUN, lamps=LAMPS,
-                  floor=floor, objects=[],
+                  samples=samples, size=SIZE, objects=[],
                   output=str(out.resolve()), views=views)
-    if modeled:
-        from .patina import SUN as afternoon, DOWNLIGHTS
-        fields.update(modeled=True, sun=afternoon, lamps=DOWNLIGHTS)
-        if views:
-            fields["near"] = data.model.vis.map.znear * data.model.stat.extent
-    from ..scenes import environments
-    scene = environments.layout(data.model)
-    if scene:
-        fields.update(scene=scene, sun=environments.SUN, lamps=environments.lamps(scene, data.model),
-                      lumens=environments.LUMENS)
+    fields.update(scene_facts(data.model, environment_image=PARK.resolve()))
+    if modeled and views:
+        fields["near"] = data.model.vis.map.znear * data.model.stat.extent
     atlas = {} if views else {i: (face, rect) for i, face, rect in receivers(draws)}
     for i, part in enumerate(draws):
         if not views and not part.static:

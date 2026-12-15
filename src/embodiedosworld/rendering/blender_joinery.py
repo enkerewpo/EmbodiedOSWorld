@@ -1,9 +1,6 @@
 """Blender 4.0.2 fabrication, luminaire and lens setup for the modeled kitchen."""
-import math
 
 import bmesh
-import bpy
-from mathutils import Vector
 
 
 def fabricate(obj, record):
@@ -41,64 +38,6 @@ def fabricate(obj, record):
     bm.to_mesh(mesh)
     bm.free()
     mesh.update()
-
-
-def light(scene, cfg, make):
-    if bpy.app.version != (4, 0, 2):
-        raise RuntimeError("Modeled kitchen requires Blender 4.0.2")
-    world = scene.world
-    world.use_nodes = True
-    tree = world.node_tree
-    env = tree.nodes.new("ShaderNodeTexEnvironment")
-    env.image = bpy.data.images.load(cfg["park"])
-    # Keep diffuse skylight, with direct sun sampled independently.
-    limit = tree.nodes.new("ShaderNodeVectorMath")
-    limit.operation = "MINIMUM"
-    limit.inputs[1].default_value = (12, 12, 12)
-    tree.links.new(env.outputs[0], limit.inputs[0])
-    tree.links.new(limit.outputs[0], tree.nodes["Background"].inputs[0])
-    tree.nodes["Background"].inputs[1].default_value = 1.35
-
-    def lamp(name, kind, xyz, power, rgb, direction=(0, 0, -1)):
-        ob = make(name, bpy.data.lights.new(name, kind))
-        ob.location = Vector(xyz)+Vector((0, 0, cfg["floor"]))
-        ob.rotation_euler = Vector(direction).to_track_quat("-Z", "Y").to_euler()
-        ob.data.energy, ob.data.color = power, rgb
-        return ob.data
-
-    sun = lamp("Garden", "SUN", (3, -2, 3), 10., (1, .91, .69), cfg["sun"])
-    sun.angle = math.radians(.535)
-    # Authored rotationally symmetric LM-63 distribution, 10 degree samples.
-    # This is a designed reflector, not a measured manufacturer's photometry.
-    profile = bpy.data.texts.new("opal.ies")
-    profile.write("""IESNA:LM-63-1995
-[TEST] EOW recessed opal
-TILT=NONE
-1 800 1 19 1 1 2 0.09 0.09 0
-1 1 9
-0 10 20 30 40 50 60 70 80 90 100 110 120 130 140 150 160 170 180
-0
-445 432 399 325 216 107 38 8 1 0 0 0 0 0 0 0 0 0 0
-""")
-    for pos in cfg["lamps"]:
-        led = lamp("Opal", "POINT", pos, 11, (1, .62, .32))
-        led.shadow_soft_size = .036
-        led.use_nodes = True
-        ies = led.node_tree.nodes.new("ShaderNodeTexIES")
-        ies.mode = "INTERNAL"
-        ies.ies = profile
-        ies.inputs["Strength"].default_value = .32
-        led.node_tree.links.new(ies.outputs[0], led.node_tree.nodes.get("Emission").inputs["Strength"])
-    for x, length, h in ((0, .71, 1.45), (1.525, .724, 1.45), (-1.6, .55, 1.645)):
-        strip = lamp("Task", "AREA", (x, 1.225, h), 1.8, (1, .67, .39), (0, .23, -1))
-        strip.shape = "RECTANGLE"
-        strip.size, strip.size_y = length, .045
-    fill = lamp("Bounce card", "AREA", (-1.05, -3.86, 2.14), 32, (1, .93, .84), (.15, 1, -.24))
-    fill.size = 2.5
-    scene.view_settings.exposure = .05
-    scene.view_settings.look = "AgX - High Contrast"
-    scene.cycles.max_bounces = 10
-    scene.cycles.diffuse_bounces = 5
 
 
 def optics(scene, camera, name):

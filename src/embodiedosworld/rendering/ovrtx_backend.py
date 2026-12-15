@@ -10,7 +10,8 @@ from uuid import UUID
 
 import numpy as np
 
-from .ovrtx_scene import DEPTH_VAR, MODE, OFFLINE_MODE, REFERENCE_SPP, RGB_VAR, write_scene
+from .lighting import build_lighting
+from .ovrtx_scene import DEPTH_VAR, MODE, OFFLINE_MODE, REFERENCE_SPP, RGB_VAR, light_transform, write_scene
 
 OVRTX_VERSION = "0.7.0.1794596436"
 OVSTAGE_VERSION = "0.4.0.1794520352"
@@ -87,17 +88,22 @@ def _read_aov(frame, name, device):
         mapped.unmap()
 
 
-def _decode(frame, height, width, device):
+def _decode(frame, height, width, device, near, far, rig=None):
     rgba = _read_aov(frame, RGB_VAR, device)
     depth = _read_aov(frame, DEPTH_VAR, device)
-    if rgba.dtype != np.uint8 or rgba.shape != (height, width, 4):
+    if rgba.dtype not in (np.float16, np.float32) or rgba.shape != (height, width, 4):
         raise RuntimeError(f"OVRTX got unexpected {RGB_VAR}: {rgba.dtype} {rgba.shape}")
     if depth.dtype != np.float32 or depth.shape != (height, width, 1):
         raise RuntimeError(f"OVRTX got unexpected {DEPTH_VAR}: {depth.dtype} {depth.shape}")
-    if not np.all(depth >= 0):
-        raise RuntimeError("OVRTX returned invalid axial depth")
-    # Misses are +infinity in the native optical-axis depth AOV.
-    return np.ascontiguousarray(rgba[:, :, :3]), depth[:, :, 0]
+    if not np.all(np.isfinite(depth) & (depth >= 0) & (depth <= 1)):
+        raise RuntimeError("OVRTX returned invalid reverse-Z depth")
+    # Native Depth is reverse-Z (1 at near, 0 at far/background), not ray
+    # length. Invert the authored perspective projection to metric axial Z.
+    z = depth[:, :, 0]
+    axial = (near * far / (near + z.astype(np.float64) * (far - near))).astype(np.float32)
+    axial[z == 0] = np.inf
+    from .display import display_rgb
+    return display_rgb(rgba[:, :, :3], rig), axial
 
 
 class OvrTxRenderer:
@@ -111,6 +117,8 @@ class OvrTxRenderer:
         self._rendered = False
         self._closed = False
         self._width, self._height = width, height
+        self._near = float(model.stat.extent * model.vis.map.znear)
+        self._far = float(model.stat.extent * model.vis.map.zfar)
         self._last_transforms = None
         self._time = 0.
         self._ordinal = 1
@@ -127,7 +135,12 @@ class OvrTxRenderer:
                 mode=OFFLINE_MODE if offline else MODE)
             self._geom_ids = np.asarray(tuple(dynamic.values()), dtype=np.intp)
             self._cam_ids = np.asarray(tuple(self._cameras.values()), dtype=np.intp)
-            paths = list(dynamic) + [f"/World/Camera_{i}" for i in self._cam_ids]
+            self._model = model
+            rig = build_lighting(model, data, environment_image=".")
+            self._lighting = rig
+            self._light_ids = tuple(i for i, light in enumerate(rig.lights) if light.kind != "image")
+            paths = (list(dynamic) + [f"/World/Camera_{i}" for i in self._cam_ids]
+                     + [f"/World/Light_{i}" for i in self._light_ids])
             self._products = {name: f"/Render/Camera_{i}" for name, i in self._cameras.items()}
             self._dtype = ovstage.numpy_to_dldatatype(np.dtype("float64"), lanes=16)
 
@@ -152,7 +165,7 @@ class OvrTxRenderer:
                 "backend": "ovrtx", "api": "vulkan", "mode": OFFLINE_MODE if offline else MODE,
                 "rgb": "ovrtx", "depth": "ovrtx", "depth_aov": DEPTH_VAR,
                 "width": width, "height": height, "sky": hdr,
-                "max_bounces": 4, "frame_generation": False,
+                "max_bounces": 10, "output_transform": "Blender 4.0.2 AgX", "frame_generation": False,
                 "temporal_history": "independent-reference" if offline else "native-per-render-product",
                 "samples_per_pixel": REFERENCE_SPP if offline else None,
                 "ovrtx_version": OVRTX_VERSION, "ovstage_version": OVSTAGE_VERSION,
@@ -165,12 +178,17 @@ class OvrTxRenderer:
 
     def _publish(self, data):
         ngeom = len(self._geom_ids)
-        xforms = np.zeros((ngeom+len(self._cam_ids), 4, 4), dtype=np.float64)
+        nposes = ngeom + len(self._cam_ids)
+        xforms = np.zeros((nposes+len(self._light_ids), 4, 4), dtype=np.float64)
         xforms[:, 3, 3] = 1.
         xforms[:ngeom, :3, :3] = data.geom_xmat[self._geom_ids].reshape(-1, 3, 3).transpose(0, 2, 1)
         xforms[:ngeom, 3, :3] = data.geom_xpos[self._geom_ids]
-        xforms[ngeom:, :3, :3] = data.cam_xmat[self._cam_ids].reshape(-1, 3, 3).transpose(0, 2, 1)
-        xforms[ngeom:, 3, :3] = data.cam_xpos[self._cam_ids]
+        xforms[ngeom:nposes, :3, :3] = data.cam_xmat[self._cam_ids].reshape(-1, 3, 3).transpose(0, 2, 1)
+        xforms[ngeom:nposes, 3, :3] = data.cam_xpos[self._cam_ids]
+        rig = build_lighting(self._model, data, environment_image=".")
+        for row, i in enumerate(self._light_ids, nposes):
+            light = rig.lights[i]
+            xforms[row] = light_transform(light.position, light.direction)
         if np.array_equal(xforms, self._last_transforms):
             return
         stage_api = self._stage_api
@@ -200,7 +218,7 @@ class OvrTxRenderer:
             self._time = t
         result, frames = self._render_frames(selected, t)
         self._time = t
-        outputs = {name: _decode(frame, self._height, self._width, self._device_cpu)
+        outputs = {name: _decode(frame, self._height, self._width, self._device_cpu, self._near, self._far, self._lighting)
                    for name, frame in frames.items()}
         del result
         self._rendered = True

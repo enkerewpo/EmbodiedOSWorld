@@ -85,11 +85,11 @@ trial codex    panda out/approved-batch/codex    --live
 
 ### 运行成绩榜的任务 {#episodes}
 
-`--episode` 指定 [`episodes/agents`](../../episodes/agents) 中的一个文件，以替代放置杯子的试验。使用 `--clock runs` 时，模型思考期间仿真继续运行。`--total-usd` 为同一批次目录中所有试验的总上限，每次试验均须使用新名称。
+`--episode` 指定 [`episodes/scoreboard`](../../episodes/scoreboard) 中的一个文件，以替代放置杯子的试验；`--layout` 选择其三种布局之一。模型思考期间仿真是否继续运行由任务文件规定。`--total-usd` 为同一批次目录中所有试验的总上限，每次试验均须使用新名称。
 
 ```bash
-trial claude panda  out/board/tidy          --live --total-usd 2 --episode episodes/agents/tidy.json
-trial claude tiago  out/board/visit.changes --live --total-usd 2 --episode episodes/agents/visit.changes.json --clock runs
+trial claude panda  out/board/tidy          --live --total-usd 2 --episode episodes/scoreboard/tidy.json
+trial claude tiago  out/board/cafe.change  --live --total-usd 2 --episode episodes/scoreboard/cafe.change.json --layout 2
 ```
 
 `python agents/results.py pack` 将该目录转换为[任何人均可核对的文件](scoreboard.md#check)。

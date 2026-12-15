@@ -98,6 +98,6 @@ mcp_servers:
 
 通过 gRPC 测试时，仅向被测系统提供地址和[消息定义](../../src/embodiedosworld/connect/world.proto)。任务文件、物体的真实位置和评分保留在 worker 一侧。示例客户端已知杯子的位置，适合验证连接，不宜作为感知基线。
 
-对比不同系统时，请固定运行方式和时钟模式。例如，`episodes/agents/visit.changes.json` 在智能体测试中会在底盘任务启动 15 秒后变更指令，而 gRPC worker 使用固定时刻（第 60,000 个 tick，即第 60 秒）。两处均为仿真时间。
+智能体试验和 gRPC 试验以相同方式下达指令和故障。例如，`episodes/scoreboard/cafe.change.json` 在底盘运动满 15 个仿真秒后变更指令。对比不同系统时，请沿用任务文件规定的时钟模式。
 
 该连接未加密，仅适用于单台机器内使用。测试不可信的系统时，应在无法访问 worker 文件的容器中运行该系统。[编程智能体指南](agents.md)提供了此类容器。

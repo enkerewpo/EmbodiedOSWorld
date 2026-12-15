@@ -39,13 +39,25 @@ These print JSON. They exit with 0 when the result is good and with 1 when it is
 
 | Option | Values |
 | --- | --- |
-| `--clock` | `lockstep` (default) or `realtime` |
+| `--clock` | `lockstep` or `realtime`. Without it, the clock of the episode file |
+| `--layout` | 1, 2 or 3, for an episode with several layouts of the scene. 1 by default |
 | `--port` | 50051 by default. 0 picks a free one |
 | `--kitchen`, `--scene` | Another place than the one in the episode file |
 | `--record-fps` | Also [records for training](data.md). Add `--privileged` for true positions and masks |
 | `--source` | Label of the recording, `os` or `teleop` |
+| `--no-observer-video` | Skips the separate observer video and its encoding. The system's sensor frames stay the same |
 
 `OUTPUT` must be a new folder. `eow serve` exits with 0 for a valid pass, 1 for a valid failure and 2 for an invalid run.
+
+## Check ray tracing
+
+`eow render-capabilities` probes hardware ray tracing without loading a scene and prints the result as JSON. See [Rendering profiles](render-profiles.md).
+
+| Option | Values |
+| --- | --- |
+| `--backend` | `auto`, `ovrtx`, `metal-rt` or `vulkan-rt`. By default `EOW_RT_BACKEND`, otherwise `auto` |
+| `--profile` | `realtime-rt` or `pathtrace-reference`. By default the active `EOW_RENDER_PROFILE` if it is one of these, otherwise `realtime-rt` |
+| `--require raytrace` | Exits with 2 if hardware ray tracing is unavailable |
 
 ## Scripts
 

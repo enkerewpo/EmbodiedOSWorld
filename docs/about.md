@@ -17,7 +17,7 @@ EmbodiedOSWorld is an open-source simulator and benchmark environment for embodi
 
 ## Is it a benchmark or a simulator?
 
-Both parts are there. The simulator supplies the world, the robots and the faults. The [scoring](tasks.md) says whether a run was valid and whether the goal was reached. A first [scoreboard](scoreboard.md) compares agents on four tasks, and anyone can add a result. A larger shared set of long tasks is on the [roadmap](roadmap.md).
+Both parts are there. The simulator supplies the world, the robots and the faults. The [scoring](tasks.md) says whether a run was valid and whether the goal was reached. A [scoreboard](scoreboard.md) with a frozen standard test of nine tasks compares coding agents, policies and robot operating systems, and anyone can add a result. A larger shared set of long tasks is on the [roadmap](roadmap.md).
 
 ## How is it related to OSWorld?
 

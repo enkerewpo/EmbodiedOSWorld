@@ -98,6 +98,6 @@ mcp_servers:
 
 For a gRPC test, give your system only the address and the [message definitions](../src/embodiedosworld/connect/world.proto). Keep task files, true object positions and scores on the worker side. The example client knows the cup's position; use it to check the connection, not as a perception baseline.
 
-Use the same runner and clock when comparing systems. For example, in `episodes/agents/visit.changes.json` the agent trial changes the order 15 simulated seconds after a base job starts. The gRPC worker uses the fixed schedule instead (tick 60,000, or 60 simulated seconds).
+Agent trials and gRPC trials deliver orders and faults the same way. In `episodes/scoreboard/cafe.change.json`, for example, the order changes once the base has moved for 15 simulated seconds. Keep the clock of the task file when comparing systems.
 
 The connection is not encrypted and is meant for one machine. To test a system that you do not trust, run it in a container without access to the worker's files. The [coding agent guide](agents.md) includes one.

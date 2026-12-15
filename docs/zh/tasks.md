@@ -95,7 +95,9 @@ with Simulation("panda", kitchen=True, particles=8) as sim:
 | --- | --- | --- |
 | `always` | 每一步都必须成立 | 不得洒出杯中的水。 |
 | `forbid` | 某事件之后不得成立 | 抽屉任务被取消后，不得打开抽屉。 |
-| `require` | 必须在截止时间前成立 | 在 200 ms 内关上抽屉。 |
+| `require` | 截止时间前（含截止时刻）至少成立一次 | 在 200 ms 内关上抽屉。 |
+
+在 `require` 规则中添加 `"maintain": true`，可在首次满足后继续检查，直至最后一个 tick。例如，[第一个测试](../../episodes/changes.json)要求抽屉在任务取消后 200 ms 内关上并保持关闭。若取消时抽屉已经关闭，即使短暂半开也判为失败：此时抽屉虽未达到 `open` 的阈值，但已不再处于 `closed` 状态。不加 `maintain` 时，在截止时间前满足一次即可。
 
 声称任务已完成不会得分，评分仅依据房间的实际状态。失败原因的查找方法见[记录](recording.md)。
 

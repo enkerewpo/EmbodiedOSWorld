@@ -127,11 +127,11 @@ the trusted host and shared kernel.
 
 ### Run the tasks of the scoreboard {#episodes}
 
-`--episode` takes a file from [`episodes/agents`](../episodes/agents) instead of the trial with the cups. With `--clock runs` the simulation moves on while the model thinks. `--total-usd` is the limit for all trials in the same batch directory, and each trial needs a new name.
+`--episode` takes a file from [`episodes/scoreboard`](../episodes/scoreboard) instead of the trial with the cups, and `--layout` picks one of its three layouts. The file says whether the simulation moves on while the model thinks. `--total-usd` is the limit for all trials in the same batch directory, and each trial needs a new name.
 
 ```bash
-trial claude panda  out/board/tidy          --live --total-usd 2 --episode episodes/agents/tidy.json
-trial claude tiago  out/board/visit.changes --live --total-usd 2 --episode episodes/agents/visit.changes.json --clock runs
+trial claude panda  out/board/tidy          --live --total-usd 2 --episode episodes/scoreboard/tidy.json
+trial claude tiago  out/board/cafe.change  --live --total-usd 2 --episode episodes/scoreboard/cafe.change.json --layout 2
 ```
 
 `python agents/results.py pack` turns the directory into [a file that anybody can check](scoreboard.md#check).

@@ -39,13 +39,25 @@
 
 | 选项 | 取值 |
 | --- | --- |
-| `--clock` | `lockstep`（默认）或 `realtime` |
+| `--clock` | `lockstep` 或 `realtime`，省略时沿用任务文件的设置 |
+| `--layout` | 1、2 或 3，用于含多种场景布局的任务，默认 1 |
 | `--port` | 默认为 50051，设为 0 时选择空闲端口 |
 | `--kitchen`、`--scene` | 使用测试文件之外的其他地点 |
 | `--record-fps` | 同时[为训练录制数据](data.md)。添加 `--privileged` 可保存真实位置和掩码 |
 | `--source` | 记录的来源标签，取 `os` 或 `teleop` |
+| `--no-observer-video` | 跳过单独的观察视频及其编码，被测系统接收的传感器帧不变 |
 
 `OUTPUT` 必须是新文件夹。`eow serve` 的退出码为：0 表示有效且通过，1 表示有效但失败，2 表示运行无效。
+
+## 探测光追 {#check-ray-tracing}
+
+`eow render-capabilities` 不加载场景，直接探测硬件光追，并以 JSON 输出结果，见[渲染档位](render-profiles.md)。
+
+| 选项 | 取值 |
+| --- | --- |
+| `--backend` | `auto`、`ovrtx`、`metal-rt` 或 `vulkan-rt`。默认取 `EOW_RT_BACKEND`，未设置时为 `auto` |
+| `--profile` | `realtime-rt` 或 `pathtrace-reference`。默认取当前的 `EOW_RENDER_PROFILE`（须为二者之一），否则为 `realtime-rt` |
+| `--require raytrace` | 硬件光追不可用时退出码为 2 |
 
 ## 脚本 {#scripts}
 

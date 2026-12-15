@@ -21,7 +21,7 @@ const menu = [
   ['Guides', '指南', [
     ['author', 'Let a model build the test', '由模型构建测试'], ['agents', 'Connect a coding agent', '接入编程智能体'], ['agent-trials', 'Run agent trials', '运行智能体测试'],
     ['robonix-services', 'Robonix services', 'Robonix 服务'], ['robonix-robots', 'Robonix robot setup', 'Robonix 本体配置'], ['robonix', 'Robonix stows a bottle', 'Robonix 将瓶子放入冰箱'], ['motion', 'Script a robot', '用脚本控制机器人'],
-    ['showcase', 'Scripted demonstrations', '脚本演示'], ['liquid', 'Pour liquid', '倒液体'], ['rendering', 'Rendering', '渲染'],
+    ['showcase', 'Scripted demonstrations', '脚本演示'], ['liquid', 'Pour liquid', '倒液体'], ['rendering', 'Rendering', '渲染'], ['render-profiles', 'Rendering profiles and hardware ray tracing', '渲染档位与硬件光追'], ['rgbd-validation', 'Compare RGB-D across computers', '跨机器 RGB-D 一致性检查'], ['rt-validation', 'Qualify ray-traced RGB-D', '光线追踪 RGB-D 验收'],
     ['replay', 'Replay a recording', '回放记录'], ['data', 'Collect data', '采集数据'], ['training', 'Train a policy', '训练策略']]],
   ['Reference', '参考', [
     ['code', 'The code and its interfaces', '代码与接口'], ['coordinates', 'Coordinates and units', '坐标系与单位'],
@@ -30,7 +30,7 @@ const menu = [
     ['modeled-kitchen', 'Modeled kitchen', '建模厨房'], ['kitchen-assets', 'Textured kitchen', '贴图厨房'],
     ['kitchen', 'Compact kitchen', '精简厨房']]]
 ]
-const top = [['use', 'Get started', '入门'], ['scoreboard', 'Scoreboard', '成绩榜'], ['blocks', 'Blocks', '积木'], ['scenes', 'Scenes', '场景'], ['robots', 'Robots', '机器人'],
+const top = [['use', 'Get started', '入门'], ['blocks', 'Blocks', '积木'], ['scenes', 'Scenes', '场景'], ['robots', 'Robots', '机器人'],
   ['tasks', 'Tasks', '任务'], ['contribute', 'Contribute', '参与贡献']]
 const summary = 'An open-source simulator and benchmark environment for embodied AI. It tests LLM agents, coding agents, agentic operating systems, VLA and VLN policies that control robots, in streets, buildings and homes built from working blocks. Instructions change and sensors fail during a run, and BDDL goals are checked at every simulated millisecond. Built on MuJoCo, no GPU needed.'
 

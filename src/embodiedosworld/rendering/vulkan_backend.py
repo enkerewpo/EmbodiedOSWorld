@@ -15,9 +15,10 @@ import numpy as np
 
 from .portable_rt_scene import RigidScene
 
-_ABI = 1
+_ABI = 3
 _F32 = ct.POINTER(ct.c_float)
 _U32 = ct.POINTER(ct.c_uint32)
+_U8 = ct.POINTER(ct.c_uint8)
 _F4 = ct.c_float * 4
 _U4 = ct.c_uint32 * 4
 
@@ -27,6 +28,9 @@ class _Mesh(ct.Structure):
         ("positions", _F32), ("vertex_count", ct.c_uint32),
         ("triangles", _U32), ("triangle_count", ct.c_uint32),
         ("color", ct.c_float * 3), ("roughness", ct.c_float), ("metallic", ct.c_float),
+        ("normals", _F32),
+        ("uvs", _F32), ("texture", _U8),
+        ("texture_width", ct.c_uint32), ("texture_height", ct.c_uint32),
     ]
 
 
@@ -76,7 +80,8 @@ def _load_native():
         ]
         lib.eow_vk_open.restype = ct.c_void_p
         lib.eow_vk_render.argtypes = [
-            ct.c_void_p, _F32, ct.POINTER(_Camera), ct.c_uint32, _U32, ct.c_char_p, ct.c_size_t,
+            ct.c_void_p, _F32, ct.POINTER(_Camera), ct.c_uint32, _F32, ct.c_uint32,
+            _U32, ct.c_char_p, ct.c_size_t,
         ]
         lib.eow_vk_render.restype = ct.c_int
         lib.eow_vk_close.argtypes, lib.eow_vk_close.restype = [ct.c_void_p], None
@@ -146,7 +151,11 @@ class VulkanRenderer:
         self._info = _Info()
         meshes = (_Mesh * len(scene.meshes))(*[
             _Mesh(m.positions.ctypes.data_as(_F32), len(m.positions), m.triangles.ctypes.data_as(_U32),
-                  len(m.triangles), (ct.c_float * 3)(*m.rgb), m.roughness, m.metallic)
+                  len(m.triangles), (ct.c_float * 3)(*m.rgb), m.roughness, m.metallic,
+                  m.normals.ctypes.data_as(_F32), m.uv.ctypes.data_as(_F32),
+                  m.texture.ctypes.data_as(_U8) if m.texture is not None else None,
+                  m.texture.shape[1] if m.texture is not None else 0,
+                  m.texture.shape[0] if m.texture is not None else 0)
             for m in scene.meshes
         ])
         error = ct.create_string_buffer(2048)
@@ -168,14 +177,18 @@ class VulkanRenderer:
             camera_data = (_Camera * len(names))(*[
                 _camera_data(self._scene, data, name, width, height, self._clip) for name in names
             ])
+            for params in camera_data:
+                params.clip[3] = getattr(self._scene, "exposure", 1.0)
             transforms = self._scene.transforms(data)
             if not np.isfinite(transforms).all():
                 raise ValueError("Non-finite geometry transform cannot be rendered")
             change = None if np.array_equal(transforms, self._last) else transforms.ctypes.data_as(_F32)
+            lights = self._scene.lights(data)
             packed = np.empty((len(names), height, width, 2), dtype=np.uint32)
             error = ct.create_string_buffer(2048)
             rc = self._lib.eow_vk_render(
-                self._handle, change, camera_data, len(names), packed.ctypes.data_as(_U32), error, len(error),
+                self._handle, change, camera_data, len(names), lights.ctypes.data_as(_F32), len(lights),
+                packed.ctypes.data_as(_U32), error, len(error),
             )
             if rc:
                 raise RuntimeError(error.value.decode(errors="replace") or "Vulkan ray-query render failed")
@@ -204,8 +217,11 @@ class VulkanRenderer:
                 "vulkan_api": f"{(version >> 22) & 0x7f}.{(version >> 12) & 0x3ff}.{version & 0xfff}",
                 "vulkan_driver_version_raw": info.driver_version,
                 "host": "wsl" if "microsoft" in platform.release().lower() else sys.platform,
-                "frame_generation": False, "temporal_history": "none",
-                "lighting": "portable-studio-v1",
+                "frame_generation": False, "temporal_history": False,
+                "lighting": "model-lights-studio-sh-neutral-v4", "samples_per_pixel": 4,
+                "depth_samples_per_pixel": 1, "max_bounces": 1,
+                "color_filter": "demodulated-atrous-3-depth-normal-variance-fxaa",
+                "exposure": getattr(self._scene, "exposure", 1.0),
                 "material_mode": self._scene.material_mode, "backend_abi": _ABI,
                 "native_library_sha256": self._native_hash, "shader_spirv_sha256": self._shader_hash,
                 "required_device_features": ["accelerationStructure", "rayQuery", "bufferDeviceAddress"],

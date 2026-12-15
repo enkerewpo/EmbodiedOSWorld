@@ -5,14 +5,44 @@ layout(local_size_x = 8, local_size_y = 8) in;
 layout(set=0, binding=0) uniform accelerationStructureEXT scene;
 layout(std430, set=0, binding=1) readonly buffer VertexBuffer { vec4 vertices[]; };
 layout(std430, set=0, binding=2) readonly buffer IndexBuffer { uint indices[]; };
-struct Surface { vec4 color; vec4 pbr; uvec4 geometry; };
+struct Surface { vec4 color; vec4 pbr; uvec4 geometry; uvec4 texture_info; };
 layout(std430, set=0, binding=3) readonly buffer MaterialBuffer { Surface surfaces[]; };
-layout(std430, set=0, binding=4) writeonly buffer OutputBuffer { uvec2 pixels[]; };
+layout(std430, set=0, binding=4) buffer OutputBuffer { uvec2 pixels[]; };
 
 layout(push_constant) uniform Camera {
     vec4 eye; vec4 right; vec4 up; vec4 forward; vec4 k; vec4 clip;
-    uvec4 image; // width, height, output start pixel
+    uvec4 image; // width, height, output start pixel, light count
 } camera;
+
+const uint SAMPLES = 4;
+struct Light { vec4 position_type, direction_cutoff, diffuse, attenuation_exponent; };
+layout(std430, set=0, binding=5) readonly buffer LightBuffer { Light lights[]; };
+layout(std430, set=0, binding=6) readonly buffer NormalBuffer { vec4 normals[]; };
+
+layout(std430, set=0, binding=7) readonly buffer UvBuffer { vec2 uvs[]; };
+layout(std430, set=0, binding=8) readonly buffer TexelBuffer { uint texels[]; };
+
+vec3 texel_linear( uvec4 info, ivec2 xy) {
+    ivec2 size = ivec2(info.yz);
+    xy = ((xy % size) + size) % size;
+    uint rgba = texels[info.x + uint(xy.y)*info.y + uint(xy.x)];
+    return vec3(uintBitsToFloat(texels[rgba & 255u]),
+                uintBitsToFloat(texels[(rgba>>8) & 255u]),
+                uintBitsToFloat(texels[(rgba>>16) & 255u]));
+}
+
+vec3 texture_color( uvec4 info, vec2 uv) {
+    if (info.y == 0u || info.z == 0u) return vec3(1.0);
+    // Repeat with texel-center bilinear filtering in linear color space.
+    vec2 p = fract(uv)*vec2(info.yz)-.5;
+    ivec2 cell = ivec2(floor(p));
+    vec2 f = fract(p);
+    return mix(mix(texel_linear( info,cell),texel_linear( info,cell+ivec2(1,0)),f.x),
+               mix(texel_linear( info,cell+ivec2(0,1)),texel_linear( info,cell+ivec2(1,1)),f.x),f.y);
+}
+
+layout(std430, set=0, binding=9) buffer RadianceBuffer { vec4 raw_color[]; };
+layout(std430, set=0, binding=10) buffer GuideBuffer { vec4 guide[]; };
 
 const float PI = 3.14159265;
 const float EPSILON = 0.00015;
@@ -20,6 +50,11 @@ const float EPSILON = 0.00015;
 // Keep the portable shading assignments aligned with metal_rt/trace.metal.
 // Native traversal, floating point and color rounding are not bitwise promises.
 vec3 sky(vec3 direction) {
+    if (camera.image.w > 0u && lights[camera.image.w-1u].position_type.w > 3.5) {
+        Light env = lights[camera.image.w-1u];
+        return max(vec3(0.0),env.position_type.xyz+direction.x*env.direction_cutoff.xyz
+                   +direction.y*env.diffuse.xyz+direction.z*env.attenuation_exponent.xyz);
+    }
     return mix(vec3(.075,.085,.11), vec3(.30,.36,.45), max(direction.z, 0.));
 }
 
@@ -29,18 +64,73 @@ vec3 around(vec3 axis, vec2 offset) {
     return normalize(axis + offset.x*tangent + offset.y*bitangent);
 }
 
-vec2 diskSample(uint seed) {
+uint hash_sample(uint seed) {
     seed ^= seed >> 16;
     seed *= 0x7feb352du;
     seed ^= seed >> 15;
     seed *= 0x846ca68bu;
-    seed ^= seed >> 16;
-    float angle = 2.*PI*(float(seed & 0xffffu)+.5)/65536.;
-    float radius = sqrt((float(seed >> 16)+.5)/65536.);
-    return radius*vec2(cos(angle), sin(angle));
+    return seed ^ (seed >> 16);
 }
 
-struct Hit { float distance; vec3 normal; vec3 color; float roughness; float metallic; };
+vec2 sample_2d(uint pixel, uint sample_index, uint stream) {
+    // Four Latin-hypercube strata for light and BSDF sampling.
+    uint seed = hash_sample(pixel ^ (stream*0x9e3779b9u));
+    uint i = sample_index ^ (seed & 3u);
+    uint j = ((i & 1u)<<1) | (((i>>1)^(i & 1u)) & 1u);
+    uint jitter = hash_sample(seed ^ (sample_index*0x85ebca6bu));
+    vec2 offset = vec2(float(jitter >> 8), float(hash_sample(jitter) >> 8))/16777216.0;
+    return (vec2(float(i),float(j))+offset)/float(SAMPLES);
+}
+
+vec2 disk_sample(vec2 sample_point) {
+    float angle = 2.0*PI*sample_point.y;
+    return sqrt(sample_point.x)*vec2(cos(angle),sin(angle));
+}
+
+vec3 hemisphere(vec3 n, vec2 sample_point) {
+    vec2 disk = disk_sample(sample_point);
+    vec3 tangent = normalize(cross(abs(n.z) < .98 ? vec3(0,0,1) : vec3(0,1,0), n));
+    return disk.x*tangent + disk.y*cross(n,tangent) + sqrt(max(0.0,1.0-sample_point.x))*n;
+}
+
+vec3 bounce_direction(vec3 incoming, vec3 n, float roughness, float metallic, vec2 sample_point) {
+    // A dielectric always receives diffuse samples, even when polished.
+    float probability = .25 + .75*metallic;
+    bool glossy = sample_point.x < probability;
+    sample_point.x = glossy ? sample_point.x/probability :
+                             (sample_point.x-probability)/(1.0-probability);
+    return glossy ? around(reflect(incoming,n),.55*roughness*roughness*disk_sample(sample_point)) :
+                    hemisphere(n,sample_point);
+}
+
+vec3 bounce_weight(vec3 incoming, vec3 n, vec3 base, float roughness, float metallic, vec2 sample_point) {
+    vec3 f0 = mix(vec3(.04),base,metallic);
+    vec3 fresnel = f0+(1.0-f0)*pow(1.0-max(dot(n,-incoming),0.0),5.0);
+    float probability = .25 + .75*metallic;
+    return sample_point.x < probability ? fresnel/probability :
+        (1.0-fresnel)*(1.0-metallic)*base/(1.0-probability);
+}
+
+vec3 brdf(vec3 n, vec3 v, vec3 light, vec3 base, float roughness, float metallic) {
+    float nl = max(dot(n, light), 0.0);
+    float nv = max(dot(n, v), .0001);
+    vec3 h = normalize(light + v);
+    float nh = max(dot(n,h), 0.0);
+    float vh = max(dot(v,h), 0.0);
+    float a = max(.05, roughness*roughness);
+    float a2 = a*a;
+    float d0 = nh*nh*(a2-1.0)+1.0;
+    float distribution = a2/(PI*d0*d0);
+    float k = (roughness+1.0)*(roughness+1.0)*.125;
+    float g = (nv/(nv*(1.0-k)+k))*(nl/(nl*(1.0-k)+k));
+    vec3 f0 = mix(vec3(.04), base, metallic);
+    vec3 f = f0 + (1.0-f0)*pow(1.0-vh, 5.0);
+    vec3 diffuse = (1.0-f)*(1.0-metallic)*base/PI;
+    vec3 glossy = f*g*distribution/max(4.0*nv*nl, .0001);
+    return (diffuse + glossy)*nl;
+}
+
+struct Hit { float distance; vec3 normal; vec3 geometric; vec3 color; float roughness; float metallic; };
 
 bool trace(vec3 origin, vec3 direction, float tmin, float limit, out Hit hit) {
     rayQueryEXT q;
@@ -54,78 +144,270 @@ bool trace(vec3 origin, vec3 direction, float tmin, float limit, out Hit hit) {
     vec3 a = vertices[indices[i]].xyz;
     vec3 b = vertices[indices[i+1]].xyz;
     vec3 c = vertices[indices[i+2]].xyz;
-    vec3 n = normalize(objectToWorld * vec4(cross(b-a, c-a), 0.));
-    hit = Hit(rayQueryGetIntersectionTEXT(q, true), dot(n,direction) > 0.0 ? -n : n,
-              s.color.rgb, s.pbr.x, s.pbr.y);
+    vec3 face = cross(b-a,c-a);
+    vec2 uv = rayQueryGetIntersectionBarycentricsEXT(q,true);
+    vec3 smoothNormal = (1.-uv.x-uv.y)*normals[indices[i]].xyz
+                        + uv.x*normals[indices[i+1]].xyz + uv.y*normals[indices[i+2]].xyz;
+    if (dot(smoothNormal,smoothNormal) < 1e-12) smoothNormal = face;
+    vec3 geometric = normalize(objectToWorld*vec4(face,0.));
+    vec3 n = normalize(objectToWorld*vec4(smoothNormal,0.));
+    if (dot(geometric,direction) > 0.) geometric = -geometric;
+    if (dot(n,geometric) < 0.) n = -n;
+    if (dot(n,direction) >= 0.) n = geometric;
+    vec2 tex_uv = (1.-uv.x-uv.y)*uvs[indices[i]] + uv.x*uvs[indices[i+1]] + uv.y*uvs[indices[i+2]];
+    vec3 base = s.color.rgb*texture_color(s.texture_info,tex_uv);
+    hit = Hit(rayQueryGetIntersectionTEXT(q, true), n, geometric, base, s.pbr.x, s.pbr.y);
     return true;
 }
 
-bool occluded(vec3 point, vec3 d) {
+bool occluded(vec3 point, vec3 d, float limit) {
     rayQueryEXT q;
     rayQueryInitializeEXT(q, scene, gl_RayFlagsOpaqueEXT | gl_RayFlagsTerminateOnFirstHitEXT,
-                          0xff, point, EPSILON, d, 1000.);
+                          0xff, point, EPSILON, d, limit);
     while (rayQueryProceedEXT(q)) {}
     return rayQueryGetIntersectionTypeEXT(q, true) != gl_RayQueryCommittedIntersectionNoneEXT;
 }
 
-vec3 directLight(Hit h, vec3 p, vec3 v, vec2 randomDisk) {
-    vec3 n = h.normal;
-    vec3 light = around(normalize(vec3(.655,-.442,.613)), .16*randomDisk);
-    float nl = max(dot(n, light), 0.);
-    float nv = max(dot(n, v), .0001);
-    if (nl <= 0. || occluded(p+EPSILON*n, light)) return vec3(0.);
-    vec3 halfDirection = normalize(light+v);
-    float nh = max(dot(n,halfDirection), 0.);
-    float vh = max(dot(v,halfDirection), 0.);
-    float a = max(.05, h.roughness*h.roughness);
-    float a2 = a*a;
-    float d0 = nh*nh*(a2-1.)+1.;
-    float distribution = a2/(PI*d0*d0);
-    float k = (h.roughness+1.)*(h.roughness+1.)*.125;
-    float g = (nv/(nv*(1.-k)+k))*(nl/(nl*(1.-k)+k));
-    vec3 f0 = mix(vec3(.04), h.color, h.metallic);
-    vec3 fresnel = f0 + (1.-f0)*pow(1.-vh, 5.);
-    vec3 diffuse = (1.-fresnel)*(1.-h.metallic)*h.color/PI;
-    vec3 glossy = fresnel*g*distribution/max(4.*nv*nl, .0001);
-    return (diffuse+glossy)*nl*vec3(3.6,3.52,3.45);
+vec3 direct(uint light_count, vec3 p, vec3 n, vec3 geometric, vec3 v,
+                     vec3 base, float roughness, float metallic,
+                     uint pixel, uint sample_index, uint stream) {
+    vec3 color = vec3(0.0);
+    // Uniform next-event light sampling: one shadow ray, with its PDF weight.
+    // Trailing ambient/environment packets are not sampled as direct emitters.
+    uint count = light_count;
+    while (count > 0u && lights[count-1u].position_type.w > 2.5) --count;
+    uint selected = count > 0u ? min(uint(sample_2d(pixel,sample_index,stream+2048u).x*float(count)),count-1u) : 0u;
+    for (uint i = 0; i < light_count; ++i) {
+        if (lights[i].position_type.w > 3.5 || (i < count && i != selected)) continue;
+        vec2 sample_point = disk_sample(sample_2d(pixel,sample_index,stream+i));
+        vec3 light;
+        Light source = lights[i];
+        vec3 radiance = source.diffuse.xyz;
+        if (max(radiance.x,max(radiance.y,radiance.z)) <= 0.0) continue;
+        if (source.position_type.w > 2.5) {
+            color += radiance*(1.0-metallic)*base;
+            continue;
+        }
+        radiance *= float(count);
+        float limit = 1000.0;
+        if (source.position_type.w < .5) {
+            light = around(-source.direction_cutoff.xyz,source.diffuse.w*sample_point);
+        } else {
+            vec3 delta = source.position_type.xyz-p;
+            float distance = length(delta);
+            if (distance <= 2.0*EPSILON) continue;
+            vec3 axis = delta/distance;
+            vec3 tangent = normalize(cross(abs(axis.z) < .98 ? vec3(0,0,1) : vec3(0,1,0),axis));
+            // A small disk emitter softens point and spot shadows in world meters.
+            delta += source.diffuse.w*(sample_point.x*tangent + sample_point.y*cross(axis,tangent));
+            limit = length(delta)-EPSILON;
+            light = normalize(delta);
+            vec3 attenuation = source.attenuation_exponent.xyz;
+            radiance /= max(dot(attenuation,vec3(1.0,distance,distance*distance)),.0001);
+            if (source.position_type.w > 1.5) {
+                float cone = dot(-light,source.direction_cutoff.xyz);
+                if (cone < source.direction_cutoff.w) continue;
+                radiance *= pow(max(cone,0.0),source.attenuation_exponent.w);
+            }
+        }
+        if (dot(n,light) <= 0.0 || dot(geometric,light) <= 0.0) continue;
+        // Geometry always occludes model lights, including raster lights without shadows.
+        if (!occluded(p+EPSILON*geometric,light,limit))
+            color += brdf(n,v,light,base,roughness,metallic)*radiance;
+    }
+    return color;
 }
 
-vec3 linearToSrgb(vec3 linear) {
-    vec3 mapped = max(linear, vec3(0.));
-    mapped = mapped / (vec3(1.) + mapped);
-    return mix(1.055 * pow(mapped, vec3(1. / 2.4)) - 0.055, 12.92 * mapped,
-               lessThanEqual(mapped, vec3(0.0031308)));
+
+vec3 display_color(vec3 c) {
+    c = max(c,vec3(0.0));
+    float low = min(c.x,min(c.y,c.z));
+    c -= low < .08 ? low-6.25*low*low : .04;
+    float peak = max(c.x,max(c.y,c.z));
+    if (peak < .76) return c;
+    float compressed = 1.0-.24*.24/(peak-.52);
+    c *= compressed/peak;
+    float desaturate = 1.0-1.0/(.15*(peak-compressed)+1.0);
+    return mix(c,vec3(compressed),desaturate);
+}
+
+float luminance(vec3 c) { return dot(c,vec3(.2126,.7152,.0722)); }
+
+// Normal-plane distance rejects silhouettes without rejecting a sloping floor.
+float surface_weight(vec4 a, vec4 b, vec3 delta, float rough_a, float rough_b) {
+    if (a.w == 0.0 || b.w == 0.0) return 0.0;
+    float cosine = max(dot(a.xyz,b.xyz),0.0);
+    float plane = max(abs(dot(a.xyz,delta)),abs(dot(b.xyz,delta)));
+    return pow(cosine,32.0)*exp(-plane/max(.001,.002*a.w))
+           *max(0.0,1.0-4.0*abs(rough_a-rough_b));
+}
+
+vec3 filtered_sample(uint start, ivec2 shape, vec2 p) {
+    p = clamp(p,vec2(0.0),vec2(shape-1));
+    ivec2 cell = ivec2(floor(p)), hi = min(cell+1,shape-1);
+    vec2 f = fract(p);
+    return mix(mix(raw_color[start+2*uint(cell.y*shape.x+cell.x)].xyz,
+                   raw_color[start+2*uint(cell.y*shape.x+hi.x)].xyz,f.x),
+               mix(raw_color[start+2*uint(hi.y*shape.x+cell.x)].xyz,
+                   raw_color[start+2*uint(hi.y*shape.x+hi.x)].xyz,f.x),f.y);
+}
+
+void filter_rgb(uvec2 position) {
+    ivec2 p = ivec2(position), shape = ivec2(camera.image.xy);
+    uint offset = camera.image.z, stage = uint(camera.clip.z)-1u;
+    vec4 intrinsics = camera.k;
+    vec3 forward = camera.forward.xyz, right = camera.right.xyz, up = camera.up.xyz;
+    uint pixel = offset+uint(p.y*shape.x+p.x);
+    uint count = uint(shape.x*shape.y), base = 4*offset;
+    uint local = 2*(pixel-offset);
+    vec4 center = guide[2*pixel], material = guide[2*pixel+1];
+    // Clamp -> three a-trous passes at steps 1, 2, 4 -> remodulate -> AA.
+    uint source = base+(stage%2)*2*count, target = base+(1-stage%2)*2*count;
+    if (stage == 4u) {
+        vec3 c = (raw_color[base+local].xyz+raw_color[base+local+1].xyz)*material.xyz;
+        c = display_color(c);
+        c = mix(1.055*pow(c,vec3(1.0/2.4))-.055,12.92*c,lessThanEqual(c,vec3(.0031308)));
+        raw_color[base+2*count+local] = vec4(clamp(c,0.0,1.0),0.0);
+        return;
+    }
+    if (stage == 5u) {
+        uint start = base+2*count;
+        vec3 c = raw_color[start+local].xyz;
+        float nw = luminance(filtered_sample(start,shape,vec2(p)+vec2(-1,-1)));
+        float ne = luminance(filtered_sample(start,shape,vec2(p)+vec2(1,-1)));
+        float sw = luminance(filtered_sample(start,shape,vec2(p)+vec2(-1,1)));
+        float se = luminance(filtered_sample(start,shape,vec2(p)+vec2(1,1)));
+        float mid = luminance(c), low = min(mid,min(min(nw,ne),min(sw,se)));
+        float high = max(mid,max(max(nw,ne),max(sw,se)));
+        if (high-low > max(.0312,.125*high)) {
+            vec2 direction = vec2(-(nw+ne-sw-se),nw+sw-ne-se);
+            float reduce = max((nw+ne+sw+se)*.03125,.0078125);
+            direction = clamp(direction/(min(abs(direction.x),abs(direction.y))+reduce),-8.0,8.0);
+            vec3 a = .5*(filtered_sample(start,shape,vec2(p)-direction/6.0)
+                          +filtered_sample(start,shape,vec2(p)+direction/6.0));
+            vec3 b = .5*a+.25*(filtered_sample(start,shape,vec2(p)-.5*direction)
+                                +filtered_sample(start,shape,vec2(p)+.5*direction));
+            float l = luminance(b);
+            c = l < low || l > high ? a : b;
+        }
+        // The depth word remains the original center-ray result.
+        pixels[pixel].x = packUnorm4x8(vec4(c,1.0));
+        return;
+    }
+    vec4 a = raw_color[source+local], b = raw_color[source+local+1];
+    vec4 sum_a = vec4(0.0), sum_b = vec4(0.0);
+    vec2 total = vec2(0.0), mean = vec2(0.0), second = vec2(0.0);
+    float support = 0.0;
+    int step = stage == 0u ? 1 : 1 << (stage-1u);
+    vec3 view = forward + (float(p.x)-intrinsics.z)/intrinsics.x*right
+                         - (float(p.y)-intrinsics.w)/intrinsics.y*up;
+    for (int y=-1; y<=1; ++y) for (int x=-1; x<=1; ++x) {
+        if (x==0 && y==0) continue;
+        ivec2 q = p+step*ivec2(x,y);
+        if (q.x<0 || q.y<0 || q.x>=shape.x || q.y>=shape.y) continue;
+        uint neighbor = offset+uint(q.y*shape.x+q.x), at = source+2*(neighbor-offset);
+        vec4 other = guide[2*neighbor];
+        vec3 delta = (other.w-center.w)*view+other.w*float(step)
+                        *(float(x)/intrinsics.x*right-float(y)/intrinsics.y*up);
+        float w = surface_weight(center,other,delta,material.w,guide[2*neighbor+1].w);
+        vec4 na = raw_color[at], nb = raw_color[at+1];
+        vec2 l = vec2(luminance(na.xyz),luminance(nb.xyz));
+        if (stage == 0u) {
+            mean += w*l; second += w*l*l; support += w;
+        } else {
+            vec2 sigma = sqrt(max(vec2(a.w+na.w,b.w+nb.w),vec2(.0001)));
+            vec2 difference = abs(vec2(luminance(a.xyz),luminance(b.xyz))-l);
+            vec2 weight = w*(x*y==0 ? 2.0 : 1.0)*exp(-difference/(vec2(4.0,8.0)*sigma+.02));
+            sum_a.xyz += weight.x*na.xyz; sum_b.xyz += weight.y*nb.xyz;
+            sum_a.w += weight.x*weight.x*na.w; sum_b.w += weight.y*weight.y*nb.w;
+            total += weight;
+        }
+    }
+    if (stage == 0u) {
+        // Exclude the center from the statistics so an isolated firefly cannot
+        // raise its own clamp. Keep sample variance plus a spatial estimate.
+        if (support > 2.0) {
+            mean /= support;
+            vec2 variance = max(second/support-mean*mean,vec2(0.0));
+            vec2 limit = mean+3.0*sqrt(variance)+.02;
+            vec2 scale = min(vec2(1.0),limit/max(vec2(luminance(a.xyz),luminance(b.xyz)),vec2(.0001)));
+            // A stable narrow highlight is signal, not a firefly.
+            if (a.w <= .01*luminance(a.xyz)*luminance(a.xyz)) scale.x = 1.0;
+            if (b.w <= .01*luminance(b.xyz)*luminance(b.xyz)) scale.y = 1.0;
+            a.xyz *= scale.x; b.xyz *= scale.y;
+            a.w = max(a.w*scale.x*scale.x,variance.x/float(SAMPLES));
+            b.w = max(b.w*scale.y*scale.y,variance.y/float(SAMPLES));
+        }
+    } else {
+        total += 4.0;
+        a = vec4((sum_a.xyz+4.0*a.xyz)/total.x,(sum_a.w+16.0*a.w)/(total.x*total.x));
+        b = vec4((sum_b.xyz+4.0*b.xyz)/total.y,(sum_b.w+16.0*b.w)/(total.y*total.y));
+    }
+    raw_color[target+local] = a;
+    raw_color[target+local+1] = b;
 }
 
 void main() {
     uvec2 p = gl_GlobalInvocationID.xy;
     if (any(greaterThanEqual(p, camera.image.xy))) return;
+    if (camera.clip.z > .5) { filter_rgb(p); return; }
     vec2 uv = (vec2(p) - camera.k.zw) / camera.k.xy;
     vec3 d = normalize(camera.forward.xyz + uv.x * camera.right.xyz - uv.y * camera.up.xyz);
     float axial = dot(d, camera.forward.xyz);
+    // Keep this center ray and its depth arithmetic independent of RGB sampling.
     float depth = 0.;
-    vec3 color = sky(d);
-    Hit first;
-    if (trace(camera.eye.xyz, d, camera.clip.x/axial, camera.clip.y/axial, first)) {
-        depth = first.distance * axial;
-        vec3 point = camera.eye.xyz + d * first.distance;
-        vec2 samplePoint = diskSample(p.x + p.y*camera.image.x + 1239u);
-        color = directLight(first, point, -d, samplePoint);
-        bool glossy = first.metallic > .5 || first.roughness < .3;
-        vec3 reflection = reflect(d,first.normal);
-        vec3 roughRay = around(reflection, .55*first.roughness*first.roughness*samplePoint);
-        vec3 bounce = glossy && dot(roughRay,first.normal) > .01 ? roughRay : around(first.normal,1.2*samplePoint);
-        vec3 start = point + EPSILON*first.normal;
-        vec3 indirect = sky(bounce);
-        Hit second;
-        if (trace(start, bounce, EPSILON, 1000., second))
-            indirect = directLight(second, start+second.distance*bounce, -bounce, -samplePoint);
-        vec3 f0 = mix(vec3(.04), first.color, first.metallic);
-        vec3 fresnel = f0+(1.-f0)*pow(1.-max(dot(first.normal,-d), 0.), 5.);
-        color += indirect*(glossy ? fresnel+.45*(1.-first.metallic)*first.color
-                                : .72*(1.-first.metallic)*first.color);
+    Hit center;
+    if (trace(camera.eye.xyz, d, camera.clip.x/axial, camera.clip.y/axial, center))
+        depth = center.distance * axial;
+    else center.normal = vec3(0.);
+    uint index = camera.image.z+p.y*camera.image.x+p.x;
+    vec3 albedo = depth > 0. ? max(center.color,vec3(.04)) : vec3(1.);
+    guide[2*index] = vec4(center.normal,depth);
+    guide[2*index+1] = vec4(albedo,depth > 0. ? center.roughness : 1.);
+    uint seed = p.x + p.y*camera.image.x;
+    vec4 direct_sum = vec4(0.), indirect_sum = vec4(0.);
+    Hit first = center;
+    vec3 direction = d;
+    vec3 point = camera.eye.xyz+(depth > 0. ? center.distance : 0.)*direction;
+    // Reuse the center hit; antialias reconstructed RGB after denoising.
+    for (uint sample_index = 0; sample_index < SAMPLES; ++sample_index) {
+        if (depth == 0.) {
+            // A fitted environment only lights the scene; the studio background is black.
+            if (camera.image.w == 0u || lights[camera.image.w-1u].position_type.w < 3.5)
+                direct_sum.xyz += sky(direction)*camera.clip.w;
+            continue;
+        }
+        vec3 sample_color = direct(camera.image.w,point,first.normal,first.geometric,-direction,
+                                   first.color,first.roughness,first.metallic,seed,sample_index,16u);
+        vec3 bounce = bounce_direction(direction,first.normal,first.roughness,first.metallic,
+                                       sample_2d(seed,sample_index,2u));
+        vec3 indirect = vec3(0.);
+        if (dot(bounce,first.geometric) > 0.) {
+            vec3 start = point+EPSILON*first.geometric;
+            Hit second;
+            indirect = sky(bounce);
+            if (trace(start,bounce,EPSILON,1000.,second)) {
+                vec3 q = start+second.distance*bounce;
+                indirect = direct(camera.image.w,q,second.normal,second.geometric,-bounce,
+                                  second.color,second.roughness,second.metallic,seed,sample_index,1040u);
+                // Terminal environment is visibility-tested: walls must not leak sky light.
+                vec3 env_dir = bounce_direction(bounce,second.normal,second.roughness,second.metallic,
+                                                sample_2d(seed,sample_index,3u));
+                if (dot(env_dir,second.geometric) > 0. && !occluded(q+EPSILON*second.geometric,env_dir,1000.))
+                    indirect += sky(env_dir)*bounce_weight(bounce,second.normal,second.color,second.roughness,second.metallic,sample_2d(seed,sample_index,3u));
+            }
+        }
+        indirect *= bounce_weight(direction,first.normal,first.color,first.roughness,first.metallic,sample_2d(seed,sample_index,2u));
+        sample_color *= camera.clip.w/albedo;
+        indirect *= camera.clip.w/albedo;
+        direct_sum += vec4(sample_color,pow(dot(sample_color,vec3(.2126,.7152,.0722)),2.));
+        indirect_sum += vec4(indirect,pow(dot(indirect,vec3(.2126,.7152,.0722)),2.));
     }
-    uint idx = camera.image.z + p.y * camera.image.x + p.x;
-    pixels[idx] = uvec2(packUnorm4x8(vec4(clamp(linearToSrgb(color), 0., 1.), 1.)),
-                        floatBitsToUint(depth));
+    direct_sum /= float(SAMPLES);
+    indirect_sum /= float(SAMPLES);
+    direct_sum.w = max(0.,direct_sum.w-pow(dot(direct_sum.xyz,vec3(.2126,.7152,.0722)),2.))/float(SAMPLES-1);
+    indirect_sum.w = max(0.,indirect_sum.w-pow(dot(indirect_sum.xyz,vec3(.2126,.7152,.0722)),2.))/float(SAMPLES-1);
+    raw_color[2*index+2*camera.image.z] = direct_sum;
+    raw_color[2*index+2*camera.image.z+1] = indirect_sum;
+    pixels[index] = uvec2(0u,floatBitsToUint(depth));
 }

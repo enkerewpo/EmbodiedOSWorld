@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -13,6 +14,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #ifdef _WIN32
@@ -29,7 +31,13 @@ struct Mesh {
     uint32_t triangle_count;
     float color[3];
     float roughness, metallic;
+    const float* normals;
+    const float* uvs;
+    const uint8_t* texture;
+    uint32_t texture_width, texture_height;
 };
+static_assert(sizeof(Mesh) == 80 && offsetof(Mesh, normals) == 48 && offsetof(Mesh, uvs) == 56 &&
+              offsetof(Mesh, texture) == 64 && offsetof(Mesh, texture_width) == 72, "Python mesh ABI");
 
 struct Info {
     char device[VK_MAX_PHYSICAL_DEVICE_NAME_SIZE];
@@ -48,8 +56,9 @@ struct alignas(16) Surface {
     float color[4];
     float pbr[4];
     uint32_t geometry[4];
+    uint32_t texture_info[4];
 };
-static_assert(sizeof(Surface) == 48, "GLSL std430 material layout");
+static_assert(sizeof(Surface) == 64 && offsetof(Surface, texture_info) == 48, "GLSL std430 material layout");
 
 void checked(VkResult result, const char* operation) {
     if (result != VK_SUCCESS)
@@ -110,7 +119,7 @@ public:
     std::vector<Buffer> buffers;
     std::vector<VkAccelerationStructureKHR> structures;
     std::vector<Accel> blas;
-    Buffer vertices, indices, surfaces, instances, output, scratch;
+    Buffer vertices, indices, surfaces, instances, output, scratch, lights, normals, uvs, texels, radiance, guide;
     Accel tlas;
     VkAccelerationStructureGeometryKHR instance_geometry{};
     VkAccelerationStructureBuildGeometryInfoKHR tlas_build{};
@@ -321,20 +330,48 @@ public:
     void build_geometry(const Mesh* mesh, uint32_t n) {
         if (!mesh || !n || n >= (1u << 24) || n > as_properties.maxInstanceCount)
             throw std::runtime_error("Unsupported Vulkan scene mesh/instance count");
-        uint64_t nv = 0, ni = 0;
+        uint64_t nv = 0, ni = 0, nt = 256;
+        std::vector<std::array<uint32_t, 4>> texture_info(n);
+        std::unordered_map<const uint8_t*, uint32_t> texture_mesh;
         for (uint32_t i = 0; i < n; ++i) {
-            if (!mesh[i].positions || !mesh[i].triangles || !mesh[i].vertex_count ||
+            if (!mesh[i].positions || !mesh[i].triangles || !mesh[i].normals || !mesh[i].uvs || !mesh[i].vertex_count ||
                 !mesh[i].triangle_count || mesh[i].triangle_count > as_properties.maxPrimitiveCount)
                 throw std::runtime_error("Vulkan RT requires non-empty indexed triangle geometry");
             nv += mesh[i].vertex_count; ni += uint64_t(mesh[i].triangle_count) * 3;
+            const auto& m = mesh[i];
+            if (m.texture ? !m.texture_width || !m.texture_height : m.texture_width || m.texture_height)
+                throw std::runtime_error("Invalid Vulkan texture dimensions");
+            if (m.texture) {
+                auto [entry, added] = texture_mesh.emplace(m.texture, i);
+                if (added) {
+                    const uint64_t pixels = uint64_t(m.texture_width)*m.texture_height;
+                    if (pixels > UINT32_MAX-nt) throw std::runtime_error("Too many Vulkan texture texels");
+                    texture_info[i] = {uint32_t(nt), m.texture_width, m.texture_height, 0};
+                    nt += pixels;
+                } else {
+                    texture_info[i] = texture_info[entry->second];
+                    if (texture_info[i][1] != m.texture_width || texture_info[i][2] != m.texture_height)
+                        throw std::runtime_error("Inconsistent shared Vulkan texture dimensions");
+                }
+            }
         }
         const auto range = properties.limits.maxStorageBufferRange;
-        if (nv * 16 > range || ni * 4 > range || uint64_t(n) * sizeof(Surface) > range)
+        if (nv * 16 > range || ni * 4 > range || uint64_t(n) * sizeof(Surface) > range || nt * 4 > range)
             throw std::runtime_error("Scene exceeds Vulkan storage buffer limits");
         constexpr auto input = VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR |
                                VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT;
         constexpr auto storage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
         vertices = buffer(nv * 16, input | storage, true);
+        normals = buffer(nv * 16, storage, true);
+        uvs = buffer(nv * 2 * sizeof(float), storage, true);
+        texels = buffer(std::max(uint64_t(1), nt) * sizeof(uint32_t), storage, true);
+        for (uint32_t i = 0; i < 256; ++i) {
+            const float c = float(i)/255.f;
+            static_cast<float*>(texels.mapped)[i] = c <= .04045f ? c/12.92f : std::pow((c+.055f)/1.055f,2.4f);
+        }
+        for (const auto& [pixels, index] : texture_mesh)
+            std::memcpy(static_cast<uint32_t*>(texels.mapped)+texture_info[index][0], pixels,
+                        uint64_t(mesh[index].texture_width)*mesh[index].texture_height*sizeof(uint32_t));
         indices = buffer(ni * 4, input | storage, true);
         surfaces = buffer(uint64_t(n) * sizeof(Surface), storage, true);
         instances = buffer(uint64_t(n) * sizeof(VkAccelerationStructureInstanceKHR), input, true);
@@ -346,8 +383,12 @@ public:
         for (uint32_t i = 0; i < n; ++i) {
             const auto& m = mesh[i];
             auto vp = static_cast<float*>(vertices.mapped) + size_t(voff) * 4;
+            auto np = static_cast<float*>(normals.mapped) + size_t(voff) * 4;
+            std::memcpy(static_cast<float*>(uvs.mapped)+size_t(voff)*2, m.uvs,
+                        size_t(m.vertex_count)*2*sizeof(float));
             for (uint32_t v = 0; v < m.vertex_count; ++v) {
                 std::memcpy(vp + 4*v, m.positions + 3*v, 3*sizeof(float)); vp[4*v+3] = 1.f;
+                std::memcpy(np + 4*v, m.normals + 3*v, 3*sizeof(float)); np[4*v+3] = 0.f;
             }
             auto ip = static_cast<uint32_t*>(indices.mapped) + ioff;
             for (uint32_t j = 0; j < m.triangle_count * 3; ++j) {
@@ -356,6 +397,8 @@ public:
             }
             static_cast<Surface*>(surfaces.mapped)[i] = Surface{
                 {m.color[0], m.color[1], m.color[2], 1.f}, {m.roughness, m.metallic, 0, 0}, {ioff, 0, 0, 0}};
+            std::copy(texture_info[i].begin(), texture_info[i].end(),
+                      static_cast<Surface*>(surfaces.mapped)[i].texture_info);
             auto& g = geometries[i];
             g = vkstruct<VkAccelerationStructureGeometryKHR>(VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_GEOMETRY_KHR);
             g.geometryType = VK_GEOMETRY_TYPE_TRIANGLES_KHR; g.flags = VK_GEOMETRY_OPAQUE_BIT_KHR;
@@ -416,14 +459,20 @@ public:
     }
 
     void configure(const char* spv) {
+        if (properties.limits.maxPerStageDescriptorStorageBuffers < 10 ||
+            properties.limits.maxDescriptorSetStorageBuffers < 10)
+            throw std::runtime_error("Vulkan RT requires 10 compute storage buffers");
         if (!width || !height || !max_views || width > properties.limits.maxComputeWorkGroupCount[0]*uint64_t(8) ||
             height > properties.limits.maxComputeWorkGroupCount[1]*uint64_t(8))
             throw std::runtime_error("Unsupported Vulkan compute image size");
         auto bytes = uint64_t(width) * height * max_views * 8;
-        if (bytes > properties.limits.maxStorageBufferRange)
+        if (bytes * 8 > properties.limits.maxStorageBufferRange)
             throw std::runtime_error("Vulkan RGB-D output exceeds storage buffer limit");
         output = buffer(bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
-        std::array<VkDescriptorSetLayoutBinding, 5> bindings{};
+        radiance = buffer(bytes * 8, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false);
+        guide = buffer(bytes * 4, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false);
+        lights = buffer(16*sizeof(float), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
+        std::array<VkDescriptorSetLayoutBinding, 11> bindings{};
         for (uint32_t i = 0; i < bindings.size(); ++i) {
             bindings[i].binding = i;
             bindings[i].descriptorType = i ? VK_DESCRIPTOR_TYPE_STORAGE_BUFFER : VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR;
@@ -433,17 +482,20 @@ public:
         li.bindingCount = static_cast<uint32_t>(bindings.size()); li.pBindings = bindings.data();
         checked(vkCreateDescriptorSetLayout(device, &li, nullptr, &descriptor_layout), "Cannot create shader layout");
         const std::array<VkDescriptorPoolSize, 2> slots{{
-            {VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR, 1}, {VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 4}}};
+            {VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR, 1}, {VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 10}}};
         auto pool = vkstruct<VkDescriptorPoolCreateInfo>(VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO);
         pool.maxSets = 1; pool.poolSizeCount = static_cast<uint32_t>(slots.size()); pool.pPoolSizes = slots.data();
         checked(vkCreateDescriptorPool(device, &pool, nullptr, &descriptors), "Cannot create Vulkan descriptor pool");
         auto di = vkstruct<VkDescriptorSetAllocateInfo>(VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO);
         di.descriptorPool = descriptors; di.descriptorSetCount = 1; di.pSetLayouts = &descriptor_layout;
         checked(vkAllocateDescriptorSets(device, &di, &descriptor), "Cannot allocate Vulkan descriptors");
-        std::array<VkWriteDescriptorSet, 5> writes{};
-        const std::array<VkDescriptorBufferInfo, 4> data{{
+        std::array<VkWriteDescriptorSet, 11> writes{};
+        const std::array<VkDescriptorBufferInfo, 10> data{{
             {vertices.handle, 0, vertices.size}, {indices.handle, 0, indices.size},
-            {surfaces.handle, 0, surfaces.size}, {output.handle, 0, output.size}}};
+            {surfaces.handle, 0, surfaces.size}, {output.handle, 0, output.size},
+            {lights.handle, 0, lights.size}, {normals.handle, 0, normals.size},
+            {uvs.handle, 0, uvs.size}, {texels.handle, 0, texels.size},
+            {radiance.handle, 0, radiance.size}, {guide.handle, 0, guide.size}}};
         auto as_write = vkstruct<VkWriteDescriptorSetAccelerationStructureKHR>(
             VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET_ACCELERATION_STRUCTURE_KHR);
         as_write.accelerationStructureCount = 1; as_write.pAccelerationStructures = &tlas.handle;
@@ -478,9 +530,28 @@ public:
         checked(vkCreateComputePipelines(device, {}, 1, &pipe, nullptr, &pipeline), "Cannot create Vulkan ray-query pipeline");
     }
 
-    void render(const float* transforms, const void* cameras, uint32_t n, uint32_t* result) {
-        if (!cameras || !result || !n || n > max_views || (!transforms && !tlas_ready))
+    void render(const float* transforms, const void* cameras, uint32_t n,
+                const float* light_data, uint32_t light_count, uint32_t* result) {
+        if (!cameras || !result || !n || n > max_views || (!transforms && !tlas_ready) ||
+            (light_count && !light_data))
             throw std::runtime_error("Missing Vulkan RGB-D render inputs");
+        const uint64_t light_bytes = uint64_t(light_count)*16*sizeof(float);
+        if (light_bytes > properties.limits.maxStorageBufferRange)
+            throw std::runtime_error("Model lights exceed Vulkan storage buffer limit");
+        if (light_bytes > lights.size) {
+            // Geometric growth keeps all retained allocations below twice the
+            // maximum capacity, even when lights are activated one at a time.
+            uint64_t capacity = lights.size;
+            while (capacity < light_bytes) capacity *= 2;
+            capacity = std::min(capacity, uint64_t(properties.limits.maxStorageBufferRange));
+            lights = buffer(capacity, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
+            const VkDescriptorBufferInfo info{lights.handle, 0, lights.size};
+            auto write = vkstruct<VkWriteDescriptorSet>(VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET);
+            write.dstSet = descriptor; write.dstBinding = 5; write.descriptorCount = 1;
+            write.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER; write.pBufferInfo = &info;
+            vkUpdateDescriptorSets(device, 1, &write, 0, nullptr);
+        }
+        if (light_count) std::memcpy(lights.mapped, light_data, light_bytes);
         if (transforms) {
             auto* input = static_cast<VkAccelerationStructureInstanceKHR*>(instances.mapped);
             for (size_t i = 0; i < blas.size(); ++i) {
@@ -515,8 +586,15 @@ public:
             Camera camera{};
             std::memcpy(&camera, static_cast<const uint8_t*>(cameras) + i*sizeof(Camera), sizeof(Camera));
             camera.image[0] = width; camera.image[1] = height; camera.image[2] = i*width*height;
-            vkCmdPushConstants(command, layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(camera), &camera);
-            vkCmdDispatch(command, (width+7)/8, (height+7)/8, 1);
+            camera.image[3] = light_count;
+            // Trace, clamp, three a-trous passes, remodulate, then edge AA.
+            for (int pass=0; pass<7; ++pass) {
+                if (pass) barrier(VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+                                  VK_ACCESS_SHADER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT);
+                camera.clip[2] = float(pass);
+                vkCmdPushConstants(command, layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(camera), &camera);
+                vkCmdDispatch(command, (width+7)/8, (height+7)/8, 1);
+            }
         }
         barrier(VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_HOST_BIT,
                 VK_ACCESS_SHADER_WRITE_BIT, VK_ACCESS_HOST_READ_BIT);
@@ -527,7 +605,7 @@ public:
 };
 } // namespace
 
-EOW_EXPORT uint32_t eow_vk_abi() { return 1; }
+EOW_EXPORT uint32_t eow_vk_abi() { return 3; }
 
 EOW_EXPORT void* eow_vk_open(const char* shader_path, const Mesh* meshes, uint32_t mesh_count,
                             uint32_t width, uint32_t height, uint32_t max_views, int physical_index,
@@ -550,10 +628,11 @@ EOW_EXPORT void* eow_vk_open(const char* shader_path, const Mesh* meshes, uint32
 }
 
 EOW_EXPORT int eow_vk_render(void* handle, const float* transforms, const void* cameras, uint32_t count,
+                             const float* lights, uint32_t light_count,
                              uint32_t* output, char* error, size_t capacity) {
     try {
         if (!handle) throw std::runtime_error("Vulkan renderer closed");
-        static_cast<Context*>(handle)->render(transforms, cameras, count, output);
+        static_cast<Context*>(handle)->render(transforms, cameras, count, lights, light_count, output);
         return 0;
     } catch (const std::exception& e) {
         message(error, capacity, e.what());

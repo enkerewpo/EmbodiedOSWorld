@@ -24,6 +24,7 @@ _U32 = POINTER(c_uint32)
 _U8 = POINTER(c_uint8)
 _TEXT = POINTER(c_char)
 _ERROR_SIZE = 2048
+_ABI = 3
 
 
 class _Mesh(Structure):
@@ -35,6 +36,9 @@ class _Mesh(Structure):
         ("rgb", c_float * 3),
         ("roughness", c_float),
         ("metallic", c_float),
+        ("normals", _F32),
+        ("uvs", _F32), ("texture", _U8),
+        ("texture_width", c_uint32), ("texture_height", c_uint32),
     ]
 
 
@@ -48,7 +52,7 @@ def _require_mac():
 
 def _library_path():
     key = sha256()
-    key.update(b"eow-metal-abi-v1-macos14-arm64")
+    key.update(b"eow-metal-abi-v3-macos14-arm64")
     for file in ("abi.h", "host.mm", "trace.metal"):
         key.update((_SOURCES / file).read_bytes())
     default = Path.home() / "Library" / "Caches"
@@ -85,13 +89,16 @@ def _native():
         raise RuntimeError(f"Metal bridge not built for this source revision. Run: {_BUILD_HINT}")
     try:
         library = CDLL(str(path))
+        library.eow_metal_abi.argtypes, library.eow_metal_abi.restype = [], c_uint32
+        if library.eow_metal_abi() != _ABI:
+            raise RuntimeError(f"Metal native library ABI mismatch; rebuild it with: {_BUILD_HINT}")
         library.eow_metal_create.argtypes = [
             _TEXT, c_uint32, c_uint32, POINTER(_Mesh), c_uint32,
             _TEXT, c_size_t, _TEXT, c_size_t,
         ]
         library.eow_metal_create.restype = c_void_p
         library.eow_metal_render.argtypes = [
-            c_void_p, _F32, c_int, _F32, c_uint32, _U8, _F32, _TEXT, c_size_t,
+            c_void_p, _F32, c_int, _F32, c_uint32, _F32, c_uint32, _U8, _F32, _TEXT, c_size_t,
         ]
         library.eow_metal_render.restype = c_int
         library.eow_metal_destroy.argtypes = [c_void_p]
@@ -103,6 +110,8 @@ def _native():
 
 def _mesh_buffers(meshes):
     """Retain the arrays until the immediate native upload returns."""
+    from .portable_rt_scene import mesh_normals, mesh_uv
+
     native = (_Mesh * len(meshes))()
     arrays = []
     for i, mesh in enumerate(meshes):
@@ -116,6 +125,13 @@ def _mesh_buffers(meshes):
         if max(len(positions), len(original)) >= 2**32:
             raise ValueError("A Metal mesh exceeds the 32-bit primitive or vertex bounds")
         triangles = np.ascontiguousarray(original, dtype=np.uint32)
+        normals = mesh_normals(mesh.normals, positions)
+        uv = mesh_uv(mesh.uv, positions)
+        texture = mesh.texture
+        if texture is not None and (texture.ndim != 3 or texture.shape[2] != 4 or texture.dtype != np.uint8
+                                    or not texture.flags.c_contiguous or min(texture.shape[:2]) < 1
+                                    or texture.shape[0] * texture.shape[1] >= 2**32):
+            raise ValueError(f"Invalid Metal color texture for mesh {i}")
         rgb = np.asarray(mesh.rgb, dtype=np.float32)
         rough, metallic = float(mesh.roughness), float(mesh.metallic)
         if (rgb.shape != (3,) or not np.isfinite(rgb).all() or not np.isfinite([rough, metallic]).all()):
@@ -124,8 +140,11 @@ def _mesh_buffers(meshes):
             positions.ctypes.data_as(_F32), len(positions),
             triangles.ctypes.data_as(_U32), len(triangles),
             (c_float*3)(*np.clip(rgb, 0., 1.)), np.clip(rough, 0., 1.), np.clip(metallic, 0., 1.),
+            normals.ctypes.data_as(_F32),
+            uv.ctypes.data_as(_F32), texture.ctypes.data_as(_U8) if texture is not None else None,
+            texture.shape[1] if texture is not None else 0, texture.shape[0] if texture is not None else 0,
         )
-        arrays.append((positions, triangles))
+        arrays.append((positions, triangles, normals, uv, texture))
     return native, arrays
 
 
@@ -194,13 +213,16 @@ class MetalRenderer:
                     not np.isfinite(transforms).all()):
                 raise ValueError("Invalid Metal rigid instance transforms")
             settings = _camera_inputs(self._scene, data, names, self._width, self._height, self._near, self._far)
+            settings[:, 5, 3] = getattr(self._scene, "exposure", 1.0)
+            lights = self._scene.lights(data)
             rgba = np.empty((len(names), self._height, self._width, 4), dtype=np.uint8)
             depth = np.empty(rgba.shape[:-1], dtype=np.float32)
             error = create_string_buffer(_ERROR_SIZE)
             updated = not np.array_equal(transforms, self._last_poses)
             status = self._library.eow_metal_render(
                 self._handle, transforms.ctypes.data_as(_F32), updated, settings.ctypes.data_as(_F32),
-                len(names), rgba.ctypes.data_as(_U8), depth.ctypes.data_as(_F32), error, len(error),
+                len(names), lights.ctypes.data_as(_F32), len(lights),
+                rgba.ctypes.data_as(_U8), depth.ctypes.data_as(_F32), error, len(error),
             )
             if status:
                 raise RuntimeError(error.value.decode(errors="replace") or "Metal hardware RGB-D kernel failed")
@@ -221,7 +243,11 @@ class MetalRenderer:
             "backend": "metal", "api": "metal", "hardware": True, "mode": "hardware-ray-tracing",
             "device": self._device, "gpu_family": "Apple9+", "width": self._width, "height": self._height,
             "rgb": "metal", "depth": "metal", "max_bounces": 1, "history": False,
-            "depth_units": "axial-meters", "depth_no_hit": 0., "lighting": "analytic-studio",
+            "depth_units": "axial-meters", "depth_no_hit": 0., "lighting": "model-lights-studio-sh-neutral-v4",
+            "samples_per_pixel": 4, "depth_samples_per_pixel": 1, "temporal_history": False,
+            "color_filter": "demodulated-atrous-3-depth-normal-variance-fxaa",
+            "exposure": getattr(self._scene, "exposure", 1.0),
+            "backend_abi": _ABI,
             "material_mode": self._scene.material_mode, "shader_sha256": self._shader_sha256,
         }
 

@@ -365,6 +365,8 @@ cd EmbodiedOSWorld
 
 </div>
 
+<div class="together">
+
 ## 参与共建 {#build-it-with-us}
 
 EmbodiedOSWorld 的目标是建成一个开放的测试环境，供各类机器人系统在投入使用前接受整体测试。该目标需要社区共同完成，因此项目仅维护精简的基础部分，积木库由社区共建共享。
@@ -380,6 +382,8 @@ EmbodiedOSWorld 的目标是建成一个开放的测试环境，供各类机器�
 文本内容由 Git 管理，大型模型文件存放于公开地址并附校验和，以保持仓库体积较小。贡献内容的作者署名归贡献者所有。
 
 [贡献指南](contribute.md) · [待补充内容](roadmap.md#help-wanted) · [积木规范](block-spec.md)
+
+</div>
 
 ## 引用 EmbodiedOSWorld {#cite-embodiedosworld}
 

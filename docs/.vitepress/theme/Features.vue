@@ -81,14 +81,15 @@ const orders = zh ? ['将两个白色杯子叠放', '不再叠放杯子，改为
   color: var(--vp-c-text-1); font-weight: 400; text-decoration: none; background: var(--vp-c-bg); transition: border-color .2s;
 }
 .vp-doc .feature:is(:hover, :focus-visible) { border-color: var(--vp-c-brand-1); }
-.show { height: 12.5rem; background: var(--vp-c-brand-soft); }
+.show { height: 12.5rem; background: var(--spray), var(--pale); }
+.logos, .shell { background: var(--spray-deep), var(--deep); }
 .vp-doc .feature h3 { display: flex; align-items: center; gap: .6rem; margin: 1.1rem 1.3rem .35rem; font-size: 1.28rem; line-height: 1.3; }
 .feature h3 i { flex: none; width: 1.6rem; color: var(--vp-c-brand-1); }
 i :deep(svg) { display: block; width: 100%; height: auto; }
 .vp-doc .feature p { margin: 0 1.3rem 1.3rem; line-height: 1.5; color: var(--vp-c-text-2); }
 
 .logos { display: grid; grid-template-columns: repeat(4, 3.4rem); place-content: center; gap: 1.15rem 1.5rem; }
-.logos i { display: grid; width: 3.4rem; height: 2.5rem; place-items: center; color: var(--vp-c-brand-1); }
+.logos i { display: grid; width: 3.4rem; height: 2.5rem; place-items: center; color: #fff; }
 .logos i :deep(svg) { width: auto; max-width: 100%; height: 2.5rem; }
 .photo { display: flex; background-position: center; background-size: cover; }
 .photo q {
@@ -110,9 +111,9 @@ i :deep(svg) { display: block; width: 100%; height: auto; }
 .checks li i { width: 1.2rem; color: var(--vp-c-brand-1); }
 .checks .bad, .checks .bad i { font-weight: 600; color: #b4492f; }
 .dark .checks .bad, .dark .checks .bad i { color: #ef9a80; }
-.shell { display: grid; align-content: center; gap: .7rem; padding: 0 1.5rem; background: #14110f; }
+.shell { display: grid; align-content: center; gap: .7rem; padding: 0 1.5rem; }
 .vp-doc .shell code { padding: 0; font-size: 1.35rem; color: #fff; background: none; }
-.vp-doc .shell code + code { color: #6fd6b6; font-weight: 700; }
+.vp-doc .shell code + code { color: #9fe9d3; font-weight: 700; }
 @media (max-width: 62rem) { .features { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 40rem) { .features { grid-template-columns: 1fr; } .show { height: 11rem; } }
 </style>

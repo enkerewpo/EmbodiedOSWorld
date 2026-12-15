@@ -1,0 +1,30 @@
+{
+ "schema": "episode.v1",
+ "instance": "scene/stack",
+ "scene": "../../examples/studio/scene.json",
+ "robot": "panda",
+ "seed": 1,
+ "clock": "realtime",
+ "physics_hz": 1000,
+ "settle_ticks": 1000,
+ "end_tick": 300000,
+ "decision_ticks": 50,
+ "camera_ticks": 100,
+ "video_ticks": 40,
+ "trace_ticks": 20,
+ "pose_ticks": 40,
+ "max_lag_s": 1,
+ "task_ack_limit_ticks": 60000,
+ "layouts": [
+  {},
+  {"block.n.01_1": {"at": [0.1, -0.17]}, "block.n.01_2": {"at": [0.0, -0.26]}, "mug.n.04_1": {"at": [-0.1, -0.06]}},
+  {"block.n.01_1": {"at": [-0.06, -0.2], "turn": 20}, "block.n.01_2": {"at": [0.08, -0.15], "turn": -15}, "mug.n.04_1": {"at": [0.14, 0.02]}}
+ ],
+ "events": [
+  {"seq": 1, "tick": 0, "op": "add", "task": "order", "rev": 1, "text": "Put the blue block on top of the yellow block and let go of it. Leave everything else where it is."},
+  {"seq": 10, "op": "fault", "visibility": "sensor_only", "tick": 1000, "until_tick": 13000, "device": "gripper", "mode": "stall", "on": "arm", "after_ticks": 3000}
+ ],
+ "checks": [
+  {"for": "order@1", "final": "blue_on_yellow.bddl", "hold_ticks": 200}
+ ]
+}

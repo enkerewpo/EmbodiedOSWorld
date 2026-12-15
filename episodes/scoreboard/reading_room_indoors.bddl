@@ -1,0 +1,16 @@
+; Go from the lobby to the reading room.
+(define (problem reading_room_indoors-0)
+    (:domain embodiedosworld)
+    (:objects
+        agent.n.01_1 - agent.n.01
+        library:reading_room - location.n.01
+    )
+    (:init
+        (not (in_region agent.n.01_1 library:reading_room))
+    )
+    (:goal
+        (and
+            (in_region ?agent.n.01_1 ?library:reading_room)
+        )
+    )
+)

@@ -4,9 +4,9 @@ name: Results
 on:
   push:
     branches: [main]
-    paths: ["results/**", "episodes/agents/**"]
+    paths: ["results/**", "episodes/scoreboard/**"]
   pull_request:
-    paths: ["results/**", "episodes/agents/**", "agents/worker.py", "agents/results.py"]
+    paths: ["results/**", "episodes/scoreboard/**", "agents/worker.py", "agents/results.py"]
   workflow_dispatch:
 
 permissions:

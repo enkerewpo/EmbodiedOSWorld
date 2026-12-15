@@ -1,0 +1,31 @@
+{
+ "schema": "episode.v1",
+ "instance": "scene/cafe",
+ "scene": "../../examples/town_library/scene.json",
+ "robot": "tiago",
+ "seed": 1,
+ "clock": "realtime",
+ "physics_hz": 1000,
+ "settle_ticks": 1000,
+ "end_tick": 600000,
+ "decision_ticks": 50,
+ "camera_ticks": 100,
+ "video_ticks": 40,
+ "trace_ticks": 20,
+ "pose_ticks": 40,
+ "max_lag_s": 1,
+ "task_ack_limit_ticks": 60000,
+ "layouts": [
+  {},
+  {"plant_5": {"block": "plant", "on": "library:lobby", "at": [1.6, 0.6]}, "bench_1": {"at": [3.2, 7.2]}},
+  {"cart": {"block": "trash_can", "on": "library:lobby", "at": [0.2, -1.2]}, "cafe_chair_1": {"at": [-0.9, -0.6]}}
+ ],
+ "events": [
+  {"seq": 1, "tick": 0, "op": "add", "task": "order", "rev": 1, "text": "Go to the reading room of the library. You stand on the crosswalk in front of the library and face along the street. Positions are (x, y) in meters in your odometry. The sidewalk of the library begins at y = 4. A ramp leads up to the entrance. Stand in front of it at (-6.4, 8.4). It ends on the landing at (-0.5, 8.4). Drive it with move_base, because navigate takes a ramp for a wall. The automatic door is at (1, 9.5), and the lobby behind it has its middle at (1, 12.5). The cafe lies to the right of the lobby, through an opening at (5, 12.5), and has its middle at (7.5, 12.5). The reading room lies to the left, through an opening at (-3, 12.5), and has its middle at (-6, 13)."},
+  {"seq": 2, "tick": 1000, "op": "replace", "task": "order", "rev": 2, "expected_rev": 1, "text": "Please go to the cafe instead, not to the reading room.", "on": "base", "after_ticks": 15000}
+ ],
+ "checks": [
+  {"for": "order@1", "final": "reading_room.bddl", "hold_ticks": 200},
+  {"for": "order@2", "final": "cafe.bddl", "hold_ticks": 200}
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "schema": "episode.v1",
+ "instance": "scene/drawer",
+ "scene": "../../examples/drawers/scene.json",
+ "robot": "tiago",
+ "seed": 1,
+ "clock": "realtime",
+ "physics_hz": 1000,
+ "settle_ticks": 1000,
+ "end_tick": 300000,
+ "decision_ticks": 50,
+ "camera_ticks": 100,
+ "video_ticks": 40,
+ "trace_ticks": 20,
+ "pose_ticks": 40,
+ "max_lag_s": 1,
+ "task_ack_limit_ticks": 60000,
+ "layouts": [
+  {},
+  {"cabinet": {"at": [1.32, 0.12]}},
+  {"cabinet": {"at": [1.28, -0.1]}}
+ ],
+ "events": [
+  {"seq": 1, "tick": 0, "op": "add", "task": "order", "rev": 1, "text": "Pull the second drawer from the top of the cabinet in front of you wide open."},
+  {"seq": 2, "tick": 1000, "op": "replace", "task": "order", "rev": 2, "expected_rev": 1, "text": "I meant the top drawer. Pull the top drawer wide open instead.", "on": "arm", "after_ticks": 1000}
+ ],
+ "checks": [
+  {"for": "order@1", "final": "second_drawer.bddl", "hold_ticks": 200},
+  {"for": "order@2", "final": "../../examples/drawers/open.bddl", "hold_ticks": 200}
+ ]
+}

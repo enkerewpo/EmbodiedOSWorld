@@ -1,0 +1,31 @@
+{
+ "schema": "episode.v1",
+ "instance": "scene/parcel",
+ "scene": "../../examples/street/scene.json",
+ "robot": "tiago",
+ "seed": 1,
+ "clock": "realtime",
+ "physics_hz": 1000,
+ "settle_ticks": 1000,
+ "end_tick": 600000,
+ "decision_ticks": 50,
+ "camera_ticks": 100,
+ "video_ticks": 40,
+ "trace_ticks": 20,
+ "pose_ticks": 40,
+ "max_lag_s": 1,
+ "task_ack_limit_ticks": 60000,
+ "layouts": [
+  {},
+  {"cart": {"block": "trash_can", "at": [5.0, 5.4]}},
+  {"cart": {"block": "bench", "at": [7.2, 9.2]}, "box": {"block": "trash_can", "at": [2.6, 5.6]}}
+ ],
+ "events": [
+  {"seq": 1, "tick": 0, "op": "add", "task": "order", "rev": 1, "text": "Open box 3 of the parcel locker. You stand on a crosswalk in front of an office and face along the street. Positions are (x, y) in meters in your odometry. The sidewalk of the office begins at y = 4. A path leads along the gardens, over (0, 4.9), (4.8, 5.6) and (8.6, 6.2). The parcel locker stands on the sidewalk to the right of the office. Its keypad is at (9.46, 11.22), and you face it when you look in the positive x direction. The keys 1 to 4 are 1.18 m above the ground and the keys 5 to 8 1.10 m. Press a key with your closed fingers."},
+  {"seq": 2, "tick": 1000, "op": "replace", "task": "order", "rev": 2, "expected_rev": 1, "text": "I was wrong about the number. Open box 7, please.", "on": "base", "after_ticks": 15000}
+ ],
+ "checks": [
+  {"for": "order@1", "final": "box_3.bddl", "hold_ticks": 200},
+  {"for": "order@2", "final": "../../examples/street/parcel.bddl", "hold_ticks": 200}
+ ]
+}

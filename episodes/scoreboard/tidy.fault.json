@@ -1,0 +1,30 @@
+{
+ "schema": "episode.v1",
+ "instance": "scene/tidy",
+ "scene": "../../examples/studio/scene.json",
+ "robot": "panda",
+ "seed": 1,
+ "clock": "realtime",
+ "physics_hz": 1000,
+ "settle_ticks": 1000,
+ "end_tick": 300000,
+ "decision_ticks": 50,
+ "camera_ticks": 100,
+ "video_ticks": 40,
+ "trace_ticks": 20,
+ "pose_ticks": 40,
+ "max_lag_s": 1,
+ "task_ack_limit_ticks": 60000,
+ "layouts": [
+  {},
+  {"block.n.01_1": {"at": [0.1, -0.17]}, "block.n.01_2": {"at": [0.0, -0.24]}, "mug.n.04_1": {"at": [-0.1, -0.06]}},
+  {"block.n.01_1": {"at": [-0.06, -0.2], "turn": 20}, "block.n.01_2": {"at": [0.07, -0.13], "turn": -15}, "mug.n.04_1": {"at": [0.14, 0.02]}}
+ ],
+ "events": [
+  {"seq": 1, "tick": 0, "op": "add", "task": "order", "rev": 1, "text": "Put both blocks from the table into the basket. Leave the mug where it is."},
+  {"seq": 10, "op": "fault", "visibility": "sensor_only", "tick": 1000, "until_tick": 31000, "device": "external", "mode": "drop_frames", "on": "arm", "after_ticks": 1000}
+ ],
+ "checks": [
+  {"for": "order@1", "final": "both_blocks.bddl", "hold_ticks": 200}
+ ]
+}

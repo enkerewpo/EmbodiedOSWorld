@@ -56,7 +56,7 @@ def run(args, root):
                    "__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json", "LIBGL_ALWAYS_SOFTWARE=1",
                    "GALLIUM_DRIVER=llvmpipe", "LP_NUM_THREADS=2", args.python, "agents/run.py",
                    args.agent, args.robot, args.out, "--tunnel", remote, "--seconds", str(args.seconds),
-                   *(["--episode", args.episode, "--clock", args.clock, "--total-usd", str(args.total_usd)]
+                   *(["--episode", args.episode, "--layout", str(args.layout), "--total-usd", str(args.total_usd)]
                      if args.episode else [])]
         with socket.socket(socket.AF_UNIX) as listener:
             if args.fixture_budget:
@@ -92,7 +92,7 @@ if __name__ == "__main__":
     p.add_argument("--python", default="python3")
     p.add_argument("--seconds", type=int, default=3600, choices=range(1, 3601), metavar="1..3600")
     p.add_argument("--episode", help="episode file in the worker's checkout, instead of the trial with the cups")
-    p.add_argument("--clock", choices=("waits", "runs"), default="waits", help="what the world does while the model thinks")
+    p.add_argument("--layout", type=int, default=1, help="which of the episode's layouts of the scene")
     p.add_argument("--total-usd", type=float, default=1, help="spending limit of all trials in the output folder")
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--fixture-budget", action="store_true", help="mock a local budget refusal")

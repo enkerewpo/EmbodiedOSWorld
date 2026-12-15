@@ -32,10 +32,11 @@ def _read(requests, inbox):
 
 class World(rpc.WorldServicer):
     """Single-use worker. A new process gives the next attempt fresh queues."""
-    def __init__(self, episode, output, clock="lockstep", timeout=60, *, modeled=False, scene=None,
+    def __init__(self, episode, output, clock=None, timeout=60, *, modeled=False, scene=None, layout=1,
                  record_fps=None, privileged=False, source="os", observer_video=True):
-        self.path, self.output, self.clock = Path(episode), Path(output), clock
-        self.cfg = load_episode(episode, modeled=modeled, scene=scene)
+        self.path, self.output = Path(episode), Path(output)
+        self.cfg = load_episode(episode, modeled=modeled, scene=scene, layout=layout)
+        self.clock = clock or self.cfg.get("clock", "lockstep")
         self.timeout = timeout
         self.record_fps, self.privileged, self.source = record_fps, privileged, source
         self.observer_video = observer_video
@@ -93,7 +94,7 @@ def serve(world, address):
 
 def run(args):
     world = World(args.episode, args.output, args.clock,
-                  modeled=args.kitchen == "modeled", scene=args.scene,
+                  modeled=args.kitchen == "modeled", scene=args.scene, layout=args.layout,
                   record_fps=args.record_fps, privileged=args.privileged, source=args.source,
                   observer_video=not getattr(args, "no_observer_video", False))
     server, port = serve(world, f"127.0.0.1:{args.port}")

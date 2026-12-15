@@ -1,0 +1,29 @@
+{
+ "schema": "episode.v1",
+ "instance": "scene/reading_room",
+ "scene": "../../examples/ros2/library.json",
+ "robot": "tiago",
+ "seed": 1,
+ "clock": "lockstep",
+ "physics_hz": 1000,
+ "settle_ticks": 1000,
+ "end_tick": 300000,
+ "decision_ticks": 50,
+ "camera_ticks": 100,
+ "video_ticks": 40,
+ "trace_ticks": 20,
+ "pose_ticks": 40,
+ "max_lag_s": 1,
+ "task_ack_limit_ticks": 60000,
+ "layouts": [
+  {},
+  {"plant_5": {"block": "plant", "on": "library:lobby", "at": [-2.3, -0.5]}},
+  {"cart": {"block": "trash_can", "on": "library:lobby", "at": [-1.6, -1.1]}, "armchair_1": {"at": [2.2, -4.9]}}
+ ],
+ "events": [
+  {"seq": 1, "tick": 0, "op": "add", "task": "order", "rev": 1, "text": "Go to the reading room. You stand in the lobby of a library. Positions are (x, y) in meters in your odometry. The cafe lies ahead, through an opening at (4.5, 1), and has its middle at (6, 1). The reading room lies behind you, through an opening at (-3.5, 1), and has its middle at (-6, 1.5)."}
+ ],
+ "checks": [
+  {"for": "order@1", "final": "reading_room_indoors.bddl", "hold_ticks": 200}
+ ]
+}

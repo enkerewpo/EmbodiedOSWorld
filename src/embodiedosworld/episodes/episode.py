@@ -20,11 +20,25 @@ def _scene_file(scene, directory=""):
     return scene
 
 
-def load_episode(path, *, modeled=False, scene=None):
-    """Apply worker overrides before recording the effective episode."""
+def _arrange(scene, changes):
+    """Move or change blocks by name. A name that the scene does not have adds a block."""
+    blocks = [b | changes[b["name"]] if b.get("name") in changes else b for b in scene["blocks"]]
+    known = {b.get("name") for b in blocks}
+    return dict(scene, blocks=blocks + [dict(c, name=n) for n, c in changes.items() if n not in known])
+
+
+def load_episode(path, *, modeled=False, scene=None, layout=1):
+    """Apply worker overrides before recording the effective episode. `layouts` lists variants of the scene."""
     cfg = json.loads(Path(path).read_text(encoding="utf-8"))
     if "scene" in cfg:
         cfg["scene"] = _scene_file(cfg["scene"], Path(path).parent)
+    layouts = cfg.pop("layouts", [{}])
+    if not 1 <= layout <= len(layouts):
+        raise ValueError(f"{path} has layouts 1 to {len(layouts)}")
+    if len(layouts) > 1:
+        cfg["layout"] = layout
+    if layouts[layout-1]:
+        cfg["scene"] = _arrange(cfg["scene"], layouts[layout-1])
     cfg = validate_episode(cfg)
     if modeled:
         if scene is not None:
@@ -109,6 +123,9 @@ def _check_events(cfg):
         if e["seq"] in ids or e["seq"] <= 0 or not 0 <= e["tick"] < cfg["end_tick"]:
             raise ValueError("Duplicate ID or invalid event boundary")
         ids.add(e["seq"])
+        if "on" in e and (e["on"] not in ROBOTS[cfg["robot"]].devices or type(e["after_ticks"]) is not int
+                          or e["after_ticks"] < 0):
+            raise ValueError(f"Event {e['seq']} waits for a device that the robot lacks, or for no time")
         if e["op"] == "fault":
             _check_fault(e, cfg)
             continue
@@ -126,6 +143,25 @@ def _check_events(cfg):
     return ids, goals
 
 
+def due(waiting, tick, begun):
+    """Take out the events that start now.
+
+    An event with `on` waits until that device has been in use for `after_ticks`, and for every order before it.
+    """
+    now, held = [], False
+    for e in waiting[:]:
+        order = e["op"] != "fault"
+        start = begun.get(e["on"], tick+1)+e["after_ticks"] if "on" in e else e["tick"]
+        if tick < start or (order and held):
+            held |= order
+            continue
+        waiting.remove(e)
+        if "until_tick" in e:
+            e = dict(e, until_tick=e["until_tick"]+tick-e["tick"])
+        now.append(dict(e, tick=tick))
+    return now
+
+
 def _check_fault(e, cfg):
     if type(e["until_tick"]) is not int or not e["tick"] < e["until_tick"] <= cfg["end_tick"]:
         raise ValueError("Invalid fault interval")
@@ -133,6 +169,7 @@ def _check_fault(e, cfg):
     scene = cfg.get("scene")
     if (fault is None or e["device"] not in fault.devices or not fault.valid(e)
             or (e["device"] in ("base", "odometry") and not ROBOTS[cfg["robot"]].mobile)
+            or (e["device"] == "head" and "head" not in ROBOTS[cfg["robot"]].devices)
             or (e["device"] in ("arm", "gripper") and e["device"] not in ROBOTS[cfg["robot"]].devices)
             or (e["device"] == "gnss" and not (isinstance(scene, dict) and "gnss" in scene))):
         raise ValueError("Unsupported fault")

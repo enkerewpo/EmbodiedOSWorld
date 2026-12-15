@@ -10,6 +10,7 @@ from google.protobuf.json_format import MessageToDict
 
 from ..connect import world_pb2 as pb
 from . import realtime
+from .episode import due
 from .hardware import PROTOCOL
 
 _CLAIMS = ("running", "completed", "canceled", "blocked", "infeasible")
@@ -30,8 +31,7 @@ class Trial:
         self.in_flight = None
         # Orders the robot has not acknowledged, device faults in force, and the revision of each task.
         self.pending, self.faults, self.revisions = {}, [], {}
-        self.schedule = iter(cfg["events"])
-        self.event = next(self.schedule, None)
+        self.waiting = list(cfg["events"])
         self.lag_limit = cfg.get("max_lag_s", .1)
         self.lag = self.frame_delay = 0.
 
@@ -81,14 +81,14 @@ class Trial:
         if not self.lockstep:
             self.keep_time()
         decides = tick % cfg["decision_ticks"] == 0 or tick % cfg["camera_ticks"] == 0
+        starting = due(self.waiting, tick, hw.begun)
         # Complete an earlier camera packet before any new observation.
         # Its scene, telemetry and receipts were frozen at capture_tick.
         if self.in_flight is not None and (
-                hw.capture.ready() or tick == self.end or decides
-                or (self.event and self.event["tick"] == tick)):
+                hw.capture.ready() or tick == self.end or decides or starting):
             yield self.deliver(self.in_flight)
             self.in_flight = None
-        news = self.advance_schedule()
+        news = self.advance_schedule(starting)
         self.checker.sample(tick)
         if tick:
             self.rec.sample(tick)
@@ -123,15 +123,14 @@ class Trial:
                   f"({lag*1000:.1f} ms > {self.lag_limit*1000:g} ms)", flush=True)
         self.lag = max(self.lag, lag)
 
-    def advance_schedule(self):
+    def advance_schedule(self, starting):
         """End and start what the episode plans for this tick. True if the robot has to hear of it."""
         tick, news = self.tick, False
         for fault in self.faults[:]:
             if tick == fault["until_tick"]:
                 self.rec.log("events", tick, restored=fault["seq"])
                 self.faults.remove(fault)
-        while self.event and self.event["tick"] == tick:
-            event = self.event
+        for event in starting:
             self.checker.event(event)
             self.rec.log("events", tick, effective=event)
             if event["op"] == "fault":
@@ -145,7 +144,6 @@ class Trial:
                     text=event.get("text", ""), deadline_tick=self.end,
                     device=event.get("device", ""), mode=event.get("mode", ""))
                 news = True
-            self.event = next(self.schedule, None)
         return news
 
     def observe(self):
@@ -215,6 +213,8 @@ class Trial:
 
     def result(self):
         result = self.checker.verdict()
+        if missed := [e["seq"] for e in self.waiting if e["op"] != "fault"]:
+            result.update(success=False, missed=missed)
         elapsed = time.monotonic()-self.start
         if not self.lockstep:
             self.lag = max(self.lag, elapsed - self.end/self.cfg["physics_hz"])

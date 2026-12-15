@@ -1,0 +1,26 @@
+; The yellow block lies on the blue one, the hand has let go, and the mug and the basket are still on the table.
+(define (problem yellow_on_blue-0)
+    (:domain embodiedosworld)
+    (:objects
+        block.n.01_1 block.n.01_2 - block.n.01
+        mug.n.04_1 - mug.n.04
+        basket.n.01_1 - basket.n.01
+        table.n.02_1 - table.n.02
+        agent.n.01_1 - agent.n.01
+    )
+    (:init
+        (ontop block.n.01_1 table.n.02_1)
+        (ontop block.n.01_2 table.n.02_1)
+        (ontop mug.n.04_1 table.n.02_1)
+        (ontop basket.n.01_1 table.n.02_1)
+    )
+    (:goal
+        (and
+            (ontop ?block.n.01_2 ?block.n.01_1)
+            (ontop ?block.n.01_1 ?table.n.02_1)
+            (forall (?block.n.01 - block.n.01) (not (touching ?agent.n.01_1 ?block.n.01)))
+            (ontop ?mug.n.04_1 ?table.n.02_1)
+            (ontop ?basket.n.01_1 ?table.n.02_1)
+        )
+    )
+)

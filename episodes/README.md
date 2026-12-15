@@ -10,6 +10,7 @@ An episode is the script of one test. It names the scene, the robot and how long
 | [`scenes/patio.json`](scenes/patio.json) | Patio: set the green mug beside the blue bowl |
 | [`scenes/street.json`](scenes/street.json) | TIAGo on the crosswalk, with an hour of simulated time to [drive it yourself](../docs/setup.md#watch-it-live) |
 | [`scenes/connected.json`](scenes/connected.json) | TIAGo carries a cube out to the patio and comes back |
+| [`scoreboard/`](scoreboard) | The frozen standard test of the [scoreboard](../docs/scoreboard.md): nine tasks, each as planned, with a change of plans and with a failing device |
 
 The important fields, in the order of the file:
 

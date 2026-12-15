@@ -1,0 +1,16 @@
+; Go to the crosswalk at the end of the belt.
+(define (problem crossing-0)
+    (:domain embodiedosworld)
+    (:objects
+        agent.n.01_1 - agent.n.01
+        crossing:crossing - location.n.01
+    )
+    (:init
+        (not (in_region agent.n.01_1 crossing:crossing))
+    )
+    (:goal
+        (and
+            (in_region ?agent.n.01_1 ?crossing:crossing)
+        )
+    )
+)

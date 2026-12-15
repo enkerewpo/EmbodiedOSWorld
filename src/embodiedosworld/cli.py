@@ -128,7 +128,8 @@ def _episode_commands(commands):
     server.add_argument("episode", type=Path)
     server.add_argument("output", type=Path, help="a new folder for the recording and the verdict")
     server.add_argument("--port", type=int, default=50051)
-    server.add_argument("--clock", choices=("lockstep", "realtime"), default="lockstep")
+    server.add_argument("--clock", choices=("lockstep", "realtime"), help="replaces the clock of the episode")
+    server.add_argument("--layout", type=int, default=1, help="which of the episode's layouts of the scene")
     _room(server, "episode")
     server.add_argument("--record-fps", type=int, help="also archive training transitions")
     server.add_argument("--no-observer-video", action="store_true",

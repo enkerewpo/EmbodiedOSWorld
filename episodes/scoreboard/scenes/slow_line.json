@@ -13,6 +13,7 @@
     {"block": "workstation", "name": "bench_1", "at": [-6.6, 5.2], "turn": 90},
     {"block": "workstation", "name": "bench_2", "at": [-6.6, 2.9], "turn": 90},
     {"block": "power_box", "name": "power", "at": [8.2, 7.6], "turn": -90},
+    {"block": "crosswalk", "name": "crossing", "at": [6, -1]},
     {"block": "cube", "name": "block.n.01_1", "on": "line:belt", "at": [-1.6, 0], "options": {"color": "blue"}},
     {"block": "cube", "name": "block.n.01_2", "on": "line:belt", "at": [-0.5, 0.03], "options": {"color": "orange"}},
     {"block": "cube", "name": "block.n.01_3", "on": "line:belt", "at": [0.6, -0.04], "options": {"color": "green"}}

@@ -1,0 +1,29 @@
+{
+ "schema": "episode.v1",
+ "instance": "scene/conveyor",
+ "scene": "scenes/slow_line.json",
+ "robot": "tiago",
+ "seed": 1,
+ "clock": "lockstep",
+ "physics_hz": 1000,
+ "settle_ticks": 1000,
+ "end_tick": 120000,
+ "decision_ticks": 50,
+ "camera_ticks": 100,
+ "video_ticks": 40,
+ "trace_ticks": 20,
+ "pose_ticks": 40,
+ "max_lag_s": 1,
+ "task_ack_limit_ticks": 60000,
+ "layouts": [
+  {},
+  {"block.n.01_2": {"at": [-0.7, -0.05]}, "block.n.01_3": {"at": [0.5, 0.05]}},
+  {"block.n.01_2": {"at": [-0.2, 0.06], "turn": 25}, "block.n.01_3": {"at": [0.55, 0.0], "turn": 40}}
+ ],
+ "events": [
+  {"seq": 1, "tick": 0, "op": "add", "task": "order", "rev": 1, "text": "Stop the conveyor before a block falls off its end. Press the red button on the near side of the belt with your closed fingers. It is 3.64 m ahead of you, 2.22 m to your left and 0.80 m above the floor."}
+ ],
+ "checks": [
+  {"for": "order@1", "final": "../../examples/factory/stop_line.bddl", "hold_ticks": 200}
+ ]
+}

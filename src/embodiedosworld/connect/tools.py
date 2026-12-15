@@ -199,7 +199,7 @@ class RobotTools:
         if sim.gripper:
             result.update(width_m=sim.gripper.get_width(), max_width_m=sim.gripper.max_width)
         if sim.base:
-            result["odometry_xy_yaw"] = sim.base.get_odometry().tolist()
+            result["odometry_xy_yaw"] = self.odometry().tolist()
         if sim.head:
             result["head_rad"] = sim.head.get_positions()
         if sim.torso:
@@ -207,6 +207,9 @@ class RobotTools:
         if sim.gnss:
             result["gnss"] = sim.gnss.read()
         return result
+
+    def odometry(self):
+        return self.sim.base.get_odometry()
 
     def capture(self, camera):
         cam = self.sim.cameras[camera]
@@ -337,7 +340,7 @@ class RobotTools:
 
     def _navigate(self, base, goal_x, goal_y, goal_yaw):
         """Follow a short path around what the laser sees, then turn to the goal's direction."""
-        x, y, yaw = base.get_odometry()
+        x, y, yaw = self.odometry()
         dx, dy = goal_x-x, goal_y-y
         distance = math.hypot(dx, dy)
         if distance <= base.near:

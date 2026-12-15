@@ -322,7 +322,7 @@ def execute(args, worker, scratch):
         if args.episode:
             np.savez_compressed(out/"trace.npz", qpos=np.array(worker.trace, "f4"))
         save("frozen.json", {"name": args.episode.stem if args.episode else "cups",
-                             "clock": args.clock if args.episode else "lockstep", "episode": worker.config, "physics_hz": 1000, "decision_ticks": 100,
+                             "layout": worker.config.get("layout", 1), "episode": worker.config, "physics_hz": 1000, "decision_ticks": 100,
                              "renderer": os.environ.get("EOW_RENDERER", "auto"), "sha256": versions()})
         reports, signal = transcript(agent, stdout)
         valid = not (robot.failed or api.failed or api.halted.is_set() or wall_timeout
@@ -378,7 +378,7 @@ def main():
     mode.add_argument("--live", action="store_true", help="enable paid API relay (default: local fixtures)")
     parser.add_argument("--tunnel", type=Path, required=True)
     parser.add_argument("--episode", type=Path, help="run this episode file instead of the trial with the cups")
-    parser.add_argument("--clock", choices=("waits", "runs"), default="waits", help="what the world does while the model thinks")
+    parser.add_argument("--layout", type=int, default=1, help="which of the episode's layouts of the scene")
     parser.add_argument("--total-usd", type=float, default=1, help="spending limit of all trials in the output folder")
     args = parser.parse_args()
     if args.check_model and args.agent != "script":
@@ -395,12 +395,12 @@ def main():
         (args.out/"exit.json").write_text('{"verified":false}\n')
         raise SystemExit("No verified Singapore exit. Trial refused.") from None
     (args.out/"exit.json").write_text(json.dumps(result)+"\n")
-    episode = load_episode(args.episode) if args.episode else None
+    episode = load_episode(args.episode, layout=args.layout) if args.episode else None
     options = scene_options(episode) if episode else dict(kitchen="real")
     with tempfile.TemporaryDirectory() as tmp, Simulation(args.robot, **options) as sim:
         bridge = Path(tmp) / "bridge"
         bridge.mkdir()
-        execute(args, EpisodeWorker(sim, episode, args.episode.parent, args.clock) if episode
+        execute(args, EpisodeWorker(sim, episode, args.episode.parent) if episode
                 else Worker(sim, args.robot), bridge)
 
 

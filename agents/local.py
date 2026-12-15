@@ -1,6 +1,7 @@
 """Let any agent on this computer try an episode. Nothing to set up, and the model is the one your agent uses.
 
     uv run python agents/local.py tidy out/tidy-1 --agent claude --model claude-haiku-5-5
+    uv run python agents/local.py tidy.change out/tidy.change-2 --layout 2 --agent claude --model claude-haiku-5-5
 
 `--agent` knows claude, opencode and codex. For another one, write its command after `--`, with {prompt} where the
 instruction goes. It finds the robot through `eow mcp`, `eow call` or `Robot()`.
@@ -62,14 +63,14 @@ def main():
     parser.add_argument("out", type=Path, help="a new folder")
     parser.add_argument("--agent", required=True)
     parser.add_argument("--model", required=True)
-    parser.add_argument("--clock", choices=("waits", "runs"), default="waits", help="what the world does while the model thinks")
+    parser.add_argument("--layout", type=int, default=1, help="which of the three layouts of the scene")
     parser.add_argument("--seconds", type=int, default=3600, help="longest real time")
     args = parser.parse_args(sys.argv[1:split])
     own = sys.argv[split + 1:]
     args.out.mkdir(parents=True)
     os.environ["EOW_RENDERER"] = "classic"  # every agent sees the same pictures, whatever the computer
     path = EPISODES / f"{args.episode}.json"
-    episode = load_episode(path)
+    episode = load_episode(path, layout=args.layout)
 
     def save(file, value):
         (args.out/file).write_text(json.dumps(value, indent=2)+"\n", encoding="utf-8")
@@ -79,7 +80,7 @@ def main():
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=windows) as tmp, \
             Simulation(episode["robot"], **scene_options(episode)) as sim, \
             Local(("127.0.0.1", 0) if windows else str(Path(tmp)/"robot"), Robot) as robot:
-        robot.worker = worker = EpisodeWorker(sim, episode, path.parent, args.clock)
+        robot.worker = worker = EpisodeWorker(sim, episode, path.parent)
         robot.timeout, robot.inspect_name, robot.observed = .1, None, None
         line = ([part.replace("{prompt}", worker.prompt) for part in own] or
                 command(args.agent, args.model, worker.prompt))
@@ -103,7 +104,7 @@ def main():
         (args.out/"stderr.txt").write_text(stderr, encoding="utf-8")
         save("tools.json", worker.log)
         save("verdict.json", verdict)
-        save("frozen.json", dict(name=args.episode, clock=args.clock))
+        save("frozen.json", dict(name=args.episode, layout=args.layout))
         valid = not robot.failed and stopped != "wall_watchdog" and bool(worker.log) and (stopped or proc.returncode == 0)
         save("run.json", dict(agent=args.agent, model=args.model, isolated=False, spent=spent(args.agent, stdout), wall_s=wall,
                               active_sim_s=ticks/1000, stop_reason=stopped, valid=bool(valid), success=verdict["success"]))

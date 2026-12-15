@@ -35,6 +35,7 @@ class Hardware:
         self.cameras = [c for c in (sim.camera, sim.wrist or sim.cameras.get("head")) if c]
         self.pending, self.seen, self.expiry, self.receipts = [], {}, {}, []
         self.pictures = {}
+        self.begun = {}  # the tick of the first command for each device
         self.slip = np.zeros(3)
         robot = sim.robot
         profile = pb.RobotProfile(
@@ -214,6 +215,7 @@ class Hardware:
                 except ValueError:
                     self._receipt(cmd, tick, "rejected", "unsupported or infeasible target")
                 else:
+                    self.begun.setdefault(DEVICES[cmd.WhichOneof("target")], tick)
                     self._receipt(cmd, tick, "applied")
 
     def _execute(self, cmd):

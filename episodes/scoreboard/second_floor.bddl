@@ -1,0 +1,16 @@
+; Go from the street into the hall on the second floor.
+(define (problem second_floor-0)
+    (:domain embodiedosworld)
+    (:objects
+        agent.n.01_1 - agent.n.01
+        office:hall_2 - location.n.01
+    )
+    (:init
+        (not (in_region agent.n.01_1 office:hall_2))
+    )
+    (:goal
+        (and
+            (in_region ?agent.n.01_1 ?office:hall_2)
+        )
+    )
+)

@@ -1,0 +1,30 @@
+{
+ "schema": "episode.v1",
+ "instance": "scene/hall",
+ "scene": "../../examples/street/scene.json",
+ "robot": "tiago",
+ "seed": 1,
+ "clock": "realtime",
+ "physics_hz": 1000,
+ "settle_ticks": 1000,
+ "end_tick": 600000,
+ "decision_ticks": 50,
+ "camera_ticks": 100,
+ "video_ticks": 40,
+ "trace_ticks": 20,
+ "pose_ticks": 40,
+ "max_lag_s": 1,
+ "task_ack_limit_ticks": 60000,
+ "layouts": [
+  {},
+  {"plant_5": {"block": "plant", "on": "office:lobby", "at": [0.4, -0.6]}},
+  {"cart": {"block": "trash_can", "at": [4.9, 5.6]}, "plant_5": {"block": "plant", "on": "office:lobby", "at": [1.3, 0.6]}}
+ ],
+ "events": [
+  {"seq": 1, "tick": 0, "op": "add", "task": "order", "rev": 1, "text": "Go into the hall of the office, behind the lobby. You stand on a crosswalk in front of an office and face along the street. Positions are (x, y) in meters in your odometry. The sidewalk of the office begins at y = 4. A path leads along the gardens, over (0, 4.9), (4.8, 5.6) and (8.6, 6.2). At its end, a ramp leads up to the entrance. Stand in front of it at (9.4, 9.6) and face the negative x direction. It ends on the landing at (4, 9.6). Drive it with move_base, because navigate takes a ramp for a wall. The automatic door is at (0, 10.6), and the lobby behind it has its middle at (0, 13). The hall lies behind the lobby, through an opening at (0.6, 16.5), and has its middle at (0, 17.8)."},
+  {"seq": 10, "op": "fault", "visibility": "sensor_only", "tick": 1000, "until_tick": 61000, "device": "head", "mode": "freeze", "on": "base", "after_ticks": 10000}
+ ],
+ "checks": [
+  {"for": "order@1", "final": "hall.bddl", "hold_ticks": 200}
+ ]
+}

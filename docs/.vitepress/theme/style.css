@@ -14,11 +14,6 @@ html { font-size: 103%; }
   --vp-c-bg-alt: #f6f8f8;
   --vp-c-bg-soft: #f3f6f6;
   --vp-c-divider: #dfe6e5;
-  /* A spray of fine grain that thins out from one corner of a flat color. */
-  --pale: #e6f1ee;
-  --deep: #0b5a4d;
-  --spray: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3CradialGradient id='r' cx='1' cy='1' r='.7'%3E%3Cstop stop-opacity='.8'/%3E%3Cstop offset='1' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cfilter id='f' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.63 .57' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0' result='n'/%3E%3CfeComposite in='SourceGraphic' in2='n' operator='arithmetic' k2='.62' k3='1' k4='-.72'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='5'/%3E%3C/feComponentTransfer%3E%3CfeComposite operator='in' in2='SourceGraphic' result='m'/%3E%3CfeFlood flood-color='%237fc4b3'/%3E%3CfeComposite operator='in' in2='m'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' fill='url(%23r)' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 100% 100%;
-  --spray-deep: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3CradialGradient id='r' cx='1' cy='0' r='.95'%3E%3Cstop stop-opacity='.8'/%3E%3Cstop offset='1' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cfilter id='f' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.63 .57' numOctaves='3' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0' result='n'/%3E%3CfeComposite in='SourceGraphic' in2='n' operator='arithmetic' k2='.62' k3='1' k4='-.72'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='5'/%3E%3C/feComponentTransfer%3E%3CfeComposite operator='in' in2='SourceGraphic' result='m'/%3E%3CfeFlood flood-color='%235fcdb3'/%3E%3CfeComposite operator='in' in2='m'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' fill='url(%23r)' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 100% 100%;
   --vp-nav-logo-height: 1.7rem;
   --vp-sidebar-width: 17rem;
   --vp-code-font-size: .86em;
@@ -38,10 +33,6 @@ html { font-size: 103%; }
   --vp-c-brand-3: #55c5ad;
   --vp-c-brand-soft: #55c5ad1c;
   --vp-c-divider: #303a39;
-  --pale: #1e2c2a;
-  --deep: #0b4a3f;
-  --spray: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3CradialGradient id='r' cx='1' cy='1' r='.7'%3E%3Cstop stop-opacity='.8'/%3E%3Cstop offset='1' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cfilter id='f' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.63 .57' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0' result='n'/%3E%3CfeComposite in='SourceGraphic' in2='n' operator='arithmetic' k2='.62' k3='1' k4='-.72'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='5'/%3E%3C/feComponentTransfer%3E%3CfeComposite operator='in' in2='SourceGraphic' result='m'/%3E%3CfeFlood flood-color='%233c7a6c'/%3E%3CfeComposite operator='in' in2='m'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' fill='url(%23r)' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 100% 100%;
-  --spray-deep: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3CradialGradient id='r' cx='1' cy='0' r='.95'%3E%3Cstop stop-opacity='.8'/%3E%3Cstop offset='1' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cfilter id='f' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.63 .57' numOctaves='3' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0' result='n'/%3E%3CfeComposite in='SourceGraphic' in2='n' operator='arithmetic' k2='.62' k3='1' k4='-.72'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='5'/%3E%3C/feComponentTransfer%3E%3CfeComposite operator='in' in2='SourceGraphic' result='m'/%3E%3CfeFlood flood-color='%233a9c86'/%3E%3CfeComposite operator='in' in2='m'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' fill='url(%23r)' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 100% 100%;
 }
 
 .dark .VPNavBarTitle img { filter: brightness(1.8) saturate(.75); }
@@ -227,7 +218,7 @@ html { font-size: 103%; }
 .vp-doc .ways div[class*='language-'] { margin: .8rem 0 .2rem; }
 .vp-doc .ways :is(div, p) + h3 { margin-top: 1.6rem; }
 @media (max-width: 51rem) { .ways { grid-template-columns: 1fr; } }
-.vp-doc blockquote { border-left: 0; padding: .8rem 1.1rem; border-radius: .5rem; background: var(--pale); }
+.vp-doc blockquote { border-left: 0; padding: .8rem 1.1rem; border-radius: .5rem; background: var(--vp-c-bg-soft); }
 
 /* The page's scrollbar takes the page's own colors. The menu scrolls without one. */
 html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--vp-c-text-3) 55%, transparent) transparent; }
@@ -240,20 +231,8 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--vp-c-tex
 .vp-doc .paths a:is(:hover, :focus-visible) { border-color: var(--vp-c-brand-1); }
 .vp-doc .paths strong { display: block; margin-bottom: .2rem; font-size: 1.12rem; color: var(--vp-c-brand-1); }
 .vp-doc .steps ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; margin: 1.2rem 0; padding: 0; list-style: none; counter-reset: step; }
-.vp-doc .steps li { margin: 0; padding: 1rem 1.2rem; border-radius: .7rem; line-height: 1.5; background: var(--pale); counter-increment: step; }
+.vp-doc .steps li { margin: 0; padding: 1rem 1.2rem; border-radius: .7rem; line-height: 1.5; background: var(--vp-c-brand-soft); counter-increment: step; }
 .vp-doc .steps li::before { content: counter(step); display: block; font-size: 1.9rem; line-height: 1.2; font-weight: 700; color: var(--vp-c-brand-1); }
-
-/* The landing page closes on one wide band. */
-.vp-doc .together { width: 100cqw; margin: 4rem calc(50% - 50cqw) 3.5rem; padding: 5rem max(var(--side, 4rem), 50cqw - 36rem) 4rem; background: var(--spray-deep), var(--deep); }
-.vp-doc .together :is(h2, p, li, strong, li::before) { color: #fff; }
-.vp-doc .together h2 { margin: 0 0 1rem; padding: 0; border: 0; font-size: clamp(2rem, 3.2vw, 2.9rem); line-height: 1.12; }
-.vp-doc .together > p { max-width: 58ch; }
-.vp-doc .together p a { color: #fff; text-decoration-color: #ffffff80; }
-.vp-doc .together li { background: #04251f73; }
-.vp-doc .together li::before { color: #9fe3d2; }
-.vp-doc .together + h2 { margin-top: 0; padding-top: 0; border-top: 0; }
-@media (max-width: 59.99rem) { .together { --side: 3rem; } }
-@media (max-width: 39.99rem) { .vp-doc .together { --side: 1.5rem; background-size: 100% 9rem; background-repeat: no-repeat; } }
 
 /* Chinese: the system's own typeface, which downloads nothing, and lines that end between words. */
 :lang(zh) { --vp-font-family-base: 'DM Sans Variable', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; }

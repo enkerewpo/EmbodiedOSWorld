@@ -365,8 +365,6 @@ A short script controls the arm in this test. Now put something of your own in i
 
 </div>
 
-<div class="together">
-
 ## Build it with us
 
 One open world in which any robot system can be tested as a whole, before it meets people. That is too much for one team, so the foundation is small and the library belongs to everyone.
@@ -382,8 +380,6 @@ One open world in which any robot system can be tested as a whole, before it mee
 Text goes into git, and large models stay at a public address with a checksum, so a clone stays small. You remain the author of what you make.
 
 [How to contribute](contribute.md) · [What is missing](roadmap.md#help-wanted) · [The specification](block-spec.md)
-
-</div>
 
 ## Cite EmbodiedOSWorld
 

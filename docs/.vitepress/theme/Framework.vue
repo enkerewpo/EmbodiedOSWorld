@@ -101,7 +101,7 @@ dd { color: var(--vp-c-text-1); }
 .links > div + div, .results > div + div { border-left: 1px solid var(--vp-c-divider); }
 .world {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 1.5rem; align-items: center;
-  padding: 1.3rem; border: 1.5px solid var(--vp-c-brand-1); border-radius: .6rem; background: var(--pale);
+  padding: 1.3rem; border: 1.5px solid var(--vp-c-brand-1); border-radius: .6rem; background: var(--vp-c-brand-soft);
 }
 .vp-doc .world img { width: 100%; height: 100%; min-height: 12rem; margin: 0; object-fit: cover; border-radius: .4rem; }
 .world dl { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem 1.4rem; margin-top: .9rem; }

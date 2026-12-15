@@ -130,7 +130,7 @@ ROS 2 in a simulator is nothing new, and several projects offer more of it. This
 | [O3DE](https://github.com/o3de/o3de-extras/tree/development/Gems/ROS2) | No bridge, the simulation is a ROS 2 node | Camera, lidar, IMU, GNSS, contact | Humble, Iron |
 | [CARLA](https://carla.readthedocs.io/en/latest/ecosys_ros/) | Built into the server, or a bridge | Camera, depth, lidar, radar, IMU, GNSS | – |
 
-A code search found no mention of ROS 2 in Habitat-Lab, ManiSkill3 and RoboCasa.
+A code search found no mention of ROS 2 in Habitat-Lab, ManiSkill3, RoboCasa, LIBERO-Pro2.0, Genesis and MuJoCo Playground.
 
 **What you get here.** The robot crosses the street, enters a building and works at a table in one scene, through one set of topics. New instructions arrive on `/instruction` while the robot is busy, and sensors fail at a set time. The run is scored at every simulated millisecond. No graphics card is needed.
 

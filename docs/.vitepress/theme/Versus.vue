@@ -21,6 +21,7 @@ const rows = world ? [
   [t('The world keeps moving while the model thinks', '模型推理期间仿真持续推进'), 'yp-----'],
   [t('A broken rule counts, even if it is put right later', '违规即计入结果，事后恢复不改变判定'), 'y-p-pp-'],
   [t('Coding agents drive the robot', '编程智能体控制机器人'), 'y-----y'],
+  [t('The robot speaks ROS 2: sensors, drive, arm and navigation', '机器人接入 ROS 2：传感器、底盘、机械臂与导航'), 'yp---p-'],
   [t('Coding agents build new scenes and tasks', '编程智能体构建新场景和新任务'), 'y----y-'],
   [t('Physics, camera pictures and scoring without a GPU', '物理仿真、相机图像和评分均无需 GPU'), 'yxyxpxp']
 ]

@@ -130,7 +130,7 @@ use_sim_time: true
 | [O3DE](https://github.com/o3de/o3de-extras/tree/development/Gems/ROS2) | 无需桥接，仿真程序本身即为 ROS 2 节点 | 相机、激光雷达、IMU、GNSS、接触传感器 | Humble、Iron |
 | [CARLA](https://carla.readthedocs.io/en/latest/ecosys_ros/) | 服务器内置，或使用桥接 | 彩色与深度相机、激光雷达、毫米波雷达、IMU、GNSS | – |
 
-在 Habitat-Lab、ManiSkill3 和 RoboCasa 的代码中未检索到 ROS 2 相关内容。
+在 Habitat-Lab、ManiSkill3、RoboCasa、LIBERO-Pro2.0、Genesis 和 MuJoCo Playground 的代码中未检索到 ROS 2 相关内容。
 
 **本项目的特点。** 机器人可在同一场景中穿过街道、进入建筑并在桌前操作，全程使用同一组话题。执行过程中，新指令通过 `/instruction` 下达，传感器可在设定时刻失效，评分以仿真毫秒为单位逐步进行。运行无需显卡。
 

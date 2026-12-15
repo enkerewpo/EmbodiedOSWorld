@@ -254,7 +254,7 @@ Check the scene, solve the task once and show me the video.
 
 <Versus />
 
-短横线表示截至 2026 年 12 月 14 日，在该项目的代码、文档或论文中未找到相应内容。[完整比较](comparison.md)收录 30 余个项目并附出处，同时说明了更适合选用其他项目的情形。
+短横线表示截至 2026 年 12 月 15 日，在该项目的代码、文档或论文中未找到相应内容。Isaac Sim、Gazebo、Webots 等仿真器同样支持 ROS 2，传感器与版本的对比见 [ROS 2 页面](ros2.md#compare)。[完整比较](comparison.md)收录 30 余个项目并附出处，同时说明了更适合选用其他项目的情形。
 
 ## Robonix 将瓶子放入冰箱 {#robonix-puts-a-bottle-in-the-fridge}
 

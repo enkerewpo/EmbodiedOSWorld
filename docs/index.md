@@ -254,7 +254,7 @@ Most simulators ask whether the robot reached the goal. EmbodiedOSWorld also ask
 
 <Versus />
 
-A dash means that we found nothing in the project's code, documentation or paper by December 14, 2026. [The full comparison](comparison.md) covers more than 30 projects with sources, and says when another one is the better choice.
+A dash means that we found nothing in the project's code, documentation or paper by December 15, 2026. Isaac Sim, Gazebo, Webots and others connect to ROS 2 as well, and [the ROS 2 comparison](ros2.md#compare) lists their sensors and versions. [The full comparison](comparison.md) covers more than 30 projects with sources, and says when another one is the better choice.
 
 ## Robonix puts a bottle in the fridge
 

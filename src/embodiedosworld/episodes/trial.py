@@ -133,7 +133,9 @@ class Trial:
         for event in starting:
             self.checker.event(event)
             self.rec.log("events", tick, effective=event)
-            if event["op"] == "fault":
+            if event["op"] == "light":
+                self.hw.sim.light.set(**event["light"])
+            elif event["op"] == "fault":
                 self.faults.append(event)
             else:
                 self.revisions[event["task"]] = event["rev"]

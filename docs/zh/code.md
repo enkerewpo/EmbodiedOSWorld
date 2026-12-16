@@ -173,6 +173,7 @@ class Bell(Block):
 | --- | --- |
 | `filament.py`、`studio.py`、`optics.py`、`contact.py` | 实时画面：场景、材质、玻璃、接触阴影、天空光照 |
 | `cycles_room.py`、`blender_joinery.py`、`patina.py` | 由 Blender 生成的图片 |
+| `usd_scene.py`、`ovrtx_scene.py` | 保留的 USD Stage、网格与材质生成、数组视图及 OVRTX 导出 |
 | `lighting.py`、`ibl.py` | UsdLux 场景光源、用于间接光照和反射的全景图，以及独立的显示设置 |
 | `export.py` | 把记录写成 glTF |
 

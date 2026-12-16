@@ -59,3 +59,14 @@
 ## 添加一种故障 {#add-a-fault}
 
 每种故障对应 [`faults.py`](../../src/embodiedosworld/episodes/faults.py) 中 `FAULTS` 的一个条目。条目写明适用的设备，检查事件自身的字段，并通过一个钩子定义故障的效果：`picture` 用于相机，`delay` 用于命令的开始时刻，`tick` 用于每毫秒执行的任何操作。若要使已有故障适用于其他设备，将该设备加入对应条目。随后参照 [`test_episode.py`](../../tests/test_episode.py) 中的 `test_odometry_drift` 编写测试，检查故障期间和故障结束后的效果，并在上方表格中增加一行。
+
+## 光照变化 {#light-changes}
+
+`light` 事件在指定时刻改变世界光照，字段与场景中的 `light` 相同，均可省略。
+未指定的字段保留原值。此事件不发送任务指令，也不要求确认。
+
+```json
+{"seq": 7, "tick": 2000, "op": "light", "light": {"time": "21:30", "lamps": true}}
+```
+
+场景光照、太阳时钟、运行时修改和预览命令见[昼夜光照](author.md#day-and-night)。

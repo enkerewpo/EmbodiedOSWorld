@@ -10,7 +10,7 @@ from uuid import UUID
 
 import numpy as np
 
-from .lighting import build_lighting, build_display_settings, lights
+from .lighting import lights
 from .ovrtx_scene import DEPTH_VAR, MODE, OFFLINE_MODE, REFERENCE_SPP, RGB_VAR, write_scene
 
 OVRTX_VERSION = "0.7.0.1794596436"
@@ -136,11 +136,17 @@ class OvrTxRenderer:
             self._geom_ids = np.asarray(tuple(dynamic.values()), dtype=np.intp)
             self._cam_ids = np.asarray(tuple(self._cameras.values()), dtype=np.intp)
             self._model = model
-            rig = build_lighting(model, data, environment_image=".")
-            self._lighting = build_display_settings(model)
-            self._light_ids = tuple(i for i, light in enumerate(lights(rig)) if light["type"] != "DomeLight")
+            from .usd_scene import scene as retained_scene
+            self._usd = retained_scene(model, data)
+            self._lighting = self._usd.display
+            self._scene_path = scene
+            self._environment_enabled = _environment
+            sources = lights(self._usd.stage)
+            self._light_ids = tuple(i for i, light in enumerate(sources) if light["type"] != "DomeLight")
+            self._light_paths = tuple(sources[i]["path"] for i in self._light_ids)
+            self._light_signature = self._lighting_key(sources)
             paths = (list(dynamic) + [f"/World/Camera_{i}" for i in self._cam_ids]
-                     + [f"/World/Light_{i}" for i in self._light_ids])
+                     + list(self._light_paths))
             self._products = {name: f"/Render/Camera_{i}" for name, i in self._cameras.items()}
             self._dtype = ovstage.numpy_to_dldatatype(np.dtype("float64"), lanes=16)
 
@@ -176,7 +182,31 @@ class OvrTxRenderer:
                 self.close()
             raise
 
+    @staticmethod
+    def _lighting_key(sources):
+        # Poses use the fast transform publication; other UsdLux edits reload.
+        return repr([{k: v for k, v in s.items() if k != "xformOp:transform" or s["type"] == "DomeLight"}
+                     for s in sources])
+
     def _publish(self, data):
+        self._usd.update(data)
+        self._lighting = self._usd.display
+        sources = lights(self._usd.stage)
+        signature = self._lighting_key(sources)
+        if signature != self._light_signature:
+            previous_environment = self._usd.environment
+            self._usd.environment = self._environment_enabled
+            try:
+                self._usd.export(self._scene_path, mode=OFFLINE_MODE if self._offline else MODE)
+            finally:
+                self._usd.environment = previous_environment
+            ordinal = self._ordinal+1
+            self._stage_api.population.open_usd(self._stage, str(self._scene_path), ordinal=ordinal)
+            self._stage.advance_write_floor(ordinal, self._stage_api.Scope.ALL).wait()
+            self._ordinal = ordinal
+            self._light_signature = signature
+            self._last_transforms = None
+            self._renderer.reset(float(data.time))
         ngeom = len(self._geom_ids)
         nposes = ngeom + len(self._cam_ids)
         xforms = np.zeros((nposes+len(self._light_ids), 4, 4), dtype=np.float64)
@@ -185,10 +215,12 @@ class OvrTxRenderer:
         xforms[:ngeom, 3, :3] = data.geom_xpos[self._geom_ids]
         xforms[ngeom:nposes, :3, :3] = data.cam_xmat[self._cam_ids].reshape(-1, 3, 3).transpose(0, 2, 1)
         xforms[ngeom:nposes, 3, :3] = data.cam_xpos[self._cam_ids]
-        rig = build_lighting(self._model, data, environment_image=".")
-        sources = lights(rig)
-        for row, i in enumerate(self._light_ids, nposes):
-            xforms[row] = sources[i]["xformOp:transform"]
+        by_path = {source["path"]: source for source in sources}
+        for row, path in enumerate(self._light_paths, nposes):
+            if path not in by_path:
+                xforms[row] = np.eye(4)
+                continue
+            xforms[row] = by_path[path]["xformOp:transform"]
             xforms[row, 2, :3] /= np.linalg.norm(xforms[row, 2, :3])
         if np.array_equal(xforms, self._last_transforms):
             return

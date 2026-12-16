@@ -38,21 +38,55 @@ def _radiance(path):
     return np.ldexp(raw[:, :3].transpose(0, 2, 1).astype("f"), raw[:, 3, :, None].astype(int) - 136)
 
 
+def dome_pixels(dome, clamp):
+    """Read a UsdLux dome into the renderer's world-space Z-up panorama."""
+    pixels = np.minimum(_radiance(Path(dome["inputs:texture:file"])), clamp)
+    rotation = np.asarray(dome["xformOp:transform"], dtype=float)[:3, :3]
+    legacy = np.diag([-1., -1., 1.])
+    if not np.array_equal(rotation, legacy):
+        h, w = pixels.shape[:2]
+        phi = (np.arange(w)+.5)/w*(2*np.pi)
+        theta = (np.arange(h)+.5)/h*np.pi
+        directions = np.stack(np.broadcast_arrays(-np.sin(theta[:, None])*np.cos(phi),
+            np.sin(theta[:, None])*np.sin(phi), np.cos(theta[:, None])), axis=-1)
+        local = directions @ np.linalg.inv(rotation)
+        local /= np.linalg.norm(local, axis=-1, keepdims=True)
+        u = (-np.arctan2(local[..., 1], local[..., 0])/(2*np.pi)*w) % w
+        v = np.arccos(np.clip(local[..., 2], -1, 1))/np.pi*h
+        pixels = pixels[np.minimum(v.astype(int), h-1), u.astype(int) % w]
+    return pixels * radiance(dome) * np.asarray(dome.get("inputs:color", [1., 1., 1.]), dtype=pixels.dtype)
+
+
 def sky(stage, display):
-    """The environment picture in the radiance units of the rig, as Cycles shows it."""
+    """The environment picture in the radiance units of the authored stage."""
     dome = next(light for light in lights(stage) if light["type"] == "DomeLight")
-    return np.minimum(_radiance(Path(dome["inputs:texture:file"])), display["environment_clamp"]) * radiance(dome)
+    return dome_pixels(dome, display["environment_clamp"])
 
 
-def surroundings(model, data, draws, images, rig, eye, size=(64, 128), paths=4, bounces=3, *, display=None):
+def surroundings(model, data, draws, images, rig, eye, size=None, paths=None, bounces=None, *, display=None, cache=None, sources=None):
     """What a point inside the scene sees: the sky where it is open, lit walls elsewhere.
 
     Filament lights every surface with one panorama and has no bounced light of its own.
     Rays through MuJoCo's geometry give it a panorama that knows about the ceiling.
     """
-    space = copy.copy(model)
+    metered = display is not None and display.get("metering")
+    size = size if size is not None else ((16, 32) if metered else (64, 128))
+    paths = paths if paths is not None else (2 if metered else 4)
+    bounces = bounces if bounces is not None else (2 if metered else 3)
+    # This low-frequency diffuse probe is separate from the full-resolution sky.
+    # Retain the ray geometry and intersections across changes of illumination.
+    if cache is None:
+        cache = {}
+    if cache.get("model") is not model:
+        cache.clear()
+        cache.update(model=model, space=copy.copy(model))
+    space = cache["space"]
     space.geom_group[:] = 5
+    space.geom_size[:] = model.geom_size
     albedo, glow = np.zeros((2, model.ngeom, 3))
+    # Many facade parts share one texture. Average it once per image, not once
+    # per window/wall on every environment change.
+    averages = cache.setdefault("texture_averages", {})
     for part in draws:
         if part.geom is None or not part.static or not part.cast_shadow:
             continue
@@ -62,12 +96,25 @@ def surroundings(model, data, draws, images, rig, eye, size=(64, 128), paths=4, 
         space.geom_group[part.geom] = 0
         color = np.array(part.color[:3])
         if texels is not None:
-            texels = texels[::8, ::8].reshape(-1, *texels.shape[2:])[..., :3]/255.
-            color = color*np.where(texels <= .04045, texels/12.92, ((texels+.055)/1.055)**2.4).mean(axis=0)
+            key = part.maps["color"]
+            previous = averages.get(key)
+            if previous is None or previous[0] is not texels:
+                sampled = texels[::8, ::8].reshape(-1, *texels.shape[2:])[..., :3]/255.
+                mean = np.where(sampled <= .04045, sampled/12.92,
+                                ((sampled+.055)/1.055)**2.4).mean(axis=0)
+                averages[key] = texels, mean
+            color = color*averages[key][1]
         albedo[part.geom], glow[part.geom] = color, color*part.emission
+    included = np.flatnonzero(space.geom_group == 0)
+    geometry = (tuple(size), paths, bounces, tuple(eye),
+                space.geom_group.tobytes(), model.geom_size[included].tobytes(),
+                data.geom_xpos[included].tobytes(), data.geom_xmat[included].tobytes())
+    if cache.get("geometry") != geometry:
+        cache.update(geometry=geometry, rays={}, direct={})
     shown = np.array([1, 0, 0, 0, 0, 0], np.uint8)
+    sources = lights(rig) if sources is None else sources
     outside = sky(rig, display)
-    direct_lights = [light for light in lights(rig) if light["type"] != "DomeLight"]
+    direct_lights = [light for light in sources if light["type"] != "DomeLight" and radiance(light) > 0]
     rng = np.random.default_rng(0)
     geom, normal = np.empty((1, 1), np.int32), np.empty((3, 1))
 
@@ -78,17 +125,41 @@ def surroundings(model, data, draws, images, rig, eye, size=(64, 128), paths=4, 
         return outside[np.minimum(v.astype(int), h-1), u.astype(int) % w]
 
     def cast(start, direction):
+        key = (start.tobytes(), direction.tobytes())
+        if key in cache["rays"]:
+            return cache["rays"][key]
         ids, at, facing = np.full(len(start), -1), np.zeros_like(start), np.zeros_like(start)
-        for i, (p, d) in enumerate(zip(start, direction)):
-            reach = mj.mj_ray(space, data, p, d, shown, True, -1, geom, normal)
-            if reach >= 0:
-                ids[i], at[i], facing[i] = geom[0, 0], p+reach*d, normal[:, 0]
+        if len(start) and np.all(start == start[0]):
+            # The primary panorama shares one origin: MuJoCo batches its
+            # broad-phase geometry traversal for the entire ray packet.
+            ids = np.empty(len(start), np.int32)
+            reach = np.empty(len(start))
+            mj.mj_multiRay(space, data, start[0], direction.ravel(), shown,
+                          True, -1, ids, reach, facing.ravel(), len(start), np.inf)
+            hit = reach >= 0
+            at[hit] = start[hit]+reach[hit, None]*direction[hit]
+        else:
+            for i, (p, d) in enumerate(zip(start, direction)):
+                reach = mj.mj_ray(space, data, p, d, shown, True, -1, geom, normal)
+                if reach >= 0:
+                    ids[i], at[i], facing[i] = geom[0, 0], p+reach*d, normal[:, 0]
         facing *= -np.sign((facing*direction).sum(1, keepdims=True))
-        return ids, at+1e-4*facing, facing
+        result = ids, at+1e-4*facing, facing
+        cache["rays"][key] = result
+        return result
 
     def direct(at, facing):
         total = np.zeros_like(at)
-        for light in direct_lights:
+        packet = (at.tobytes(), facing.tobytes())
+        for index, light in enumerate(direct_lights):
+            key = (packet, light.get("path", index))
+            # Color does not affect visibility. Replace the previous state for
+            # this source, so a changing sun cannot grow the cache indefinitely.
+            signature = repr({k: v for k, v in light.items() if k != "inputs:color"})
+            previous = cache["direct"].get(key)
+            if previous is not None and previous[0] == signature:
+                total += previous[1][:, None]*light["inputs:color"]
+                continue
             transform = np.asarray(light["xformOp:transform"])
             direction = -transform[2, :3]
             aim = direction/np.linalg.norm(direction)
@@ -97,14 +168,19 @@ def surroundings(model, data, draws, images, rig, eye, size=(64, 128), paths=4, 
                 power = np.full(len(at), np.pi*radiance(light))
             else:
                 toward = transform[3, :3]-at
-                reach = np.linalg.norm(toward, axis=1)
+                reach = np.maximum(np.linalg.norm(toward, axis=1), 1e-6)
                 toward /= reach[:, None]
                 power = intensity(light, -toward @ aim)/reach**2
             power = power*np.maximum((toward*facing).sum(1), 0)
+            # Vectorized distance, cone and cosine tests leave only reachable,
+            # contributing surface/light pairs for expensive visibility rays.
+            if metered:
+                power[power <= 1e-4] = 0.
             for i in np.flatnonzero(power > 1e-4):
                 hit = mj.mj_ray(space, data, at[i], toward[i], shown, True, -1, None)
                 if 0 <= hit < reach[i]-.02:
                     power[i] = 0
+            cache["direct"][key] = signature, power
             total += power[:, None]*light["inputs:color"]
         return total
 

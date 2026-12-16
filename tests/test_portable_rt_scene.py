@@ -58,7 +58,7 @@ def test_portable_preserves_color_texels_uvs_and_shares_image_zero(monkeypatch):
     def part(name, coords, maps):
         return studio.Part(name=name, mesh=(vertices, None, coords, np.array([[0, 1, 2]])),
                            color=(.5, .6, .7, 1), rough=.4, metal=.1, geom=None, maps=maps)
-    monkeypatch.setattr(studio, "parts", lambda _: (
+    monkeypatch.setattr(studio, "author_parts", lambda _: (
         [part("first", uv, {"color": 0}), part("shared", uv, {"color": 0}), part("plain", None, {})],
         {0: pixels}))
     scene = RigidScene(model, data)
@@ -81,7 +81,7 @@ def test_portable_preserves_cycles_material_factors(monkeypatch):
     vertices=np.array([[0.,0.,0.],[1.,0.,0.],[0.,1.,0.]])
     geometry=(vertices,None,None,np.array([[0,1,2]]))
     part=studio.Part("east wall",geometry,(.8,.7,.6,1.),.5)
-    monkeypatch.setattr(studio,"parts",lambda _:([part],{}))
+    monkeypatch.setattr(studio,"author_parts",lambda _:([part],{}))
     scene=RigidScene(model,data)
     np.testing.assert_allclose(scene.meshes[0].rgb,[.8,.7,.6])
     np.testing.assert_array_equal(scene.meshes[0].positions,vertices)
@@ -96,11 +96,14 @@ def test_portable_emission_strength_matches_cycles(monkeypatch):
     geometry = (vertices, None, None, np.array([[0, 1, 2]]))
     draws = [studio.Part(str(i), geometry, color, .5, glow=.065)
              for i, color in enumerate(((.01, .1, 1., 1.), (1., .5, .01, 1.)))]
-    monkeypatch.setattr(studio, "parts", lambda _: (draws, {}))
+    monkeypatch.setattr(studio, "author_parts", lambda _: (draws, {}))
     scene = RigidScene(model, data)
     assert [mesh.emission for mesh in scene.meshes] == [4., 4.]
     assert not np.array_equal(scene.meshes[0].rgb, scene.meshes[1].rgb)
     draws[0].maps["emissive"] = "unsupported"
+    assert len(RigidScene(model, data).meshes) == 2  # USD owns the retained scene.
+    model, data = _model()
+    monkeypatch.setattr(studio, "author_parts", lambda _: (draws, {"unsupported": np.zeros((1, 1, 3), np.uint8)}))
     with pytest.raises(ValueError, match="emissive textures"):
         RigidScene(model, data)
 
@@ -113,7 +116,7 @@ def test_portable_keeps_backdrop_geometry_but_preserves_shared_shadow_exclusions
     mesh = (vertices, None, None, np.array([[0, 1, 2]]))
     draws = [studio.Part(name, mesh, (1., 1., 1., 1.), .5)
              for name in ("world/wall", "world/fixture:horizon:garden", "world/fixture:pane:window")]
-    monkeypatch.setattr(studio, "parts", lambda _: (draws, {}))
+    monkeypatch.setattr(studio, "author_parts", lambda _: (draws, {}))
     scene = RigidScene(model, data)
     assert len(scene.meshes) == 3  # No camera/depth-visible triangles are discarded.
     assert [mesh.casts_shadow for mesh in scene.meshes] == [True, False, False]
@@ -208,11 +211,13 @@ def test_reference_uses_path_tracing_only(tmp_path):
     model, data = _model()
     path = tmp_path/"scene.usda"
     write_scene(path, model, data, 640, 480, environment=False, mode=OFFLINE_MODE)
-    text = path.read_text()
-    assert 'omni:rtx:rendermode = "PathTracing"' in text
-    assert "omni:rtx:pt:samplesPerPixel = 32" in text
-    assert "omni:rtx:pt:adaptiveSampling:enabled = false" in text
-    assert "omni:rtx:pt:lightCache:enabled = false" in text
+    from pxr import Usd
+    stage = Usd.Stage.Open(str(path))
+    product = stage.GetPrimAtPath('/Render/Camera_0')
+    assert product.GetAttribute('omni:rtx:rendermode').Get() == 'PathTracing'
+    assert product.GetAttribute('omni:rtx:pt:samplesPerPixel').Get() == 32
+    assert product.GetAttribute('omni:rtx:pt:adaptiveSampling:enabled').Get() is False
+    assert product.GetAttribute('omni:rtx:pt:lightCache:enabled').Get() is False
 
 
 def test_reference_never_returns_unconverged_frame():
@@ -295,7 +300,7 @@ def test_portable_roughness_map_overrides_scalar_without_srgb_decode(monkeypatch
     if role == "orm":
         pixels[..., 0], pixels[..., 2] = 255, 0
     part = studio.Part("world/table", geometry, (1., 1., 1., 1.), 1., maps={role: 0})
-    monkeypatch.setattr(studio, "parts", lambda _: ([part, part], {0: pixels}))
+    monkeypatch.setattr(studio, "author_parts", lambda _: ([part, part], {0: pixels}))
     first, second = RigidScene(model, data).meshes
     assert first.roughness == 1. and first.texture is None
     assert first.roughness_texture is second.roughness_texture

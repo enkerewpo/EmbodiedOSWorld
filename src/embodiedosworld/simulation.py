@@ -2,6 +2,8 @@
 
 Positions are meters in the world frame and quaternions are scalar first. docs/coordinates.md says where zero is.
 """
+from os import PathLike
+
 import mujoco as mj
 import numpy as np
 
@@ -26,8 +28,10 @@ class Simulation:
 
     def __init__(self, name="panda", *, start=None, liquid=None, camera_width=None, **options):
         params = _liquid_options(liquid, options.get("particles"))
-        if str(options.get("scene")).endswith(".json"):
-            options["scene"] = files.read(options["scene"])
+        scene = options.get("scene")
+        if isinstance(scene, PathLike) or isinstance(scene, str) and scene.endswith(".json"):
+            scene = options["scene"] = files.read(scene)
+        site = scene.get("gnss") if isinstance(scene, dict) else None
         if camera_width is not None and (type(camera_width) is not int or
                                          not 8 <= camera_width <= 640 or camera_width % 8):
             raise ValueError("camera_width must be a multiple of 8 in [8, 640]")
@@ -38,6 +42,9 @@ class Simulation:
         self.model, self.data = build(name, blocks=blocks, **options)
         self.blocks = Running(blocks, self.model, self.data)
         self._renderer = None
+        from .scenes.light import LightState
+        self.light = LightState(self, scene.get("light") if isinstance(scene, dict) else None,
+                                site)
         self.devices = {kind: load(self.robot.devices[kind])(self) for kind in DEVICES if kind in self.robot.devices}
         self.arm, self.gripper, self.base, self.head, self.torso = map(self.devices.get, DEVICES)
         if start is not None:
@@ -48,7 +55,6 @@ class Simulation:
             ("external", "external"), ("wrist", "wrist"), ("head", "head_camera"))
             if mj.mj_name2id(self.model, mj.mjtObj.mjOBJ_CAMERA, inside) >= 0}
         self.camera, self.wrist = self.cameras["external"], self.cameras.get("wrist")
-        site = options["scene"].get("gnss") if isinstance(options.get("scene"), dict) else None
         self.gnss = Receiver(self, **site) if site else None
         self.on_step = None
         self.before_step = None
@@ -68,6 +74,7 @@ class Simulation:
                 mj.mj_step(self.model, self.data)
             else:
                 self.liquid.step()
+            self.light.tick()
             if self.gnss is not None:
                 self.gnss.step()
             if self.on_step is not None:
@@ -76,6 +83,7 @@ class Simulation:
     def step(self, steps=1):
         """Let this many milliseconds pass."""
         self._advance(steps)
+        self.light.sync()
         mj.mj_forward(self.model, self.data)
 
     def in_base(self, position, quaternion):

@@ -1,4 +1,5 @@
 """What `build` of a block works with: shapes, finishes, pictures, models, and parts that move."""
+import json
 from pathlib import Path
 
 import mujoco as mj
@@ -177,8 +178,13 @@ class Builder(Assembly):
         self.body.add_geom(type=mj.mjtGeom.mjGEOM_BOX, pos=np.subtract(xyz, self.origin), size=np.array(dims)/2,
                            rgba=[0]*4, contype=0, conaffinity=1)
 
-    def light(self, name, xyz, size, color="white", round=False):
-        """A lamp on a face that looks along -y. `size` is (width, height), or the radius if `round`."""
+    def light(self, name, xyz, size, color="white", round=False, lumens=0., kelvin=4000.):
+        """A lamp facing -y; `size` is (width, height), or radius if `round`.
+
+        Positive `lumens` declares a physical emitter for scene lighting. The default
+        remains a visual indicator. `kelvin` sets its white-light color temperature.
+        """
+        self._light_units(lumens, kelvin)
         part, device = self.switch(name, xyz, (0, -.004, 0))
         x, y, z = xyz
         free = dict(contype=0, conaffinity=0, mass=1e-4)
@@ -189,7 +195,45 @@ class Builder(Assembly):
                             pos=np.array((x, y+shift, z))-where.origin, quat=[.7071068, .7071068, 0, 0], **free)
             else:
                 where.box(finish, (x, y+shift, z), (size[0], thick, size[1]), **free)
+        if lumens:
+            part._lamp((x, y+.0009, z), size, lumens=lumens, kelvin=kelvin,
+                       direction=(0, -1, 0), up=(0, 0, 1), round=round,
+                       geom=part.body.geoms[-1].name, glass_geom=self.body.geoms[-1].name,
+                       joint=device.name)
         return device
+
+    @staticmethod
+    def _light_units(lumens, kelvin):
+        if not np.isfinite(lumens) or lumens < 0:
+            raise ValueError("lumens must be finite and nonnegative")
+        if not np.isfinite(kelvin) or not 1000 <= kelvin <= 40000:
+            raise ValueError("kelvin must be between 1000 and 40000")
+
+    def _lamp(self, xyz, size, *, lumens, kelvin=4000., direction=(0, 0, -1),
+              up=(0, 1, 0), round=False, sphere=False, geom=None, glass_geom=None, joint=None):
+        """Describe existing lamp geometry without changing legacy rendering.
+
+        Position, direction and up are body-local. A joint identifies a device
+        switch; its positive qpos means on. A null joint uses the scene lamps toggle.
+        """
+        self._light_units(lumens, kelvin)
+        if not lumens:
+            return
+        ident = next(self.serial)
+        if not self.body.name:
+            self.body.name = f"eow_lamp_body_{ident}"
+        source = dict(body=self.body.name, position=(np.asarray(xyz)-self.origin).tolist(),
+                      direction=list(direction), up=list(up), lumens=float(lumens), kelvin=float(kelvin),
+                      geom=geom or self.body.geoms[-1].name, glass_geom=glass_geom, joint=joint,
+                      shape="sphere" if sphere else "disk" if round else "rect")
+        source["radius" if round or sphere else "size"] = float(size) if round or sphere else list(size)
+        self.spec.add_text(name=f"eow:lamp:{ident}", data=json.dumps(source))
+
+    def _emission(self, color, geom=None, diffuse=None):
+        """Scene-controlled visible glow, without adding a direct light."""
+        self.spec.add_text(name=f"eow:emission:{next(self.serial)}", data=json.dumps(
+            dict(geom=geom or self.body.geoms[-1].name, color=list(color),
+                 diffuse=None if diffuse is None else list(diffuse))))
 
     def button(self, name, xyz, label=None, radius=.016, color="white", finish="nickel"):
         """A push button on a face that looks along -y, with a lit ring.

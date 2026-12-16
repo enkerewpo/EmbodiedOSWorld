@@ -111,3 +111,11 @@ uv run eow block vending_machine --output out/vending
 | [`author/block.py`](../../src/embodiedosworld/author/block.py) | 按下按钮的检查程序 |
 
 下一步可[自行编写一个积木](blocks.md#write-a-block)。[壁灯](../../examples/blocks/wall_lamp)仅 20 行代码。
+
+## 灯具
+
+`a.light("lamp", (0, -.05, 1.6), (.16, .24), lumens=800, kelvin=3000)`
+创建暖色灯具。`lumens` 表示光通量，默认为零，此时仅显示发光外观，适用于指示灯。
+`kelvin` 表示色温，默认为 4000。设置返回设备的 `on` 属性即可切换开关。
+场景设置 `light` 后，灯具从玻璃表面照亮周围环境，并随所属部件移动。
+按钮、LED 和屏幕保留原有的指示功能。

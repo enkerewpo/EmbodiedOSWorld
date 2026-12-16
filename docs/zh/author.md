@@ -214,7 +214,7 @@ def solve(sim, where):
 
 ## 画面效果 {#how-it-looks}
 
-新房间使用与自带房间相同的材质和渲染器。在配有 GPU 和 Blender 的 Linux 机器上，拍摄第一张相机图像时会计算房间内的光照并存储，该书房耗时一分半钟。没有 Blender 时，天花板保持暗色，光照也更平。各选项见[渲染](rendering.md)。
+新房间使用与自带房间相同的材质和渲染器。在配有 GPU 和 Blender 的 Linux 机器上，拍摄第一张相机图像时会计算房间内的光照并存储。没有 Blender 时，天花板保持暗色，光照也更平。各选项见[渲染](rendering.md)。
 
 ## 完整示例 {#example}
 
@@ -230,3 +230,69 @@ uv run eow try \
 ```
 
 随后针对被测系统[运行该测试](connect.md#run-a-pair)。记录中保存了场景的副本，因此可在另一台机器上回放。
+
+## 昼夜光照 {#day-and-night}
+
+在使用 `room`、`ground` 或 `base` 的场景中添加 `light`。所有字段均可省略。
+省略 `light` 时，场景保留原有光照，直至程序或事件修改光照。
+
+```json
+"light": {"time": "21:30", "date": "2026-06-21", "speed": 0,
+          "sky": "clear", "lamps": true, "exposure": 0}
+```
+
+| 字段 | 含义与默认值 |
+| --- | --- |
+| `time` | 当地太阳时，采用 `HH:MM` 或大于等于 0、小于 24 的小时数；默认为正午。 |
+| `date` | `YYYY-MM-DD` 格式的日期，默认为 `2026-06-21`。 |
+| `speed` | 每模拟秒推进的太阳时秒数，为非负数，默认为 0（时间保持不变）。例如，60 表示每模拟秒推进一个太阳时分钟。 |
+| `sky` | `clear`（晴天，默认值）、`cloudy`（多云）或 `overcast`（阴天）。 |
+| `lamps` | 布尔值，控制房间、建筑和路灯。省略时，每盏灯在太阳高度角低于自身阈值时自动开启。阈值在 5° 至 7° 之间，由灯具名称确定，使各灯按可复现的顺序略微错开。带独立开关的设备保留自身控制。 |
+| `exposure` | 相机测光后的曝光补偿，以档为单位，必须为有限数，默认为 0。 |
+
+`gnss.latitude` 设置纬度，默认为北纬 40°。`gnss.north` 设置正北方向相对
++y 方向逆时针旋转的角度，默认为 0°。经度不影响当地太阳时。太阳时随模拟步进
+推进，跨越午夜时更新日期；暂停模拟也会暂停太阳时钟。太阳低于地平线后不再
+提供直射光，天空则经过曙暮光阶段进入夜间。
+
+世界程序可修改上述任意字段，未指定的字段保留当前值。这些调用修改世界状态，
+不属于机器人工具。
+
+```python
+sim.light.set(time="18:00", speed=60)
+sim.step(1000)
+state = sim.light.state
+sim.light.set(speed=0, lamps=True)
+```
+
+`state` 包含当前配置、以度为单位的太阳高度角 `sun_height`、阶段 `phase`
+和当前亮灯名称列表 `lamps_on`。`phase` 在太阳高度角不低于 6° 时为 `day`，
+在 −6° 至 6°（不含 6°）时为 `twilight`，其余为 `night`。启用光照前，
+`state` 为 `None`。直射阳光连续跟随太阳时变化；天空与间接光照每五个太阳时
+分钟按固定间隔更新。
+
+[事件表](events.md#light-changes)中的 `light` 事件在指定 tick 应用相同字段，
+不发送任务指令，也不要求确认：
+
+```json
+{"seq": 7, "tick": 2000, "op": "light",
+ "light": {"time": "21:30", "speed": 0, "lamps": true}}
+```
+
+无需修改场景文件即可预览光照覆盖或多个时刻：
+
+```sh
+uv run eow check examples/night_room.json --light '{"time":"12:00"}' --output out/noon
+uv run eow check examples/night_room.json --times 06:00,12:00,18:00,23:00 --output out/day-night
+```
+
+`--times` 在每个指定时刻保持太阳时不变并拍摄，将图片写入
+`out/day-night/06-00` 等目录，并在 JSON 报告中列出各时刻、光照状态和图片路径。
+`--light` 先覆盖文件中的配置，`--times` 再替换时间并暂停太阳时钟。
+`uv run eow assets` 列出全部光照字段及其默认值。
+
+Classic 根据太阳方向和日间亮度调整光照。其他渲染器从 USD 场景读取灯光和天空。
+Filament 中距离相机最近的八盏灯投射阴影。设备开关更新直接光照；间接光照保留
+缓存，直至环境光照变化。光通量、色温和开关的设置见[灯具](blocks.md#lamps)。
+
+相机自动测光，`exposure` 在此基础上添加指定的曝光补偿。

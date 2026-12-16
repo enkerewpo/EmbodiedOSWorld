@@ -214,7 +214,7 @@ def solve(sim, where):
 
 ## How it looks
 
-New rooms use the same materials and renderers as the built-in ones. On a Linux machine with a GPU and Blender, the first camera picture computes the light in the room and stores it. That took a minute and a half for this study. Without Blender, ceilings stay dark and the light is flatter. [Rendering](rendering.md) explains the options.
+New rooms use the same materials and renderers as the built-in ones. On a Linux machine with a GPU and Blender, the first camera picture computes the light in the room and stores it. Without Blender, ceilings stay dark and the light is flatter. [Rendering](rendering.md) explains the options.
 
 ## A complete example {#example}
 
@@ -230,3 +230,72 @@ uv run eow try \
 ```
 
 Then [run the episode](connect.md#run-a-pair) against your own system. The recording keeps a copy of the scene, so it can be replayed on another machine.
+
+## Day and night {#day-and-night}
+
+Add `light` to a scene with `room`, `ground`, or `base`. Every field is optional.
+Omitting `light` preserves the original lighting until a program or event changes it.
+
+```json
+"light": {"time": "21:30", "date": "2026-06-21", "speed": 0,
+          "sky": "clear", "lamps": true, "exposure": 0}
+```
+
+| Field | Meaning and default |
+| --- | --- |
+| `time` | Local solar time, `HH:MM` or hours from 0 inclusive to 24 exclusive; default noon. |
+| `date` | Calendar date in `YYYY-MM-DD`; default `2026-06-21`. |
+| `speed` | Solar seconds per simulated second; a nonnegative number, default 0 (hold time). For example, 60 advances one solar minute per simulated second. |
+| `sky` | `clear` (default), `cloudy`, or `overcast`. |
+| `lamps` | `true` or `false` for room, building, and street lamps. When omitted, each lamp turns on below its own solar elevation threshold between 5° and 7°, determined by its name. This gives a small, repeatable stagger. Devices with their own switches retain control. |
+| `exposure` | Finite exposure compensation in stops after camera metering; default 0. |
+
+`gnss.latitude` sets latitude, default 40° north. `gnss.north` rotates north
+counterclockwise from +y in degrees, default 0. Longitude does not change local
+solar time. Time advances with simulation steps, including date changes at
+midnight; pausing the simulation pauses the solar clock. The sun stops providing
+direct light below the horizon, while the sky changes through twilight into night.
+
+World programs can change any of these fields. Unspecified fields keep their
+current values. These calls change the world; they are not robot tools.
+
+```python
+sim.light.set(time="18:00", speed=60)
+sim.step(1000)
+state = sim.light.state
+sim.light.set(speed=0, lamps=True)
+```
+
+`state` includes the current settings, `sun_height` in degrees, `phase`
+(`day` at or above 6°, `twilight` from −6° to below 6°, otherwise `night`),
+and `lamps_on`, a list of illuminated fixture names. Before lighting is enabled,
+`state` is `None`. Direct sun follows time continuously; the sky and bounced
+light update at fixed five-minute solar-time intervals.
+
+An [episode event](events.md#light-changes) applies the same fields at its
+scheduled tick, without sending a task instruction or requiring acknowledgment:
+
+```json
+{"seq": 7, "tick": 2000, "op": "light",
+ "light": {"time": "21:30", "speed": 0, "lamps": true}}
+```
+
+Preview an override or several times without editing the scene file:
+
+```sh
+uv run eow check examples/night_room.json --light '{"time":"12:00"}' --output out/noon
+uv run eow check examples/night_room.json --times 06:00,12:00,18:00,23:00 --output out/day-night
+```
+
+`--times` holds each requested time for capture. It writes pictures into folders
+such as `out/day-night/06-00` and includes each time, light state, and picture paths
+in the JSON report. `--light` overrides the file first; `--times` then replaces its
+time and holds the clock. `uv run eow assets` lists all light fields and defaults.
+
+Classic follows the direction of the sun and the brightness of day. Other
+renderers read lights and sky from the USD stage. In Filament, the eight lamps
+nearest the camera cast shadows. A device switch updates direct light; its
+bounced light stays cached until an environment change. See [lamps](blocks.md#lamps)
+for light output, color temperature, and switches.
+
+The camera meters exposure automatically; `exposure` adds the requested offset.

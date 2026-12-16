@@ -7,7 +7,6 @@ and OVRTX return linear radiance to this common output stage.
 from functools import cache
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageFilter
 
 
 @cache
@@ -16,10 +15,41 @@ def _lut(look):
     return np.load(Path(__file__).parents[1]/"render_assets"/f"agx-{name}.npz")["rgb"]
 
 
+# K=12.5 reflected-meter calibration with the standard 1.2 saturation factor.
+# https://google.github.io/filament/main/filament.html#imagingpipeline/exposure
+METER_GRAY = 1/9.6
+MAX_GAIN = 13.  # A street lit to about 1 cd/m2 still reaches its key; a moonless night does not.
+NITS = 10000.  # Luminance in cd/m2 of one unit of radiance, for the sun, the sky and lamps.
+
+
+def meter(rgb, rig):
+    """Center-weighted log luminance; no previous frame or camera state."""
+    rgb = np.maximum(np.asarray(rgb, np.float32), 0)
+    white = np.asarray(rig.get("white_balance", [1., 1., 1.]))
+    luminance = (rgb*white) @ [.2126, .7152, .0722]
+    h, w = luminance.shape[:2]
+    y, x = np.ogrid[-1:1:complex(h), -1:1:complex(w)]
+    weight = 1+3*np.exp(-2*(x*x+y*y))
+    # Exclude dark silhouettes and bright glazing from the adaptation target.
+    if rig.get("midtone_meter"):
+        low, high = np.percentile(luminance, [25, 80])
+        weight = weight*((luminance >= max(low, 1e-10)) & (luminance <= high))
+        if not np.any(weight):
+            weight = np.ones_like(luminance)
+    average = np.exp(np.sum(weight*np.log(np.maximum(luminance, 1e-12)))/weight.sum())
+    gain = min(rig.get("max_gain", MAX_GAIN), np.log2(METER_GRAY/average))
+    # Dim scenes stay dim: the key of Krawczyk et al. 2005 (doi 10.1145/1090122.1090154), full from 100 cd/m2.
+    key = [1.03-2/(2+np.log10(1+cd)) for cd in (min(NITS*average, 100.), 100.)]
+    return float(gain+np.log2(key[0]/key[1])+rig.get("exposure", 0.)), white
+
+
 def display_rgb(rgb, rig=None, look="AgX - Medium High Contrast"):
     if not np.isfinite(rgb).all():
         raise RuntimeError("Ray tracer returned non-finite HDR radiance")
     exposure = rig["exposure"] if rig is not None else 0.
+    if rig is not None and rig.get("metering"):
+        exposure, white = meter(rgb, rig)
+        rgb = np.asarray(rgb)*white
     look = rig["look"] if rig is not None else look
     table = _lut(look)
     # log2(1 + RGB/2^-12) covers black to 2^12 with dense shadow samples.
@@ -73,6 +103,7 @@ def filmic_to_agx(look):
     y = np.where(rgb <= .04045, rgb/12.92, ((rgb+.055)/1.055)**2.4) @ REC2020.T
     p, q = 2.51-2.43*y, .03-.59*y
     linear = _contrast((np.sqrt(q*q+.56*p*y)-q)/(2*p), 1/CONTRAST) @ np.linalg.inv(REC2020).T
+    from PIL import Image, ImageFilter
     table = ImageFilter.Color3DLUT(65, (display_rgb(linear, look=look)/255.).ravel().tolist())
     # Look every 8-bit color up once: reading a 64 MB table is nine times faster than blending in the small one.
     color = np.arange(1 << 24, dtype="<u4").view(np.uint8).reshape(4096, 4096, 4)[..., :3]
@@ -81,5 +112,24 @@ def filmic_to_agx(look):
 
 def to_agx(rgb, look):
     """Filament's 8-bit picture in AgX."""
+    from PIL import Image
     code = np.array(Image.fromarray(rgb).convert("RGBX")).view("<u4")[..., 0] & 0xffffff
     return np.array(Image.fromarray(filmic_to_agx(look)[code].view(np.uint8).reshape(*code.shape, 4), "RGBX").convert("RGB"))
+
+
+def filmic_linear(rgb, exposure=0.):
+    """Undo readback before metering; quantized black is a pedestal, not light."""
+    code = np.asarray(rgb, np.float64)/255
+    y = np.where(code <= .04045, code/12.92, ((code+.055)/1.055)**2.4) @ REC2020.T
+    p, q = 2.51-2.43*y, .03-.59*y
+    x = (np.sqrt(np.maximum(q*q+.56*p*y, 0))-q)/(2*p)
+    linear = np.maximum(_contrast(x, 1/CONTRAST) @ np.linalg.inv(REC2020).T, 0)
+    linear[np.max(rgb, axis=-1) <= int(filmic_rgb(np.zeros(3))[0])] = 0
+    return (linear*2**-exposure).astype(np.float32)
+
+
+def merge_brackets(low, high, stops=8.):
+    """Use the high exposure for shadows, the low one before high clips."""
+    a, b = filmic_linear(low), filmic_linear(high, stops)
+    weight = np.clip((240-np.max(high, axis=-1).astype(float))/32, 0, 1)
+    return a*(1-weight[..., None])+b*weight[..., None]

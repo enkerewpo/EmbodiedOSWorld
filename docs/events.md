@@ -59,3 +59,15 @@ Copy the file, change the events and start a [worker](connect.md#run-a-pair) wit
 ## Add a fault
 
 Every fault is one entry in `FAULTS` in [`faults.py`](../src/embodiedosworld/episodes/faults.py). The entry names the devices, checks the event's own fields and says what happens through one hook: `picture` for a camera, `delay` for the start of a command, or `tick` for anything that runs every millisecond. To give an existing fault to another device, add the device to its entry. Then copy `test_odometry_drift` in [`test_episode.py`](../tests/test_episode.py), which checks the effect during the fault and after it, and add a row to the table above.
+
+## Light changes
+
+A `light` event changes world lighting at its scheduled tick. It takes the
+same optional keys as a scene's `light`. Unspecified keys keep their values.
+It does not send a task instruction or require an acknowledgment.
+
+```json
+{"seq": 7, "tick": 2000, "op": "light", "light": {"time": "21:30", "lamps": true}}
+```
+
+[Day and night](author.md#day-and-night) describes scene lighting, the solar clock, runtime changes, and previews.

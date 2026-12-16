@@ -15,7 +15,7 @@ def author(args):
     from . import author as tools, blocks
     run = dict(assets=tools.assets, block=lambda: tools.block(args.block, args.output),
                add=lambda: dict(ok=True, block=blocks.add(args.address)),
-               check=lambda: tools.check(args.scene, args.robot, args.task, args.output),
+               check=lambda: tools.check(args.scene, args.robot, args.task, args.output, args.light, args.times),
                episode=lambda: tools.episode(args.scene, args.task, args.text, args.output, args.robot, args.seconds))
     run["try"] = lambda: tools.attempt(args.scene, args.task, args.solution, args.robot, args.output)
     result = run[args.command]()
@@ -86,6 +86,8 @@ def _author_commands(commands):
     for p in (check, attempt, episode):
         p.add_argument("scene", type=Path)
         p.add_argument("--robot", choices=ROBOTS, help="default: tiago in a scene with ground, else panda")
+    check.add_argument("--light", type=json.loads, help='override scene lighting with a JSON object, e.g. {"time":"18:00"}')
+    check.add_argument("--times", help="comma-separated solar times (HH:MM); save each under its HH-MM folder")
     check.add_argument("--task", type=Path, help="also check this BDDL file against the scene")
     for p in (attempt, episode):
         p.add_argument("task", type=Path)

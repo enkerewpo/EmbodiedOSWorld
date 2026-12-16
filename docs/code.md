@@ -173,6 +173,7 @@ Everything in a terminal is a subcommand of `eow`, short for EmbodiedOSWorld.
 | --- | --- |
 | `filament.py`, `studio.py`, `optics.py`, `contact.py` | Real-time pictures: scene, materials, glass, contact shadows, light from the sky |
 | `cycles_room.py`, `blender_joinery.py`, `patina.py` | Pictures calculated with Blender |
+| `usd_scene.py`, `ovrtx_scene.py` | One retained USD stage, mesh and material authoring, array views, and OVRTX export |
 | `lighting.py`, `ibl.py` | UsdLux scene lights and the panorama for bounced light and reflections; separate display settings |
 | `export.py` | Writes a recording as glTF |
 

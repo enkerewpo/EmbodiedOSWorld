@@ -136,7 +136,9 @@ print(sim.camera.render_profile())
 
 ## 后端说明 {#backend-details}
 
-`gpu-fast` 使用 Filament 快速 RGB，`gpu-pbr` 使用 Filament PBR RGB，两者均使用 Classic 深度。在装有 lavapipe 的 Linux 上，`nogpu` 使用 CPU 上的 Filament 快速 RGB 和 Classic 深度；其他情况使用软件 Classic RGB-D。`realtime-rt` 由选定光追后端生成 RGB-D。`pathtrace-reference` 在锁步模式下使用每像素 32 个样本的 OVRTX PathTracing。
+Filament、Cycles、便携式光线追踪后端和 OVRTX 共用一个 USD Stage，其中包含几何、材质和光源。Classic 使用 MuJoCo 自带的渲染器生成深度，并作为 RGB 的最终回退。它读取 MuJoCo 模型，不读取 USD Stage。
+
+`gpu-fast` 使用 Filament 快速 RGB，`gpu-pbr` 使用 Filament PBR RGB，两者均使用 Classic 深度。在 Linux 上，lavapipe 可用时，`nogpu` 使用 CPU 上的 Filament 快速 RGB 和 Classic 深度；否则使用软件 Classic RGB-D。`realtime-rt` 由选定光追后端生成 RGB-D。`pathtrace-reference` 在锁步模式下使用每像素 32 个样本的 OVRTX PathTracing。
 
 自动发现时，Apple Silicon 尝试 Metal RT，原生 Linux 依次尝试 OVRTX、Vulkan RT，Windows 和 WSL 尝试 Vulkan RT。本集成不支持在 WSL 下运行 OVRTX。
 

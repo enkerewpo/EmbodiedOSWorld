@@ -136,7 +136,9 @@ See [Filament lighting and its limits](rendering.md#lighting).
 
 ## Backend details
 
-`gpu-fast` selects Filament fast RGB; `gpu-pbr` selects Filament PBR RGB. Both use Classic depth. `nogpu` uses Filament fast RGB on the CPU and Classic depth on Linux with lavapipe, and software Classic RGB-D elsewhere. `realtime-rt` uses the selected RT backend for RGB-D. `pathtrace-reference` uses OVRTX PathTracing at 32 samples per pixel in lockstep.
+Filament, Cycles, the portable ray tracers, and OVRTX share one USD stage for geometry, materials, and lights. Classic uses MuJoCo’s own renderer for depth and as the last RGB fallback. It reads the MuJoCo model rather than the USD stage.
+
+`gpu-fast` selects Filament fast RGB; `gpu-pbr` selects Filament PBR RGB. Both use Classic depth. `nogpu` uses CPU Filament fast RGB with Classic depth on Linux when lavapipe is available. Otherwise, it uses software Classic RGB-D. `realtime-rt` uses the selected RT backend for RGB-D. `pathtrace-reference` uses OVRTX PathTracing at 32 samples per pixel in lockstep.
 
 Automatic RT discovery tries Metal RT on Apple Silicon, OVRTX then Vulkan RT on native Linux, and Vulkan RT on Windows or WSL. OVRTX is not supported under WSL.
 

@@ -1,45 +1,5 @@
 """Blender 4.0.2 fabrication, luminaire and lens setup for the modeled kitchen."""
 
-import bmesh
-
-
-def fabricate(obj, record):
-    """Machine the closed stock with a four-segment cutter, in world meters."""
-    if "/fixture:" not in record["name"]:
-        return
-    key = record["name"].split(":")[1]
-    mesh = obj.data
-    if key == "horizon":
-        obj.visible_shadow = obj.visible_diffuse = False
-    if key in ("leaf", "sage"):
-        shader = mesh.materials[0].node_tree.nodes.get("Principled BSDF")
-        shader.inputs["Subsurface Weight"].default_value = .22
-        shader.inputs["Subsurface Scale"].default_value = .00045
-        shader.inputs["Subsurface Radius"].default_value = (.51, 1., .22)
-    if key == "steel":
-        shader = mesh.materials[0].node_tree.nodes.get("Principled BSDF")
-        shader.inputs["Anisotropic"].default_value = .37
-    if key in ("smoke", "paint", "chalk"):
-        shader = mesh.materials[0].node_tree.nodes.get("Principled BSDF")
-        shader.inputs["Coat Weight"].default_value = .29
-        shader.inputs["Coat Roughness"].default_value = .12
-    if len(mesh.vertices) != 24 or len(mesh.polygons) != 12 or key in ("floor", "ceiling", "lime"):
-        return
-    bm = bmesh.new()
-    bm.from_mesh(mesh)
-    bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=.00001)
-    bmesh.ops.dissolve_limit(bm, angle_limit=.001, verts=list(bm.verts), edges=list(bm.edges))
-    radius = {"board": .009, "stone": .003, "steel": .005, "chalk": .0016,
-              "oak": .002, "linen": .0009}.get(key, .002)
-    radius = min(radius, min(e.calc_length() for e in bm.edges)*.44)
-    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=radius, segments=4, profile=.5,
-                    affect="EDGES", clamp_overlap=True)
-    bm.normal_update()
-    bm.to_mesh(mesh)
-    bm.free()
-    mesh.update()
-
-
 def optics(scene, camera, name):
     dof = camera.data.dof
     dof.use_dof = True

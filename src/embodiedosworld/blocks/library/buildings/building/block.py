@@ -135,6 +135,7 @@ class Building(Block):
                 dims = (1.2, .14) if x1-x0 >= y1-y0 else (.14, 1.2)
                 trim(a, "iron", (x, y, z-.02), (*dims, .04))
                 trim(a, "lit_white", (x, y, z-.042), (*(d-.03 for d in dims), .008))
+                a._lamp((x, y, z-.047), tuple(d-.03 for d in dims), lumens=1800, kelvin=4000)
 
     # Walls
 

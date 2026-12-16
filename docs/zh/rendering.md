@@ -119,9 +119,13 @@ EOW_RENDERER=filament uv run python scripts/measure_speed.py "Street and office"
 
 ## 光照 {#lighting}
 
+场景外观由一个 OpenUSD Stage 描述。几何使用 `UsdGeom.Mesh`，包含顶点法线和 `st` 纹理坐标 primvar。材质使用 `UsdShade`、`UsdPreviewSurface` 和 `UsdUVTexture`。网格记录对应的 MuJoCo geom ID，以便更新刚体位姿。MuJoCo 关联信息与原生网格参数使用 USD `customData`。MJCF 仍用于描述物理模型。
+
+渲染预设使用 USD variant。`UsdPreviewSurface` 无法表达的 Cycles 着色功能通过同一材质的原生 `cycles` render context 描述。小型 `Part` 对象是从 USD 读取的数组视图，用于避免逐帧解析 Stage，不构成另一份场景定义。
+
 场景光源以 OpenUSD UsdLux 图元描述，包括 `DistantLight`、`DiskLight`、`RectLight`、附带 `ShapingAPI` 的 `SphereLight` 和 `DomeLight`。位置与尺寸以米为单位，角度以度为单位。穹顶光引用 HDR 全景图，光束形状可引用 IES 文件。曝光与 AgX 外观属于独立的显示设置。
 
-Filament、Cycles、便携式光线追踪后端和 OVRTX 均读取这些光源。适配器负责字段与单位转换。Blender 自带的 Python 不含 `pxr`，因此通过现有的 `scene.json` 接收 UsdLux 属性。Classic 使用 MuJoCo 模型自带的灯光。Filament 与便携式光线追踪后端读取旋转对称且标记为 `TILT=NONE` 的 Type-C IES 文件。便携式光线追踪后端将锥形光束采样为角度表。
+Filament、Cycles、便携式光线追踪后端和 OVRTX 均读取该 Stage 及其中的光源。适配器负责字段与单位转换。Blender 自带的 Python 不含 `pxr`，因此通过现有的文件传递机制接收 USD 网格数组及 UsdShade、UsdLux 属性。Classic 使用 MuJoCo 自带的渲染器生成深度，并作为 RGB 的最终回退。它读取 MuJoCo 模型，不读取 USD Stage。Filament 与便携式光线追踪后端读取旋转对称且标记为 `TILT=NONE` 的 Type-C IES 文件。便携式光线追踪后端将锥形光束采样为角度表。
 
 Filament 与 Cycles 使用相同的太阳、灯具和 AgX 色调映射，直射光产生的阴影随物体运动而更新。启动时，渲染器在静态场景中追踪光线，生成一张全景图，用于间接光照和反射。每个场景仅使用一张全景图，因此室内外连通场景的室外背阴区域可能过暗，间接光照也不会随物体运动而更新。
 

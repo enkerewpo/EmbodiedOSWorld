@@ -41,7 +41,10 @@ def _library():
 
 def _probe(panorama, exposure):
     """Two blurred copies of what the room looks like, in the colors of Filament's picture."""
-    panorama = panorama.repeat(2, axis=0).repeat(2, axis=1)  # optics.cpp reads 256 x 128
+    # The native resolver always reads 256 x 128, including reduced diffuse probes.
+    y = np.arange(128)*len(panorama)//128
+    x = np.arange(256)*panorama.shape[1]//256
+    panorama = panorama[y[:, None], x[None, :]]
     return np.ascontiguousarray([filmic_rgb(gaussian_filter(panorama, (blur, blur, 0), mode=("nearest", "wrap", "nearest"))
                                             *2**exposure) for blur in (2.6, .7)])
 

@@ -59,11 +59,33 @@ def check_task(sim, scene, path):
     return task, problems, notes
 
 
-def check(source, robot=None, task=None, output=None):
+def check(source, robot=None, task=None, output=None, light=None, times=None):
     """Build a scene, let it settle and report problems in plain words."""
     try:
         scene = files.parse(source)
-    except (OSError, json.JSONDecodeError) as exc:
+        samples = None
+        if times is not None:
+            from ..rendering.daylight import validate_light
+            values = times.split(",") if isinstance(times, str) else times
+            if not isinstance(values, (list, tuple)) or not values:
+                raise ValueError("times must contain comma-separated HH:MM values")
+            samples = []
+            for value in values:
+                value = value.strip() if isinstance(value, str) else value
+                hour = validate_light({"time": value})["time"]
+                minutes = round(hour * 60)
+                name = f"{minutes // 60:02d}-{minutes % 60:02d}"
+                if name in [sample[1] for sample in samples]:
+                    raise ValueError("times must be distinct at minute precision")
+                samples.append((value, name))
+        if light is not None:
+            if not isinstance(light, dict):
+                raise ValueError("light override must be a JSON object")
+            if isinstance(scene, dict):
+                scene["light"] = {**scene.get("light", {}), **light}
+        if samples is not None:
+            scene["light"] = {**scene.get("light", {}), "time": samples[0][0], "speed": 0}
+    except (OSError, ValueError, TypeError) as exc:
         return dict(ok=False, problems=[f"{source}: {exc}"], notes=[], names=[], pictures=[])
     problems = validate(scene)
     if problems:
@@ -83,14 +105,22 @@ def check(source, robot=None, task=None, output=None):
             _, more, about = check_task(sim, scene, task)
             problems += more
             notes += about
-        if output is not None:
-            pictures = _photos(sim, scene, Path(output))
+        snapshots = []
+        if samples is None:
+            if output is not None:
+                pictures = _photos(sim, scene, Path(output))
+        else:
+            for value, name in samples:
+                sim.light.set(time=value, speed=0)
+                paths = _photos(sim, scene, Path(output)/name) if output is not None else []
+                snapshots.append(dict(time=value, light=sim.light.state, pictures=paths))
+                pictures += paths
         if not problems:
             problems, about, stories = routes(sim, scene, output and Path(output))
             notes += about
             pictures += [str(path) for path in stories]
     return dict(ok=not problems, problems=list(dict.fromkeys(problems)), notes=notes,
-                names=sorted(names), pictures=pictures)
+                names=sorted(names), pictures=pictures, **({"times": snapshots} if samples is not None else {}))
 
 
 def _settle(sim, names, loose):

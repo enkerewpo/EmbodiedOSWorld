@@ -92,20 +92,19 @@ class RigidScene:
     material_mode = "opaque-pbr-color-texture"
 
     def __init__(self, model, data):
-        from .studio import parts
-        from .lighting import build_lighting, build_display_settings, lights
+        from .usd_scene import scene
+        from .lighting import lights
 
         if model.nflex:
             raise ValueError("Portable hardware RT does not yet support deformable flex geometry")
-        draws, images = parts(model)
+        self.usd = scene(model, data)
+        draws, images = self.usd.parts()
         self.model = model
-        self.lighting = build_lighting(model, data)
-        self.display = build_display_settings(model)
+        self.lighting = self.usd.stage
+        self.display = self.usd.display
         self.exposure = 1.  # the common HDR output stage applies the rig's EV
-        dome = next(light for light in lights(self.lighting) if light["type"] == "DomeLight")
-        from .ibl import radiance
-        self.environment = _environment(dome["inputs:texture:file"], radiance(dome),
-                                        self.display["environment_clamp"])
+        self._environment_signature = None
+        self._refresh_environment(lights(self.lighting))
         meshes, geom_ids, textures = [], [], {}
         for part in draws:
             vertices, normals, uv, faces = part.mesh
@@ -168,11 +167,32 @@ class RigidScene:
         transforms[self._rows, :3, 3] = data.geom_xpos[self._ids]
         return transforms
 
+    def _refresh_environment(self, sources):
+        from .ibl import dome_pixels
+        dome = next(light for light in sources if light["type"] == "DomeLight")
+        signature = repr((dome, self.display["environment_clamp"]))
+        if signature == self._environment_signature:
+            return
+        pixels = dome_pixels(dome, self.display["environment_clamp"])
+        h, w = pixels.shape[:2]
+        packet = np.zeros((-(-h*w//4)+1, 4, 4), np.float32)
+        packet[:-1].reshape(-1, 4)[:h*w, :3] = pixels.reshape(-1, 3)
+        packet[-1, 0] = [0, w, h, 4]
+        packet.setflags(write=False)
+        self.environment = packet
+        self._environment_signature = signature
+
     def lights(self, data):
         """Radiometric emitters followed by a visibility-tested HDR panorama."""
         from .lighting import lights
         from .ibl import radiance, ies_samples
-        direct = [light for light in lights(self.lighting) if light["type"] != "DomeLight"]
+        if data is not None:
+            self.usd.update(data)
+            self.display = self.usd.display
+        sources = lights(self.lighting)
+        if any(source["type"] == "DomeLight" for source in sources):
+            self._refresh_environment(sources)
+        direct = [light for light in sources if light["type"] != "DomeLight"]
         profiles, profile_rows = {}, []
         result = np.zeros((len(direct),4,4),np.float32)
         for record, light in zip(result,direct):

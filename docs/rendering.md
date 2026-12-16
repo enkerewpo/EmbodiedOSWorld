@@ -159,15 +159,28 @@ Scenes with many parts, such as the street and the library, are faster with Fila
 
 ## Lighting
 
+One OpenUSD stage describes the scene's appearance. Geometry uses `UsdGeom.Mesh`
+with vertex normals and the `st` texture coordinate primvar. Materials use
+`UsdShade`, `UsdPreviewSurface`, and `UsdUVTexture`. A mesh records its MuJoCo
+geom ID for rigid motion. MuJoCo links and native mesh parameters use USD
+`customData`. MJCF remains the physics description.
+
+Renderer presets use USD variants. Cycles shader features outside
+`UsdPreviewSurface` use a native `cycles` render context on the same material.
+The small `Part` objects are array views read from USD. They avoid parsing the
+stage during a frame and do not define a separate scene.
+
 Scene lights are OpenUSD UsdLux prims: `DistantLight`, `DiskLight`, `RectLight`,
 `SphereLight` with `ShapingAPI`, and `DomeLight`. Positions and sizes use meters;
 angles use degrees. The dome references the HDR panorama, and shaping can
 reference an IES file. Exposure and the AgX look are separate display settings.
 
-Filament, Cycles, the portable ray tracers, and OVRTX read these lights.
-Adapters map fields and units. Blender receives UsdLux attributes in the existing
-`scene.json`, since its bundled Python has no `pxr`. Classic uses
-the lamps of the MuJoCo model instead.
+Filament, Cycles, the portable ray tracers, and OVRTX read this stage and its lights.
+Adapters map fields and units. Blender receives USD mesh arrays and UsdShade
+and UsdLux fields through the existing file handoff, since its bundled Python
+has no `pxr`.
+Classic uses MuJoCo's own renderer for depth and as the last RGB fallback.
+It reads the MuJoCo model, not the USD stage.
 Filament and the portable ray tracers read rotationally symmetric Type-C IES
 files with `TILT=NONE`. Portable RT samples shaping cones into angular tables.
 

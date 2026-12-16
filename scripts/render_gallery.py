@@ -6,7 +6,7 @@ import numpy as np
 
 from embodiedosworld import SCENES
 from embodiedosworld.rendering import lightmap
-from embodiedosworld.rendering.studio import parts
+from embodiedosworld.rendering.studio import author_parts
 from embodiedosworld.robots import ROBOTS
 from embodiedosworld.simulation import Simulation
 
@@ -67,7 +67,7 @@ def main():
         sim.step(250)
         view = framing(sim, args.key, [448, 252] if args.preview else [1600, 900])
         name = "robot" if args.key in ROBOTS else "room"
-        lightmap.generate(*parts(sim.model), sim.data, float(sim.model.geom("floor").pos[2]),
+        lightmap.generate(*author_parts(sim.model), sim.data, float(sim.model.geom("floor").pos[2]),
                            args.output, device=args.device, blender=args.blender,
                            samples=2 if args.preview else args.samples, views={name: view},
                            exposure=EXPOSURE.get(args.key, 0.))

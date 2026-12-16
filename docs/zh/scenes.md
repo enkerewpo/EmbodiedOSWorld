@@ -189,3 +189,5 @@ uv run python -m scripts.check_scenes --output out/scene-tasks
 | 日光 HDR 与备用影棚 HDR | [Rooitou Park](https://polyhaven.com/a/rooitou_park)、[Brown Photostudio 02](https://polyhaven.com/a/brown_photostudio_02) |
 
 本项目的[导出文件](../../src/embodiedosworld/render_assets/scenes)对网格进行了简化，并调整了贴图尺寸。建筑结构、碰撞体和任务几何属于本项目，使用 [Apache-2.0](../../LICENSE) 许可。机器人模型保留[各自的许可证](robots.md#model-licenses)。
+
+场景光照、太阳时钟、运行时修改和预览命令见[昼夜光照](author.md#day-and-night)。

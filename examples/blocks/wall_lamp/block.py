@@ -8,7 +8,7 @@ class WallLamp(Block):
 
     def build(self, a):
         a.box("iron", (0, 0, .9), (.2, .08, 1.8))
-        self.lamp = a.light("lamp", (0, -.05, 1.6), (.16, .24))
+        self.lamp = a.light("lamp", (0, -.05, 1.6), (.16, .24), lumens=600, kelvin=3000)
         self.button = a.button("push", (0, -.05, 1.1))
         self.off_at = 0.
 

@@ -1,4 +1,4 @@
-"""RGB scene description shared by the live renderer and the light baker.
+"""Author geometry and materials for the retained USD scene.
 
 The physical model remains the source of every articulated transform. The
 window, trim and dressing are visual details, outside the manipulation area.
@@ -47,20 +47,32 @@ class Part:
     static: bool = True
     glow: float = -1.
     inward_positive: bool = False
+    glass: bool = False
+    transparent: bool = False
+    shadows: bool | None = None
+    emission_strength: float | None = None
+    shadow_enabled: bool | None = None
+    secondary_visible: bool | None = None
 
     @property
     def visible_secondary(self):
         """Scenery cards are camera backdrops, not indirect light sources."""
+        if self.secondary_visible is not None:
+            return self.secondary_visible
         return "/fixture:horizon:" not in self.name
 
     @property
     def emission(self):
         """Cycles' scalar and textured emission strengths."""
+        if self.emission_strength is not None:
+            return self.emission_strength
         return (.9 if self.glow > 0 else self.glow) if "emissive" in self.maps else 4. if self.glow > 0 else 0.
 
     @property
     def cast_shadow(self):
         """Keep visual backdrops and glazing out of shadow rays, not camera rays."""
+        if self.shadow_enabled is not None:
+            return self.shadow_enabled
         return (self.color[3] >= .5 and self.visible_secondary
                 and "/fixture:pane:" not in self.name)
 
@@ -113,6 +125,12 @@ def real_room(m):
 
 
 def parts(m):
+    """Read the retained USD scene as renderer-friendly arrays."""
+    from .usd_scene import scene
+    return scene(m).parts()
+
+
+def author_parts(m):
     """Return visible rigid draws and shared, unencoded image arrays."""
     visible = mj.MjvOption()
     room = real_room(m)
@@ -368,9 +386,16 @@ def batch_stock(parts, data, *, articulated=False):
     """Combine common finishes, optionally in a moving link's first geom frame."""
     from dataclasses import replace
 
+    from ..scenes.light import get, emission_records
+    from .lighting import lamp_records
+    control = get(data.model)
+    protected = set()
+    if control is not None and control.state is not None:
+        protected = {data.model.geom(name).id for record in lamp_records(data.model) + emission_records(data.model)
+                     for name in (record.get("geom"), record.get("glass_geom")) if name}
     groups = {}
     for part in parts:
-        if (not part.static and not articulated) or "/fixture:" not in part.name:
+        if part.geom in protected or (not part.static and not articulated) or "/fixture:" not in part.name:
             yield part
             continue
         link = None if part.static else int(data.model.geom_bodyid[part.geom])
@@ -395,3 +420,93 @@ def batch_stock(parts, data, *, articulated=False):
             offset += len(p)
         mesh = tuple(np.concatenate(values) for values in zip(*meshes))
         yield replace(group[0], mesh=mesh, geom=anchor)
+
+
+def budget(draws, images, model, fast):
+    """Keep both presets on the same depth outlines, including foliage and cloth."""
+    # Radius-dependent segmentation limits the maximum radial error to
+    # 0.35 mm on small fittings. Do not simplify the task meshes or the robot.
+    secondary, primary = set(), set()
+    for part in draws:
+        for role, key in part.maps.items():
+            (secondary if role in ("normal", "roughness", "orm", "occlusion")
+             else primary).add(key)
+        if fast and not part.name.startswith("glass/"):
+            # The projected robot atlas expands triangles to individual
+            # corners. Reindex identical GPU tuples without welding UV seams.
+            p, n, uv, f = part.mesh
+            if len(p) > 300 and len(p) == f.size:
+                attributes = np.column_stack((p, n, uv)).astype("f")
+                _, keep, inv = np.unique(attributes, axis=0, return_index=True, return_inverse=True)
+                part.mesh = p[keep], n[keep], uv[keep], inv.ravel()[f]
+        # Eight glaze shades instead of a draw call per hand-set tile.
+        if "/fixture:chalk:" in part.name:
+            from ..scenes.materials import FINISH
+            white = FINISH["chalk"][0]
+            gain = round(part.color[0]/white[0]*50)/50
+            part.color = (*[c*gain for c in white], 1.)
+        if "/fixture:" not in part.name or part.maps or part.geom is None:
+            continue
+        i = part.geom
+        kind = mj.mjtGeom(model.geom_type[i])
+        if kind not in (mj.mjtGeom.mjGEOM_CYLINDER, mj.mjtGeom.mjGEOM_ELLIPSOID):
+            continue
+        size = model.geom_size[i]
+        radius = size[0] if kind == mj.mjtGeom.mjGEOM_CYLINDER else size.max()
+        levels = (8, 12, 16, 20, 24, 28) if fast else (16,)
+        segments = next((s for s in levels if radius*(1-np.cos(np.pi/s)) <= .00035), None)
+        if segments is None:
+            continue
+        p, f, n = _round_mesh(kind, size, segments, quadrant=segments//4 if fast else 8)
+        n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-10)
+        part.mesh = p, n, np.zeros((len(p), 2)), np.asarray(f)
+    secondary -= primary
+    for key, pixels in images.items():
+        limit = (256 if key in secondary else 512) if fast else 1024
+        if max(pixels.shape[:2]) > limit:
+            image = Image.fromarray(pixels)
+            image.thumbnail((limit, limit), Image.Resampling.LANCZOS)
+            images[key] = np.asarray(image)
+
+
+
+def _cut(mesh, texture):
+    """Drop the clear triangles of a leaf card: MuJoCo's Filament has no cut-out material."""
+    p, n, uv, faces = mesh
+    if texture.ndim < 3 or texture.shape[2] < 4:
+        return mesh
+    h, w = texture.shape[:2]
+    u, v = (uv[faces].mean(axis=1) % 1).T
+    return p, n, uv, faces[texture[(v*h).astype(int) % h, (u*w).astype(int) % w, 3] > 127]
+
+
+
+def filament_materials(draws, images, *, room, kitchen, fast):
+    """Author the existing raster appearance before storing its USD variant."""
+    for part in draws:
+        strength = part.emission
+        if "color" in part.maps:
+            part.mesh = _cut(part.mesh, images[part.maps["color"]])
+        if strength > 0 and "emissive" in part.maps:
+            part.color = (.01, .01, .01, 1.)
+            part.maps = {role: key for role, key in part.maps.items() if role != "color"}
+        elif strength > 0:
+            tint = np.uint8(np.rint(255*np.clip([[part.color[:3]]], 0, 1)))
+            key = f"tint-{tint.tobytes().hex()}"
+            part.maps = {**part.maps, "emissive": key}
+            images[key] = tint
+        part.emission_strength = strength
+        part.glass = part.name.startswith("glass/") and room
+        if part.glass:
+            part.color = (.08, .16, .18, .78 if fast else .50)
+        casts = "/fixture:horizon:" not in part.name
+        if fast and kitchen and "/fixture:" in part.name:
+            casts &= part.name.split(":")[1] not in {
+                "crumb", "brass", "nickel", "dishcloth", "towel", "shoot", "chalk"}
+        pane = "/fixture:pane:" in part.name
+        part.transparent = part.glass or pane
+        part.shadows = casts and not pane
+        if "/fixture:ceiling:" in part.name:
+            p, *rest = part.mesh
+            part.mesh = (p+np.sign(p)*[.12, .12, 0.], *rest)
+    return draws, images

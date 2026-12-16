@@ -133,3 +133,40 @@ def solve(sim, where):
 `sim.arm.move_tcp(position, quaternion)`, `sim.gripper.open()` and `close()`, `sim.step(milliseconds)`. TIAGo also has `sim.base`. [Script a robot](docs/motion.md) has the rest. End with the gripper open and away from the object.
 
 Never weaken a goal to make a solution pass. If a correct solution fails, find out why first.
+
+## Light
+
+The complete interface is in [Day and night](docs/author.md#day-and-night).
+`speed` sets solar seconds per simulated second; its default, 0, holds time.
+
+`light` works with `room`, `ground` and `base`. Every key is optional.
+
+```json
+"light": {"time": "21:30", "date": "2026-06-21", "sky": "clear",
+          "lamps": true, "exposure": 0}
+```
+
+`time` is local solar time, from `00:00` to `23:59`. The defaults are noon,
+June 21, 2026, and latitude 40° north. `gnss.latitude` and `gnss.north` place
+and orient the sun. Longitude does not change local solar time. `sky` is
+`clear`, `cloudy` or `overcast`. The sun stops lighting below the horizon.
+Room windows still admit daylight.
+
+`lamps` controls room, building and street lamps. When omitted, they turn on
+below a name-derived solar elevation threshold between 5° and 7°, giving a
+small, repeatable stagger. A block that controls its own lamp keeps control.
+`exposure` adds stops to the exposure calculated from the scene light.
+Without `light`, the scene keeps its original lighting.
+
+Compare light without editing the file:
+
+```sh
+uv run eow check examples/night_room.json --light '{"time":"12:00"}'
+```
+
+World programs can read `sim.light.state` and call
+`sim.light.set(time="21:30")`. This is world state, not a robot tool.
+Classic follows only the direction of the sun and the brightness of day.
+Other renderers read the lights and sky from the USD stage. In Filament, the eight lamps
+nearest the camera cast shadows. A device switch updates direct light;
+its bounced light stays cached until an environment change.

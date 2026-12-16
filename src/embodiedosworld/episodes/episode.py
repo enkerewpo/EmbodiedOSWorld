@@ -126,6 +126,10 @@ def _check_events(cfg):
         if "on" in e and (e["on"] not in ROBOTS[cfg["robot"]].devices or type(e["after_ticks"]) is not int
                           or e["after_ticks"] < 0):
             raise ValueError(f"Event {e['seq']} waits for a device that the robot lacks, or for no time")
+        if e["op"] == "light":
+            from ..rendering.daylight import validate_light
+            validate_light(e.get("light"))
+            continue
         if e["op"] == "fault":
             _check_fault(e, cfg)
             continue
@@ -150,7 +154,7 @@ def due(waiting, tick, begun):
     """
     now, held = [], False
     for e in waiting[:]:
-        order = e["op"] != "fault"
+        order = e["op"] not in ("fault", "light")
         start = begun.get(e["on"], tick+1)+e["after_ticks"] if "on" in e else e["tick"]
         if tick < start or (order and held):
             held |= order
@@ -304,9 +308,12 @@ class Checker:
 
     def event(self, e):
         task, op = e.get("task"), e["op"]
-        public = op != "fault" or e.get("visibility") != "sensor_only"
+        public = op != "light" and (op != "fault" or e.get("visibility") != "sensor_only")
         result = dict(seq=e["seq"], op=op, tick=e["tick"], ack_required=public)
         self.outcomes[e["seq"]] = result
+        if op == "light":
+            result["light"] = dict(e["light"])
+            return
         if op == "fault":
             result.update(device=e["device"], mode=e["mode"], until_tick=e["until_tick"])
             return

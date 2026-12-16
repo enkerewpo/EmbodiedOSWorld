@@ -61,6 +61,12 @@ def description(cfg):
         UsdGeom.Xformable(dome).AddTransformOp().Set(Gf.Matrix4d(row_transform(
             [0, 0, 0], [[-1, 0, 0], [0, -1, 0], [0, 0, 1]]).tolist()))
         return stage
+    if "daylight" in cfg:
+        daylight = cfg["daylight"]
+        add("sun", daylight["sun_power"], daylight["sun_color"],
+            direction=daylight["sun"], angle=math.radians(.535))
+        environment(1.)
+        return stage
     if modeled and not space:
         add("sun", 10., (1., .91, .69), (3, -2, 3), cfg["sun"], angle=math.radians(.535))
         for pos in cfg["lamps"]:
@@ -94,16 +100,33 @@ def scene_facts(model, *, environment_image=None):
                    lumens=environments.LUMENS)
     elif not real_room(model):
         cfg.update(scene="workbench", sun=environments.SUN, lamps=())
-    cfg["park"] = str(environment_image or sky_picture())
+    from ..scenes.light import get
+    control = get(model)
+    if control is not None and control.state is not None:
+        cfg["daylight"] = control.environment
+        cfg["park"] = control.environment["sky_file"]
+    else:
+        cfg["park"] = str(environment_image or sky_picture())
     return cfg
 
 
 def build_lighting(model, data=None, *, environment_image=None):
-    return description(scene_facts(model, environment_image=environment_image))
+    cfg = scene_facts(model, environment_image=environment_image)
+    stage = description(cfg)
+    if 'daylight' in cfg and data is not None:
+        update_lamps(stage, model, data, lamp_records(model), cfg['daylight'])
+    return stage
 
 
 
 def display_settings(cfg):
+    if "daylight" in cfg:
+        return dict(exposure=cfg["daylight"]["exposure"], look="AgX - Medium High Contrast",
+                    transform="AgX", environment_clamp=100000., visible_background=True,
+                    metering=True, midtone_meter=True, max_gain=13.,
+                    white_balance=[1., 1., 1.],
+                    night=cfg["daylight"]["elevation"] < 0,
+                    bloom=cfg["daylight"]["elevation"] < 0 and cfg["daylight"]["lamps"])
     space = cfg.get("scene")
     kitchen = cfg.get("modeled", False) and not space
     return dict(exposure=.05 if kitchen else -1. if space == "workbench" else
@@ -113,25 +136,58 @@ def display_settings(cfg):
                 **({"max_bounces": 10, "diffuse_bounces": 5} if kitchen else {}))
 
 
-def build_display_settings(model):
-    return display_settings(scene_facts(model, environment_image="."))
+def build_display_settings(model, data=None):
+    cfg = scene_facts(model, environment_image=".")
+    settings = display_settings(cfg)
+    if "daylight" in cfg:
+        import numpy as np
+        from pxr import UsdLux
+        daylight = cfg["daylight"]
+        colors, weights = [], []
+        for lamp in lamp_records(model):
+            joint = lamp.get("joint")
+            on = (data.qpos[model.joint(joint).qposadr[0]] > 0
+                  if joint and data is not None else daylight["lamps"])
+            if on:
+                colors.append(UsdLux.BlackbodyTemperatureAsRgb(lamp["kelvin"]))
+                weights.append(lamp["lumens"])
+        if weights:
+            white = np.average(colors, axis=0, weights=weights)
+            white /= white @ [.2126, .7152, .0722]
+            # Partial adaptation retains warmth; daylight dominates above 1000 lx.
+            adaptation = .6/(1+daylight["illuminance"]/1000.)
+            settings["white_balance"] = (white**-adaptation).tolist()
+    return settings
 
 
 def lights(stage):
     """Serialize standard UsdLux attributes for runtimes without OpenUSD."""
     from pxr import Sdf, UsdGeom, UsdLux
+    import numpy as np
     def value(v):
-        if isinstance(v, Sdf.AssetPath):
-            return v.resolvedPath or v.path
-        if isinstance(v, (str, bool, int, float)) or v is None:
+        if type(v) in (str, bool, int, float) or v is None:
             return v
-        return [value(x) for x in v]
+        if type(v) is Sdf.AssetPath:
+            return v.resolvedPath or v.path
+        # Gf matrices/vectors expose a contiguous numeric buffer; Python
+        # iteration creates expensive USD wrappers for every matrix row.
+        return np.asarray(v).tolist()
     result = []
-    for prim in stage.Traverse():
+    root = stage.GetPrimAtPath("/World")
+    cache = UsdLux.ListAPI(root) if root else None
+    prims = (map(stage.GetPrimAtPath, cache.GetLightListRel().GetTargets())
+             if cache and cache.GetLightListCacheBehaviorAttr().Get() == "consumeAndHalt"
+             else stage.Traverse())
+    for prim in prims:
         if not prim.HasAPI(UsdLux.LightAPI):
             continue
-        attrs = {a.GetName(): value(a.Get()) for a in prim.GetAttributes()
-                 if a.GetName().startswith("inputs:") and a.Get() is not None}
+        attrs = {}
+        for attr in prim.GetAttributes():
+            name = attr.GetName()
+            if name.startswith("inputs:"):
+                raw = attr.Get()
+                if raw is not None:
+                    attrs[name] = value(raw)
         attrs.update(type=prim.GetTypeName(), path=str(prim.GetPath()))
         attrs["xformOp:transform"] = value(UsdGeom.Xformable(prim).ComputeLocalToWorldTransform(0))
         result.append(attrs)
@@ -195,3 +251,77 @@ def apply_cycles(scene, sources, settings, make):
     for key in ("max_bounces", "diffuse_bounces"):
         if key in settings:
             setattr(scene.cycles, key, settings[key])
+
+
+def lamp_records(model):
+    """Read block emitters without coupling renderers to block behavior."""
+    import json
+    import mujoco as mj
+    records = []
+    for i in range(model.ntext):
+        if (mj.mj_id2name(model, mj.mjtObj.mjOBJ_TEXT, i) or '').startswith('eow:lamp:'):
+            start, size = model.text_adr[i], model.text_size[i]
+            records.append(json.loads(model.text_data[start:start + size - 1]))
+    # Room sites and legacy built-in fixtures use the same physical emitter path.
+    cfg = scene_facts(model, environment_image='.')
+    import numpy as np
+    for position in cfg['lamps']:
+        world = np.asarray(position) + [0, 0, cfg['floor']]
+        candidates = [g for g in map(model.geom, range(model.ngeom))
+                      if 'fixture:light:' in g.name and np.linalg.norm(g.pos - world) < .12]
+        records.append(dict(body='world', position=world.tolist(), direction=[0, 0, -1],
+                            up=[0, 1, 0], shape='disk', radius=.185,
+                            lumens=cfg.get('lumens', 1100.), kelvin=3500., joint=None,
+                            geom=candidates[0].name if candidates else None, glass_geom=None))
+    return records
+
+
+def update_lamps(stage, model, data, records, enabled):
+    """Put emitters at their glass; switching changes no physics or geometry."""
+    import numpy as np
+    from .display import NITS  # Blender loads this file outside its package.
+    from pxr import Gf, UsdGeom, UsdLux
+    from .ovrtx_scene import light_transform
+    for i, record in enumerate(records):
+        path = f'/World/BlockLamp_{i}'
+        shape = record.get('shape', 'rect')
+        lamp = {'rect': UsdLux.RectLight, 'disk': UsdLux.DiskLight,
+                'sphere': UsdLux.SphereLight}[shape].Define(stage, path)
+        body = model.body(record['body']).id
+        rotation = data.xmat[body].reshape(3, 3)
+        position = data.xpos[body] + rotation @ np.asarray(record['position'])
+        direction = rotation @ np.asarray(record['direction'])
+        joint = record.get('joint')
+        from ..scenes.light import lamp_name
+        global_on = enabled.get('lamp_overrides', {}).get(lamp_name(record, i), enabled['lamps']) if isinstance(enabled, dict) else enabled
+        on = bool(data.qpos[model.joint(joint).qposadr[0]] > 0) if joint else global_on
+        values = {'intensity': record['lumens'] / (NITS * math.pi) if on else 0.,
+                  'colorTemperature': record['kelvin'], 'enableColorTemperature': True,
+                  'normalize': True}
+        if shape == 'rect':
+            values.update(width=record['size'][0], height=record['size'][1])
+        else:
+            values['radius'] = record['radius']
+        # Bake USD's blackbody RGB too: lightweight adapters consume color.
+        values['color'] = UsdLux.BlackbodyTemperatureAsRgb(record['kelvin'])
+        values['enableColorTemperature'] = False
+        for name, value in values.items():
+            attr = lamp.GetPrim().GetAttribute('inputs:' + name)
+            if attr.Get() != value:
+                attr.Set(value)
+        shadow = UsdLux.ShadowAPI.Apply(lamp.GetPrim()).CreateShadowEnableAttr()
+        if shadow.Get() is None:
+            shadow.Set(True)
+        transform = UsdGeom.Xformable(lamp)
+        ops = transform.GetOrderedXformOps()
+        attr = ops[0].GetAttr() if ops else transform.AddTransformOp().GetAttr()
+        matrix = light_transform(position, direction)
+        if 'up' in record:
+            up = rotation @ np.asarray(record['up'])
+            z = -direction / np.linalg.norm(direction)
+            x = np.cross(up, z)
+            x /= np.linalg.norm(x)
+            matrix[:3, :3] = np.array([x, np.cross(z, x), z])
+        matrix = Gf.Matrix4d(matrix.tolist())
+        if attr.Get() != matrix:
+            attr.Set(matrix)

@@ -50,6 +50,76 @@ def _studio(scene):
         obj.rotation_euler = (Vector((.33, .1, z)) - obj.location).to_track_quat("-Z", "Y").to_euler()
 
 
+def _recorded_lighting(row, directory):
+    """Resolve portable assets without deriving time from frame or wall clocks."""
+    lighting = row.get("lighting")
+    if lighting is None:
+        return None
+    sources = []
+    for recorded in lighting["sources"]:
+        source = dict(recorded)
+        for key in ("inputs:texture:file", "inputs:shaping:ies:file"):
+            if key in source:
+                source[key] = str(directory / source[key])
+        sources.append(source)
+    return sources, lighting["settings"]
+
+
+def _set_lighting(scene, lighting):
+    import bpy
+    # Blender may execute this script without the checkout on its Python path.
+    source_path = str(Path(__file__).resolve().parents[1] / "src")
+    if source_path not in sys.path:
+        sys.path.insert(0, source_path)
+    from embodiedosworld.rendering.lighting import apply_cycles
+
+    for obj in list(scene.objects):
+        if obj.type == "LIGHT":
+            data = obj.data
+            bpy.data.objects.remove(obj, do_unlink=True)
+            if data.users == 0:
+                bpy.data.lights.remove(data)
+    if scene.world is not None:
+        world = scene.world
+        images = [n.image for n in world.node_tree.nodes
+                  if n.type == "TEX_ENVIRONMENT" and n.image] if world.use_nodes else []
+        scene.world = None
+        if world.users == 0:
+            bpy.data.worlds.remove(world)
+        for image in images:
+            if image.users == 0:
+                bpy.data.images.remove(image)
+    def make(name, data):
+        obj = bpy.data.objects.new(name, data)
+        scene.collection.objects.link(obj)
+        return obj
+
+    if lighting is None:
+        _studio(scene)
+    else:
+        scene.world = bpy.data.worlds.new("Recorded lighting")
+        apply_cycles(scene, *lighting, make)
+
+
+def _set_surfaces(scene, row, materials):
+    for name, value in row.get("lighting", {}).get("surfaces", {}).items():
+        if name not in materials:
+            obj = scene.objects.get(name)
+            if obj is None or not obj.data.materials:
+                continue
+            # glTF may share a finish with non-emitting geometry.
+            material = obj.data.materials[0].copy()
+            obj.data.materials[0] = material
+            materials[name] = material
+        shader = materials[name].node_tree.nodes.get("Principled BSDF")
+        if shader is None:
+            continue
+        shader.inputs["Emission Color"].default_value = (*value["emission"], 1.)
+        shader.inputs["Emission Strength"].default_value = 1.
+        if "diffuse" in value:
+            shader.inputs["Base Color"].default_value = (*value["diffuse"], 1.)
+
+
 def _water(scene):
     import bpy
 
@@ -117,6 +187,8 @@ def render(args):
     scene.render.resolution_x, scene.render.resolution_y = args.size
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
+    previous_lighting = None
+    surface_materials = {}
     _studio(scene)
     samples = {int(p.stem): p for p in (directory / "liquid").glob("*.npz")}
     ticks = sorted(samples)
@@ -142,6 +214,11 @@ def render(args):
             raise ValueError(f"Ambiguous vertex mapping in {name}")
         order[name] = indices
     for row in frames(directory, args.start, args.stop, args.stride):
+        lighting = _recorded_lighting(row, directory)
+        if lighting != previous_lighting:
+            _set_lighting(scene, lighting)
+            previous_lighting = lighting
+        _set_surfaces(scene, row, surface_materials)
         if ticks:
             sample = bisect_right(ticks, row["tick"]) - 1
             _surface(water, samples[ticks[sample]] if sample >= 0 else None)

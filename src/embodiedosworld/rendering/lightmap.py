@@ -6,31 +6,61 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
 
-from .studio import PARK, detail
+from .studio import PARK
 
 SAMPLES = 32
 PROBE = (.2, -.35, 1.35)
 
 
+def _glow(surface, part, lit):
+    """Give a finish the light its lamp or window sends out at this time of day."""
+    if lit is None or not (part.glow > 0 or lit.emission > 0 or lit.color != part.color):
+        return surface
+    nodes = {entry["id"]: entry for entry in surface}
+    finish = nodes["ShaderNodeBsdfPrincipled"]
+
+    def put(entry, socket, value, source=None):
+        entry["inputs"] = [f for f in entry["inputs"] if f["socket"] != socket]
+        entry["inputs"].append(dict(name=socket, socket=socket, value=value, source=source))
+
+    put(finish, "Emission Strength", lit.emission)
+    if "emissive" in part.maps:
+        return surface
+    if "color" in part.maps:
+        put(finish, "Emission Color", None, next(f["source"] for f in finish["inputs"] if f["socket"] == "Base Color"))
+        return surface
+    put(finish, "Emission Color", [*lit.color[:3], 1.])
+    if part.glow <= 0:
+        # A room behind glass: the pane shows its light instead of the dark recess.
+        put(finish, "Base Color", [*lit.color[:3], 1.])
+        put(finish, "Transmission Weight", 0.)
+        put(nodes["ShaderNodeOutputMaterial"], "Surface", None, [finish["path"], "0"])
+    return surface
+
+
 def _prepare(draws, images, data, work, views, out, samples, device):
-    modeled = any("/fixture:" in p.name for p in draws)
-    # Blender machines the modeled stock directly from sharp blanks.
-    # The legacy path can append separate metal panels to the draw list.
-    if modeled:
-        detail([p for p in draws if "/fixture:" not in p.name], images, data.model)
+    from .usd_scene import scene, cached_scene
+    from ..scenes.cycles_materials import prepare, project
+    authored = cached_scene(data.model)
+    if authored is None:
+        authored = scene(data.model, data, draws=draws, images=images)
     else:
-        detail(draws, images, data.model)
-    for key, pixels in images.items():
-        Image.fromarray(pixels).save(work/f"{key}.png")
-    from .lighting import scene_facts, description, display_settings, lights
+        draws, images = authored.parts()
+    from ..scenes.light import get
+    control = get(data.model)
+    lit = {}
+    if control is not None and control.state is not None:
+        authored.update(data)
+        lit = {part.name: part for part in authored.parts("default")[0]}
+    draws, images = prepare(authored, data.model, draws, images)
+    from .lighting import scene_facts, lights
     fields = dict(device=device, samples=samples, objects=[],
                   output=str(out.resolve()), views=views)
     fields.update(scene_facts(data.model, environment_image=PARK.resolve()))
-    fields["lights"] = lights(description(fields))
-    fields["display"] = display_settings(fields)
-    if modeled:
+    fields["lights"] = lights(authored.stage)
+    fields["display"] = authored.display
+    if authored.stage.GetPrimAtPath("/World").GetCustomDataByKey("cycles:modeled"):
         fields["near"] = data.model.vis.map.znear * data.model.stat.extent
     for i, part in enumerate(draws):
         p, n, uv, f = part.mesh
@@ -41,7 +71,9 @@ def _prepare(draws, images, data, work, views, out, samples, device):
         np.savez(work/f"mesh{i}.npz", p=p, n=n, uv=uv, faces=f)
         fields["objects"].append(dict(id=i, name=part.name, color=part.color,
                                       rough=part.rough, metal=part.metal, maps=part.maps,
-                                      glow=part.glow))
+                                      glow=part.glow,
+                                      surface=_glow(project(authored.material(i, "cycles")), part, lit.get(part.name)),
+                                      geometry=authored.mesh(i, "cycles").GetPrim().GetCustomDataByKey("cycles") or {}))
     (work/"scene.json").write_text(json.dumps(fields, default=float), encoding="utf-8")
 
 

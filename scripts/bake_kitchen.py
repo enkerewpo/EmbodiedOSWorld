@@ -6,7 +6,7 @@ from pathlib import Path
 from embodiedosworld import SCENES
 from embodiedosworld.rendering import lightmap
 from embodiedosworld.scenes import environments
-from embodiedosworld.rendering.studio import parts
+from embodiedosworld.rendering.studio import author_parts
 from embodiedosworld.simulation import Simulation
 
 
@@ -34,7 +34,7 @@ def main():
         parser.error("--cameras must contain at least one supported view")
     with Simulation(args.robot, kitchen=False if args.scene else args.kitchen, scene=args.scene) as sim:
         sim.step(250)
-        draws, images = parts(sim.model)
+        draws, images = author_parts(sim.model)
         path = args.output
         lightmap.generate(draws, images, sim.data, float(sim.model.geom("floor").pos[2]),
                            path, blender=args.blender, device=args.device, samples=args.samples,

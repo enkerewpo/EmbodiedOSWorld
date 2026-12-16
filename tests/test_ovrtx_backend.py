@@ -1,7 +1,6 @@
 """CPU checks for the optional OVRTX integration; native RT is tested separately."""
 
 from types import SimpleNamespace
-from io import StringIO
 
 import mujoco as mj
 import numpy as np
@@ -9,7 +8,7 @@ import pytest
 
 from embodiedosworld.rendering import ovrtx_backend as rt
 from embodiedosworld.rendering.ovrtx_scene import (
-    DEPTH_VAR, RGB_VAR, _camera, _mesh, _Materials,
+    DEPTH_VAR, RGB_VAR,
     row_transform, write_scene,
 )
 from embodiedosworld.rendering.lighting import build_lighting, description, lights
@@ -38,12 +37,14 @@ def test_retained_usd_exports_known_sensors_and_tracks_mocap(tmp_path):
     assert cameras == {"external": 0, "wrist": 1}
     assert dynamic == {"/World/Mesh_1": 1}
     assert hdr is None
-    assert list(tmp_path.glob("Texture_*.png"))
+    assert list(tmp_path.glob("Texture_*.tif"))
     scene = path.read_text()
     assert 'metersPerUnit = 1' in scene
     assert 'upAxis = "Z"' in scene
     assert 'token omni:rtx:rendermode = "RealTimePathTracing"' in scene
-    assert f'rel orderedVars = [</Render/{RGB_VAR}>, </Render/{DEPTH_VAR}>]' in scene
+    from pxr import Usd
+    stage = Usd.Stage.Open(str(path))
+    assert list(map(str, stage.GetPrimAtPath('/Render/Camera_0').GetRelationship('orderedVars').GetTargets())) == [f'/Render/{RGB_VAR}', f'/Render/{DEPTH_VAR}']
     assert 'frameGenerationInterpolatedFrameCount = 0' in scene
     assert RGB_VAR == 'HdrColor'
 
@@ -152,15 +153,16 @@ def test_usd_ignores_mujoco_lights_and_uses_shared_rig_exposure(tmp_path):
     assert lights(Usd.Stage.Open(str(path)))[0]['inputs:intensity'] == pytest.approx(lights(rig)[0]['inputs:intensity'])
     assert 'float exposure:fStop = 1' in scene
     assert 'float exposure:time = 1' in scene
-    assert 'omni:rtx:autoExposure:enabled = false' in scene
+    assert Usd.Stage.Open(str(path)).GetPrimAtPath('/World/Camera_0').GetAttribute('omni:rtx:autoExposure:enabled').Get() is False
 
 
 def test_camera_leaves_hdr_unexposed_for_common_agx():
     model, data = _scene()
-    out = StringIO()
-    _camera(out, 0, model, data, 128, 96)
-    assert 'float exposure:time = 1' in out.getvalue()
-    assert 'float fStop = 0' in out.getvalue()  # No depth-of-field blur.
+    from embodiedosworld.rendering.usd_scene import Scene
+    stage = Scene(model, data, 128, 96, environment=False).stage
+    prim = stage.GetPrimAtPath('/World/Camera_0')
+    assert prim.GetAttribute('exposure:time').Get() == 1
+    assert prim.GetAttribute('fStop').Get() == 0
 
 
 def test_apartment_uses_layout_lamps_even_with_modeled_fixtures():
@@ -197,6 +199,10 @@ def test_batch_publishes_mocap_and_both_cameras_at_one_ordinal():
     scene._geom_ids = np.array([1])
     scene._cam_ids = np.array([0, 1])
     scene._light_ids = np.array([0])
+    rig = build_lighting(model, data, environment_image=".")
+    scene._usd = SimpleNamespace(stage=rig, display={}, update=lambda data: None)
+    scene._light_paths = (lights(rig)[0]["path"],)
+    scene._light_signature = scene._lighting_key(lights(rig))
     scene._last_transforms = None
     scene._ordinal, scene._query, scene._attribute, scene._dtype = 1, object(), "omni:xform", "matrix"
     scene._stage_api = SimpleNamespace(make_dltensor=lambda values, **_: values,
@@ -252,6 +258,16 @@ def test_physical_ies_preserves_candela_without_double_area_normalization():
     assert light["inputs:shaping:ies:file"].endswith("opal.ies")
 
 
+def _material_scene(part, images):
+    from embodiedosworld.rendering.usd_scene import Scene
+    model, data = _scene()
+    if not part.mesh:
+        mesh = (np.array([[0.,0.,0.],[1.,0.,0.],[0.,1.,0.]]), np.tile([0.,0.,1.],(3,1)),
+                np.zeros((3,2)), np.array([[0,1,2]]))
+        part.mesh = mesh
+    return Scene(model, data, environment=False, draws=[part], images=images)
+
+
 def test_uv_origin_and_opengl_normal_relief_are_preserved(tmp_path):
     # An asymmetric height ramp h = .2*x + .4*y on an XY plane. The source
     # image's row coordinate points -Y, so patina's (-dx,+dy,1) is the world
@@ -267,20 +283,17 @@ def test_uv_origin_and_opengl_normal_relief_are_preserved(tmp_path):
                            maps={"normal": "ramp"}, color=(1., 1., 1., 1.),
                            cast_shadow=True, visible_secondary=True, emission=0.,
                            rough=.5, metal=0., glow=0.)
-    out = StringIO()
-    _mesh(out, 0, part, np.eye(4), "/Materials/Test")
-    assert 'primvars:st = [(0, 0), (1, 0), (0, 1)]' in out.getvalue()
+    part.geom, part.static, part.inward_positive = None, True, False
+    scene = _material_scene(part, {'ramp': np.tile(texel, (2,2,1))})
+    from pxr import UsdGeom
+    np.testing.assert_array_equal(UsdGeom.PrimvarsAPI(scene.mesh(0)).GetPrimvar('st').Get(), [[0,0],[1,0],[0,1]])
     np.testing.assert_array_equal(uv, original)
-    out = StringIO()
-    mats = _Materials(out, tmp_path, {"ramp": np.tile(texel, (2, 2, 1))})
-    mats.path(part)
-    mats.write()
-    text = out.getvalue()
+    text = scene.stage.GetRootLayer().ExportToString()
     assert 'inputs:sourceColorSpace = "raw"' in text
     assert 'inputs:scale = (2, 2, 2, 1)' in text
     assert 'inputs:bias = (-1, -1, -1, 0)' in text
     from PIL import Image
-    encoded = np.asarray(Image.open(tmp_path/"Texture_0.png"))[0, 0]
+    encoded = np.asarray(Image.open(scene.directory/"Texture_0.tif"))[0, 0]
     decoded = encoded/255.*2-1
     np.testing.assert_allclose(decoded, normal, atol=1/255.)
     # Inverting the green channel would turn the .4 slope into a depression.
@@ -314,7 +327,7 @@ def test_shadow_links_preserve_backdrop_and_glass_primary_geometry(tmp_path, mon
              Part("world/fixture:pane:2", mesh, (1., 1., 1., 1.), .5),
              Part("glass/window", mesh, (1., 1., 1., .14), .5),
              Part("world/wall", mesh, (1., 1., 1., 1.), .5)]
-    monkeypatch.setattr(studio, "parts", lambda _model: (draws, {}))
+    monkeypatch.setattr(studio, "author_parts", lambda _model: (draws, {}))
     path = tmp_path/"scene.usda"
     write_scene(path, model, data, 128, 96, environment=False)
     text = path.read_text()
@@ -326,10 +339,10 @@ def test_shadow_links_preserve_backdrop_and_glass_primary_geometry(tmp_path, mon
     assert 'token visibility = "invisible"' not in text
     meshes = text.split('def Mesh "Mesh_')[1:]
     assert len(meshes) == 4
-    assert 'primvars:doNotCastShadows = true' in meshes[0]  # Opaque backdrop.
-    assert 'primvars:invisibleToSecondaryRays = true' in meshes[0]
+    assert 'primvars:doNotCastShadows = 1' in meshes[0]  # Opaque backdrop.
+    assert 'primvars:invisibleToSecondaryRays = 1' in meshes[0]
     assert all('invisibleToSecondaryRays' not in mesh for mesh in meshes[1:])
-    assert 'primvars:doNotCastShadows = true' in meshes[1]  # Opaque visual pane.
+    assert 'primvars:doNotCastShadows = 1' in meshes[1]  # Opaque visual pane.
     assert 'doNotCastShadows' not in meshes[2]  # Preserve translucent glass depth.
     assert 'doNotCastShadows' not in meshes[3]  # Physical wall still blocks daylight.
 
@@ -337,30 +350,23 @@ def test_shadow_links_preserve_backdrop_and_glass_primary_geometry(tmp_path, mon
 def test_material_base_factor_matches_cycles_and_texture_decodes_once(tmp_path):
     from embodiedosworld.rendering.studio import Part
     part = Part("paint", (), (.5, .25, 1., .7), .5, maps={"color": "paint"})
-    out = StringIO()
-    materials = _Materials(out, tmp_path, {"paint": np.full((2, 2, 3), 128, np.uint8)})
-    materials.path(part)
-    materials.write()
-    text = out.getvalue()
+    scene = _material_scene(part, {"paint": np.full((2, 2, 3), 128, np.uint8)})
+    text = scene.stage.GetRootLayer().ExportToString()
     expected = part.color
     assert expected[0] == pytest.approx(.5, abs=1e-7)
     assert expected[1] == pytest.approx(.25, abs=1e-7)
     assert expected[2:] == pytest.approx((1., .7), abs=1e-7)
-    factor = ", ".join(format(value, ".9g") for value in expected)
-    assert f'inputs:scale = ({factor})' in text
+    np.testing.assert_allclose(scene.stage.GetPrimAtPath('/Materials/Material_0/color').GetAttribute('inputs:scale').Get(), expected)
     assert text.count('inputs:sourceColorSpace = "sRGB"') == 1
     from PIL import Image
-    np.testing.assert_array_equal(np.asarray(Image.open(tmp_path/"Texture_0.png")), 128)
+    np.testing.assert_array_equal(np.asarray(Image.open(scene.directory/"Texture_0.tif")), 128)
 
 
 def test_scalar_emission_matches_cycles_color_and_strength(tmp_path):
     from embodiedosworld.rendering.studio import Part
     part = Part("panel", (), (.1, .2, .3, 1.), .5, glow=.065)
-    out = StringIO()
-    materials = _Materials(out, tmp_path, {})
-    materials.path(part)
-    materials.write()
-    assert 'color3f inputs:emissiveColor = (0.4, 0.8, 1.2)' in out.getvalue()
+    scene = _material_scene(part, {})
+    np.testing.assert_allclose(scene.stage.GetPrimAtPath('/Materials/Material_0/Surface').GetAttribute('inputs:emissiveColor').Get(), [.4,.8,1.2])
 
 
 @pytest.mark.parametrize("glow, factor", [(-1., -1.), (0., 0.), (.065, .9)])
@@ -370,13 +376,10 @@ def test_emissive_texture_is_linear_and_scaled_once(tmp_path, glow, factor):
     pixels = np.array([[[16, 80, 240], [200, 12, 30]],
                        [[31, 127, 64], [128, 255, 0]]], dtype=np.uint8)
     part = Part("emitter", (), (.1, .2, .3, 1.), .5, maps={"emissive": "source"}, glow=glow)
-    out = StringIO()
-    materials = _Materials(out, tmp_path, {"source": pixels})
-    materials.path(part)
-    materials.write()
-    text = out.getvalue()
+    scene = _material_scene(part, {"source": pixels})
+    text = scene.stage.GetRootLayer().ExportToString()
     assert 'inputs:emissiveColor.connect = </Materials/Material_0/emissive.outputs:rgb>' in text
     assert 'token inputs:sourceColorSpace = "raw"' in text
     assert f'inputs:scale = ({factor:.9g}, {factor:.9g}, {factor:.9g}, 1)' in text
     assert 'sourceColorSpace = "sRGB"' not in text
-    np.testing.assert_array_equal(np.asarray(Image.open(tmp_path/"Texture_0.png")), pixels)
+    np.testing.assert_array_equal(np.asarray(Image.open(scene.directory/"Texture_0.tif")), pixels)

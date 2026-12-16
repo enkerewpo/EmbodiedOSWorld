@@ -23,3 +23,4 @@ class StreetLamp(Block):
             trim(a, "iron", (0, -.93-.07*j, 4.684), (.247, .019, .017))
         for x in (-.067, .067):
             trim(a, "lit_white", (x, -1.21, 4.56), (.11, .52, .012))
+            a._lamp((x, -1.21, 4.553), (.11, .52), lumens=2400, kelvin=4000)

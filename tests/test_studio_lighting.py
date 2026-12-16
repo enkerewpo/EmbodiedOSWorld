@@ -7,8 +7,8 @@ import pytest
 
 from embodiedosworld.rendering import ibl
 from embodiedosworld.rendering.display import display_rgb, filmic_rgb, to_agx
-from embodiedosworld.rendering.filament import _cut, _options
-from embodiedosworld.rendering.studio import Part
+from embodiedosworld.rendering.filament import _options
+from embodiedosworld.rendering.studio import Part, _cut
 
 
 @pytest.mark.parametrize("fast", [False, True])

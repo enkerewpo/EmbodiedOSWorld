@@ -111,3 +111,12 @@ uv run eow block vending_machine --output out/vending
 | [`author/block.py`](../src/embodiedosworld/author/block.py) | The check that presses the buttons |
 
 Next, [write one yourself](blocks.md#write-a-block). The [wall lamp](../examples/blocks/wall_lamp) has 20 lines.
+
+## Lamps
+
+`a.light("lamp", (0, -.05, 1.6), (.16, .24), lumens=800, kelvin=3000)`
+makes a warm lamp. `lumens` is its light output. The default is zero, which
+only glows, as an indicator does. `kelvin` is its color temperature, 4000 by
+default. Set the returned device's `on` to switch it. With scene `light`,
+the lamp lights its surroundings from its glass and follows its moving body.
+Buttons, LEDs and screens keep their indicator behavior.

@@ -348,6 +348,70 @@ class Exporter:
         stream = gzip.GzipFile(self.directory / "poses.jsonl.gz", "wb", compresslevel=1, mtime=0)
         self._track = io.TextIOWrapper(stream, encoding="utf-8")
         self._first = True
+        self._light_stage = None
+        self._light_assets = {}
+        self._light_key = None
+
+    def _lighting(self, control, data):
+        """Record evaluated emitters, never advance a second replay clock."""
+        key = (control.revision, data.qpos.tobytes(), data.mocap_pos.tobytes(),
+               data.mocap_quat.tobytes())
+        if key == self._light_key:
+            return self._light_snapshot
+        import shutil
+        from pxr import Gf, UsdGeom, UsdLux
+        from .lighting import (build_lighting, build_display_settings, lamp_records,
+                               lights, update_lamps)
+        from .ovrtx_scene import light_transform
+
+        if self._light_stage is None:
+            self._light_stage = build_lighting(self.model, data)
+            self._light_lamps = lamp_records(self.model)
+        stage, env = self._light_stage, control.environment
+        sun = UsdLux.DistantLight(stage.GetPrimAtPath('/World/Light_0'))
+        sun.GetIntensityAttr().Set(env['sun_power'] / np.pi)
+        sun.GetColorAttr().Set(Gf.Vec3f(*env['sun_color']))
+        UsdGeom.Xformable(sun).GetOrderedXformOps()[0].Set(
+            Gf.Matrix4d(light_transform((0., 0., 0.), env['sun']).tolist()))
+        UsdLux.DomeLight(stage.GetPrimAtPath('/World/Environment')).GetTextureFileAttr().Set(env['sky_file'])
+        update_lamps(stage, self.model, data, self._light_lamps, env)
+        sources = lights(stage)
+        for source in sources:
+            for asset_key in ('inputs:texture:file', 'inputs:shaping:ies:file'):
+                if asset_key not in source:
+                    continue
+                path = source[asset_key]
+                if path not in self._light_assets:
+                    relative = Path('lighting') / f'{len(self._light_assets):06d}{Path(path).suffix}'
+                    destination = self.directory / relative
+                    destination.parent.mkdir(exist_ok=True)
+                    shutil.copyfile(path, destination)
+                    self._light_assets[path] = str(relative)
+                source[asset_key] = self._light_assets[path]
+        from ..scenes.light import emission_records, lamp_name
+        surfaces = {}
+        overrides = env.get('lamp_overrides', {})
+        for index, record in enumerate(self._light_lamps):
+            joint = record.get('joint')
+            on = bool(data.qpos[self.model.joint(joint).qposadr[0]] > 0) if joint else overrides.get(lamp_name(record, index), env['lamps'])
+            for name in (record.get('geom'), record.get('glass_geom')):
+                if not name:
+                    continue
+                geom = self.model.geom(name)
+                mat = int(geom.matid[0])
+                color = self.model.mat_rgba[mat, :3] if mat >= 0 else geom.rgba[:3]
+                strength = float(self.model.mat_emission[mat]) if mat >= 0 else 0.
+                surfaces[f'geom_{geom.id}_{name}'] = dict(emission=(color * strength * bool(on)).tolist())
+        for record in emission_records(self.model):
+            name = record['geom']
+            on = overrides.get(name, env['lamps'])
+            value = dict(emission=[float(c) * bool(on) for c in record['color']])
+            if record.get('diffuse') is not None:
+                value['diffuse'] = record['diffuse']
+            surfaces[f'geom_{self.model.geom(name).id}_{name}'] = value
+        self._light_snapshot = dict(sources=sources, settings=build_display_settings(self.model, data), surfaces=surfaces)
+        self._light_key = key
+        return self._light_snapshot
 
     def record(self, data, tick, liquid=None):
         # mj_step can leave derived positions one integration step behind qpos.
@@ -365,6 +429,11 @@ class Exporter:
                "bodies": {k: d.xpos[i].tolist() + d.xquat[i].tolist()
                           for k, i in self._bodies.items()},
                "flex": {k: d.flexvert_xpos[s].tolist() for k, s in self._flex.items()}}
+        from ..scenes.light import get
+        control = get(self.model)
+        if control is not None and control.state is not None:
+            row["light"] = control.state
+            row["lighting"] = self._lighting(control, d)
         if mj.mj_name2id(self.model, mj.mjtObj.mjOBJ_CAMERA, "wrist") >= 0:
             wrist = d.camera("wrist")
             quat = np.empty(4)

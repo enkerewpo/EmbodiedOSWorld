@@ -14,6 +14,7 @@ def validate(scene):
     check = Check(scene)
     check.top()
     check.gnss()
+    check.light()
     check.room()
     check.blocks()
     # Names and surfaces make sense only if the blocks do.
@@ -49,7 +50,7 @@ class Check:
 
     def top(self):
         scene = self.scene
-        self.keys("scene", scene, ("schema", "base", "room", "ground", "blocks", "locations", "camera", "gnss"))
+        self.keys("scene", scene, ("schema", "base", "room", "ground", "blocks", "locations", "camera", "gnss", "light"))
         if scene.get("schema") != "scene.v1":
             self.say("scene: set \"schema\" to \"scene.v1\"")
         if sum(key in scene for key in ("base", "room", "ground")) != 1:
@@ -58,6 +59,14 @@ class Check:
             self.say(f"scene: unknown ground '{scene['ground']}'. Use {', '.join(GROUNDS)}")
         if "base" in scene and scene["base"] not in BASES:
             self.say(f"scene: unknown base '{scene['base']}'. Use {', '.join(BASES)}")
+
+    def light(self):
+        if "light" in self.scene:
+            from ..rendering.daylight import validate_light
+            try:
+                validate_light(self.scene["light"])
+            except ValueError as exc:
+                self.say(f"light: {exc}")
 
     def gnss(self):
         site = self.scene.get("gnss")

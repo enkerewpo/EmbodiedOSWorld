@@ -11,6 +11,28 @@ from embodiedosworld.rendering.export import Exporter
 from embodiedosworld.scenes.compose import build
 
 
+def test_light_state_is_recorded_only_when_enabled(tmp_path):
+    from types import SimpleNamespace
+    from embodiedosworld.scenes.light import LightState
+
+    model = mj.MjModel.from_xml_string('<mujoco><worldbody><geom size=".1"/></worldbody></mujoco>')
+    data = mj.MjData(model)
+    control = LightState(SimpleNamespace(model=model, data=data))
+    exporter = Exporter(model, tmp_path)
+    exporter.record(data, 0)
+    control.set(time="23:59", speed=60)
+    exporter.record(data, 1)
+    expected = control.state
+    control.set(time="00:01")
+    exporter.record(data, 2)
+    exporter.close()
+    with gzip.open(tmp_path / "poses.jsonl.gz", "rt", encoding="utf-8") as track:
+        legacy, first, second = map(json.loads, track)
+    assert "light" not in legacy
+    assert first["light"] == expected
+    assert second["light"] == control.state
+
+
 def _read(scene, binary, index):
     accessor = scene["accessors"][index]
     view = scene["bufferViews"][accessor["bufferView"]]

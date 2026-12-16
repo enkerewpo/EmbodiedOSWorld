@@ -338,12 +338,14 @@ class Office(Block):
             a, x, y = a.turned((x, y, 0), 90), 0, 0
         trim(a, "iron", (x, y, z-.023), (2.46, .137, .05))
         trim(a, "lit_white", (x, y, z-.05), (2.38, .09, .012))
+        a._lamp((x, y, z-.057), (2.38, .09), lumens=3600, kelvin=4000)
 
     def _pendant(self, a, x, y, h, ceiling):
         pipe(a, "iron", (x, y, h), (x, y, ceiling), .009)
         pipe(a, "bronze", (x, y, h+.11), (x, y, h+.24), .044)
         a.solid("lit_white", mjtGeom.mjGEOM_ELLIPSOID, [.146]*3, pos=[x, y, h],
                 contype=0, conaffinity=0)
+        a._lamp((x, y, h), .146, lumens=1100, kelvin=3000, sphere=True)
 
     def _core(self, a, height):
         x = -self.width/2+3.76

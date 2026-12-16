@@ -42,6 +42,17 @@ def _classic(model, width=640, height=480):
         return _software_renderer(model, width, height)
 
 
+def _in_view(model, data, camera, aspect):
+    """The geoms whose bounding sphere reaches into the picture. A plane has no sphere and always counts."""
+    i = model.camera(camera).id
+    x, y, z = ((data.geom_xpos-data.cam_xpos[i]) @ data.cam_xmat[i].reshape(3, 3)).T
+    radius = np.where(model.geom_rbound > 0, model.geom_rbound, np.inf)
+    up = np.tan(np.deg2rad(model.cam_fovy[i])/2)
+    side = up*aspect
+    return ((z < radius) & (np.abs(x)+z*side < radius*np.hypot(1, side))
+            & (np.abs(y)+z*up < radius*np.hypot(1, up)))
+
+
 def _classic_info():
     """Record the GL provider once, while the newly created Classic context is current."""
     from mujoco.rendering.classic import gl_context
@@ -268,7 +279,7 @@ class _Renderer:
             raise ValueError(f"No native hardware RT backend selected: {selected}")
         return selected, factory(model, data, *size)
 
-    def _classic_scene(self, data, name):
+    def _classic_scene(self, data, name, depth=False):
         if self.classic is None:
             if self.profile == "nogpu" and sys.platform == "darwin":
                 self.classic = _software_renderer(self.model, *self.size)
@@ -293,7 +304,16 @@ class _Renderer:
                     self.classic = None
                     raise ValueError(f"{self.profile} could not verify WSLg GPU OpenGL; got {device!r}. "
                                      "Update the Windows GPU driver and WSL, or select nogpu.")
-        self.classic.update_scene(data, camera=name)
+        if not depth:
+            self.classic.update_scene(data, camera=name)
+            return self.classic
+        # Depth has no shadows or reflections, so leave out what the camera cannot see.
+        groups = self.model.geom_group.copy()
+        try:
+            self.model.geom_group[~_in_view(self.model, data, name, self.size[0]/self.size[1])] = mj.mjNGROUP-1
+            self.classic.update_scene(data, camera=name)
+        finally:
+            self.model.geom_group[:] = groups
         return self.classic
 
     def render(self, sim, name, depth):
@@ -301,7 +321,7 @@ class _Renderer:
             return self.render_rgbd(sim, name)[int(depth)]
         if not depth and self.filament is not None:
             return self.filament.render(sim.data, name, getattr(sim, "liquid", None))
-        r = self._classic_scene(sim.data, name)
+        r = self._classic_scene(sim.data, name, depth)
         liquid = getattr(sim, "liquid", None)
         near = self.model.vis.map.znear*self.model.stat.extent if self.modeled else 0.
         if depth:

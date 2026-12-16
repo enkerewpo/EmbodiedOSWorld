@@ -36,6 +36,64 @@ export EOW_RENDER_PROFILE=realtime-rt EOW_RT_BACKEND=metal-rt
 
 On WSL2 with `gpu-pbr`, also set `EOW_FILAMENT_API=opengl`. `nogpu` needs OSMesa on Linux and WSL2, a software context on macOS, or Mesa software OpenGL on Windows.
 
+## Choose a level {#levels}
+
+![The same kitchen drawn by fast, quality and Cycles](media/render-levels.jpg)
+
+| Level | Use it for | Avoid it when |
+| --- | --- | --- |
+| `fast` | Live control, many parallel runs, and first experiments with a vision model | Soft shadows or small contact details matter |
+| `quality` | Training and evaluation of vision models, and demonstrations | The frame rate below is too low for your task |
+| `classic` | Tests, debugging, and computers without a GPU | A vision model has to recognize materials or light |
+| Ray tracing | Still pictures | You need live pictures or glass |
+| Cycles | Pictures and videos for publication | The robot needs the picture during the test |
+
+`classic` is the simple renderer that comes with MuJoCo. It draws mostly plain colors, has its own simple lamps, and leaves part of the modeled kitchen dark. It also produces the depth images for every level. Without a GPU, the profile `nogpu` draws `classic` on the CPU.
+
+Keep one level for a whole experiment. Pictures from two levels are different inputs for a model. Physics and depth are the same at all three live levels.
+
+```sh
+EOW_RENDERER=filament EOW_RENDER_QUALITY=fast ./quickstart        # or quality
+```
+
+The profile `gpu-fast` selects `fast`, and `gpu-pbr` selects `quality`. The setting `realistic` also draws the same pictures as `quality`, but it stops with an error where `quality` would switch to `classic`.
+
+### What each level draws
+
+| Setting | `fast` | `quality` | `classic` |
+| --- | --- | --- | --- |
+| Textures and metal | Yes | Yes | Mostly plain colors |
+| Light in the room | Sun, lamps, sky and bounced light | Same as `fast` | Simple lamps |
+| Anti-aliasing | FXAA | 4× MSAA and FXAA | No |
+| Sun shadows | Hard, 1024 pixels | Soft, 2048 pixels, or 1024 in rooms with ceiling lamps | No |
+| Lamp shadows | No | Yes | No |
+| Ambient occlusion | No | Within 0.14 m | No |
+| Glass that bends light | No | In the kitchen | No |
+
+### How fast it is
+
+One set is color and depth from both cameras of the robot at 640 × 480. The table shows measured sets per second. All computers used their GPU, also for `classic`.
+
+| Computer | Level | Tabletop | Modeled kitchen | Apartment | Library | Street and office |
+| --- | --- | --- | --- | --- | --- | --- |
+| Apple M3 | `fast` | 61 | 41 | 53 | 29 | 16 |
+| Apple M3 | `quality` | 45 | 30 | 39 | 25 | 17 |
+| Apple M3 | `classic` | 93 | 30 | 83 | 14 | 3 |
+| GeForce RTX 2060 | `fast` | 127 | 98 | 114 | 93 | 46 |
+| GeForce RTX 2060 | `quality` | 116 | 63 | 79 | 82 | 42 |
+| GeForce RTX 2060 | `classic` | 554 | 360 | 468 | 250 | 109 |
+| DGX Spark (GB10) | `fast` | 62 | 48 | 75 | 64 | 36 |
+| DGX Spark (GB10) | `quality` | 61 | 45 | 52 | 57 | 30 |
+| DGX Spark (GB10) | `classic` | 640 | 422 | 569 | 283 | 91 |
+
+A robot camera usually needs 10 to 30 sets per second. The result depends on the scene, the driver and other programs, and can differ by a factor of two on the same computer. Measure your own computer:
+
+```sh
+EOW_RENDERER=filament EOW_RENDER_QUALITY=fast uv run python -m scripts.measure_speed --rgbd
+```
+
+The first picture takes 2 s on the tabletop and up to 20 s on the street, because the textures move to the GPU and the program calculates the light in the room. On a Mac, choose `fast` rather than `classic` for large scenes.
+
 ## Check what ran
 
 ```sh

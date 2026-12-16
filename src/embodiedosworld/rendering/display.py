@@ -7,7 +7,7 @@ and OVRTX return linear radiance to this common output stage.
 from functools import cache
 from pathlib import Path
 import numpy as np
-from PIL import ImageFilter
+from PIL import Image, ImageFilter
 
 
 @cache
@@ -73,4 +73,13 @@ def filmic_to_agx(look):
     y = np.where(rgb <= .04045, rgb/12.92, ((rgb+.055)/1.055)**2.4) @ REC2020.T
     p, q = 2.51-2.43*y, .03-.59*y
     linear = _contrast((np.sqrt(q*q+.56*p*y)-q)/(2*p), 1/CONTRAST) @ np.linalg.inv(REC2020).T
-    return ImageFilter.Color3DLUT(65, (display_rgb(linear, look=look)/255.).ravel().tolist())
+    table = ImageFilter.Color3DLUT(65, (display_rgb(linear, look=look)/255.).ravel().tolist())
+    # Look every 8-bit color up once: reading a 64 MB table is nine times faster than blending in the small one.
+    color = np.arange(1 << 24, dtype="<u4").view(np.uint8).reshape(4096, 4096, 4)[..., :3]
+    return np.array(Image.fromarray(color.copy()).filter(table).convert("RGBX")).view("<u4").ravel()
+
+
+def to_agx(rgb, look):
+    """Filament's 8-bit picture in AgX."""
+    code = np.array(Image.fromarray(rgb).convert("RGBX")).view("<u4")[..., 0] & 0xffffff
+    return np.array(Image.fromarray(filmic_to_agx(look)[code].view(np.uint8).reshape(*code.shape, 4), "RGBX").convert("RGB"))

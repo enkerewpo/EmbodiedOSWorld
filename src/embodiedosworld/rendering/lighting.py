@@ -4,7 +4,6 @@ Every emitter casts shadows. The workbench uses patio sun/sky, no lamps, and
 one fixed -1 EV exposure chosen against its white arm and dark joints.
 """
 from dataclasses import asdict, dataclass
-import logging
 import math
 
 
@@ -79,7 +78,7 @@ def description(cfg):
 
 
 def scene_facts(model, *, environment_image=None):
-    from .studio import PARK, SKY, STUDIO, SUN, LAMPS, modeled, real_room
+    from .studio import SUN, LAMPS, modeled, real_room, sky_picture
     from ..scenes import environments
     space, kitchen = environments.layout(model), modeled(model)
     try:
@@ -95,15 +94,7 @@ def scene_facts(model, *, environment_image=None):
                    lumens=environments.LUMENS)
     elif not real_room(model):
         cfg.update(scene="workbench", sun=environments.SUN, lamps=())
-    if environment_image is None:
-        from ..blocks.store import fetch
-        try:
-            environment_image = PARK if PARK.is_file() else fetch(SKY)
-        except ValueError as error:
-            logging.getLogger(__name__).warning(
-                "No picture of the sky, so an indoor one takes its place. %s", error)
-            environment_image = STUDIO
-    cfg["park"] = str(environment_image)
+    cfg["park"] = str(environment_image or sky_picture())
     return cfg
 
 

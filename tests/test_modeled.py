@@ -217,10 +217,3 @@ def test_pastry_finishes_and_fast_budget():
     for key in ("brush", "hairline", "wax", "lacquer"):
         assert max(images[key].shape[:2]) <= 256
     assert images["inlay"].shape[:2] == (512, 512)
-
-
-def test_legacy_station_contact_mask():
-    from embodiedosworld.rendering.contact import Contacts
-
-    m, d = build("panda", kitchen="modeled", legacy_objects=True)
-    assert Contacts(m).mask(d).max() > 0

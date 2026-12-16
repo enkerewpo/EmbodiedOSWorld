@@ -1,14 +1,14 @@
 # Rendering
 
-The renderer changes images, not physics. Choose a configuration from the [setup table](render-profiles.md#setup), then check which backend actually ran.
+The renderer changes images, not physics. See [which level to choose](render-profiles.md#levels) for quality and speed, set it with the [setup table](render-profiles.md#setup), then check which backend actually ran.
 
 | Renderer | Images | Needs | Use it for |
 | --- | --- | --- | --- |
 | Classic | Plain colors | Software OpenGL; no GPU needed | Tests and development |
 | Filament | Raster RGB with textures, reflections and shadows; Classic depth | A working graphics backend | Training and evaluation images |
-| [Metal RT](render-profiles.md#what-works-today) | Experimental RGB-D with textures, soft shadows and one bounce | Apple M3 or later; backend probe must pass | Scenes without glass, such as the tabletop and the apartment |
+| [Metal RT](render-profiles.md#what-works-today) | Experimental RGB-D with textures, soft shadows and up to four bounces | Apple M3 or later; backend probe must pass | Scenes without glass, such as the tabletop and the apartment |
 | [Vulkan RT](render-profiles.md#what-works-today) | Experimental RGB-D | Supported Vulkan RT GPU and driver | Compiles on Linux; no physical GPU test yet |
-| [NVIDIA OVRTX](render-profiles.md#what-works-today) | Experimental RGB-D; scene translation handles textures and glass | Supported RTX GPU on native Linux | No physical RTX GPU test yet; includes offline PathTracing |
+| [NVIDIA OVRTX](render-profiles.md#what-works-today) | Experimental RGB-D; scene translation handles textures and glass | Supported RTX GPU on native Linux | Tested on an RTX 2060; includes offline PathTracing |
 | [Cycles](replay.md) | Path tracing | Blender | Pictures and videos |
 
 | Filament | Cycles |
@@ -45,8 +45,8 @@ TIAGo also has `head_camera` in the SDK.
 | --- | --- | --- |
 | Classic | `EOW_RENDERER=classic` | No Filament effects. On Linux, `MUJOCO_GL=osmesa` enables software drawing without a GPU. |
 | Filament fast | `EOW_RENDERER=filament EOW_RENDER_QUALITY=fast` | Native resolution, 1× MSAA, hard shadows. |
-| Filament quality | `EOW_RENDERER=filament EOW_RENDER_QUALITY=quality` | 4× MSAA and soft shadows. Native resolution in modeled rooms; otherwise 2× on each axis before downsampling. |
-| Filament realistic (experimental) | `EOW_RENDERER=filament EOW_RENDER_QUALITY=realistic` | Native resolution and 4× MSAA. AgX color, soft shadows, and short-range ambient occlusion. Applies to policy RGB, not only preview. |
+| Filament quality | `EOW_RENDERER=filament EOW_RENDER_QUALITY=quality` | Native resolution, 4× MSAA, soft shadows and short-range ambient occlusion. |
+| Filament quality, no fallback | `EOW_RENDERER=filament EOW_RENDER_QUALITY=realistic` | Same pictures as `quality`. Stops with an error instead of switching to Classic. |
 
 `auto` checks availability, not speed. A nonempty domain override or an explicit
 `camera_width` selects Classic even if Filament was requested, except `realistic`,
@@ -82,17 +82,13 @@ MUJOCO_GL=egl EGL_PLATFORM=surfaceless \
   EOW_RENDERER=filament EOW_RENDER_QUALITY=realistic ./quickstart
 ```
 
-This profile uses the same scene materials, HDR environment and lights as
-`quality`, with AgX color, contact-hardening shadows, and short-range ground-truth ambient occlusion
-(GTAO, still a screen-space approximation). It omits the hand-shaped contact overlays. It keeps scene exposure fixed and disables
-temporal AA and temporal dithering. Rendering at the native resolution limits cost
-compared with the 2× supersampling used by `quality` in some scenes.
+`realistic` draws the same pictures as `quality` and never falls back to Classic, so every recorded picture comes from Filament. It uses physically based materials, an HDR environment, AgX color, soft shadows and short-range ground-truth ambient occlusion (GTAO, a screen-space approximation). Exposure stays fixed for each scene, and no effect depends on the previous picture.
 
 For fixed-tick sensor comparisons across hosts, see [RGB-D validation](rgbd-validation.md).
 
 The profile does not change physics, camera calibration, capture ticks, or Classic
 metric depth. Keep lighting assets fixed when training; do not mix this
-profile with `quality`, `fast` or `classic` in a fixed-profile evaluation. Treat CPU
+profile with `fast` or `classic` in a fixed-profile evaluation. Treat CPU
 Vulkan as another candidate for fixed-scene rendering, not a realtime guarantee or
 proof of GPU-equivalent pixels. For exact observations, replay the same recorded
 sensor frames: separate runs can differ slightly even on the same device. To test

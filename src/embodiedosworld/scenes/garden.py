@@ -123,9 +123,9 @@ def exterior(a):
 
 def garden_maps(part, images, key):
     if key == "horizon":
-        from ..rendering.studio import PARK, STUDIO
+        from ..rendering.studio import sky_picture
         from ..rendering.ibl import _radiance
-        hdr = _radiance(PARK if PARK.is_file() else STUDIO)
+        hdr = _radiance(sky_picture())
         images[key] = np.uint8(255*np.clip(hdr*.57, 0, 1))
         part.maps["emissive"] = key
         part.glow = 2.8

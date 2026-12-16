@@ -94,24 +94,22 @@ def test_auto_fallback(monkeypatch, caplog):
         camera._Renderer(sim.model, sim.data)
 
 
-def test_realistic_render_options_use_native_mujoco_settings():
+def test_quality_render_options_use_native_mujoco_settings():
     from mujoco import mjrf
     from embodiedosworld.rendering.filament import _options
 
-    quality, realistic = mjrf.RenderOpts(), mjrf.RenderOpts()
+    quality = mjrf.RenderOpts()
     mjrf.model_render_opts(quality, _options(False, exposure=.05))
-    mjrf.model_render_opts(realistic, _options(False, exposure=.05, realistic=True))
     assert quality.color_grading.tone_mapper == mjrf.ToneMapper.TONE_MAPPER_FILMIC
-    assert realistic.color_grading.tone_mapper == mjrf.ToneMapper.TONE_MAPPER_FILMIC
-    assert realistic.color_grading.exposure == quality.color_grading.exposure
-    assert realistic.color_grading.output_color_space == mjrf.ColorSpace.COLORSPACE_SRGB
-    assert realistic.shadow.type == mjrf.ShadowType.SHADOW_TYPE_SOFT
-    ao = realistic.ambient_occlusion
+    assert quality.color_grading.exposure == pytest.approx(.05)
+    assert quality.color_grading.output_color_space == mjrf.ColorSpace.COLORSPACE_SRGB
+    assert quality.shadow.type == mjrf.ShadowType.SHADOW_TYPE_SOFT
+    ao = quality.ambient_occlusion
     assert ao.type == mjrf.AmbientOcclusionType.AMBIENT_OCCLUSION_TYPE_GROUND_TRUTH
     assert not ao.bent_normals and ao.radius == pytest.approx(.14)
-    assert realistic.dithering.type == mjrf.DitheringType.DITHERING_TYPE_NONE
-    assert not realistic.antialiasing.tsaa_enable and realistic.antialiasing.fxaa_enable
-    assert not realistic.bloom.enable and not realistic.depth_of_field.enable
+    assert quality.dithering.type == mjrf.DitheringType.DITHERING_TYPE_NONE
+    assert not quality.antialiasing.tsaa_enable and quality.antialiasing.fxaa_enable
+    assert not quality.bloom.enable and not quality.depth_of_field.enable
 
 
 def test_realistic_sensor_profile_cannot_silently_fall_back(monkeypatch):
@@ -294,3 +292,20 @@ def test_large_streets_fit_the_classic_renderer(monkeypatch):
     monkeypatch.setattr(camera.mj, "Renderer", lambda model, **options: asked.update(options))
     camera._classic(SimpleNamespace(ngeom=17000))
     assert asked["max_geom"] > 17000
+
+
+def test_depth_leaves_out_only_what_the_camera_cannot_see():
+    from embodiedosworld.simulation import Simulation
+
+    with Simulation("tiago", kitchen="modeled") as sim:
+        sim.step(50)
+        groups = sim.model.geom_group.copy()
+        whole = _classic(sim.model)
+        whole.enable_depth_rendering()
+        for name in ("external", "head_camera"):
+            depth = sim.cameras["head"].render(depth=True) if name == "head_camera" else sim.camera.render(depth=True)
+            whole.update_scene(sim.data, camera=name)
+            assert sim._renderer.classic.scene.ngeom < whole.scene.ngeom
+            np.testing.assert_array_equal(depth, whole.render())
+            np.testing.assert_array_equal(sim.model.geom_group, groups)
+        whole.close()

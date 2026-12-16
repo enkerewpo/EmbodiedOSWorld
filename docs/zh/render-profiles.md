@@ -36,6 +36,64 @@ export EOW_RENDER_PROFILE=realtime-rt EOW_RT_BACKEND=metal-rt
 
 在 WSL2 上使用 `gpu-pbr` 时，还需设置 `EOW_FILAMENT_API=opengl`。`nogpu` 在 Linux 和 WSL2 上需要 OSMesa，在 macOS 上需要软件上下文，在 Windows 上需要 Mesa 软件 OpenGL。
 
+## 选择档位 {#levels}
+
+![同一个厨房由 fast、quality 与 Cycles 渲染的画面](../media/render-levels.jpg)
+
+| 档位 | 适用场景 | 不适用的情况 |
+| --- | --- | --- |
+| `fast` | 实时控制、大量并行运行，以及视觉模型的初步实验 | 需要软阴影或细小的接触细节 |
+| `quality` | 视觉模型的训练与评测，以及演示 | 下表中的帧率无法满足任务要求 |
+| `classic` | 测试、调试，以及无 GPU 的计算机 | 视觉模型需要识别材质或光照 |
+| 光线追踪 | 静态图片 | 需要实时画面，或场景中含有玻璃 |
+| Cycles | 用于发布的图片与视频 | 机器人在测试过程中需要使用该图像 |
+
+`classic` 是 MuJoCo 自带的简易渲染器，以纯色绘制为主，使用单独设置的简单灯光，建模厨房中有部分区域偏暗。所有档位的深度图均由其生成。无 GPU 时，配置 `nogpu` 使用 CPU 运行 `classic`。
+
+同一项实验应始终使用同一档位，不同档位的图像对模型而言是不同的输入。三个实时档位的物理仿真与深度完全相同。
+
+```sh
+EOW_RENDERER=filament EOW_RENDER_QUALITY=fast ./quickstart        # 或 quality
+```
+
+配置 `gpu-fast` 对应 `fast`，`gpu-pbr` 对应 `quality`。`realistic` 的图像与 `quality` 相同，区别在于无法使用 Filament 时直接报错，而不改用 `classic`。
+
+### 各档位的画质参数
+
+| 参数 | `fast` | `quality` | `classic` |
+| --- | --- | --- | --- |
+| 纹理与金属材质 | 有 | 有 | 以纯色为主 |
+| 室内光照 | 太阳、灯具、天空与间接光 | 与 `fast` 相同 | 简单灯光 |
+| 抗锯齿 | FXAA | 4× MSAA 与 FXAA | 无 |
+| 太阳阴影 | 硬阴影，1024 像素 | 软阴影，2048 像素，有吸顶灯的室内为 1024 像素 | 无 |
+| 灯具阴影 | 无 | 有 | 无 |
+| 环境光遮蔽 | 无 | 半径 0.14 m | 无 |
+| 玻璃折射 | 无 | 厨房场景中启用 | 无 |
+
+### 渲染速度
+
+一组图像包含机器人两个相机在 640 × 480 分辨率下的彩色图与深度图。下表为实测的每秒组数，各计算机均使用 GPU，`classic` 亦然。
+
+| 计算机 | 档位 | 桌面 | 建模厨房 | 公寓 | 图书馆 | 街道与办公楼 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Apple M3 | `fast` | 61 | 41 | 53 | 29 | 16 |
+| Apple M3 | `quality` | 45 | 30 | 39 | 25 | 17 |
+| Apple M3 | `classic` | 93 | 30 | 83 | 14 | 3 |
+| GeForce RTX 2060 | `fast` | 127 | 98 | 114 | 93 | 46 |
+| GeForce RTX 2060 | `quality` | 116 | 63 | 79 | 82 | 42 |
+| GeForce RTX 2060 | `classic` | 554 | 360 | 468 | 250 | 109 |
+| DGX Spark (GB10) | `fast` | 62 | 48 | 75 | 64 | 36 |
+| DGX Spark (GB10) | `quality` | 61 | 45 | 52 | 57 | 30 |
+| DGX Spark (GB10) | `classic` | 640 | 422 | 569 | 283 | 91 |
+
+机器人相机通常需要每秒 10 至 30 组图像。实际速度取决于场景、驱动程序和同时运行的其他程序，同一台计算机上的结果也可能相差一倍，建议在自己的计算机上测量：
+
+```sh
+EOW_RENDERER=filament EOW_RENDER_QUALITY=fast uv run python -m scripts.measure_speed --rgbd
+```
+
+首帧需要将纹理传输至 GPU 并计算室内光照，桌面场景约需 2 秒，街道场景最长约需 20 秒。在 Mac 上运行大型场景时，建议选择 `fast`，而不是 `classic`。
+
 ## 确认实际渲染器 {#check-what-ran}
 
 ```sh

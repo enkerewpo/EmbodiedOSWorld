@@ -3,19 +3,17 @@ from types import SimpleNamespace
 
 import mujoco as mj
 import numpy as np
-from PIL import Image
 import pytest
 
 from embodiedosworld.rendering import ibl
-from embodiedosworld.rendering.display import display_rgb, filmic_rgb, filmic_to_agx
+from embodiedosworld.rendering.display import display_rgb, filmic_rgb, to_agx
 from embodiedosworld.rendering.filament import _cut, _options
 from embodiedosworld.rendering.studio import Part
 
 
 @pytest.mark.parametrize("fast", [False, True])
-@pytest.mark.parametrize("realistic", [False, True])
-def test_render_options_disable_headlight(fast, realistic):
-    model = _options(fast, exposure=1.65, realistic=realistic)
+def test_render_options_disable_headlight(fast):
+    model = _options(fast, exposure=1.65)
     assert model.numeric("filament.fallback.head_light_intensity").data[0] == 0
     assert model.numeric("filament.cg.exposure").data[0] == pytest.approx(1.65)
 
@@ -25,7 +23,7 @@ def test_filmic_round_trip_matches_agx(look):
     rng = np.random.default_rng(17)
     # Neutral and moderately saturated surfaces across shadows and highlights.
     linear = np.geomspace(.001, 12., 256)[None, :, None]*rng.uniform(.5, 1., (8, 256, 3))
-    actual = np.asarray(Image.fromarray(filmic_rgb(linear)).filter(filmic_to_agx(look)))
+    actual = to_agx(filmic_rgb(linear), look)
     expected = display_rgb(linear, look=look)
     assert np.abs(actual.astype(float)-expected).mean() <= 1.
 

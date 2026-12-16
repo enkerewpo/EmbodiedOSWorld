@@ -8,10 +8,9 @@ from mujoco.rendering.filament.renderer import Renderer, View
 import numpy as np
 from PIL import Image
 
-from .display import CONTRAST, filmic_to_agx
+from .display import CONTRAST, filmic_to_agx, to_agx
 from .ibl import cubemap, intensity, sky, surroundings
 from .lighting import build_lighting
-from . import contact
 from .lightmap import PROBE
 from .export import _round_mesh
 from .studio import detail, parts, real_room, modeled
@@ -91,24 +90,19 @@ def _texture(ctx, kind, pixels):
     return tex
 
 
-def _options(fast, exposure=0., *, realistic=False):
+def _options(fast, exposure=0.):
     # Configure a separate, empty model. These custom values belong only
     # to Studio and must never affect physics, depth or recorded models.
     text = {"cg.tone_mapping": "filmic", "cg.output_color_space": "srgb",
-            "shadows.type": "hard" if fast else "soft", "ao.quality": "high",
-            "ao.upsampling": "high", "dithering.type": "none"}
+            "shadows.type": "hard" if fast else "soft", "ao.type": "ground_truth", "ao.quality": "high",
+            "ao.upsampling": "high", "ao.low_pass_filter": "high", "dithering.type": "none"}
     # MuJoCo adds a headlight of its own unless its brightness is zero.
+    # Short-range ambient occlusion: distant walls must not act like
+    # contact shadows. Bent normals stay off: they turn steel black.
+    # Temporal anti-aliasing would make a picture depend on the one before.
     numeric = {"cg.exposure": exposure, "cg.contrast": CONTRAST, "fallback.head_light_intensity": 0,
-               "ao.enabled": int(not fast), "ao.radius": .3, "ao.power": 1., "ao.strength": 1.,
-               "ao.ssct": 0, "reflections.enabled": int(not fast), "aa.fxaa": 1}
-    if realistic:
-        # Keep highlights and material colors usable by a perception model.
-        # Retain the shared display transform without camera blur or
-        # history-dependent pixel effects.
-        text.update({"ao.type": "ground_truth", "ao.low_pass_filter": "high"})
-        # Short-range ambient occlusion: distant walls must not act like
-        # contact shadows. Bent normals stay off: they turn steel black.
-        numeric.update({"ao.radius": .14, "ao.power": 1.25, "ao.strength": .9, "aa.tsaa": 0})
+               "ao.enabled": int(not fast), "ao.radius": .14, "ao.power": 1.25, "ao.strength": .9,
+               "ao.ssct": 0, "aa.fxaa": 1, "aa.tsaa": 0}
     fields = "".join(f'<{tag} name="filament.{key}" data="{value}"/>'
                      for tag, values in (("text", text), ("numeric", numeric))
                      for key, value in values.items())
@@ -201,39 +195,34 @@ class Filament:
         if self.preset not in ("quality", "fast", "realistic"):
             raise ValueError("EOW_RENDER_QUALITY must be quality, fast or realistic")
         self.fast = fast = self.preset == "fast"
-        self.realistic = self.preset == "realistic"
         from ..camera import BACKEND
         api = getattr(rf.GraphicsApi, "GRAPHICS_API_" + BACKEND.upper())
         ctx = rf.Context(rf.ContextConfig(graphics_api=api))
         device = mj.MjrRendererInfo()
         ctx.get_renderer_info(device)
         self.api, self.device = device.backend, device.renderer
-        if self.realistic and self.api != BACKEND:
+        if self.preset == "realistic" and self.api != BACKEND:
             raise RuntimeError(f"Realistic RGB requires {BACKEND}; Filament started with {self.api}")
         self.renderer = Renderer(ctx)
         scene = self.renderer.scene("lab")
         self.room = real_room(model)
         from ..scenes import environments
         self.space = environments.layout(model)
-        self.kitchen = kitchen = modeled(model)
-        # Fast uses the room panorama for gloss without tracing reflections
-        # in screen space. Retain live reflections for the other scenes.
-        self.reflections = not (kitchen and fast)
+        self.kitchen = modeled(model)
         self.rig = build_lighting(model, data)
-        self.display = filmic_to_agx(self.rig.look)
-        self.settings = _options(fast, self.rig.exposure, realistic=self.realistic)
+        filmic_to_agx(self.rig.look)  # Build the table now, not in the first picture.
+        self.settings = _options(fast, self.rig.exposure)
         scene.configure_from_model(self.settings)
         self.msaa = 1 if fast else 4
         scene.set_msaa(self.msaa)
-        # Modeled rooms retain FXAA and quality 4x MSAA at output resolution.
-        # Avoid a second 4x increase in pixel and readback cost from supersampling.
-        self.scale = 1 if fast or kitchen or self.realistic else 2
-        self.buffer = np.empty((height*self.scale, width*self.scale, 3), np.uint8)
+        self.scale = 1
+        self.buffer = np.empty((height, width, 3), np.uint8)
         self.renderer.target("rgb", self.buffer, _PF.PIXEL_FORMAT_RGB8)
         self.objects = []
         self.cloth = []
         self.water = self.surface = self.glass = None
         self.glass_eye = None
+        self.posed = None
         self.fixed = []
         draws, images = parts(model)
         outside = sky(self.rig)
@@ -249,7 +238,6 @@ class Filament:
         scene.set_skybox(self.textures["sky"])
         self._fresnel()
         self._fill(model, data, draws, images)
-        self._contact_shadows(model, data)
         self._light()
 
     def _prepare(self, model, data, draws, images, floor):
@@ -329,22 +317,6 @@ class Filament:
             material = rf.Material(color=model.flex_rgba[i], roughness=.85)
             self.cloth.append((i, *self._add(_cloth_mesh(model, data, i), material)))
 
-    def _contact_shadows(self, model, data):
-        self.contacts = self.base = None
-        # Realistic uses scene shadow maps and GTAO; do not add a second,
-        # hand-shaped dark overlay under the very same objects.
-        if self.room and not (self.fast or self.realistic) and mj.mj_name2id(
-                model, mj.mjtObj.mjOBJ_GEOM, "table") >= 0:
-            self.contacts = contact.Contacts(model)
-            self.contact_map = self._shadow(contact.plane(self.contacts.center, self.contacts.size),
-                                            self.contacts.mask(data))[1]
-            if mj.mj_name2id(model, mj.mjtObj.mjOBJ_CAMERA, "head_camera") >= 0:
-                v = np.linspace(-.48, .48, 192)
-                radius = np.hypot(v, v[:, None])
-                mask = np.clip(1.2*np.exp(-(radius/.292)**4), 0, 1)
-                self.base = self._shadow(contact.plane([0., 0., model.geom("floor").pos[2]],
-                                                       [.48, .48]), (mask*255).astype("uint8"))[0]
-
     def _light(self):
         """The lamps, sun and sky that Cycles and the ray tracers use."""
         ctx, scene = self.renderer.context, self.renderer.scene("lab")
@@ -357,11 +329,13 @@ class Filament:
             scene.add_light(light)
             self.lights.append(light)
 
+        # All shadow maps get the size of the largest one, so a room with lamps keeps the sun's small.
+        sun_only = all(light.kind in ("sun", "rectangle") for light in self.rig.lights)
         for light in self.rig.lights:
             if light.kind == "sun":
                 # Four times the sun's radius gives the soft edges Cycles has under a tree.
                 add(rf.LightType.LIGHT_DIRECTIONAL, light.power, light.color, light.position, light.direction,
-                    cast_shadow=True, bulb_radius=4*np.tan(light.angle/2), shadow_map_size=1024 if self.fast else 2048)
+                    cast_shadow=True, bulb_radius=4*np.tan(light.angle/2), shadow_map_size=2048 if sun_only and not self.fast else 1024)
             else:
                 # The cone stands in for the cosine of a flat lamp and for the opal's profile.
                 add(rf.LightType.LIGHT_SPOT, intensity(light, 1.), light.color, light.position, light.direction,
@@ -376,15 +350,6 @@ class Filament:
                                                   format=_PF.PIXEL_FORMAT_R8))
         self._update_mask(tex, pixels)
         return tex
-
-    def _shadow(self, mesh, pixels):
-        tex = self._mask_texture(pixels)
-        mat = rf.Material(color=[.001, .001, .001, .76], roughness=1.)
-        mat.opacity_texture = tex
-        self.textures[("contact", len(self.fixed))] = tex
-        draw = self._add(mesh, mat, transparent=True)
-        self.fixed.append(draw)
-        return draw[0], tex
 
     @staticmethod
     def _update_mask(texture, pixels):
@@ -432,17 +397,15 @@ class Filament:
                                        transparent=True)
 
     def render(self, data, camera, liquid=None, *, before_retry=None):
+        # Most of a street stands still, so pass on only the poses that changed.
+        poses = np.hstack((data.geom_xpos, data.geom_xmat))
+        moved = np.ones(len(poses), bool) if self.posed is None else (poses != self.posed).any(axis=1)
+        self.posed = poses
         for i, obj, _, _ in self.objects:
-            obj.set_pose(data.geom_xpos[i], data.geom_xmat[i])
+            if moved[i]:
+                obj.set_pose(data.geom_xpos[i], data.geom_xmat[i])
         for i, _, gpu, _ in self.cloth:
             _upload(self.renderer.context, _cloth_mesh(self.model, data, i), gpu)
-        if self.contacts:
-            mask = self.contacts.mask(data)
-            if mask is not None:
-                self._update_mask(self.contact_map, mask)
-        if self.base is not None:
-            x, y, _ = data.body("base_link").xpos
-            self.base.set_pose([x, y, 0.], np.eye(3).ravel())
         i = self.model.camera(camera).id
         eye = data.cam_xpos[i]
         if self.glass is not None:
@@ -469,11 +432,11 @@ class Filament:
             frustum_far=far,
         )
         optics = None
-        if self.optics and (not self.space or self.reflections):
+        if self.optics:
             optics = self.optics.prepare(self.buffer, data, i, near, self.model.cam_fovy[i],
                                          self.surface)
         view = View("lab", "rgb", camera=cam, post_processing=True,
-                    skybox=True, haze=False, shadows=True, reflections=self.reflections)
+                    skybox=True, haze=False, shadows=True, reflections=False)
         # In these daylight views neither edge can be a cleared scanline.
         # Some Vulkan readbacks have a zero prefix even for a stationary
         # scene. Resubmit only the draw, with the same pose, masks and time.
@@ -484,7 +447,7 @@ class Filament:
             self.renderer.render([view])
         # Sensor callers may retain an image across draws of another camera.
         if optics is not None:
-            picture = Image.fromarray(self.optics.resolve(self.buffer, optics))
+            picture = self.optics.resolve(self.buffer, optics)
         else:
-            picture = Image.fromarray(self.buffer).reduce(self.scale)
-        return np.array(picture.filter(self.display))
+            picture = self.buffer
+        return to_agx(picture, self.rig.look)

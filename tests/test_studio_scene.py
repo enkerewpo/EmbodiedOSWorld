@@ -1,9 +1,7 @@
 """Renderer-only geometry, material and opacity invariants."""
-import mujoco as mj
 import numpy as np
 import pytest
 
-from embodiedosworld.rendering.contact import Contacts
 from embodiedosworld.scenes.kitchen_assets import root
 from embodiedosworld.rendering.studio import PARK, detail, parts
 from embodiedosworld.simulation import Simulation
@@ -30,19 +28,6 @@ def test_finishes(kitchen):
         assert 0 <= faces.min() <= faces.max() < len(p)
         assert 0 <= part.rough <= 1 and 0 <= part.metal <= 1
         assert all(images[key].size for key in part.maps.values())
-
-
-def test_grasp_removes_contact(kitchen):
-    m, d = kitchen.model, kitchen.data
-    contact = Contacts(m)
-    at_rest = contact.mask(d)
-    assert contact.mask(d) is None
-    joint = m.body("cup").jntadr[0]
-    d.qpos[m.jnt_qposadr[joint]+2] += .18
-    mj.mj_forward(m, d)
-    lifted = contact.mask(d)
-    assert lifted.sum() < at_rest.sum()
-    assert np.all(lifted <= at_rest)
 
 
 def test_studio_options():

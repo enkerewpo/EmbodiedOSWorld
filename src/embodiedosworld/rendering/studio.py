@@ -4,6 +4,7 @@ The physical model remains the source of every articulated transform. The
 window, trim and dressing are visual details, outside the manipulation area.
 """
 from dataclasses import dataclass, field
+import logging
 from pathlib import Path
 
 import mujoco as mj
@@ -22,6 +23,16 @@ PANEL = (.097, .184, .16, 1)
 TRIM = (.155, .255, .226, 1)
 SUN = (-1., .36, -.47)
 LAMPS = [(-1.34, .33, 2.79), (.62, -.67, 2.79)]
+
+
+def sky_picture():
+    """The park around every scene, downloaded once. Without a network, an indoor picture."""
+    from ..blocks.store import fetch
+    try:
+        return PARK if PARK.is_file() else fetch(SKY)
+    except ValueError as error:
+        logging.getLogger(__name__).warning("No picture of the sky, so an indoor one takes its place. %s", error)
+        return STUDIO
 
 
 @dataclass

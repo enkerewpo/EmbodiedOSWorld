@@ -1,14 +1,14 @@
 # 渲染
 
-切换渲染器只改变图像，不改变物理仿真。请按[设置表](render-profiles.md#setup)选择配置，再检查实际使用的后端。
+切换渲染器只改变图像，不改变物理仿真。画质与速度见[档位选择](render-profiles.md#levels)。请按[设置表](render-profiles.md#setup)选择配置，再检查实际使用的后端。
 
 | 渲染器 | 图像 | 需求 | 用途与限制 |
 | --- | --- | --- | --- |
 | Classic | 纯色 | 软件 OpenGL，无需 GPU | 测试与开发 |
 | Filament | 含纹理、反射和阴影的光栅 RGB；Classic 深度 | 可用的图形后端 | 训练与评估图像 |
-| [Metal RT](render-profiles.md#what-works-today) | 实验性 RGB-D，支持纹理、软阴影和一次反弹 | Apple M3 或更新芯片，并通过后端探测 | 不含玻璃的场景，例如桌面和公寓 |
+| [Metal RT](render-profiles.md#what-works-today) | 实验性 RGB-D，支持纹理、软阴影和最多四次反弹 | Apple M3 或更新芯片，并通过后端探测 | 不含玻璃的场景，例如桌面和公寓 |
 | [Vulkan RT](render-profiles.md#what-works-today) | 实验性 RGB-D | 支持 Vulkan RT 的 GPU 和驱动 | 可在 Linux 编译，尚未在实体 GPU 测试 |
-| [NVIDIA OVRTX](render-profiles.md#what-works-today) | 实验性 RGB-D；场景转换支持纹理和玻璃 | 原生 Linux 上受支持的 RTX GPU | 尚未在实体 RTX GPU 测试；包含离线 PathTracing |
+| [NVIDIA OVRTX](render-profiles.md#what-works-today) | 实验性 RGB-D；场景转换支持纹理和玻璃 | 原生 Linux 上受支持的 RTX GPU | 已在 RTX 2060 上测试；包含离线 PathTracing |
 | [Cycles](replay.md) | 路径追踪 | Blender | 图片与视频 |
 
 | Filament | Cycles |
@@ -42,8 +42,8 @@ with Simulation("panda") as sim:
 | --- | --- | --- |
 | Classic | `EOW_RENDERER=classic` | 不启用 Filament 特效。Linux 下可用 `MUJOCO_GL=osmesa` 进行无 GPU 软件渲染。 |
 | Filament 快速 | `EOW_RENDERER=filament EOW_RENDER_QUALITY=fast` | 原始分辨率、1× MSAA、硬阴影。 |
-| Filament 高质量 | `EOW_RENDERER=filament EOW_RENDER_QUALITY=quality` | 4× MSAA、软阴影。建模房间使用原始分辨率，其他场景先按宽高各 2 倍绘制再降采样。 |
-| Filament 拟真（实验性） | `EOW_RENDERER=filament EOW_RENDER_QUALITY=realistic` | 原始分辨率、4× MSAA、AgX 色调映射、软阴影和近距离环境光遮蔽。作用于模型接收的 RGB，不只用于预览。 |
+| Filament 高质量 | `EOW_RENDERER=filament EOW_RENDER_QUALITY=quality` | 原始分辨率、4× MSAA、软阴影和近距离环境光遮蔽。 |
+| Filament 高质量（不回退） | `EOW_RENDERER=filament EOW_RENDER_QUALITY=realistic` | 图像与 `quality` 相同；无法使用 Filament 时直接报错，不改用 Classic。 |
 
 `auto` 检查可用性，不测速度。若传入非空 `domain` 或显式指定 `camera_width`，即使请求 Filament 也会用 Classic；`realistic` 不会回退，而会直接报错。worker 将实际配置写入 `result.json` 的 `rendering` 字段。使用 Filament 时，除画质外还需核对设备、天空文件名和原生光学特效是否可用。这些信息不等于素材哈希，也不能证明逐像素一致。应固定素材、相机采样频率和时钟模式，用相同位姿跨机器验证后再合并结果。若要求输入逐字节一致，可在开环测试中回放同一份传感器数据。在线策略共用一台渲染主机可减少差异，但动作分叉后不能保证观测相同。
 
@@ -64,11 +64,11 @@ MUJOCO_GL=egl EGL_PLATFORM=surfaceless \
   EOW_RENDERER=filament EOW_RENDER_QUALITY=realistic ./quickstart
 ```
 
-拟真档沿用高质量档的 PBR 材质、HDR 环境和光源，采用 AgX 色调映射。阴影随遮挡距离自然过渡，并用短距离 GTAO（仍是屏幕空间近似）遮蔽局部环境光。该档位不叠加手工绘制的接触阴影。各场景保持固定曝光，不启用时序抗锯齿或时序抖动。原始分辨率保留 4× MSAA，避免部分场景使用 2× 超采样的开销。
+`realistic` 的图像与 `quality` 相同，但不会回退到 Classic，因此记录的每张图像均由 Filament 生成。该配置采用 PBR 材质、HDR 环境、AgX 色调映射、软阴影和近距离 GTAO（屏幕空间近似）。各场景的曝光固定，所有效果均不依赖上一帧。
 
 跨机器比较固定采样 tick 的传感器帧，见 [RGB-D 验证](rgbd-validation.md)。
 
-该档位不改变物理、相机标定、采样 tick 或 Classic 米制深度。训练时应固定光照资源；要求观测条件一致的评测不要混用其他档位。CPU 软件 Vulkan 可作为离线渲染候选，但不能保证实时，也不能保证与 GPU 逐像素相同。即使是同一设备，不同进程也可能出现少量 RGB 差异；要求输入完全相同应回放同一份传感器帧。可用 `EOW_RENDERER=filament uv run pytest -q tests/test_render.py -k realistic` 对照运动目标的 RGB 与深度。
+该档位不改变物理、相机标定、采样 tick 或 Classic 米制深度。训练时应固定光照资源；要求观测条件一致的评测不要与 `fast` 或 `classic` 混用。CPU 软件 Vulkan 可作为离线渲染候选，但不能保证实时，也不能保证与 GPU 逐像素相同。即使是同一设备，不同进程也可能出现少量 RGB 差异；要求输入完全相同应回放同一份传感器帧。可用 `EOW_RENDERER=filament uv run pytest -q tests/test_render.py -k realistic` 对照运动目标的 RGB 与深度。
 
 这是实时光栅化 PBR，并非 Isaac Sim RTX 或路径追踪。仅在 RGB 中出现的装饰，以及反射、玻璃和液体近似，都可能与深度不一致。用于验证实机迁移前，应与相同位姿的实拍或路径追踪结果做对照。
 

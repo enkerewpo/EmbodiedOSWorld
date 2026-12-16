@@ -97,7 +97,6 @@ Everything moves by contact and friction, within the joint and torque limits tha
 - The robot gets the places of the lever, the buttons and the parcel from the simulator, and also the height of the ground. A real robot would have to find them with its cameras. The route is written in the example.
 - The parcel is a narrow box of 350 g. The gripper opens 7 cm.
 - The elevator has an additional panel with its buttons at 1.0 m. Accessibility rules limit the height of elevator buttons for wheelchair users, in the US to 1.22 m. The hall button keeps its usual 1.12 m.
-- The box of the locker stays open for 25 seconds. The default is 10.
 
 [`go2_piper_skills.py`](../src/embodiedosworld/robots/go2_piper_skills.py) contains the single steps for use in your own scenes.
 

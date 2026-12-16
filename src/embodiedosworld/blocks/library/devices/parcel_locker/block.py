@@ -3,10 +3,9 @@ from embodiedosworld.blocks.shapes import trim
 
 
 class ParcelLocker(Block):
-    """Parcel lockers. Press the number on the panel and that door springs open."""
+    """Parcel lockers. Press the number on the panel and that door springs open. Push it to close it."""
     columns = 4
     rows = 4
-    hold = 10.  # seconds until an open door closes by itself
 
     @property
     def size(self):
@@ -58,17 +57,20 @@ class ParcelLocker(Block):
             column, row = (n-1) % 4, (n-1)//4
             x, z = -.135+.095*column, 1.18-.085*row
             self.keys[n] = desk.button(f"key_{n}", (x, -.006, z), n, radius=.013, color="green")
-        self.opened = {}
+        self.latest, self.wide = None, set()
         self.state = dict(open=[])
 
     def step(self):
         for n, key in self.keys.items():
+            door = self.doors[n]
             if key.pressed:
-                self.opened[n] = self.time
-            is_open = self.time-self.opened.get(n, -1e9) < self.hold
-            self.doors[n].target = 1.8 if is_open else 0.
-            key.light.on = is_open
+                door.target, self.latest = 1.8, n
+            elif door.position > 1.5:
+                self.wide.add(n)
+            elif n in self.wide and door.position < 1.2:
+                door.target = 0.
+                self.wide.remove(n)
+            key.light.on = door.target > 0
         shown = [n for n, door in self.doors.items() if door.position > .3]
-        latest = max(self.opened, key=self.opened.get, default=None)
-        self.shown.show(f"{latest:02d}" if latest in shown else "--")
+        self.shown.show(f"{self.latest:02d}" if self.latest in shown else "--")
         self.state = dict(open=shown)

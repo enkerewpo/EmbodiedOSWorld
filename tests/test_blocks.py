@@ -153,6 +153,22 @@ def test_washing_machine_locks_its_door_during_the_wash():
         assert pull() == "open"
 
 
+def test_locker_door_stays_open_until_it_is_pushed_shut():
+    scene = dict(schema="scene.v1", ground="paving", blocks=[dict(block="parcel_locker", name="it", at=[2, 0])])
+    with Simulation("tiago", scene=scene) as sim:
+        def push(part, force, ticks):
+            sim.data.qfrc_applied[sim.model.joint(f"it:{part}").dofadr[0]] = force
+            sim.step(ticks)
+            sim.data.qfrc_applied[:] = 0
+
+        push("key_1", 4, 150)
+        sim.step(20000)
+        assert sim.blocks["it"].state["open"] == [1]
+        push("door_1", -6, 900)
+        sim.step(4000)
+        assert sim.blocks["it"].state["open"] == []
+
+
 def test_one_object_of_a_model_beside_the_block(tmp_path):
     picture = io.BytesIO()
     Image.new("RGB", (2, 2), (200, 30, 20)).save(picture, "PNG")

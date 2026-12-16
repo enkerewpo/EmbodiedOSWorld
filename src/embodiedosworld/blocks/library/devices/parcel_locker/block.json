@@ -11,7 +11,7 @@
   },
   "actions": {
     "key_7": {
-      "description": "opens door 7 for ten seconds",
+      "description": "opens door 7, which stays open until something pushes it shut",
       "result": {
         "open": [
           7

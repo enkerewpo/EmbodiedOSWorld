@@ -89,7 +89,8 @@ def find(picture, color):
     image = Image.fromarray(picture.rgb).convert("HSV")
     hue, strength, light = np.moveaxis(np.int16(image), 2, 0)
     near = abs((hue - color + 128) % 256 - 128) < 8
-    rows, columns = np.nonzero(near & (strength > 130) & (light > 70))
+    on_table = picture.depth < 2  # m, so grass in the background is left out
+    rows, columns = np.nonzero(near & on_table & (strength > 130) & (light > 70))
     points = np.array([picture.point(u, v)
                        for u, v in zip(columns, rows)])
     low, high = points[:, 2].min(), points[:, 2].max()

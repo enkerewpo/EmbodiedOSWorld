@@ -1,5 +1,6 @@
 """Pinhole RGB-D. Optical axes are right, down, forward."""
 from functools import cache
+from contextlib import nullcontext
 import logging
 import os
 import platform
@@ -17,6 +18,8 @@ def _wsl2():
 
 
 def _filament_api():
+    if os.environ.get("EOW_RENDER_PROFILE") == "nogpu" and sys.platform == "linux":
+        return "vulkan"
     # WSLg exposes hardware OpenGL via the Windows host's D3D driver.
     default = "opengl" if sys.platform == "darwin" or _wsl2() else "vulkan"
     api = os.environ.get("EOW_FILAMENT_API", default)
@@ -127,12 +130,12 @@ def _would_hang():
 
 
 @cache
-def _filament_error():
+def _filament_error(cpu_drivers=None):
     """A failed native driver initialization can abort instead of raising."""
     probe = """
+from embodiedosworld.camera import BACKEND
 import mujoco as mj
 from mujoco import mjrf as rf
-from embodiedosworld.camera import BACKEND
 ctx = rf.Context(rf.ContextConfig(graphics_api=getattr(rf.GraphicsApi, 'GRAPHICS_API_' + BACKEND.upper())))
 info = mj.MjrRendererInfo()
 ctx.get_renderer_info(info)
@@ -240,19 +243,34 @@ class _Renderer:
         if mode not in ("auto", "filament", "classic"):
             raise ValueError("EOW_RENDERER must be auto, filament or classic")
         if mode != "classic":
-            error = ("On a Mac, Filament needs the main thread" if _would_hang() else _filament_error())
-            if not error:
-                try:
-                    from .rendering.filament import Filament
-                    self.filament = Filament(model, data, *self.size, preset=preset)
-                except (ImportError, RuntimeError) as exc:
-                    if mode == "filament":
-                        raise
-                    error = str(exc)
-            if error:
-                if mode == "filament":
-                    raise RuntimeError(error)
-                logging.getLogger(__name__).warning("%s. Using classic RGB-D.", error)
+            from .rendering.rt_config import nogpu_vulkan_environment
+            scope = nogpu_vulkan_environment() if self.profile == "nogpu" else nullcontext(True)
+            with scope as available:
+                if not available:
+                    error = "nogpu lavapipe driver is no longer available"
+                elif _would_hang():
+                    error = "On a Mac, Filament needs the main thread"
+                elif self.profile == "nogpu":
+                    # Do not reuse a GPU probe result for a different CPU ICD.
+                    drivers = tuple(os.environ.get(key) for key in ("VK_DRIVER_FILES", "VK_ICD_FILENAMES"))
+                    error = _filament_error(drivers)
+                else:
+                    error = _filament_error()
+                if not error:
+                    try:
+                        from .rendering.filament import Filament
+                        self.filament = Filament(model, data, *self.size, preset=preset)
+                    except (ImportError, OSError, RuntimeError) as exc:
+                        self.filament = None
+                        if isinstance(exc, OSError) and self.profile != "nogpu":
+                            raise
+                        if mode == "filament" and self.profile != "nogpu":
+                            raise
+                        error = str(exc)
+                if error:
+                    if mode == "filament" and self.profile != "nogpu":
+                        raise RuntimeError(error)
+                    logging.getLogger(__name__).warning("%s. Using classic RGB-D.", error)
 
     @staticmethod
     def _create_rt(config, model, data, size):
@@ -306,12 +324,6 @@ class _Renderer:
                                      "Update the Windows GPU driver and WSL, or select nogpu.")
         if not depth:
             self.classic.update_scene(data, camera=name)
-            from .rendering.classic import apply_classic
-            from .rendering.lighting import build_lighting, build_display_settings
-            if not hasattr(self, "_classic_lighting"):
-                self._classic_lighting = build_lighting(self.model, data)
-                self._classic_display = build_display_settings(self.model)
-            apply_classic(self.classic.scene, self._classic_lighting, self._classic_display)
             return self.classic
         # Depth has no shadows or reflections, so leave out what the camera cannot see.
         groups = self.model.geom_group.copy()
@@ -491,6 +503,9 @@ class Camera:
                        width=self.width, height=self.height, depth="classic", **renderer.classic_info)
         if renderer.profile is not None:
             profile["profile"] = renderer.profile
+        if renderer.profile == "nogpu":
+            profile["software"] = True
+            profile["software_backend"] = "lavapipe" if filament is not None else "classic"
         if renderer.profile == "nogpu" and "llvmpipe" in (profile.get("classic_device") or "").lower():
             if threads := os.environ.get("LP_NUM_THREADS"):
                 profile["llvmpipe_threads"] = int(threads) if threads.isdecimal() else threads

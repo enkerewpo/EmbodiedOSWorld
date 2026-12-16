@@ -46,13 +46,8 @@ class Plane:
         self.pool = stack.enter_context(ThreadPoolExecutor(1))
         self.renderer = self.pool.submit(_classic, model).result()
         stack.callback(self.close)
-        self.depth = depth
         if depth:
             self.renderer.enable_depth_rendering()
-        else:
-            from ..rendering.lighting import build_lighting, build_display_settings
-            self.lighting = build_lighting(model)
-            self.display = build_display_settings(model)
 
     def close(self):
         self.pool.submit(self.renderer.close).result()
@@ -61,9 +56,6 @@ class Plane:
         # mjv_updateScene borrows the mjData stack. Only the simulation thread
         # may touch it. The GL pass reads its own completed MjvScene.
         self.renderer.update_scene(data, camera=self.name)
-        if not self.depth:
-            from ..rendering.classic import apply_classic
-            apply_classic(self.renderer.scene, self.lighting, self.display)
         return self.pool.submit(self.draw)
 
     def draw(self):

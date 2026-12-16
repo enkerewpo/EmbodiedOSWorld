@@ -11,6 +11,19 @@ def _software_threads():
     return max(1, min(8, cpus - 1))
 
 
+def _load_osmesa():
+    # PyOpenGL shares the symbols of OSMesa with the whole process. They replace those of lavapipe, which is
+    # Mesa too, and the driver crashes.
+    import ctypes
+    from unittest.mock import patch
+    _os.environ["PYOPENGL_PLATFORM"] = "osmesa"
+    with patch.object(ctypes, "RTLD_GLOBAL", ctypes.RTLD_LOCAL):
+        try:
+            import OpenGL.platform  # noqa: F401
+        except ImportError:
+            pass  # MuJoCo reports the missing library when it draws.
+
+
 # Apply explicit profiles before MuJoCo (including standalone SDK callers).
 _profile = _os.getenv("EOW_RENDER_PROFILE")
 if _profile == "nogpu":
@@ -19,6 +32,7 @@ if _profile == "nogpu":
         _os.environ["LP_NUM_THREADS"] = str(_software_threads())
     if _sys.platform == "linux":
         _os.environ["MUJOCO_GL"] = "osmesa"
+        _load_osmesa()
     elif _sys.platform == "win32":
         _os.environ["MUJOCO_GL"] = "wgl"
         _os.environ["GALLIUM_DRIVER"] = "llvmpipe"

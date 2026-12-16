@@ -242,6 +242,9 @@ def _furnish(spec, station, floor, custom, scene, kitchen, legacy_objects):
     elif kitchen in ("real", "modeled"):
         from .kitchen import add_real
         add_real(spec, station, modeled=kitchen == "modeled", legacy_objects=legacy_objects)
+        if kitchen == "modeled":
+            from .environments import daylight
+            daylight(spec)
     elif kitchen:
         from .kitchen import add
         add(spec, station)
@@ -296,7 +299,7 @@ def build(name="panda", particles=0, radius=.005, cloth=False, kitchen=False,
     world.add_camera(name="external", pos=origin+[.77, -1., .85],
                      xyaxes=[1, .85, 0, -.85*.65, .65, .85**2+1], fovy=46)
     # Apple's OpenGL turns every surface behind a spot light black, walls included.
-    lamp = dict(cutoff=180, diffuse=[.33]*3) if scene else {}
+    lamp = dict(cutoff=180, diffuse=[.33]*3) if scene or furnished else {}
     world.add_light(pos=origin+[.35, -.4, 1.25], dir=[-.35, .4, -1], castshadow=False, **lamp)
     if domain:
         if name != "panda" or (kitchen is not True and not legacy_objects) or particles or cloth:

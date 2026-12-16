@@ -1,5 +1,6 @@
 """Resolve rendering profiles without importing a renderer. Ray tracing is opt-in."""
 from collections.abc import Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from functools import cache
 from importlib import import_module
@@ -52,7 +53,67 @@ def resolve_render_config(env: Mapping[str, str] | None = None) -> RenderConfig:
              "gpu-pbr": ("filament", "realistic")}
     if profile not in modes:
         raise ValueError(f"EOW_RENDER_PROFILE must be one of {', '.join(PROFILES)}; got {profile!r}")
+    if profile == "nogpu" and lavapipe_icds(env):
+        return RenderConfig(profile, "filament", "fast")
     return RenderConfig(profile, *modes[profile])
+
+
+def _lavapipe_manifest(path: Path) -> bool:
+    """Recognize Mesa's CPU ICD by its library, independent of manifest naming."""
+    try:
+        library = json.loads(path.read_text(encoding="utf-8"))["ICD"]["library_path"]
+        name = Path(library).name.lower()
+        return "vulkan_lvp" in name or "lavapipe" in name
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
+def lavapipe_icds(env: Mapping[str, str] | None = None) -> tuple[str, ...]:
+    """Find a CPU-only Vulkan driver set without changing caller overrides."""
+    env = os.environ if env is None else env
+    if sys.platform != "linux":
+        return ()
+    # Validate both overrides when supplied: older loaders only honor the old
+    # variable. An empty or mixed list cannot guarantee CPU-only selection.
+    selected = ()
+    for key in ("VK_DRIVER_FILES", "VK_ICD_FILENAMES"):
+        if key in env:
+            paths = env[key].split(os.pathsep)
+            if not all(paths) or not all(_lavapipe_manifest(Path(p)) for p in paths):
+                return ()
+            selected = selected or tuple(paths)
+    if selected:
+        return selected
+    home = Path(env.get("HOME", str(Path.home())))
+    roots = [Path(env.get("XDG_CONFIG_HOME", str(home / ".config"))),
+             *(Path(p) for p in env.get("XDG_CONFIG_DIRS", "/etc/xdg").split(os.pathsep) if p),
+             Path("/etc"), Path(env.get("XDG_DATA_HOME", str(home / ".local/share"))),
+             *(Path(p) for p in env.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(os.pathsep) if p)]
+    for root in roots:
+        for manifest in sorted((root / "vulkan/icd.d").glob("*.json")):
+            if _lavapipe_manifest(manifest):
+                return (str(manifest),)
+    return ()
+
+
+@contextmanager
+def nogpu_vulkan_environment():
+    """Restrict driver loading for this context without affecting later profiles."""
+    keys = ("VK_DRIVER_FILES", "VK_ICD_FILENAMES")
+    previous = {key: os.environ.get(key) for key in keys}
+    paths = lavapipe_icds()
+    try:
+        if paths and not any(key in os.environ for key in keys):
+            # Set both for old and new Vulkan loaders.
+            for key in keys:
+                os.environ[key] = os.pathsep.join(paths)
+        yield bool(paths)
+    finally:
+        for key, value in previous.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
 
 
 def _check_backend(backend):

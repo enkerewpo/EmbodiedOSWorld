@@ -47,7 +47,7 @@ with Simulation("panda") as sim:
 
 `auto` 检查可用性，不测速度。若传入非空 `domain` 或显式指定 `camera_width`，即使请求 Filament 也会用 Classic；`realistic` 不会回退，而会直接报错。worker 将实际配置写入 `result.json` 的 `rendering` 字段。使用 Filament 时，除画质外还需核对设备、天空文件名和原生光学特效是否可用。这些信息不等于素材哈希，也不能证明逐像素一致。应固定素材、相机采样频率和时钟模式，用相同位姿跨机器验证后再合并结果。若要求输入逐字节一致，可在开环测试中回放同一份传感器数据。在线策略共用一台渲染主机可减少差异，但动作分叉后不能保证观测相同。
 
-Linux 无 GPU 基线可用 `MUJOCO_GL=osmesa EOW_RENDERER=classic ./quickstart`。GPU 组单独固定 Filament 高质量档，并验证每台机器都能达到时限。初始化 Classic 后会记录其上下文（包括用于深度图时）。`classic_device` 在 EGL 或 OSMesa 下尽可能记录 OpenGL 渲染器名称，并非 Filament 的设备。EGL 也可能使用软件渲染。不要为迁就慢机器而在测试中途改变分辨率、画质或采样频率。
+Linux 无 GPU 基线可用 `EOW_RENDER_PROFILE=nogpu ./quickstart`。GPU 组单独固定 Filament 高质量档，并验证每台机器都能达到时限。初始化 Classic 后会记录其上下文（包括用于深度图时）。`classic_device` 在 EGL 或 OSMesa 下尽可能记录 OpenGL 渲染器名称，并非 Filament 的设备。EGL 也可能使用软件渲染。不要为迁就慢机器而在测试中途改变分辨率、画质或采样频率。
 
 | 合并结果前的检查 | 验收条件 |
 | --- | --- |
@@ -121,7 +121,7 @@ EOW_RENDERER=filament uv run python scripts/measure_speed.py "Street and office"
 
 场景光源以 OpenUSD UsdLux 图元描述，包括 `DistantLight`、`DiskLight`、`RectLight`、附带 `ShapingAPI` 的 `SphereLight` 和 `DomeLight`。位置与尺寸以米为单位，角度以度为单位。穹顶光引用 HDR 全景图，光束形状可引用 IES 文件。曝光与 AgX 外观属于独立的显示设置。
 
-Filament、Cycles、便携式光线追踪后端、OVRTX 和 Classic 均读取这些光源。适配器负责字段与单位转换。Blender 自带的 Python 不含 `pxr`，因此通过现有的 `scene.json` 接收 UsdLux 属性。Classic 将面光源近似为点光源或聚光灯，将穹顶光近似为环境光。Filament 与便携式光线追踪后端读取旋转对称且标记为 `TILT=NONE` 的 Type-C IES 文件。便携式光线追踪后端将锥形光束采样为角度表。
+Filament、Cycles、便携式光线追踪后端和 OVRTX 均读取这些光源。适配器负责字段与单位转换。Blender 自带的 Python 不含 `pxr`，因此通过现有的 `scene.json` 接收 UsdLux 属性。Classic 使用 MuJoCo 模型自带的灯光。Filament 与便携式光线追踪后端读取旋转对称且标记为 `TILT=NONE` 的 Type-C IES 文件。便携式光线追踪后端将锥形光束采样为角度表。
 
 Filament 与 Cycles 使用相同的太阳、灯具和 AgX 色调映射，直射光产生的阴影随物体运动而更新。启动时，渲染器在静态场景中追踪光线，生成一张全景图，用于间接光照和反射。每个场景仅使用一张全景图，因此室内外连通场景的室外背阴区域可能过暗，间接光照也不会随物体运动而更新。
 

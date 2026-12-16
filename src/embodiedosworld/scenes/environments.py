@@ -68,6 +68,18 @@ def sideboard(a, x, y):
     planter(a, x+.52, y+.22, .806, .50)
 
 
+def daylight(spec):
+    """MuJoCo daylight for rooms and the modeled kitchen."""
+    spec.worldbody.add_light(type=mj.mjtLightType.mjLIGHT_DIRECTIONAL, dir=SUN,
+                     ambient=[.16]*3, diffuse=[.53, .50, .45], castshadow=False)
+    # Classic GL shows display colors directly. Studio reads linear reflectance
+    # from the finish schedule and uses its own radiance probe and sky.
+    spec.add_texture(name="daylight", type=mj.mjtTexture.mjTEXTURE_SKYBOX,
+                     builtin=mj.mjtBuiltin.mjBUILTIN_GRADIENT, width=256, height=1536,
+                     rgb1=[.28, .49, .74], rgb2=[.88, .91, .95])
+    spec.visual.headlight.ambient = [.25, .25, .26]
+
+
 def prepare(spec, scene, floor):
     """Ground, sun and sky shared by the built-in rooms and those from scene files."""
     # One continuous collision plane. Finish layers stop at the threshold.
@@ -78,14 +90,7 @@ def prepare(spec, scene, floor):
     spec.geom("floor").size = [5, 8, .1]
     a = Assembly(spec, spec.worldbody, (0, 0, -floor), count())
     a.body.add_site(name="scene:"+scene, pos=-a.origin, size=[.001]*3, rgba=[0]*4)
-    a.body.add_light(type=mj.mjtLightType.mjLIGHT_DIRECTIONAL, dir=SUN,
-                     ambient=[.16]*3, diffuse=[.53, .50, .45], castshadow=False)
-    # Classic GL shows display colors directly. Studio reads linear reflectance
-    # from the finish schedule and uses its own radiance probe and sky.
-    spec.add_texture(name="daylight", type=mj.mjtTexture.mjTEXTURE_SKYBOX,
-                     builtin=mj.mjtBuiltin.mjBUILTIN_GRADIENT, width=256, height=1536,
-                     rgb1=[.28, .49, .74], rgb2=[.88, .91, .95])
-    spec.visual.headlight.ambient = [.25, .25, .26]
+    daylight(spec)
     finishes.detail(spec)
     return a
 

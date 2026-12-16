@@ -20,7 +20,8 @@ def test_unset_keeps_legacy():
     ("realtime-rt", "raytrace", "realtime-rt"),
     ("pathtrace-reference", "raytrace", "pathtrace-reference"),
 ])
-def test_explicit_profile_overrides_legacy(profile, renderer, quality):
+def test_explicit_profile_overrides_legacy(monkeypatch, profile, renderer, quality):
+    monkeypatch.setattr(config, "lavapipe_icds", lambda env=None: ())
     env = {"EOW_RENDER_PROFILE": profile, "EOW_RENDERER": "garbage", "EOW_RENDER_QUALITY": "garbage"}
     resolved = config.resolve_render_config(env)
     assert resolved == config.RenderConfig(profile, renderer, quality, "auto" if profile in config.RT_PROFILES else None)

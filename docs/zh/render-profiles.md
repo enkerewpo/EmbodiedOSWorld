@@ -11,7 +11,7 @@
 | 配有 GPU 的 Windows | `gpu-pbr` | `vulkan-rt` |
 | WSL2 | `nogpu`；WSLg 可访问 GPU 时选 `gpu-pbr` | 通过探测后可选 `vulkan-rt` |
 
-`nogpu` 对应 Classic 渲染器，`gpu-pbr` 对应 Filament。请先完成[基础设置](setup.md)，再在同一终端中设置档位并启动程序。
+`gpu-pbr` 使用 GPU 上的 Filament。`nogpu` 在 Linux 和 WSL2 上使用 CPU 运行 Filament，在 macOS 和 Windows 上使用 Classic。请先完成[基础设置](setup.md)，再在同一终端中设置档位并启动程序。
 
 macOS、Linux 和 WSL2：
 
@@ -34,7 +34,15 @@ export EOW_RENDER_PROFILE=realtime-rt EOW_RT_BACKEND=metal-rt
 ./quickstart
 ```
 
-在 WSL2 上使用 `gpu-pbr` 时，还需设置 `EOW_FILAMENT_API=opengl`。`nogpu` 在 Linux 和 WSL2 上需要 OSMesa，在 macOS 上需要软件上下文，在 Windows 上需要 Mesa 软件 OpenGL。
+在 WSL2 上使用 `gpu-pbr` 时，还需设置 `EOW_FILAMENT_API=opengl`。
+
+在 Ubuntu 和 WSL2 上，`nogpu` 需要安装两个软件包：
+
+```sh
+sudo apt-get install -y mesa-vulkan-drivers libosmesa6
+```
+
+前者包含 lavapipe，即在 CPU 上运行的 Vulkan 驱动；未安装时，`nogpu` 使用 Classic。后者用于生成深度图。`nogpu` 不会使用 GPU。若已自行设置 `VK_DRIVER_FILES` 或 `VK_ICD_FILENAMES`，则保留该设置。在 Windows 上，`nogpu` 需要 Mesa 软件 OpenGL。
 
 ## 选择档位 {#levels}
 
@@ -44,11 +52,11 @@ export EOW_RENDER_PROFILE=realtime-rt EOW_RT_BACKEND=metal-rt
 | --- | --- | --- |
 | `fast` | 实时控制、大量并行运行，以及视觉模型的初步实验 | 需要软阴影或细小的接触细节 |
 | `quality` | 视觉模型的训练与评测，以及演示 | 下表中的帧率无法满足任务要求 |
-| `classic` | 测试、调试，以及无 GPU 的计算机 | 视觉模型需要识别材质或光照 |
+| `classic` | 测试、调试，以及无 GPU 的 macOS 或 Windows 计算机 | 视觉模型需要识别材质或光照 |
 | 光线追踪 | 静态图片 | 需要实时画面，或场景中含有玻璃 |
 | Cycles | 用于发布的图片与视频 | 机器人在测试过程中需要使用该图像 |
 
-`classic` 是 MuJoCo 自带的简易渲染器，以纯色绘制为主，使用单独设置的简单灯光，建模厨房中有部分区域偏暗。所有档位的深度图均由其生成。无 GPU 时，配置 `nogpu` 使用 CPU 运行 `classic`。
+`classic` 是 MuJoCo 自带的简易渲染器，以纯色绘制为主，使用单独设置的简单灯光。所有档位的深度图均由其生成。无 GPU 时，配置 `nogpu` 在 Linux 上使用 CPU 运行 `fast`，在 macOS 和 Windows 上运行 `classic`。
 
 同一项实验应始终使用同一档位，不同档位的图像对模型而言是不同的输入。三个实时档位的物理仿真与深度完全相同。
 
@@ -109,7 +117,7 @@ sim.camera.capture()
 print(sim.camera.render_profile())
 ```
 
-检查 `rgb`、`depth`、`profile` 以及 `classic_device`；光追还会报告 `backend`。Filament 在启动时输出 GPU 名称，例如 `[Apple M3]`。探测成功仅适用于探测场景。显式档位优先于 `EOW_RENDERER` 和 `EOW_RENDER_QUALITY`；指定光追后端失败时会报错，不会切换渲染器。
+检查 `rgb`、`depth`、`profile`、`filament_device` 以及 `classic_device`；光追还会报告 `backend`。Filament 在启动时输出 GPU 名称，例如 `[Apple M3]`。探测成功仅适用于探测场景。显式档位优先于 `EOW_RENDERER` 和 `EOW_RENDER_QUALITY`；指定光追后端失败时会报错，不会切换渲染器。
 
 ## 当前验证情况 {#what-works-today}
 
@@ -128,7 +136,7 @@ print(sim.camera.render_profile())
 
 ## 后端说明 {#backend-details}
 
-`gpu-fast` 使用 Filament 快速 RGB，`gpu-pbr` 使用 Filament PBR RGB，两者均使用 Classic 深度。`nogpu` 使用软件 Classic RGB-D。`realtime-rt` 由选定光追后端生成 RGB-D。`pathtrace-reference` 在锁步模式下使用每像素 32 个样本的 OVRTX PathTracing。
+`gpu-fast` 使用 Filament 快速 RGB，`gpu-pbr` 使用 Filament PBR RGB，两者均使用 Classic 深度。在装有 lavapipe 的 Linux 上，`nogpu` 使用 CPU 上的 Filament 快速 RGB 和 Classic 深度；其他情况使用软件 Classic RGB-D。`realtime-rt` 由选定光追后端生成 RGB-D。`pathtrace-reference` 在锁步模式下使用每像素 32 个样本的 OVRTX PathTracing。
 
 自动发现时，Apple Silicon 尝试 Metal RT，原生 Linux 依次尝试 OVRTX、Vulkan RT，Windows 和 WSL 尝试 Vulkan RT。本集成不支持在 WSL 下运行 OVRTX。
 
@@ -156,7 +164,7 @@ uv run --locked eow render-capabilities --backend vulkan-rt --require raytrace
 
 Linux 下运行 `EOW_RENDER_PROFILE=realtime-rt EOW_RT_BACKEND=vulkan-rt ./quickstart`。Windows 下先设置 `$env:EOW_RENDER_PROFILE = "realtime-rt"` 和 `$env:EOW_RT_BACKEND = "vulkan-rt"`，再运行 `./quickstart.cmd`。若使用其他构建目录，可通过 `EOW_VULKAN_RT_LIBRARY` 和 `EOW_VULKAN_RT_SHADER` 分别指定库和编译后的着色器。
 
-WSL2 的 CPU 档使用 `EOW_RENDER_PROFILE=nogpu` 和 Linux 的 `libosmesa6`。若希望用 GPU 光栅化，安装支持 [WSLg 虚拟 GPU OpenGL](https://learn.microsoft.com/en-us/windows/wsl/tutorials/gui-apps) 的宿主驱动。Filament 在 WSL 默认选 OpenGL，也可显式设置 `EOW_FILAMENT_API=opengl`，并检查实际渲染设备是否是虚拟 GPU，而不是 Mesa 软件渲染。WSL 中 OpenGL 或 CUDA 可用，**不代表** Vulkan 光追可用。只有 Vulkan 探测通过才使用 `vulkan-rt`；否则应改用光栅档位，或在 Windows 宿主或原生 Linux 下运行 Vulkan RT。
+WSL2 的 CPU 档使用 `EOW_RENDER_PROFILE=nogpu` 和上述两个软件包。若希望用 GPU 光栅化，安装支持 [WSLg 虚拟 GPU OpenGL](https://learn.microsoft.com/en-us/windows/wsl/tutorials/gui-apps) 的宿主驱动。Filament 在 WSL 默认选 OpenGL，也可显式设置 `EOW_FILAMENT_API=opengl`，并检查实际渲染设备是否是虚拟 GPU，而不是 Mesa 软件渲染。WSL 中 OpenGL 或 CUDA 可用，**不代表** Vulkan 光追可用。只有 Vulkan 探测通过才使用 `vulkan-rt`；否则应改用光栅档位，或在 Windows 宿主或原生 Linux 下运行 Vulkan RT。
 
 ### NVIDIA OVRTX（仅原生 Linux）
 

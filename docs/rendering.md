@@ -60,7 +60,7 @@ be byte-identical, compare recorded sensor packets in open-loop tests. A shared
 rendering host reduces variation for live policies but cannot guarantee identical
 inputs once their actions diverge.
 
-For a Linux CPU baseline, use `MUJOCO_GL=osmesa EOW_RENDERER=classic ./quickstart`.
+For a Linux CPU baseline, use `EOW_RENDER_PROFILE=nogpu ./quickstart`.
 For a separate GPU track, pin Filament quality and verify that all machines can
 sustain it. The profile reports the Classic context when initialized, including
 for depth; `classic_device` is the OpenGL renderer string where available on EGL
@@ -164,10 +164,10 @@ Scene lights are OpenUSD UsdLux prims: `DistantLight`, `DiskLight`, `RectLight`,
 angles use degrees. The dome references the HDR panorama, and shaping can
 reference an IES file. Exposure and the AgX look are separate display settings.
 
-Filament, Cycles, the portable ray tracers, OVRTX, and Classic read these lights.
+Filament, Cycles, the portable ray tracers, and OVRTX read these lights.
 Adapters map fields and units. Blender receives UsdLux attributes in the existing
-`scene.json`, since its bundled Python has no `pxr`. Classic approximates area
-lights with point or spot lights and the dome with ambient light.
+`scene.json`, since its bundled Python has no `pxr`. Classic uses
+the lamps of the MuJoCo model instead.
 Filament and the portable ray tracers read rotationally symmetric Type-C IES
 files with `TILT=NONE`. Portable RT samples shaping cones into angular tables.
 

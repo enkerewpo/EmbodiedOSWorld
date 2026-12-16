@@ -11,7 +11,7 @@
 | Windows with a GPU | `gpu-pbr` | `vulkan-rt` |
 | WSL2 | `nogpu`, or `gpu-pbr` if WSLg reaches the GPU | `vulkan-rt` if the probe passes |
 
-`nogpu` is the Classic renderer and `gpu-pbr` is Filament. Follow the [base setup](setup.md) first. Then set the profile and start the program in the same shell.
+`gpu-pbr` draws with Filament on the GPU. `nogpu` draws with Filament on the CPU on Linux and WSL2, and with Classic on macOS and Windows. Follow the [base setup](setup.md) first. Then set the profile and start the program in the same shell.
 
 On macOS, Linux and WSL2:
 
@@ -34,7 +34,15 @@ export EOW_RENDER_PROFILE=realtime-rt EOW_RT_BACKEND=metal-rt
 ./quickstart
 ```
 
-On WSL2 with `gpu-pbr`, also set `EOW_FILAMENT_API=opengl`. `nogpu` needs OSMesa on Linux and WSL2, a software context on macOS, or Mesa software OpenGL on Windows.
+On WSL2 with `gpu-pbr`, also set `EOW_FILAMENT_API=opengl`.
+
+On Ubuntu and WSL2, `nogpu` needs two packages:
+
+```sh
+sudo apt-get install -y mesa-vulkan-drivers libosmesa6
+```
+
+The first one contains lavapipe, a Vulkan driver that runs on the CPU. Without it, `nogpu` draws with Classic. The second one draws the depth images. `nogpu` never uses a GPU. If you set `VK_DRIVER_FILES` or `VK_ICD_FILENAMES` yourself, it keeps your setting. On Windows, `nogpu` needs Mesa software OpenGL.
 
 ## Choose a level {#levels}
 
@@ -44,11 +52,11 @@ On WSL2 with `gpu-pbr`, also set `EOW_FILAMENT_API=opengl`. `nogpu` needs OSMesa
 | --- | --- | --- |
 | `fast` | Live control, many parallel runs, and first experiments with a vision model | Soft shadows or small contact details matter |
 | `quality` | Training and evaluation of vision models, and demonstrations | The frame rate below is too low for your task |
-| `classic` | Tests, debugging, and computers without a GPU | A vision model has to recognize materials or light |
+| `classic` | Tests, debugging, and Macs or Windows computers without a GPU | A vision model has to recognize materials or light |
 | Ray tracing | Still pictures | You need live pictures or glass |
 | Cycles | Pictures and videos for publication | The robot needs the picture during the test |
 
-`classic` is the simple renderer that comes with MuJoCo. It draws mostly plain colors, has its own simple lamps, and leaves part of the modeled kitchen dark. It also produces the depth images for every level. Without a GPU, the profile `nogpu` draws `classic` on the CPU.
+`classic` is the simple renderer that comes with MuJoCo. It draws mostly plain colors and has its own simple lamps. It also produces the depth images for every level. Without a GPU, the profile `nogpu` draws `fast` on the CPU on Linux, and `classic` on macOS and Windows.
 
 Keep one level for a whole experiment. Pictures from two levels are different inputs for a model. Physics and depth are the same at all three live levels.
 
@@ -109,7 +117,7 @@ sim.camera.capture()
 print(sim.camera.render_profile())
 ```
 
-Check `rgb`, `depth`, `profile` and `classic_device`. Filament prints the name of the GPU when it starts, for example `[Apple M3]`. RT reports `backend`. A successful probe covers its small fixture, not every scene. An explicit profile overrides `EOW_RENDERER` and `EOW_RENDER_QUALITY`; an explicit RT backend fails rather than switching renderers.
+Check `rgb`, `depth`, `profile`, `filament_device` and `classic_device`. Filament prints the name of the GPU when it starts, for example `[Apple M3]`. RT reports `backend`. A successful probe covers its small fixture, not every scene. An explicit profile overrides `EOW_RENDERER` and `EOW_RENDER_QUALITY`; an explicit RT backend fails rather than switching renderers.
 
 ## What works today
 
@@ -128,7 +136,7 @@ See [Filament lighting and its limits](rendering.md#lighting).
 
 ## Backend details
 
-`gpu-fast` selects Filament fast RGB; `gpu-pbr` selects Filament PBR RGB. Both use Classic depth. `nogpu` uses software Classic RGB-D. `realtime-rt` uses the selected RT backend for RGB-D. `pathtrace-reference` uses OVRTX PathTracing at 32 samples per pixel in lockstep.
+`gpu-fast` selects Filament fast RGB; `gpu-pbr` selects Filament PBR RGB. Both use Classic depth. `nogpu` uses Filament fast RGB on the CPU and Classic depth on Linux with lavapipe, and software Classic RGB-D elsewhere. `realtime-rt` uses the selected RT backend for RGB-D. `pathtrace-reference` uses OVRTX PathTracing at 32 samples per pixel in lockstep.
 
 Automatic RT discovery tries Metal RT on Apple Silicon, OVRTX then Vulkan RT on native Linux, and Vulkan RT on Windows or WSL. OVRTX is not supported under WSL.
 
@@ -156,7 +164,7 @@ uv run --locked eow render-capabilities --backend vulkan-rt --require raytrace
 
 On Linux run `EOW_RENDER_PROFILE=realtime-rt EOW_RT_BACKEND=vulkan-rt ./quickstart`. On Windows, set `$env:EOW_RENDER_PROFILE = "realtime-rt"` and `$env:EOW_RT_BACKEND = "vulkan-rt"` before `./quickstart.cmd`. For an out-of-tree build, set `EOW_VULKAN_RT_LIBRARY` and `EOW_VULKAN_RT_SHADER` to the native library and compiled shader respectively.
 
-WSL2 CPU mode uses `EOW_RENDER_PROFILE=nogpu` and Linux `libosmesa6`. For GPU rasterization in WSL, install a host driver that supports [WSLg virtual GPU OpenGL](https://learn.microsoft.com/en-us/windows/wsl/tutorials/gui-apps); Filament defaults to OpenGL in WSL, or set `EOW_FILAMENT_API=opengl` explicitly. Check that the renderer is the actual virtual GPU rather than Mesa software rendering. GPU OpenGL or CUDA in WSL does **not** establish Vulkan RT support. Only use `vulkan-rt` if the Vulkan probe succeeds. If it does not, use a raster profile or run Vulkan RT on the Windows or native Linux host.
+WSL2 CPU mode uses `EOW_RENDER_PROFILE=nogpu` and the two packages above. For GPU rasterization in WSL, install a host driver that supports [WSLg virtual GPU OpenGL](https://learn.microsoft.com/en-us/windows/wsl/tutorials/gui-apps); Filament defaults to OpenGL in WSL, or set `EOW_FILAMENT_API=opengl` explicitly. Check that the renderer is the actual virtual GPU rather than Mesa software rendering. GPU OpenGL or CUDA in WSL does **not** establish Vulkan RT support. Only use `vulkan-rt` if the Vulkan probe succeeds. If it does not, use a raster profile or run Vulkan RT on the Windows or native Linux host.
 
 ### NVIDIA OVRTX (native Linux only)
 

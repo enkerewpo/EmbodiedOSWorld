@@ -92,6 +92,32 @@ EmbodiedOSWorld 为机器人提供完整的活动空间，包括街道、楼宇�
 - **Genesis** 可使部分传感器延迟，但不包括相机。
 - **MuJoCo Playground** 的一项任务会移动目标位置，并加入最多 4 ms 的控制延迟。它可在 CPU 上安装，但未说明无 GPU 时能否绘制图像。
 
+## 昼夜光照 {#day-and-night}
+
+场景文件中的一行设置即可确定时刻。太阳与天空随之变化，街道与室内的灯具和窗户在黄昏时自动点亮。机器人工作期间，程序或事件可以更改时刻。
+
+1. **太阳随时钟变化。** 给定时间与日期后，由仿真器确定太阳位置。
+2. **黄昏自动亮灯。** 无需手动开关灯具。
+3. **室内同步变化。** 室内与室外的光照均随时刻变化。
+4. **运行中可更改。** 机器人工作期间，程序可以更改光照。
+5. **写入场景文件。** 光照与场景或其设置一同保存。
+
+| | 太阳随时钟变化 | 黄昏自动亮灯 | 室内同步变化 | 运行中可更改 | 写入场景文件 |
+| --- | :---: | :---: | :---: | :---: | :---: |
+| **EmbodiedOSWorld** | [**是**](author.md#day-and-night) | [**是**](author.md#day-and-night) | [**是**](author.md#day-and-night) | [**是**](events.md#light-changes) | [**是**](author.md#day-and-night) |
+| CARLA | [部分](https://carla.readthedocs.io/en/latest/core_world/) | [是](https://carla.readthedocs.io/en/latest/core_world/) | – | [是](https://carla.readthedocs.io/en/latest/core_world/) | – |
+| AirSim | [是](https://microsoft.github.io/AirSim/apis/) | – | – | [是](https://microsoft.github.io/AirSim/apis/) | [是](https://microsoft.github.io/AirSim/settings/) |
+| Isaac Sim | [是](https://forums.developer.nvidia.com/t/randomize-time-of-day-in-dynamic-sky/273833) | – | – | [是](https://forums.developer.nvidia.com/t/randomize-time-of-day-in-dynamic-sky/273833) | [是](https://forums.developer.nvidia.com/t/randomize-time-of-day-in-dynamic-sky/273833) |
+| ProcTHOR 与 AI2-THOR | [部分](https://arxiv.org/abs/2206.06994) | – | [是](https://arxiv.org/abs/2206.06994) | [部分](https://ai2thor.allenai.org/ithor/documentation/object-state-changes) | [是](https://arxiv.org/abs/2206.06994) |
+| Habitat | – | – | [部分](https://aihabitat.org/docs/habitat-sim/lighting-setups.html) | [部分](https://aihabitat.org/docs/habitat-sim/lighting-setups.html) | – |
+
+- **CARLA** 以太阳高度角而非时刻作为输入。太阳低于地平线时[街灯自动点亮](https://carla.readthedocs.io/en/latest/core_world/)，程序可以[以流明设置每盏灯](https://carla.readthedocs.io/en/latest/python_api/)。
+- **Isaac Sim** 提供可设置时刻的天空，该条目依据其开发者论坛。
+- **ProcTHOR** 生成的住宅可采用清晨、黄昏或夜间光照。在 AI2-THOR 中，机器人可以开关灯具。
+- **Habitat** 支持自行布置光源，未发现太阳或时钟设置。
+
+短横线表示 2026 年 12 月 16 日在所列文档中未找到相关内容。本表未实际运行上述仿真器。
+
 ## 运行平台 {#where-it-runs}
 
 | | EmbodiedOSWorld | [Isaac Sim 6.0](https://docs.isaacsim.omniverse.nvidia.com/latest/installation/requirements.html) |

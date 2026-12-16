@@ -92,6 +92,32 @@ Notes on the entries:
 - **Genesis** can delay some sensors, but not cameras.
 - **MuJoCo Playground** moves the target position during one task and adds up to 4 ms of control delay. It installs on a CPU, with no statement about drawing images without a GPU.
 
+## Day and night {#day-and-night}
+
+One line in the scene file sets the hour. The sun and the sky follow it, and lamps and windows light up at dusk, on the street and in the rooms. A program or an event can change the hour while the robot works.
+
+1. **Sun follows a clock.** You give a time and a date, and the simulator places the sun.
+2. **Lamps turn on at dusk.** Nobody has to switch them.
+3. **Rooms too.** The light changes in rooms as well as outdoors.
+4. **During a run.** A program can change the light while the robot works.
+5. **In the scene file.** The light is stored with the scene or its settings.
+
+| | Sun follows a clock | Lamps turn on at dusk | Rooms too | During a run | In the scene file |
+| --- | :---: | :---: | :---: | :---: | :---: |
+| **EmbodiedOSWorld** | [**Yes**](author.md#day-and-night) | [**Yes**](author.md#day-and-night) | [**Yes**](author.md#day-and-night) | [**Yes**](events.md#light-changes) | [**Yes**](author.md#day-and-night) |
+| CARLA | [Partly](https://carla.readthedocs.io/en/latest/core_world/) | [Yes](https://carla.readthedocs.io/en/latest/core_world/) | – | [Yes](https://carla.readthedocs.io/en/latest/core_world/) | – |
+| AirSim | [Yes](https://microsoft.github.io/AirSim/apis/) | – | – | [Yes](https://microsoft.github.io/AirSim/apis/) | [Yes](https://microsoft.github.io/AirSim/settings/) |
+| Isaac Sim | [Yes](https://forums.developer.nvidia.com/t/randomize-time-of-day-in-dynamic-sky/273833) | – | – | [Yes](https://forums.developer.nvidia.com/t/randomize-time-of-day-in-dynamic-sky/273833) | [Yes](https://forums.developer.nvidia.com/t/randomize-time-of-day-in-dynamic-sky/273833) |
+| ProcTHOR and AI2-THOR | [Partly](https://arxiv.org/abs/2206.06994) | – | [Yes](https://arxiv.org/abs/2206.06994) | [Partly](https://ai2thor.allenai.org/ithor/documentation/object-state-changes) | [Yes](https://arxiv.org/abs/2206.06994) |
+| Habitat | – | – | [Partly](https://aihabitat.org/docs/habitat-sim/lighting-setups.html) | [Partly](https://aihabitat.org/docs/habitat-sim/lighting-setups.html) | – |
+
+- **CARLA** takes the height of the sun rather than a time. Its street lights [turn on below the horizon](https://carla.readthedocs.io/en/latest/core_world/), and a program can [set each lamp in lumens](https://carla.readthedocs.io/en/latest/python_api/).
+- **Isaac Sim** has a sky with a time of day. The entry comes from its developer forum.
+- **ProcTHOR** generates houses with morning, dusk or night light. In AI2-THOR, the robot can switch lamps on and off.
+- **Habitat** lets you place your own lights. We found no sun or clock.
+
+A dash means that we did not find it in the linked documentation on December 16, 2026. We did not run these simulators for this table.
+
 ## Where it runs {#where-it-runs}
 
 | | EmbodiedOSWorld | [Isaac Sim 6.0](https://docs.isaacsim.omniverse.nvidia.com/latest/installation/requirements.html) |

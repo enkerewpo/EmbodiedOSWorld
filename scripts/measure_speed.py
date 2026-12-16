@@ -53,7 +53,7 @@ def measure(name, rgbd=False):
         profile = sim.camera.render_profile()
         rgb = profile["rgb"]
         if rgb == "filament":
-            rgb += f" {profile['api']} {profile['quality']} (bake: {'yes' if profile['bake_key'] else 'no'})"
+            rgb += f" {profile['api']} {profile['quality']}"
         elif rgb in {"ovrtx", "metal-rt", "vulkan-rt"}:
             rgb += f" {profile.get('mode', 'hardware-rt')}"
         elif profile.get("classic_context"):

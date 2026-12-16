@@ -66,6 +66,7 @@ Check `rgb`, `depth`, `profile` and `classic_device`. Filament prints the name o
 From left to right: Cycles as the reference, Metal RT, and OVRTX in path tracing mode. All three use the same lights, camera and scene state.
 
 Use Filament for training and evaluation images. Use Cycles for pictures and videos.
+See [Filament lighting and its limits](rendering.md#lighting).
 
 ## Backend details
 

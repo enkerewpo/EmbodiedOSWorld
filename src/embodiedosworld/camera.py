@@ -473,7 +473,6 @@ class Camera:
         if filament is not None:
             profile.update(api=filament.api, filament_device=filament.device, quality=filament.preset,
                            msaa=filament.msaa, scale=filament.scale, sky=filament.sky_name,
-                           bake_key=filament.bake_key,
                            optics=bool(filament.optics and filament.optics.lib))
         return profile
 

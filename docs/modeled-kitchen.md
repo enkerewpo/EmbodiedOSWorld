@@ -63,23 +63,14 @@ without adding mass or contact.
 
 ## Render
 
-Use Linux Vulkan/EGL, Blender **4.0.2** on `PATH` with Cycles and AgX, and
-set `OIDN_LIBRARY` to the Open Image Denoise 2.3.0 shared library.
-Baking and reference photography default to CPU.
+Configure [Filament](rendering.md) for live images. Sun and lamps cast moving
+shadows, while one panorama supplies bounced light and reflections.
+See the [lighting limits](rendering.md#lighting).
 
-```sh
-unset DISPLAY WAYLAND_DISPLAY EOW_BLENDER_PYTHON
-export MUJOCO_GL=egl EGL_PLATFORM=surfaceless
-export EOW_RENDERER=filament EOW_RENDER_QUALITY=quality
-uv run python -m scripts.bake_kitchen --kitchen modeled --robot tiago
-```
-
-Both presets reuse static diffuse light,
-ambient occlusion and a reflection probe. Doors cast moving shadows but
-leave the probe unchanged. Quality uses native resolution, 4× MSAA, FXAA,
-refraction and a 2048-pixel sun shadow. Fast retains FXAA and a 1024-pixel
-sun shadow with smaller textures. Cycles uses AgX and a 24 mm vertical gate.
-SDK cameras keep their pinhole calibration.
+For reference pictures, use Blender **4.0.2** with Cycles and AgX on `PATH`.
+Set `OIDN_LIBRARY` to the Open Image Denoise 2.3.0 shared library.
+Reference pictures use the CPU by default.
+Cycles uses AgX and a 24 mm vertical gate. SDK cameras keep their pinhole calibration.
 
 [Surface maps](../src/embodiedosworld/rendering/patina.py) use a fixed seed.
 The [pantry](../src/embodiedosworld/render_assets/pantry) adapts Poly Haven

@@ -43,9 +43,9 @@ with Simulation("panda") as sim:
 | Classic | `EOW_RENDERER=classic` | 不启用 Filament 特效。Linux 下可用 `MUJOCO_GL=osmesa` 进行无 GPU 软件渲染。 |
 | Filament 快速 | `EOW_RENDERER=filament EOW_RENDER_QUALITY=fast` | 原始分辨率、1× MSAA、硬阴影。 |
 | Filament 高质量 | `EOW_RENDERER=filament EOW_RENDER_QUALITY=quality` | 4× MSAA、软阴影。建模房间使用原始分辨率，其他场景先按宽高各 2 倍绘制再降采样。 |
-| Filament 拟真（实验性） | `EOW_RENDERER=filament EOW_RENDER_QUALITY=realistic` | 原始分辨率、4× MSAA、PBR Neutral 色调映射、软阴影和近距离环境光遮蔽。作用于模型接收的 RGB，不只用于预览。 |
+| Filament 拟真（实验性） | `EOW_RENDERER=filament EOW_RENDER_QUALITY=realistic` | 原始分辨率、4× MSAA、AgX 色调映射、软阴影和近距离环境光遮蔽。作用于模型接收的 RGB，不只用于预览。 |
 
-`auto` 检查可用性，不测速度。若传入非空 `domain` 或显式指定 `camera_width`，即使请求 Filament 也会用 Classic；`realistic` 不会回退，而会直接报错。worker 将实际配置写入 `result.json` 的 `rendering` 字段。使用 Filament 时，除画质外还需核对设备、天空文件名、光照缓存键（未使用时为 `null`）和原生光学特效是否可用。这些信息不等于素材哈希，也不能证明逐像素一致。应固定素材、相机采样频率和时钟模式，用相同位姿跨机器验证后再合并结果。若要求输入逐字节一致，可在开环测试中回放同一份传感器数据。在线策略共用一台渲染主机可减少差异，但动作分叉后不能保证观测相同。
+`auto` 检查可用性，不测速度。若传入非空 `domain` 或显式指定 `camera_width`，即使请求 Filament 也会用 Classic；`realistic` 不会回退，而会直接报错。worker 将实际配置写入 `result.json` 的 `rendering` 字段。使用 Filament 时，除画质外还需核对设备、天空文件名和原生光学特效是否可用。这些信息不等于素材哈希，也不能证明逐像素一致。应固定素材、相机采样频率和时钟模式，用相同位姿跨机器验证后再合并结果。若要求输入逐字节一致，可在开环测试中回放同一份传感器数据。在线策略共用一台渲染主机可减少差异，但动作分叉后不能保证观测相同。
 
 Linux 无 GPU 基线可用 `MUJOCO_GL=osmesa EOW_RENDERER=classic ./quickstart`。GPU 组单独固定 Filament 高质量档，并验证每台机器都能达到时限。初始化 Classic 后会记录其上下文（包括用于深度图时）。`classic_device` 在 EGL 或 OSMesa 下尽可能记录 OpenGL 渲染器名称，并非 Filament 的设备。EGL 也可能使用软件渲染。不要为迁就慢机器而在测试中途改变分辨率、画质或采样频率。
 
@@ -64,18 +64,11 @@ MUJOCO_GL=egl EGL_PLATFORM=surfaceless \
   EOW_RENDERER=filament EOW_RENDER_QUALITY=realistic ./quickstart
 ```
 
-拟真档沿用高质量档的 PBR 材质、HDR 环境和烘焙光照，采用 PBR Neutral sRGB 色调映射，使高光处的材质更容易保留原色。阴影随遮挡距离自然过渡，并用短距离 GTAO（仍是屏幕空间近似）和弯曲法线遮蔽局部环境光和高光。建模厨房提高了灯具阴影贴图分辨率，也不再叠加手工绘制的接触阴影。各场景保持固定曝光，不启用时序抗锯齿或时序抖动。原始分辨率保留 4× MSAA，避免部分场景使用 2× 超采样的开销。
-
-在开放式桌面场景中，拟真档从反射所用的 Brown Photostudio HDR 提取主光：取地平线以上最亮的 2%，按立体角加权，把多个柔光箱近似为一盏产生软阴影的主灯。同一张 HDR 继续提供环境补光，不再叠加通用太阳光和两盏补光灯。房间已有灯光及烘焙结果保持不变。这不是经实测标定的多灯系统。以下命令检查主光、阴影和反射是否一致，并在输出目录下保存同位姿对照图 `studio-lighting-ab.png`：
-
-```sh
-MUJOCO_GL=egl EGL_PLATFORM=surfaceless EOW_RENDERER=filament \
-  uv run pytest -q tests/test_studio_lighting.py --basetemp out/studio-light-test
-```
+拟真档沿用高质量档的 PBR 材质、HDR 环境和光源，采用 AgX 色调映射。阴影随遮挡距离自然过渡，并用短距离 GTAO（仍是屏幕空间近似）遮蔽局部环境光。该档位不叠加手工绘制的接触阴影。各场景保持固定曝光，不启用时序抗锯齿或时序抖动。原始分辨率保留 4× MSAA，避免部分场景使用 2× 超采样的开销。
 
 跨机器比较固定采样 tick 的传感器帧，见 [RGB-D 验证](rgbd-validation.md)。
 
-该档位不改变物理、相机标定、采样 tick 或 Classic 米制深度。训练前预烘焙并固定光照资源；要求观测条件一致的评测不要混用其他档位。CPU 软件 Vulkan 可作为离线渲染候选，但不能保证实时，也不能保证与 GPU 逐像素相同。即使是同一设备，不同进程也可能出现少量 RGB 差异；要求输入完全相同应回放同一份传感器帧。可用 `EOW_RENDERER=filament uv run pytest -q tests/test_render.py -k realistic` 对照运动目标的 RGB 与深度。
+该档位不改变物理、相机标定、采样 tick 或 Classic 米制深度。训练时应固定光照资源；要求观测条件一致的评测不要混用其他档位。CPU 软件 Vulkan 可作为离线渲染候选，但不能保证实时，也不能保证与 GPU 逐像素相同。即使是同一设备，不同进程也可能出现少量 RGB 差异；要求输入完全相同应回放同一份传感器帧。可用 `EOW_RENDERER=filament uv run pytest -q tests/test_render.py -k realistic` 对照运动目标的 RGB 与深度。
 
 这是实时光栅化 PBR，并非 Isaac Sim RTX 或路径追踪。仅在 RGB 中出现的装饰，以及反射、玻璃和液体近似，都可能与深度不一致。用于验证实机迁移前，应与相同位姿的实拍或路径追踪结果做对照。
 
@@ -124,42 +117,15 @@ EOW_RENDERER=filament uv run python scripts/measure_speed.py "Street and office"
 
 部件较多的场景（如街道和图书馆）使用 Filament 更快，小型房间使用 Classic 渲染器更快。绘制过慢时，可设置 `EOW_RENDER_QUALITY=fast`，或减少请求的图像数。
 
-## 厨房光照 {#kitchen-lighting}
+## 光照 {#lighting}
 
-在贴图厨房中，`EOW_RENDER_QUALITY=quality` 使用 ACES、sRGB、4× MSAA、FXAA，以及每个轴 2× 的超采样。直射光的阴影随物体移动。Cycles 烘焙提供静态漫反射光、环境光遮蔽和一个反射探针。反射中不包含移动的物体。使用 C++17 编译时，对玻璃和水启用近似的单界面折射，且仅使用当前图像中的内容。该效果仅影响 RGB，在轮廓处可能出错。
-
-`EOW_RENDER_QUALITY=fast` 保留室外 HDR、ACES、FXAA 和 1024 像素的太阳阴影。在该厨房中，它不使用烘焙、表面贴图、接触阴影、折射和超采样。[建模厨房的两种预设](modeled-kitchen.md#render)均使用烘焙。
-
-## 烘焙光照 {#bake-the-light}
-
-下载[贴图素材](kitchen-assets.md)，在 `PATH` 中安装 Blender 4.x，或将 `EOW_BLENDER_PYTHON` 设为带 `bpy` 的 Python。校验[可选贴图](#assets)，并预先计算 TIAGo 场景的光照。
-
-```sh
-uv run python -m embodiedosworld.downloads.fetch_render
-uv run python -m scripts.bake_kitchen --robot tiago
-```
-
-首次以 quality 预设绘制且无缓存时，会尝试在 CPU 上烘焙（32 个采样，种子 23）。设置 `EOW_LIGHT_CACHE` 可替换默认目录 `third_party/kitchen/render/lighting/`。缓存键由静态布局、材质、采样和光照决定。`EOW_AUTO_BAKE=0` 仅复用已有的烘焙结果。缺少烘焙结果时改用室外光照，缺少公园 HDR 时可能下载到积木缓存中。这份副本可用于绘制天空，但烘焙仍需要渲染素材目录中的文件。下载失败时改用自带的全景图。受支持的 Cycles 版本可使用 `--device CUDA`、`OPTIX`、`HIP` 或 `METAL`。
+Filament 与 Cycles 使用相同的太阳、灯具和 AgX 色调映射，直射光产生的阴影随物体运动而更新。启动时，渲染器在静态场景中追踪光线，生成一张全景图，用于间接光照和反射。每个场景仅使用一张全景图，因此室内外连通场景的室外背阴区域可能过暗，间接光照也不会随物体运动而更新。
 
 使用[离线回放](replay.md)渲染记录中的一帧：
 
 ```sh
 uv run scripts/replay.py --cycles out/run --camera kitchen --stop 1 \
   --samples 16 --size 640 480
-```
-
-## 烘焙公寓、露台和室内外连通场景 {#bake-the-apartment-patio-and-connected-scenes}
-
-该操作需要 Linux、Vulkan GPU 和 Blender 4.0.2。
-
-```sh
-uv run python -m embodiedosworld.downloads.fetch_render
-export MUJOCO_GL=egl PYOPENGL_PLATFORM=egl
-export EGL_PLATFORM=surfaceless
-export EOW_RENDERER=filament EOW_RENDER_QUALITY=quality
-for scene in apartment patio connected; do
-  uv run python -m scripts.bake_kitchen --scene "$scene"
-done
 ```
 
 本站的机器人和场景图片均由 Cycles 渲染。运行 `uv run python scripts/render_gallery.py apartment out/gallery --device CUDA` 可自行渲染一张。
@@ -174,4 +140,4 @@ done
 | [ambientCG Metal 009](https://ambientcg.com/view?id=Metal009) | `Metal009_1K-JPG.zip` | 拉丝钢的粗糙度和 OpenGL 法线 |
 | [ambientCG Metal 027](https://ambientcg.com/view?id=Metal027) | `Metal027_1K-JPG.zip` | 涂层钢的细节，调整后用于搪瓷；缩放后的粗糙度用于烟色玻璃 |
 
-见 [ambientCG 的 CC0 声明](https://docs.ambientcg.com/license/)和[厨房素材的署名与修改](kitchen-assets.md#attribution-and-modifications)。由这些素材生成的光照贴图和室内反射探针，同样适用厨房素材的署名要求。
+见 [ambientCG 的 CC0 声明](https://docs.ambientcg.com/license/)和[厨房素材的署名与修改](kitchen-assets.md#attribution-and-modifications)。

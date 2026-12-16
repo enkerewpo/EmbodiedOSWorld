@@ -12,9 +12,8 @@ import tempfile
 import numpy as np
 from scipy.ndimage import gaussian_filter
 
-from .ibl import _radiance
+from .display import filmic_rgb
 from .lightmap import PROBE
-from ..scenes.furniture import VARNISH
 
 
 @lru_cache
@@ -35,27 +34,19 @@ def _library():
                                   + [ct.c_void_p]*10)
     lib.project_scene.restype = ct.c_int
     lib.resolve.argtypes = [ct.c_int, ct.c_int, ct.c_void_p, ct.c_void_p, ct.c_void_p,
-                            ct.c_int, ct.c_int, ct.c_void_p]
+                            ct.c_int, ct.c_int]
     lib.resolve.restype = None
     return lib
 
 
-def _probe(path):
-    if path is None:
-        return None
-    hdr = _radiance(path)
-    # The baker writes 1024 x 512, centered on +X, with -Y to the right.
-    hdr = hdr.reshape(128, 4, 256, 4, 3).mean((1, 3))
-    maps = []
-    for blur in (2.6, .7):
-        linear = gaussian_filter(hdr, (blur, blur, 0), mode=("nearest", "wrap", "nearest"))
-        maps.append(255*(linear/(linear+.55))**(1/2.2))
-    return np.ascontiguousarray(maps, dtype="uint8")
+def _probe(panorama, exposure):
+    """Two blurred copies of what the room looks like, in the colors of Filament's picture."""
+    panorama = panorama.repeat(2, axis=0).repeat(2, axis=1)  # optics.cpp reads 256 x 128
+    return np.ascontiguousarray([filmic_rgb(gaussian_filter(panorama, (blur, blur, 0), mode=("nearest", "wrap", "nearest"))
+                                            *2**exposure) for blur in (2.6, .7)])
 
 
 def _kind(part):
-    if "/fixture:parquet:" in part.name and "emissive" in part.maps:
-        return 5  # Only the upward-facing lightmap receiver.
     if part.name.startswith("glass/"):
         return 1
     if part.name.endswith(" panel"):
@@ -66,15 +57,13 @@ def _kind(part):
 
 
 class Optics:
-    def __init__(self, parts, floor, probe, scale=2, *, space=None):
+    def __init__(self, parts, floor, probe, scale=2, *, exposure=0.):
         self.scale = scale
         self.lib = _library()
         self.worker = ThreadPoolExecutor(max_workers=1)
         self.blends = None
-        self.probe = _probe(probe)
-        self.parquet = space in ("apartment", "connected")
+        self.probe = None if probe is None else _probe(probe, exposure)
         self.room = np.array([floor, *PROBE], dtype="f")
-        self.roughness = VARNISH["wood_floor" if space == "apartment" else "herringbone_parquet"]
         vertices, records, bounds = [], [], []
         start = 0
         # Draw refractors and reflectors first to bound the visibility tests.
@@ -121,15 +110,6 @@ class Optics:
     def resolve(self, rgb, future):
         h, w = np.array(rgb.shape[:2])//self.scale
         result = np.empty((h, w, 3), dtype="uint8")
-        glossy = None
-        if self.parquet:
-            from PIL import Image, ImageFilter
-            # Approximate a broad specular lobe on a reduced copy of this
-            # frame. Its angular width varies with the varnish roughness.
-            small = Image.fromarray(rgb).reduce(8)
-            blur = small.height * .26 * self.roughness**2
-            glossy = np.asarray(small.filter(ImageFilter.GaussianBlur(blur)).resize(
-                (w, h), Image.Resampling.BILINEAR))
         self.lib.resolve(w, h, rgb.ctypes.data, result.ctypes.data, self.blends.ctypes.data,
-                         future.result(), self.scale, None if glossy is None else glossy.ctypes.data)
+                         future.result(), self.scale)
         return result

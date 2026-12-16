@@ -8,12 +8,27 @@ from mujoco.rendering.filament.renderer import Renderer, View
 import numpy as np
 from PIL import Image
 
-from .ibl import cubemap, studio_key
-from . import contact, lightmap
+from .display import CONTRAST, filmic_to_agx
+from .ibl import cubemap, intensity, sky, surroundings
+from .lighting import build_lighting
+from . import contact
+from .lightmap import PROBE
 from .export import _round_mesh
-from .studio import LAMPS, PARK, SKY, STUDIO, SUN, detail, parts, real_room, modeled
+from .studio import detail, parts, real_room, modeled
 
 _PF = rf.PixelFormat
+# Filament's light units for one watt: the picture then holds the radiance of Cycles.
+WATT = 37500.
+
+
+def _cut(mesh, texture):
+    """Drop the clear triangles of a leaf card: MuJoCo's Filament has no cut-out material."""
+    p, n, uv, faces = mesh
+    if texture.ndim < 3 or texture.shape[2] < 4:
+        return mesh
+    h, w = texture.shape[:2]
+    u, v = (uv[faces].mean(axis=1) % 1).T
+    return p, n, uv, faces[texture[(v*h).astype(int) % h, (u*w).astype(int) % w, 3] > 127]
 
 
 def _upload(ctx, mesh, gpu=None):
@@ -42,9 +57,9 @@ def _upload(ctx, mesh, gpu=None):
     return gpu
 
 
-def _texture(ctx, kind, pixels, bounce=False):
+def _texture(ctx, kind, pixels):
     if kind == "ibl":
-        raw = cubemap(pixels, size=256 if pixels == STUDIO else 512, bounce=bounce)
+        raw = cubemap(pixels, size=512 if len(pixels) > 512 else 64)
         cfg = rf.TextureConfig(
             width=len(raw),
             height=0,
@@ -76,34 +91,24 @@ def _texture(ctx, kind, pixels, bounce=False):
     return tex
 
 
-def _options(fast, room=True, kitchen=False, space=None, *, realistic=False):
+def _options(fast, exposure=0., *, realistic=False):
     # Configure a separate, empty model. These custom values belong only
     # to Studio and must never affect physics, depth or recorded models.
-    text = {"cg.tone_mapping": "aces", "cg.output_color_space": "srgb",
+    text = {"cg.tone_mapping": "filmic", "cg.output_color_space": "srgb",
             "shadows.type": "hard" if fast else "soft", "ao.quality": "high",
-            "ao.upsampling": "high"}
-    # Open tabletop scenes receive unobstructed sun and have no ceiling.
-    numeric = {"cg.exposure": .82 if room else -1., "ao.enabled": int(not fast), "ao.radius": .15,
-               "ao.power": 1.6, "ao.strength": 1. if room else 1.4, "ao.ssct": int(not fast),
-               "aa.fxaa": 1}
-    if kitchen:
-        numeric.update({"cg.exposure": .43, "cg.contrast": 1.06, "ao.radius": .28,
-                        "ao.power": 1.8, "ao.strength": 1.32})
-    if space:
-        numeric.update({"cg.exposure": .82 if space == "patio" else 1.19,
-                        "cg.contrast": 1., "reflections.enabled": int(not fast),
-                        "ao.strength": 1.05 if space == "patio" else 1.68})
+            "ao.upsampling": "high", "dithering.type": "none"}
+    # MuJoCo adds a headlight of its own unless its brightness is zero.
+    numeric = {"cg.exposure": exposure, "cg.contrast": CONTRAST, "fallback.head_light_intensity": 0,
+               "ao.enabled": int(not fast), "ao.radius": .3, "ao.power": 1., "ao.strength": 1.,
+               "ao.ssct": 0, "reflections.enabled": int(not fast), "aa.fxaa": 1}
     if realistic:
         # Keep highlights and material colors usable by a perception model.
-        # Retain scene exposure, but use a neutral display transform without
-        # a contrast grade, camera blur or history-dependent pixel effects.
-        text.update({"cg.tone_mapping": "pbr_neutral", "ao.type": "ground_truth",
-                     "ao.low_pass_filter": "high", "dithering.type": "none"})
+        # Retain the shared display transform without camera blur or
+        # history-dependent pixel effects.
+        text.update({"ao.type": "ground_truth", "ao.low_pass_filter": "high"})
         # Short-range ambient occlusion: distant walls must not act like
-        # contact shadows. Bent normals also occlude glossy environment light.
-        numeric.update({"cg.contrast": 1., "ao.radius": .14 if room else .075,
-                        "ao.power": 1.25, "ao.strength": .9, "ao.bent_normals": 1,
-                        "aa.tsaa": 0})
+        # contact shadows. Bent normals stay off: they turn steel black.
+        numeric.update({"ao.radius": .14, "ao.power": 1.25, "ao.strength": .9, "aa.tsaa": 0})
     fields = "".join(f'<{tag} name="filament.{key}" data="{value}"/>'
                      for tag, values in (("text", text), ("numeric", numeric))
                      for key, value in values.items())
@@ -135,7 +140,6 @@ def budget(draws, images, model, fast):
     """Keep both presets on the same depth outlines, including foliage and cloth."""
     # Radius-dependent segmentation limits the maximum radial error to
     # 0.35 mm on small fittings. Do not simplify the task meshes or the robot.
-    lightmap.splash(draws, images, model)
     secondary, primary = set(), set()
     for part in draws:
         for role, key in part.maps.items():
@@ -210,12 +214,14 @@ class Filament:
         scene = self.renderer.scene("lab")
         self.room = real_room(model)
         from ..scenes import environments
-        self.space = space = environments.layout(model)
+        self.space = environments.layout(model)
         self.kitchen = kitchen = modeled(model)
-        # Fast uses the baked HDR for gloss without tracing reflections
+        # Fast uses the room panorama for gloss without tracing reflections
         # in screen space. Retain live reflections for the other scenes.
         self.reflections = not (kitchen and fast)
-        self.settings = _options(fast, self.room, kitchen, space, realistic=self.realistic)
+        self.rig = build_lighting(model, data)
+        self.display = filmic_to_agx(self.rig.look)
+        self.settings = _options(fast, self.rig.exposure, realistic=self.realistic)
         scene.configure_from_model(self.settings)
         self.msaa = 1 if fast else 4
         scene.set_msaa(self.msaa)
@@ -230,53 +236,38 @@ class Filament:
         self.glass_eye = None
         self.fixed = []
         draws, images = parts(model)
-        draws, sky, probe = self._bake(model, data, draws, images)
-        self.textures = {"ibl": _texture(ctx, "ibl", probe, bounce=self.room and not self.baked)}
-        if self.room:
-            self.textures["sky"] = (self.textures["ibl"] if sky == probe
-                                    else _texture(ctx, "ibl", sky))
-            scene.set_skybox(self.textures["sky"])
+        outside = sky(self.rig)
+        try:
+            floor = float(model.geom("floor").pos[2])
+        except KeyError:
+            floor = 0.
+        eye = np.array([*PROBE[:2], floor+PROBE[2]])
+        probe = surroundings(model, data, draws, images, self.rig, eye)
+        self.probe = probe
+        draws = self._prepare(model, data, draws, images, floor)
+        self.textures = {"ibl": _texture(ctx, "ibl", probe), "sky": _texture(ctx, "ibl", outside)}
+        scene.set_skybox(self.textures["sky"])
         self._fresnel()
         self._fill(model, data, draws, images)
         self._contact_shadows(model, data)
-        self._light(model, data)
+        self._light()
 
-    def _bake(self, model, data, draws, images):
-        """Apply baked light where there is some, and reduce the parts to what the preset can afford."""
-        sky = STUDIO
-        if self.room:
-            from ..blocks.store import fetch
-            try:
-                sky = PARK if PARK.is_file() else fetch(SKY)
-            except ValueError as error:
-                logging.getLogger(__name__).warning("No picture of the sky, so an indoor one takes its place. %s", error)
-        probe = sky
-        self.sky_name = sky.name
-        self.bake_key = None
-        self.baked = False
+    def _prepare(self, model, data, draws, images, floor):
+        """Fit scene detail to the preset and prepare screen-space optics."""
+        self.sky_name = os.path.basename(self.rig.environment_image)
         self.optics = None
         if self.room:
-            floor = float(model.geom("floor").pos[2])
-            path = None
-            if (not self.fast or self.kitchen) and sky == PARK:
-                path = lightmap.resolve(draws, images, data, floor)
-            lightmap.apply(draws, images, path, space=self.space)
-            if path:
-                probe = path/"probe.hdr"
-                self.bake_key = path.name
-                self.baked = True
             if self.kitchen:
                 budget(draws, images, model, self.fast)
             if not self.fast:
                 from .optics import Optics
                 detail(draws, images, model)
-                if not self.space or (self.space != "patio" and self.baked):
-                    self.optics = Optics(draws, floor, probe if self.baked else None,
-                                         self.scale, space=self.space)
+                if not self.space:
+                    self.optics = Optics(draws, floor, self.probe, self.scale, exposure=self.rig.exposure)
             if self.kitchen:
                 from .studio import batch_stock
                 draws = list(batch_stock(draws, data, articulated=True))
-        return draws, sky, probe
+        return draws
 
     def _fresnel(self):
         """Opacity curves for glass and water."""
@@ -293,8 +284,18 @@ class Filament:
         visible = mj.MjvOption()
         for part in draws:
             material = rf.Material(color=part.color, roughness=part.rough,
-                                   metallic=part.metal, emissive=part.glow)
-            for role, key in part.maps.items():
+                                   metallic=part.metal, emissive=max(part.emission, 0.))
+            maps = part.maps
+            if part.emission > 0 and "emissive" in maps:
+                # A lit screen shows its own picture and reflects little.
+                material.color = [.01, .01, .01, 1.]
+                maps = {role: key for role, key in maps.items() if role != "color"}
+            elif part.emission > 0:
+                # Filament glows white unless a picture gives the color.
+                tint = np.uint8(np.rint(255*np.clip([[part.color[:3]]], 0, 1)))
+                maps = {**maps, "emissive": f"tint-{tint.tobytes().hex()}"}
+                images[maps["emissive"]] = tint
+            for role, key in maps.items():
                 cache = (role, key)
                 if cache not in self.textures:
                     self.textures[cache] = _texture(self.renderer.context, role, images[key])
@@ -310,7 +311,12 @@ class Filament:
                 casts &= part.name.split(":")[1] not in {
                     "crumb", "brass", "nickel", "dishcloth", "towel", "shoot", "chalk"}
             pane = "/fixture:pane:" in part.name
-            draw = self._add(part.mesh, material, transparent=glass or pane, casts=casts and not pane)
+            mesh = _cut(part.mesh, images[part.maps["color"]]) if "color" in part.maps else part.mesh
+            if "/fixture:ceiling:" in part.name:
+                # Cover the top of the walls, or the sun leaks in where the edges meet.
+                p, *rest = mesh
+                mesh = (p+np.sign(p)*[.12, .12, 0.], *rest)
+            draw = self._add(mesh, material, transparent=glass or pane, casts=casts and not pane)
             if glass:
                 self.glass = (part.geom, part.mesh, draw[1])
             if part.geom is None:
@@ -339,85 +345,30 @@ class Filament:
                 self.base = self._shadow(contact.plane([0., 0., model.geom("floor").pos[2]],
                                                        [.48, .48]), (mask*255).astype("uint8"))[0]
 
-    def _light(self, model, data):
-        from ..scenes import environments
-        ctx, scene, fast, space = self.renderer.context, self.renderer.scene("lab"), self.fast, self.space
+    def _light(self):
+        """The lamps, sun and sky that Cycles and the ray tracers use."""
+        ctx, scene = self.renderer.context, self.renderer.scene("lab")
         self.lights = []
-        floor = model.geom("floor").pos[2] if self.room else -.8
 
         def add(kind, power, color, position, direction, **kwargs):
-            params = rf.LightParams(type=kind, intensity=power, color=color, **kwargs)
-            light = ctx.create_light(params)
+            light = ctx.create_light(rf.LightParams(type=kind, intensity=WATT*power, color=list(color), **kwargs))
             light.set_active(True)
-            light.set_pose(position, direction)
+            light.set_pose(list(position), list(direction))
             scene.add_light(light)
             self.lights.append(light)
 
-        # Studio uses illuminance for the directional light and luminous
-        # flux for the spots. Match the Cycles source chromaticities, then
-        # balance the visible sky independently of its diffuse contribution.
-        sun = (156000, [1., .89, .73]) if self.room else (116000, [1., .91, .8])
-        spot = (37000, [1., .84, .68]) if self.room else (54000, [1., .88, .76])
-        direction, lamps = SUN, LAMPS
-        if space:
-            direction, lamps = environments.SUN, environments.lamps(space, model)
-            sun = (108000 if space == "patio" else 252000, [1., .92, .79])
-            spot = (environments.LUMENS, [1., .84, .66])
-            if space != "patio":
-                # Skylight on unbaked furniture and moving objects. The
-                # receiver atlas already accounts for most of this fill.
-                window, aim = [3.36, -.43, floor+1.65], [-1., .08, -.42]
-                if any(model.site(i).name == "skylight" for i in range(model.nsite)):
-                    window, aim = data.site("skylight").xpos.tolist(), data.site("skylight").xmat[2::3].tolist()
-                add(rf.LightType.LIGHT_SPOT, 18000, [.76, .87, 1.], window, aim, range=5.6,
-                    cutoff=78, softness=.8, cast_shadow=False, bulb_radius=.65)
-            if space == "connected":
-                add(rf.LightType.LIGHT_SPOT, 18000, [.76, .87, 1.],
-                    [0., 1.80, floor+1.98], [0., -1., -.5], range=5.,
-                    cutoff=78, softness=.8, cast_shadow=False, bulb_radius=.65)
-        elif self.kitchen:
-            from .patina import SUN as direction, DOWNLIGHTS as lamps
-            sun = (131000, [1., .91, .69])
-            spot = (5500, [1., .79, .59])
-            # Broad sky source at the opening. Light falls off with distance
-            # into the room instead of lifting the opposite wall uniformly.
-            add(rf.LightType.LIGHT_SPOT, 66000, [.73, .85, 1.],
-                [2.76, -.35, floor+1.77], [-1., .25, -.35], range=5.4,
-                cutoff=78, softness=.75, cast_shadow=False, bulb_radius=.65)
-            if not fast:
-                for x, z in ((0, 1.45), (1.525, 1.45), (-1.6, 1.645)):
-                    add(rf.LightType.LIGHT_SPOT, 3600, [1., .70, .43],
-                        [x, 1.225, floor+z], [0., .22, -.975], range=.86,
-                        cutoff=69, softness=.68, cast_shadow=False, bulb_radius=.07)
-        bulb_radius = .025
-        if self.realistic and not self.room:
-            # The open workbench uses the bundled indoor panorama for gloss.
-            # Use its luminous softboxes for the key too, instead of adding
-            # the legacy warm sun and unrelated fill spots. One direct light
-            # and the same HDR fill avoid a new per-frame lighting pass.
-            direction, chromaticity, bulb_radius = studio_key(STUDIO)
-            sun = (88000, chromaticity)
-            lamps = ()
-        add(rf.LightType.LIGHT_DIRECTIONAL, *sun,
-            [3., -1., floor+2.], direction, cast_shadow=True, bulb_radius=bulb_radius,
-            shadow_map_size=1024 if fast else 2048)
-        for x, y, z in lamps:
-            add(rf.LightType.LIGHT_SPOT, *spot,
-                [x, y, floor+z], [0., 0., -1.], range=6., cutoff=63, softness=.5,
-                cast_shadow=not fast and (not self.kitchen or y > -1.),
-                bulb_radius=.12, shadow_map_size=512 if self.kitchen and not self.realistic else 1024)
-        diffuse = .21 if self.kitchen else (.29 if self.room else .40)
-        if space:
-            # The indoor probe includes the ceiling and much less sky than
-            # the park HDR. Keep this gain fixed across the open doorway.
-            diffuse = .20 if space == "patio" else .16
-        ibl = 25000 if self.room else 17800
-        if space in ("connected", "apartment") and self.baked:
-            # Preserve the bright windows in glossy reflections independently
-            # of the diffuse contribution of the interior probe.
-            ibl = 24000
-        add(rf.LightType.LIGHT_IMAGE, ibl, [1.]*3, [0.]*3, [0., 0., -1.],
-            texture=self.textures["ibl"], image_diffuse_scale=diffuse)
+        for light in self.rig.lights:
+            if light.kind == "sun":
+                # Four times the sun's radius gives the soft edges Cycles has under a tree.
+                add(rf.LightType.LIGHT_DIRECTIONAL, light.power, light.color, light.position, light.direction,
+                    cast_shadow=True, bulb_radius=4*np.tan(light.angle/2), shadow_map_size=1024 if self.fast else 2048)
+            else:
+                # The cone stands in for the cosine of a flat lamp and for the opal's profile.
+                add(rf.LightType.LIGHT_SPOT, intensity(light, 1.), light.color, light.position, light.direction,
+                    range=12., cutoff=60. if light.ies else 89., softness=.55 if not light.ies else .9,
+                    cast_shadow=not self.fast and light.kind != "rectangle", bulb_radius=max(light.size)/2, shadow_map_size=1024)
+        add(rf.LightType.LIGHT_IMAGE, 1., [1.]*3, [0.]*3, [0., 0., -1.],
+            texture=self.textures["ibl"], image_diffuse_scale=1.)
 
     def _mask_texture(self, pixels):
         ctx = self.renderer.context
@@ -522,7 +473,7 @@ class Filament:
             optics = self.optics.prepare(self.buffer, data, i, near, self.model.cam_fovy[i],
                                          self.surface)
         view = View("lab", "rgb", camera=cam, post_processing=True,
-                    skybox=self.room, haze=False, shadows=True, reflections=self.reflections)
+                    skybox=True, haze=False, shadows=True, reflections=self.reflections)
         # In these daylight views neither edge can be a cleared scanline.
         # Some Vulkan readbacks have a zero prefix even for a stationary
         # scene. Resubmit only the draw, with the same pose, masks and time.
@@ -533,7 +484,7 @@ class Filament:
             self.renderer.render([view])
         # Sensor callers may retain an image across draws of another camera.
         if optics is not None:
-            return self.optics.resolve(self.buffer, optics)
-        if self.scale == 1:
-            return self.buffer.copy()
-        return np.array(Image.fromarray(self.buffer).reduce(self.scale))
+            picture = Image.fromarray(self.optics.resolve(self.buffer, optics))
+        else:
+            picture = Image.fromarray(self.buffer).reduce(self.scale)
+        return np.array(picture.filter(self.display))

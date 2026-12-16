@@ -99,16 +99,16 @@ def test_realistic_render_options_use_native_mujoco_settings():
     from embodiedosworld.rendering.filament import _options
 
     quality, realistic = mjrf.RenderOpts(), mjrf.RenderOpts()
-    mjrf.model_render_opts(quality, _options(False, room=True, kitchen=True))
-    mjrf.model_render_opts(realistic, _options(False, room=True, kitchen=True, realistic=True))
-    assert quality.color_grading.tone_mapper == mjrf.ToneMapper.TONE_MAPPER_ACES
-    assert realistic.color_grading.tone_mapper == mjrf.ToneMapper.TONE_MAPPER_PBR_NEUTRAL
+    mjrf.model_render_opts(quality, _options(False, exposure=.05))
+    mjrf.model_render_opts(realistic, _options(False, exposure=.05, realistic=True))
+    assert quality.color_grading.tone_mapper == mjrf.ToneMapper.TONE_MAPPER_FILMIC
+    assert realistic.color_grading.tone_mapper == mjrf.ToneMapper.TONE_MAPPER_FILMIC
     assert realistic.color_grading.exposure == quality.color_grading.exposure
     assert realistic.color_grading.output_color_space == mjrf.ColorSpace.COLORSPACE_SRGB
     assert realistic.shadow.type == mjrf.ShadowType.SHADOW_TYPE_SOFT
     ao = realistic.ambient_occlusion
     assert ao.type == mjrf.AmbientOcclusionType.AMBIENT_OCCLUSION_TYPE_GROUND_TRUTH
-    assert ao.bent_normals and ao.radius == pytest.approx(.14)
+    assert not ao.bent_normals and ao.radius == pytest.approx(.14)
     assert realistic.dithering.type == mjrf.DitheringType.DITHERING_TYPE_NONE
     assert not realistic.antialiasing.tsaa_enable and realistic.antialiasing.fxaa_enable
     assert not realistic.bloom.enable and not realistic.depth_of_field.enable

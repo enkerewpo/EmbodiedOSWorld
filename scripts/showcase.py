@@ -227,8 +227,6 @@ def main():
                               video_ticks=args.video_ticks, hd=args.hd) as recorder:
             verdict = run(sim, args.task, recorder, args.video_ticks)
             verdict["kitchen"] = args.kitchen
-            if recorder.observer is not None:
-                verdict["baked"] = recorder.observer.baked
             recorder.finish(verdict)
     print(json.dumps(verdict, indent=2, allow_nan=False))
     if not verdict["success"]:

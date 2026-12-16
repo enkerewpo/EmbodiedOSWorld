@@ -1,6 +1,4 @@
-"""Physical lighting and the unchanged, independent Filament parameter stream."""
-import hashlib
-import json
+"""Physical lighting shared by the ray tracers and Filament."""
 import math
 
 from types import SimpleNamespace
@@ -35,7 +33,8 @@ def _model_for(kind):
     return model, data
 
 
-def _capture(kind, fast, realistic, baked):
+def _capture(kind, fast):
+    from embodiedosworld.rendering.lighting import build_lighting
     model, data = _model_for(kind)
     result = []
 
@@ -56,31 +55,38 @@ def _capture(kind, fast, realistic, baked):
         LightType=SimpleNamespace(LIGHT_SPOT='spot', LIGHT_DIRECTIONAL='directional', LIGHT_IMAGE='image'))
     renderer = SimpleNamespace(context=SimpleNamespace(create_light=Light),
                                scene=lambda name: SimpleNamespace(add_light=lambda light: None))
-    owner = SimpleNamespace(renderer=renderer, fast=fast, realistic=realistic, room=kind != 'open',
-                            space=kind if kind in ('apartment', 'connected', 'patio') else None,
-                            kitchen=kind == 'kitchen', baked=baked, textures={'ibl': 'image-texture'})
+    rig = build_lighting(model, data, environment_image='park.hdr')
+    owner = SimpleNamespace(renderer=renderer, fast=fast, rig=rig, textures={'ibl': 'image-texture'})
     try:
-        filament.Filament._light(owner, model, data)
+        filament.Filament._light(owner)
     finally:
         filament.rf = old
-    return result
+    return rig, result
 
 
-def test_filament_parameter_stream_unchanged():
-    # Small readable contract for the realistic open rig. Tolerances allow
-    # platform libm differences in normalized directions and daylight color.
-    sun, sky = _capture("open", False, True, False)
-    assert sun.keys() == {"type", "intensity", "color", "cast_shadow", "bulb_radius",
-                          "shadow_map_size", "active", "position", "direction"}
-    assert sun["type"] == "directional" and sun["intensity"] == 88000
-    assert sun["cast_shadow"] and sun["active"] and sun["shadow_map_size"] == 2048
-    assert sun["color"] == pytest.approx([1., .9751009568, .9595560098], abs=1e-9)
-    assert sun["direction"] == pytest.approx([-.6552966843, .4417844824, -.6127093329], abs=1e-9)
-    assert sun["position"] == [3., -1., 1.2]
-    assert sun["bulb_radius"] == pytest.approx(.2322731679, abs=1e-9)
-    assert sky == dict(type="image", intensity=17800, color=[1., 1., 1.],
-                       texture="image-texture", image_diffuse_scale=.4, active=True,
-                       position=[0., 0., 0.], direction=[0., 0., -1.])
+@pytest.mark.parametrize("kind", ["open", "room", "kitchen", "apartment", "connected", "patio"])
+@pytest.mark.parametrize("fast", [False, True])
+def test_filament_uses_every_physical_rig_light(kind, fast):
+    rig, lights = _capture(kind, fast)
+    assert len(lights) == len(rig.lights)+1
+    for source, actual in zip(rig.lights, lights):
+        if source.kind == "sun":
+            power = source.power
+            assert actual["type"] == "directional"
+        else:
+            # Axial watts/steradian: cosine area emitter, or the authored IES candela.
+            power = source.power/math.pi
+            if source.ies:
+                power = source.power*source.ies_strength*445/177.83
+            assert actual["type"] == "spot"
+        assert actual["intensity"] == pytest.approx(filament.WATT*power)
+        assert actual["color"] == list(source.color)
+        assert actual["position"] == list(source.position)
+        assert actual["direction"] == list(source.direction)
+        assert actual["active"]
+    assert lights[-1] == dict(type="image", intensity=filament.WATT, color=[1.]*3,
+                             texture="image-texture", image_diffuse_scale=1., active=True,
+                             position=[0.]*3, direction=[0., 0., -1.])
 
 
 @pytest.mark.parametrize("kind,expected", [("open", -1.), ("room", 0.), ("kitchen", .05), ("apartment", 1.65), ("connected", 1.65), ("patio", 0.)])
@@ -103,16 +109,6 @@ def test_workbench_uses_patio_sun_and_sky_without_lamps():
     assert open_rig.lights[0].power==4 and open_rig.lights[0].angle==.012
 
 
-def test_ray_tracing_does_not_consume_raster_bakes(monkeypatch):
-    from embodiedosworld.rendering import lighting, lightmap
-    monkeypatch.setattr(lightmap,"cache_path",lambda *a:pytest.fail("Raster bake lookup"))
-    model,data=_model_for("apartment")
-    rig=lighting.build_lighting(model,data,environment_image="park.hdr")
-    assert rig.environment_image=="park.hdr"
-    assert len(rig.lights)==7
-    assert all(l.kind in ("sun","disk") for l in rig.lights)
-
-
 @pytest.mark.parametrize("name,alpha,casts", [
     ("world/fixture:lime:1", 1., True),
     ("world/fixture:horizon:1", 1., False),
@@ -129,35 +125,18 @@ def test_shared_shadow_visibility_retains_geometry(name, alpha, casts):
     assert part.mesh is mesh and part.color[3] == alpha
 
 
-@pytest.mark.parametrize("bounce,expected", [
-    (False, "f3ac0ecf494c5b66489517649e08adce796edf408405e89155e288a68f739d5c"),
-    (True, "c7deee9ea73384a91b543f0977f83b566103c190decb6326464d4e3055deb9f7"),
-])
-def test_environment_extraction_preserves_filament_ktx(bounce, expected):
-    from embodiedosworld.rendering.ibl import cubemap
-    from embodiedosworld.rendering.studio import STUDIO
-
-    # Captured before extracting the lobe processing. This covers both the
-    # original glossy texels and the packed diffuse spherical harmonics.
-    assert hashlib.sha256(cubemap(STUDIO, size=8, bounce=bounce)).hexdigest() == expected
 
 
-@pytest.mark.parametrize("baked,expected", [
-    (False, "af4b9b112768485c9de59a3b0e5638f0019473dbfe8b3d667c18c403faa2acc5"),
-    (True, "cb98e97db7624716e3b1c024fdc551ef787fd6227b507e710c78b13f5f13e73e"),
-])
-def test_material_color_extraction_preserves_filament_finishes(baked, expected):
-    import numpy as np
-    from embodiedosworld.rendering.studio import PANEL, TRIM, Part
-    from embodiedosworld.rendering.lightmap import _daylight_materials
+@pytest.mark.parametrize("kind", ["open", "room"])
+def test_missing_daylight_asset_uses_bundled_environment(kind, tmp_path, monkeypatch, caplog):
+    from embodiedosworld.blocks import store
+    from embodiedosworld.rendering import lighting, studio
 
-    draws = [Part(name, (), color, .5, maps={"color": "wood"}) for name, color in
-             (("east wall", PANEL), ("world/planks", (1., .4, .2, 1.)), ("panel", PANEL),
-              ("trim", TRIM), ("world/planks", PANEL), ("other", (1., 1., 1., 1.)))]
-    images = {"wood": np.arange(3*16, dtype=np.uint8).reshape(4, 4, 3)*5}
-    _daylight_materials(draws, images, baked)
-    record = [(part.name, part.color, part.glow, part.maps) for part in draws]
-    encoded = json.dumps(record, sort_keys=True).encode()+b"".join(images[k].tobytes() for k in sorted(images))
-    # Captured before extracting shared colors: includes raster-only emissive
-    # fill, its exact image bytes, and the original branch precedence.
-    assert hashlib.sha256(encoded).hexdigest() == expected
+    monkeypatch.setattr(studio, "PARK", tmp_path/"missing.hdr")
+    def unavailable(*args):
+        raise ValueError("offline test")
+    monkeypatch.setattr(store, "fetch", unavailable)
+    model, data = _model_for(kind)
+    rig = lighting.build_lighting(model, data)
+    assert rig.environment_image == str(studio.STUDIO)
+    assert "offline test" in caplog.text

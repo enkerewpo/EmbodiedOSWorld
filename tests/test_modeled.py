@@ -43,7 +43,6 @@ def test_modeled(robot):
 
 def test_modeled_draws_and_motion():
     from embodiedosworld.rendering.studio import batch_stock, detail, parts
-    from embodiedosworld.rendering.lightmap import receivers
 
     m, d = build("tiago", kitchen="modeled")
     draws, images = parts(m)
@@ -51,7 +50,6 @@ def test_modeled_draws_and_motion():
     assert {p.geom for p in draws if "/fixture:" in p.name} == expected
     assert all(p.geom is not None for p in draws)
     assert len([p for p in draws if p.name.startswith("world/fixture:lime:")]) == 7
-    assert any("/fixture:floor:" in draws[i].name and face == 5 for i, face, _ in receivers(draws))
     detail(draws, images, m)
     for p in draws:
         if "/fixture:" in p.name and m.geom_type[p.geom] == mj.mjtGeom.mjGEOM_BOX:

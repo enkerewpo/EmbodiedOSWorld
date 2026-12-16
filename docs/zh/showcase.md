@@ -36,13 +36,12 @@ uv run scripts/showcase.py --robot panda --task pick \
 
 ## 制作高清视频 {#make-your-own-in-hd}
 
-如需 1280 × 720 的视频，先配置 [Filament Vulkan](rendering.md) 和 [Blender](modeled-kitchen.md#render)，再运行全部六段演示。
+如需 1280 × 720 的视频，先配置 [Filament](rendering.md)，再运行全部六段演示。
 
 ```sh
 uv run python -m embodiedosworld.downloads.fetch_render
 export EOW_RENDERER=filament EOW_RENDER_QUALITY=quality
 for robot in panda tiago; do
-  uv run python -m scripts.bake_kitchen --robot "$robot" --kitchen modeled
   for task in pick pour stack; do
     uv run scripts/showcase.py --robot "$robot" --task "$task" \
       --kitchen modeled --hd --backend cpu --particles 5000 \
@@ -51,7 +50,7 @@ for robot in panda tiago; do
 done
 ```
 
-使用 `real` 厨房时，删去两条命令中的 `--kitchen modeled`。仅 `pour` 使用 `--particles` 和 `--backend`（`auto`、`cpu`、`cuda`），水量为 80 mL。`--video-ticks 40` 以 25 fps 录制。`--camera` 可选 `external`（动作近景）、`wide` 或 `kitchen`。省略 `--hd` 时恢复为 640 × 480，垂直视角不变。
+使用 `real` 厨房时，删去命令中的 `--kitchen modeled`。仅 `pour` 使用 `--particles` 和 `--backend`（`auto`、`cpu`、`cuda`），水量为 80 mL。`--video-ticks 40` 以 25 fps 录制。`--camera` 可选 `external`（动作近景）、`wide` 或 `kitchen`。省略 `--hd` 时恢复为 640 × 480，垂直视角不变。
 
 ### 用 Cycles 渲染一帧 {#render-one-frame-with-cycles}
 

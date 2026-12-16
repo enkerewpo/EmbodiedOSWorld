@@ -7,6 +7,7 @@ and OVRTX return linear radiance to this common output stage.
 from functools import cache
 from pathlib import Path
 import numpy as np
+from PIL import ImageFilter
 
 
 @cache
@@ -15,11 +16,11 @@ def _lut(look):
     return np.load(Path(__file__).parents[1]/"render_assets"/f"agx-{name}.npz")["rgb"]
 
 
-def display_rgb(rgb, rig=None):
+def display_rgb(rgb, rig=None, look="AgX - Medium High Contrast"):
     if not np.isfinite(rgb).all():
         raise RuntimeError("Ray tracer returned non-finite HDR radiance")
     exposure = rig.exposure if rig is not None else 0.
-    look = rig.look if rig is not None else "AgX - Medium High Contrast"
+    look = rig.look if rig is not None else look
     table = _lut(look)
     # log2(1 + RGB/2^-12) covers black to 2^12 with dense shadow samples.
     coord = np.clip(np.log2(1 + np.maximum(np.asarray(rgb,np.float32), 0)*np.float32(2**(exposure+12)))/24, 0, 1)*(len(table)-1)
@@ -42,3 +43,34 @@ def unpack_hdr(packed, rig=None):
     mantissa = np.stack([packed & 511, (packed >> 9) & 511, (packed >> 18) & 511], -1)
     linear = np.ldexp(mantissa.astype(np.float32), (packed >> 27).astype(np.int32)[..., None]-24)
     return display_rgb(linear, rig)
+
+
+# Filament can only hand back 8-bit pictures. It draws them with its Filmic curve at this
+# contrast, which keeps dark and bright light apart and can be undone.
+CONTRAST = .55
+REC2020 = np.array([[.627404, .329283, .0433136], [.069097, .91954, .0113612], [.0163916, .0880132, .895595]])
+
+
+def _contrast(x, amount):
+    """Filament's contrast: a scale about middle gray in LogC."""
+    log = .4135884+(np.log10(5.555556*x+.047996)*.244161+.386036-.4135884)*amount
+    return np.maximum((10**((log-.386036)/.244161)-.047996)/5.555556, 0)
+
+
+def filmic_rgb(linear):
+    """The 8-bit color Filament draws for a radiance with the exposure applied."""
+    x = _contrast(np.asarray(linear) @ REC2020.T, CONTRAST)
+    y = np.clip(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14) @ np.linalg.inv(REC2020).T, 0, 1)
+    return np.rint(255*np.where(y <= .0031308, 12.92*y, 1.055*y**(1/2.4)-.055)).astype(np.uint8)
+
+
+@cache
+def filmic_to_agx(look):
+    """A table from those colors to Blender's AgX."""
+    code = np.linspace(0, 1, 65)
+    b, g, r = np.meshgrid(code, code, code, indexing="ij")
+    rgb = np.stack((r, g, b), -1)
+    y = np.where(rgb <= .04045, rgb/12.92, ((rgb+.055)/1.055)**2.4) @ REC2020.T
+    p, q = 2.51-2.43*y, .03-.59*y
+    linear = _contrast((np.sqrt(q*q+.56*p*y)-q)/(2*p), 1/CONTRAST) @ np.linalg.inv(REC2020).T
+    return ImageFilter.Color3DLUT(65, (display_rgb(linear, look=look)/255.).ravel().tolist())

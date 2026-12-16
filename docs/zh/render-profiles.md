@@ -66,6 +66,7 @@ print(sim.camera.render_profile())
 从左到右依次为作为参考的 Cycles、Metal RT 和 OVRTX 路径追踪模式，三者使用相同的灯光、相机和场景状态。
 
 训练与评估图像建议使用 Filament；图片与视频建议使用 Cycles。
+另见 [Filament 光照及其限制](rendering.md#lighting)。
 
 ## 后端说明 {#backend-details}
 

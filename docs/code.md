@@ -171,8 +171,9 @@ Everything in a terminal is a subcommand of `eow`, short for EmbodiedOSWorld.
 
 | File | What it is for |
 | --- | --- |
-| `filament.py`, `studio.py`, `optics.py`, `contact.py`, `ibl.py` | Real-time pictures: scene, materials, glass, contact shadows, light from the sky |
-| `lightmap.py`, `cycles_room.py`, `blender_joinery.py`, `patina.py` | Light and pictures calculated with Blender |
+| `filament.py`, `studio.py`, `optics.py`, `contact.py` | Real-time pictures: scene, materials, glass, contact shadows, light from the sky |
+| `cycles_room.py`, `blender_joinery.py`, `patina.py` | Pictures calculated with Blender |
+| `lighting.py`, `ibl.py` | Scene lights and the panorama for bounced light and reflections |
 | `export.py` | Writes a recording as glTF |
 
 `liquid/` simulates and draws water. `render_assets/` holds small pictures and models that come with the code.

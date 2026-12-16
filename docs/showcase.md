@@ -36,14 +36,12 @@ Watch `observer.mp4` in the output directory. `result.json` says whether the tas
 
 ## Make your own in HD
 
-For 1280 × 720, configure [Filament Vulkan](rendering.md) and
-[Blender](modeled-kitchen.md#render), then run all six takes.
+For 1280 × 720, configure [Filament](rendering.md), then run all six takes.
 
 ```sh
 uv run python -m embodiedosworld.downloads.fetch_render
 export EOW_RENDERER=filament EOW_RENDER_QUALITY=quality
 for robot in panda tiago; do
-  uv run python -m scripts.bake_kitchen --robot "$robot" --kitchen modeled
   for task in pick pour stack; do
     uv run scripts/showcase.py --robot "$robot" --task "$task" \
       --kitchen modeled --hd --backend cpu --particles 5000 \
@@ -52,7 +50,7 @@ for robot in panda tiago; do
 done
 ```
 
-Omit `--kitchen modeled` from both commands for `real`.
+Omit `--kitchen modeled` from the command for `real`.
 Only `pour` uses `--particles` and `--backend` (`auto`, `cpu`, `cuda`)
 with 80 mL. `--video-ticks 40` captures 25 fps. Choose `--camera external`
 (action), `wide` or `kitchen`. Omitting `--hd` restores 640 × 480 at the

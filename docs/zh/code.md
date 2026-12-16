@@ -171,8 +171,9 @@ class Bell(Block):
 
 | 文件 | 用途 |
 | --- | --- |
-| `filament.py`、`studio.py`、`optics.py`、`contact.py`、`ibl.py` | 实时画面：场景、材质、玻璃、接触阴影、天空光照 |
-| `lightmap.py`、`cycles_room.py`、`blender_joinery.py`、`patina.py` | 由 Blender 计算的光照和图片 |
+| `filament.py`、`studio.py`、`optics.py`、`contact.py` | 实时画面：场景、材质、玻璃、接触阴影、天空光照 |
+| `cycles_room.py`、`blender_joinery.py`、`patina.py` | 由 Blender 生成的图片 |
+| `lighting.py`、`ibl.py` | 场景光源及用于间接光照和反射的全景图 |
 | `export.py` | 把记录写成 glTF |
 
 `liquid/` 模拟并绘制水。`render_assets/` 存放随代码提供的小型图片和模型。

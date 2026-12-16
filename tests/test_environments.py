@@ -105,23 +105,17 @@ def test_daylight_retries_the_same_view_and_fails_closed():
 
 
 @pytest.mark.parametrize("scene", SCENES)
-def test_daylight_receivers_and_varnish(scene):
-    from embodiedosworld.rendering.lightmap import SIZE, receivers
+def test_daylight_materials_and_varnish(scene):
     from embodiedosworld.rendering.studio import parts
 
     with Simulation("tiago", scene=scene) as sim:
         draws, images = parts(sim.model)
-        occupied = np.zeros((SIZE, SIZE), bool)
         keys = set()
-        for i, face, (x, y, w, h) in receivers(draws):
-            chart = occupied[y:y+h, x:x+w]
-            assert chart.shape == (h, w) and not chart.any()
-            chart[:] = True
-            part = draws[i]
+        for part in draws:
+            if "/fixture:" not in part.name:
+                continue
             key = part.name.split(":")[1]
             keys.add(key)
-            if key in ("parquet", "rug", "floor", "ceiling"):
-                assert face == (4 if key == "ceiling" else 5)
             if key == "parquet":
                 roughness = images[part.maps["roughness"]] / 255
                 assert part.rough == 1.

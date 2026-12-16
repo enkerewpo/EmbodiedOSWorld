@@ -67,7 +67,7 @@
 | [`demo.py`](../../scripts/demo.py)、[`showcase.py`](../../scripts/showcase.py) | [脚本演示](showcase.md) |
 | [`collect_data.py`](../../scripts/collect_data.py)、[`view_data.py`](../../scripts/view_data.py)、[`export_data.py`](../../scripts/export_data.py)、[`teleop.py`](../../scripts/teleop.py) | [采集数据](data.md) |
 | [`train_act.py`](../../scripts/train_act.py)、[`evaluate_act.py`](../../scripts/evaluate_act.py) | [训练策略](training.md) |
-| [`replay.py`](../../scripts/replay.py)、[`render_gallery.py`](../../scripts/render_gallery.py)、[`bake_kitchen.py`](../../scripts/bake_kitchen.py) | [图片](rendering.md) |
+| [`replay.py`](../../scripts/replay.py)、[`render_gallery.py`](../../scripts/render_gallery.py) | [图片](rendering.md) |
 | [`check_tasks.py`](../../scripts/check_tasks.py)、[`check_scenes.py`](../../scripts/check_scenes.py) | 以脚本机器人测试评分 |
 
 运行时在命令前添加 `uv run`。

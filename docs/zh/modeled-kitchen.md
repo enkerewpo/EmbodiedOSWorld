@@ -47,16 +47,9 @@ uv run python -m scripts.export_modeled out/modeled/fixtures.xml \
 
 ## 渲染 {#render}
 
-渲染需要 Linux Vulkan/EGL，以及 `PATH` 中带有 Cycles 和 AgX 的 Blender **4.0.2**，并将 `OIDN_LIBRARY` 设置为 Open Image Denoise 2.3.0 共享库的路径。烘焙和参考照片默认使用 CPU。
+实时图像使用 [Filament](rendering.md)。太阳和灯具产生随物体运动而变化的阴影，一张全景图提供间接光照和反射。相关限制见[光照说明](rendering.md#lighting)。
 
-```sh
-unset DISPLAY WAYLAND_DISPLAY EOW_BLENDER_PYTHON
-export MUJOCO_GL=egl EGL_PLATFORM=surfaceless
-export EOW_RENDERER=filament EOW_RENDER_QUALITY=quality
-uv run python -m scripts.bake_kitchen --kitchen modeled --robot tiago
-```
-
-两种预设均复用静态漫反射光、环境光遮蔽和一个反射探针。门会投下移动的阴影，但不改变反射探针。quality 预设使用原生分辨率、4× MSAA、FXAA、折射和 2048 像素的太阳阴影。fast 预设保留 FXAA 和 1024 像素的太阳阴影，并使用较小的贴图。Cycles 使用 AgX 和 24 mm 的垂直片门。SDK 相机保持各自的针孔标定。
+参考图像需要在 `PATH` 中安装带有 Cycles 和 AgX 的 Blender **4.0.2**，并将 `OIDN_LIBRARY` 设为 Open Image Denoise 2.3.0 共享库的路径。参考图像默认使用 CPU。Cycles 使用 AgX 和 24 mm 的垂直片门，SDK 相机保持各自的针孔标定。
 
 [表面贴图](../../src/embodiedosworld/rendering/patina.py)使用固定的随机种子。[食品素材](../../src/embodiedosworld/render_assets/pantry)改编自 Poly Haven 的 [Croissant](https://polyhaven.com/a/croissant)、[Lemon](https://polyhaven.com/a/lemon) 和 [Food Apple 01](https://polyhaven.com/a/food_apple_01)（[CC0](https://polyhaven.com/license)），已转换为 Z 轴朝上，使用 MuJoCo 法线和 512 像素的 JPEG 贴图。另见[木材与天空](rendering.md#assets)以及 [RoboCasa 署名](kitchen-assets.md)。
 

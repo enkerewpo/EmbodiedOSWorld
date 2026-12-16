@@ -188,89 +188,21 @@ def geometry(name, points, triangles, uv, normals=None):
 
 
 def construct():
-    points, triangles, coords = [], [], []
-    materials, surface_uv = [], []
     for record in cfg["objects"]:
         with np.load(work/f"mesh{record['id']}.npz") as geo:
             p, n, uv, f = [geo[k] for k in ("p", "n", "uv", "faces")]
         uv[:, 1] = 1-uv[:, 1]
         mat = surface(record)
-        if record["atlas"] and not cfg["views"]:
-            face, (x, y, w, h) = record["atlas"]
-            materials.append(mat)
-            surface_uv.extend(uv[face*4:face*4+4])
-            triangles.extend(f[face*2:face*2+2]-face*4+len(points))
-            points.extend(p[face*4:face*4+4])
-            coords.extend([[x, y], [x+w, y], [x+w, y+h], [x, y+h]])
-            f = np.delete(f, [2*face, 2*face+1], axis=0)
         ob = geometry(record["name"], p, f, uv, n)
         ob.data.materials.append(mat)
         if modeled:
             joinery.fabricate(ob, record)
-    if points:
-        # Keep the material UVs for bounce rays and the reflection panorama.
-        # Only bake writes use the second, non-overlapping UV layer.
-        faces = np.array(triangles)
-        target = geometry("Diffuse receivers", np.array(points), faces, np.array(surface_uv))
-        mesh = target.data
-        for index, mat in enumerate(materials):
-            mesh.materials.append(mat)
-            for poly in mesh.polygons[2*index:2*index+2]:
-                poly.material_index = index
-        atlas = mesh.uv_layers.new(name="Atlas")
-        atlas.data.foreach_set("uv", (np.array(coords, np.float32)[faces].ravel()/cfg["size"]))
-        mesh.uv_layers[0].active_render = True
-        return target
 
 
 def render(path, size):
     scene.render.resolution_x, scene.render.resolution_y = size
     scene.render.filepath = str(path)
     bpy.ops.render.render(write_still=True)
-
-
-def bake(target):
-    size = cfg["size"]
-    destinations = []
-    for mat in target.data.materials:
-        nodes = mat.node_tree.nodes
-        node = nodes.new("ShaderNodeTexImage")
-        nodes.active = node
-        destinations.append(node)
-    target.select_set(True)
-    bpy.context.view_layer.objects.active = target
-    values = {}
-    passes = [("indirect", "DIFFUSE", {"INDIRECT"}), ("ao", "AO", set())]
-    if cfg.get("scene") in ("apartment", "connected"):
-        passes.append(("fill", "DIFFUSE", {"DIRECT"}))
-    for key, mode, components in passes:
-        # Resolve visibility of the sky and recessed lamps per texel.
-        # Leave solar occlusion to the live shadow map, including the robot.
-        if key == "fill":
-            sun = bpy.data.objects["Sun"].data
-            energy, sun.energy = sun.energy, 0.
-        image = bpy.data.images.new(mode, size, size, float_buffer=True, is_data=True)
-        for node in destinations:
-            node.image = image
-        bpy.ops.object.bake(type=mode, pass_filter=components,
-                            uv_layer="Atlas", margin=3, margin_type="EXTEND")
-        if key == "fill":
-            sun.energy = energy
-        pixels = np.empty(size*size*4, "f")
-        image.pixels.foreach_get(pixels)
-        rgba = pixels.reshape(size, size, 4)
-        if mode == "DIFFUSE":
-            values[key] = rgba[:, :, :3].astype("f2")
-        else:
-            values["ao"] = rgba[:, :, 0].astype("f2")
-        print(key, np.percentile(rgba[:, :, 0], [50, 75, 95, 99]), flush=True)
-    np.savez_compressed(out/"light.npz", **values)
-    camera.location = cfg["probe"]
-    camera.rotation_euler = (np.pi/2, 0, -np.pi/2)
-    camera.data.type = "PANO"
-    camera.data.panorama_type = "EQUIRECTANGULAR"
-    scene.render.image_settings.file_format = "HDR"
-    render(out/"probe.hdr", (1024, 512))
 
 
 work = Path(sys.argv[-1])
@@ -310,23 +242,20 @@ if modeled:
 sys.path.insert(0, str(Path(__file__).parent))
 from lighting import apply_cycles
 apply_cycles(scene, cfg, object_for)
-target = construct()
-if cfg["views"]:
-    for name, view in cfg["views"].items():
-        matrix = Matrix(np.reshape(view["rotation"], (3, 3))).to_4x4()
-        matrix.translation = view["eye"]
-        camera.matrix_world = matrix
-        camera.data.sensor_fit = "VERTICAL"
-        camera.data.lens = camera.data.sensor_height/(2*np.tan(np.radians(view["fovy"])/2))
-        if modeled:
-            # The wrist looks between the fingers. Using Blender's default
-            # 10 cm clip plane includes geometry hidden by both live sensors.
-            camera.data.clip_start = cfg["near"]
-            if not cfg.get("scene"):
-                joinery.optics(scene, camera, name)
-            if "focus_m" in view:
-                camera.data.dof.focus_distance = view["focus_m"]
-                print("Manual focus", view["focus_m"], "m")
-        render(out/f"{name}.png", view["size"])
-else:
-    bake(target)
+construct()
+for name, view in cfg["views"].items():
+    matrix = Matrix(np.reshape(view["rotation"], (3, 3))).to_4x4()
+    matrix.translation = view["eye"]
+    camera.matrix_world = matrix
+    camera.data.sensor_fit = "VERTICAL"
+    camera.data.lens = camera.data.sensor_height/(2*np.tan(np.radians(view["fovy"])/2))
+    if modeled:
+        # The wrist looks between the fingers. Using Blender's default
+        # 10 cm clip plane includes geometry hidden by both live sensors.
+        camera.data.clip_start = cfg["near"]
+        if not cfg.get("scene"):
+            joinery.optics(scene, camera, name)
+        if "focus_m" in view:
+            camera.data.dof.focus_distance = view["focus_m"]
+            print("Manual focus", view["focus_m"], "m")
+    render(out/f"{name}.png", view["size"])

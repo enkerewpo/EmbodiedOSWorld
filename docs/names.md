@@ -67,7 +67,7 @@ These print JSON. They exit with 0 when the result is good and with 1 when it is
 | [`demo.py`](../scripts/demo.py), [`showcase.py`](../scripts/showcase.py) | [Scripted demonstrations](showcase.md) |
 | [`collect_data.py`](../scripts/collect_data.py), [`view_data.py`](../scripts/view_data.py), [`export_data.py`](../scripts/export_data.py), [`teleop.py`](../scripts/teleop.py) | [Collect data](data.md) |
 | [`train_act.py`](../scripts/train_act.py), [`evaluate_act.py`](../scripts/evaluate_act.py) | [Train a policy](training.md) |
-| [`replay.py`](../scripts/replay.py), [`render_gallery.py`](../scripts/render_gallery.py), [`bake_kitchen.py`](../scripts/bake_kitchen.py) | [Pictures](rendering.md) |
+| [`replay.py`](../scripts/replay.py), [`render_gallery.py`](../scripts/render_gallery.py) | [Pictures](rendering.md) |
 | [`check_tasks.py`](../scripts/check_tasks.py), [`check_scenes.py`](../scripts/check_scenes.py) | Test the scoring with scripted robots |
 
 Run them with `uv run` in front.

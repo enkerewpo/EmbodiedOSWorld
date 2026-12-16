@@ -46,13 +46,13 @@ TIAGo also has `head_camera` in the SDK.
 | Classic | `EOW_RENDERER=classic` | No Filament effects. On Linux, `MUJOCO_GL=osmesa` enables software drawing without a GPU. |
 | Filament fast | `EOW_RENDERER=filament EOW_RENDER_QUALITY=fast` | Native resolution, 1× MSAA, hard shadows. |
 | Filament quality | `EOW_RENDERER=filament EOW_RENDER_QUALITY=quality` | 4× MSAA and soft shadows. Native resolution in modeled rooms; otherwise 2× on each axis before downsampling. |
-| Filament realistic (experimental) | `EOW_RENDERER=filament EOW_RENDER_QUALITY=realistic` | Native resolution and 4× MSAA. PBR Neutral color, soft shadows, and short-range ambient occlusion. Applies to policy RGB, not only preview. |
+| Filament realistic (experimental) | `EOW_RENDERER=filament EOW_RENDER_QUALITY=realistic` | Native resolution and 4× MSAA. AgX color, soft shadows, and short-range ambient occlusion. Applies to policy RGB, not only preview. |
 
 `auto` checks availability, not speed. A nonempty domain override or an explicit
 `camera_width` selects Classic even if Filament was requested, except `realistic`,
 which fails rather than changing the sensor profile. The worker saves
 the resolved profile in `result.json` under `rendering`. For Filament, compare the
-device, sky filename, lighting cache key (`null` if unused) and native optics availability
+device, sky filename and native optics availability
 as well as the quality setting. These are configuration checks, not asset hashes
 or proof of identical pixels. Keep the same assets, camera cadence and clock;
 validate fixed poses across machines before combining results. If inputs must
@@ -82,33 +82,16 @@ MUJOCO_GL=egl EGL_PLATFORM=surfaceless \
   EOW_RENDERER=filament EOW_RENDER_QUALITY=realistic ./quickstart
 ```
 
-This profile uses the same scene materials, HDR environment and baked lighting as
-`quality`, with a PBR Neutral sRGB transform to preserve material colors in bright
-areas, contact-hardening shadows, and short-range ground-truth ambient occlusion
-(GTAO, still a screen-space approximation) with bent normals for specular
-occlusion. It uses higher-resolution lamp shadows in the modeled kitchen and drops
-the hand-shaped contact overlays. It keeps scene exposure fixed and disables
+This profile uses the same scene materials, HDR environment and lights as
+`quality`, with AgX color, contact-hardening shadows, and short-range ground-truth ambient occlusion
+(GTAO, still a screen-space approximation). It omits the hand-shaped contact overlays. It keeps scene exposure fixed and disables
 temporal AA and temporal dithering. Rendering at the native resolution limits cost
 compared with the 2× supersampling used by `quality` in some scenes.
 
-On the open tabletop, the `realistic` key light follows the bundled Brown
-Photostudio HDR used for reflections. The renderer fits one soft shadow caster
-to the brightest 2% above the horizon, weighting panorama samples by solid
-angle. The same HDR remains the fill. This replaces the generic sun and two
-fill lights; it is a single-source approximation of the studio softboxes, not a
-calibrated multi-light rig. Rooms retain their existing lights and bakes. To
-check the light and reflection directions and generate a same-pose image pair:
-
-```sh
-MUJOCO_GL=egl EGL_PLATFORM=surfaceless EOW_RENDERER=filament \
-  uv run pytest -q tests/test_studio_lighting.py --basetemp out/studio-light-test
-```
-
-The test saves `studio-lighting-ab.png` under `out/studio-light-test/`. For
-fixed-tick sensor comparisons across hosts, see [RGB-D validation](rgbd-validation.md).
+For fixed-tick sensor comparisons across hosts, see [RGB-D validation](rgbd-validation.md).
 
 The profile does not change physics, camera calibration, capture ticks, or Classic
-metric depth. Precompute and pin lighting assets when training; do not mix this
+metric depth. Keep lighting assets fixed when training; do not mix this
 profile with `quality`, `fast` or `classic` in a fixed-profile evaluation. Treat CPU
 Vulkan as another candidate for fixed-scene rendering, not a realtime guarantee or
 proof of GPU-equivalent pixels. For exact observations, replay the same recorded
@@ -178,59 +161,19 @@ on the same machine before relying on a deadline.
 
 Scenes with many parts, such as the street and the library, are faster with Filament. Small rooms are faster with the classic renderer. If drawing is too slow, set `EOW_RENDER_QUALITY=fast` or ask for fewer pictures.
 
-## Kitchen lighting
+## Lighting
 
-In the textured kitchen `EOW_RENDER_QUALITY=quality` uses ACES, sRGB,
-4× MSAA, FXAA and 2× supersampling on each axis. Direct shadows move.
-The Cycles bake supplies static diffuse light, ambient occlusion and a
-reflection probe. Reflections omit moving objects. C++17 enables approximate
-single-interface refraction for glass and water within the current image.
-This affects RGB alone and can break at silhouettes.
-
-`EOW_RENDER_QUALITY=fast` keeps outdoor HDR, ACES, FXAA and a 1024-pixel
-sun shadow. It skips this kitchen's bake, finish maps, contact shading,
-refraction and supersampling. Both [modeled presets](modeled-kitchen.md#render)
-use a bake.
-
-## Bake the light
-
-Fetch the [textured assets](kitchen-assets.md) and install Blender 4.x
-on `PATH` or set `EOW_BLENDER_PYTHON` to Python with `bpy`.
-Verify [optional maps](#assets) and precompute TIAGo lighting.
-
-```sh
-uv run python -m embodiedosworld.downloads.fetch_render
-uv run python -m scripts.bake_kitchen --robot tiago
-```
-
-The first uncached quality draw tries a CPU bake (32 samples, seed 23).
-Set `EOW_LIGHT_CACHE` to override `third_party/kitchen/render/lighting/`.
-Static layout, materials, sampling and lighting determine the key.
-`EOW_AUTO_BAKE=0` reuses existing bakes only. Missing bakes fall back to
-outdoor lighting. A missing park HDR may trigger a download to the block cache.
-That copy can supply the sky, but the bake needs the render asset in place.
-If the download fails, the bundled panorama substitutes for the park.
-Supported Cycles builds accept `--device CUDA`, `OPTIX`, `HIP` or `METAL`.
+Filament uses the same sun, lamps and AgX color as Cycles, with direct shadows
+that follow moving objects.
+At startup, it traces rays through the static scene to make one panorama for
+bounced light and reflections. Scenes with both indoor and outdoor areas can
+look too dark outdoors in the shade, and bounced light does not follow moving objects.
 
 Render one frame of a recording with [offline replay](replay.md).
 
 ```sh
 uv run scripts/replay.py --cycles out/run --camera kitchen --stop 1 \
   --samples 16 --size 640 480
-```
-
-## Bake the apartment, patio and connected scenes
-
-This needs Linux, a Vulkan GPU and Blender 4.0.2.
-
-```sh
-uv run python -m embodiedosworld.downloads.fetch_render
-export MUJOCO_GL=egl PYOPENGL_PLATFORM=egl
-export EGL_PLATFORM=surfaceless
-export EOW_RENDERER=filament EOW_RENDER_QUALITY=quality
-for scene in apartment patio connected; do
-  uv run python -m scripts.bake_kitchen --scene "$scene"
-done
 ```
 
 The pictures of robots and scenes on this site are Cycles renders. Make one yourself with `uv run python scripts/render_gallery.py apartment out/gallery --device CUDA`.
@@ -251,4 +194,3 @@ by length and SHA-256.
 
 See the [ambientCG CC0 notice](https://docs.ambientcg.com/license/) and the
 [kitchen attribution and modifications](kitchen-assets.md#attribution-and-modifications).
-The kitchen credits also apply to the derived lightmaps and interior probes.

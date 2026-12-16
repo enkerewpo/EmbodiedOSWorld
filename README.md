@@ -13,6 +13,7 @@ EmbodiedOSWorld is an open-source simulator and benchmark environment for embodi
 - **The scenes and tasks are yours.** Design any place, choose the robot and write down the result you want. The street with its office, the library, the factory floor, the homes and the kitchens in the pictures all [come with the repository](docs/scenes.md), as starting points to change or copy from.
 - **Build with [blocks](docs/blocks.md).** Everything in a scene is a block: cups and bottles, tables and chairs, elevators, traffic lights, conveyors, whole buildings. A block joins the shape of a thing, its materials, its moving parts and the program that runs it. Write them into a short text file, or [bring your own 3D model](docs/models.md) and give it parts that move. No 3D editor and no huge download.
 - **One world, indoors and outdoors.** [TIAGo](docs/scenes.md#street-and-office) crosses the street, takes the ramp, passes the automatic door, calls the elevator with its finger and gets out on the third floor, in one physical scene. A [Unitree Go2](docs/robots.md#unitree-go2) takes the stairs, and with an arm on its back it [fetches a parcel](docs/robots.md#with-an-arm).
+- **Day and night.** One line [sets the hour](docs/author.md#day-and-night). The sun and sky follow it, and lamps and windows light up at dusk, on the street and in the rooms. A program can change the hour while the robot works.
 - **[Satellite positioning](docs/positioning.md) with RTK**, which gets worse beside the buildings and ends at the door.
 - **Press a button, and something happens.** Phones, coffee makers, washing machines, parcel lockers: form, buttons, logic, motors and screens are described together, [in two small files](docs/blocks.md#functions).
 - **Agents build the tests.** Ask a coding agent for [a building on several stories](docs/author.md#a-building), a task or a new block. It lists the rooms and doors, and walls, stairs, steps and ramps follow from that. A check reports mistakes in plain words and tells whether a robot can get to every room.
@@ -20,6 +21,8 @@ EmbodiedOSWorld is an open-source simulator and benchmark environment for embodi
 - **The score comes from what happened.** BDDL goals are checked at every simulated millisecond.
 - **[Eight robots](docs/robots.md).** Franka Panda, UR5e, Kinova Gen3, xArm7, AgileX PiPER, the mobile manipulator PAL TIAGo and the robot dog Unitree Go2, alone or with a PiPER arm on its back. [One interface](docs/hardware.md) for all of them. The trained gaits of both dogs come with the code.
 - **Any system can connect.** Coding agents, agentic operating systems, large models, and navigation and manipulation policies, through [a Python library](docs/agents.md#write-a-program), MCP, a shell, gRPC or [ROS 2](docs/ros2.md).
+
+<p align="center"><img src="docs/media/gallery/street-dusk.jpg" width="860" alt="The street at dusk: lit offices, a lobby and a café, street trees and a robot on the crosswalk"></p>
 
 <p align="center"><img src="docs/media/gallery/blocks-home.jpg" width="860" alt="Furniture and objects, each on its own plinth: sofas, tables, chairs, fridge, oven, plants, cups, bottles, bowls and books"></p>
 

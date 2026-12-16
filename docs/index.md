@@ -48,6 +48,18 @@ TIAGo drives from the sidewalk to the third floor and calls the elevator with it
 
 The errand of the Go2 is [a short Python file](robots.md#with-an-arm). It also says what is still easier than in a real building.
 
+## From morning to night
+
+Set the hour in the scene file. The sun and the sky follow it, and street lamps, rooms and shop signs light up at dusk. A program or an event can change the hour while the robot works, so one task can be tested at noon and at night.
+
+<Plate photo="street-dusk" alt="The street at dusk: lit offices, a lobby and a café, trees and a robot on the crosswalk" caption="The street at 20:45, path traced with Cycles" />
+
+```json
+"light": {"time": "20:45", "sky": "clear"}
+```
+
+[Day and night](author.md#day-and-night) lists every setting, and [the comparison](comparison.md#day-and-night) shows what other simulators offer. Filament draws the same lamps, sun and sky live.
+
 ## Blocks that work
 
 Everything in a scene is a block: cups and bottles, tables and chairs, doors, elevators, whole buildings. A block joins the shape of a thing, its materials, its moving parts and the program that runs it. Put blocks together in a short text file. No 3D editor and no huge download.

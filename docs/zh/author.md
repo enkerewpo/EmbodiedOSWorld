@@ -233,6 +233,8 @@ uv run eow try \
 
 ## 昼夜光照 {#day-and-night}
 
+<Plate photo="street-dusk" alt="黄昏时的街道：亮灯的办公室、大堂与咖啡馆，人行横道上有一台机器人" caption="20:45 的街道，由 Cycles 路径追踪渲染" />
+
 在使用 `room`、`ground` 或 `base` 的场景中添加 `light`。所有字段均可省略。
 省略 `light` 时，场景保留原有光照，直至程序或事件修改光照。
 

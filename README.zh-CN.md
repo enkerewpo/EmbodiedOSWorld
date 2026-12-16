@@ -13,6 +13,7 @@ EmbodiedOSWorld 是面向具身智能的开源仿真器和测试环境，用于�
 - **场景与任务由用户设计。** 用户可自行设计场所，选择机器人，并写明期望的结果。图中的街道与办公楼、图书馆、工厂车间、住宅和厨房均[随仓库提供](docs/zh/scenes.md)，可作为修改或复制的起点。
 - **以[积木](docs/zh/blocks.md)构建。** 场景中的一切均为积木：杯子和瓶子、桌子和椅子、电梯、红绿灯、传送带，直至整栋楼宇。积木将物体的形状、材质、可动部件及其运行程序合为一体。可将它们写入一份简短的文本文件，也可以[导入自己的 3D 模型](docs/zh/models.md)并为其添加可动部件。无需 3D 编辑器，也无需下载大量素材。
 - **室内外同处一个世界。** [TIAGo](docs/zh/scenes.md#street-and-office) 穿过街道，经坡道通过自动门，用手指呼叫电梯，在三楼驶出，全程处于同一个物理场景。[宇树 Go2](docs/zh/robots.md#unitree-go2) 可走楼梯，背部加装机械臂后可以[取送包裹](docs/zh/robots.md#with-an-arm)。
+- **昼夜变化。** 场景文件中的一行设置即可[确定时刻](docs/zh/author.md#day-and-night)。太阳与天空随之变化，街道与室内的灯具和窗户在黄昏时自动点亮。机器人工作期间，程序可以更改时刻。
 - **支持 RTK 的[卫星定位](docs/zh/positioning.md)。** 定位精度在建筑物附近下降，进入门内后失效。
 - **按下按钮即产生响应。** 手机、咖啡机、洗衣机和快递柜等物体的外形、按钮、逻辑、电机和屏幕被一并描述，[仅需两个小文件](docs/zh/blocks.md#functions)。
 - **测试由智能体构建。** 可请编程智能体生成[多层楼宇](docs/zh/author.md#a-building)、任务或新积木。用户列出房间和门后，墙、楼梯、台阶和坡道随之生成。检查程序以文字说明报告错误，并判断机器人能否到达每个房间。
@@ -20,6 +21,8 @@ EmbodiedOSWorld 是面向具身智能的开源仿真器和测试环境，用于�
 - **评分依据实际发生的过程。** 在每个仿真毫秒检查 BDDL 目标。
 - **[八种机器人](docs/zh/robots.md)。** Franka Panda、UR5e、Kinova Gen3、xArm7、AgileX PiPER，移动操作机器人 PAL TIAGo，以及四足机器人宇树 Go2（单独使用，或背部加装 PiPER 机械臂）。所有机器人共用[同一套接口](docs/zh/hardware.md)。两种四足机器人经训练的步态随代码提供。
 - **任意系统均可接入。** 编程智能体、智能体操作系统、大模型以及导航和操作策略，可通过 [Python 库](docs/zh/agents.md#write-a-program)、MCP、shell、gRPC 或 [ROS 2](docs/zh/ros2.md) 接入。
+
+<p align="center"><img src="docs/media/gallery/street-dusk.jpg" width="860" alt="黄昏时的街道：亮灯的办公室、大堂与咖啡馆，人行横道上有一台机器人"></p>
 
 <p align="center"><img src="docs/media/gallery/blocks-home.jpg" width="860" alt="家具和物品，各陈列在独立的底座上：沙发、桌子、椅子、冰箱、烤箱、植物、杯子、瓶子、碗和书"></p>
 

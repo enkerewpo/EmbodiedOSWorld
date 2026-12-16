@@ -224,6 +224,7 @@ class _Renderer:
         self.classic_only = classic
         self.model = model
         self.classic = self.filament = self.rt = None
+        self.sky_level = 1.
         self.classic_info = {}
         self.rt_backend = None
         if config.renderer in ("raytrace", "ovrtx"):
@@ -297,6 +298,25 @@ class _Renderer:
             raise ValueError(f"No native hardware RT backend selected: {selected}")
         return selected, factory(model, data, *size)
 
+    def _classic_sky(self):
+        """Darken Classic's painted sky with the rest of the scene."""
+        from .scenes.light import get
+        control = get(self.model)
+        level = control.classic_level if control is not None else 1.
+        if level == self.sky_level:
+            return
+        model = self.model
+        if self.classic._gl_context:
+            self.classic._gl_context.make_current()
+        for tex in np.flatnonzero(model.tex_type == mj.mjtTexture.mjTEXTURE_SKYBOX):
+            start = model.tex_adr[tex]
+            data = model.tex_data[start:start+model.tex_height[tex]*model.tex_width[tex]*model.tex_nchannel[tex]]
+            painted = data.copy()
+            data[:] = painted*level**3
+            mj.mjr_uploadTexture(model, self.classic._mjr_context, tex)
+            data[:] = painted
+        self.sky_level = level
+
     def _classic_scene(self, data, name, depth=False):
         if self.classic is None:
             if self.profile == "nogpu" and sys.platform == "darwin":
@@ -323,6 +343,7 @@ class _Renderer:
                     raise ValueError(f"{self.profile} could not verify WSLg GPU OpenGL; got {device!r}. "
                                      "Update the Windows GPU driver and WSL, or select nogpu.")
         if not depth:
+            self._classic_sky()
             self.classic.update_scene(data, camera=name)
             return self.classic
         # Depth has no shadows or reflections, so leave out what the camera cannot see.

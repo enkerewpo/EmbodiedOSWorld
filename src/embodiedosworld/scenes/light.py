@@ -35,6 +35,7 @@ class LightState:
         self._dt = float(sim.model.opt.timestep)
         self._lamps = self._emissions = None
         self._thresholds = {}
+        self.classic_level = 1.
         model = sim.model
         self._diffuse = model.light_diffuse.copy()
         self._specular = model.light_specular.copy()
@@ -117,10 +118,10 @@ class LightState:
         model = self._model()
         if model is not None:
             directional = model.light_type == mj.mjtLightType.mjLIGHT_DIRECTIONAL
-            strength = min(1., max(0., lighting["illuminance"] / 100000.))
-            model.light_dir[directional] = lighting["sun"]
+            # Classic has no exposure control, so its light follows the eye, not the lux.
+            strength = self.classic_level = float(np.interp(np.log10(max(lighting["illuminance"], 1e-3)), [1., 4.], [.3, 1.]))
+            model.light_dir[directional] = lighting["sun"] if lighting["elevation"] > 0 else [0., 0., -1.]
             model.light_diffuse[:] = self._diffuse * strength
-            model.light_diffuse[directional] = np.asarray(lighting["sun_color"]) * .53 * strength
             model.light_specular[:] = self._specular * strength
             model.light_ambient[:] = self._ambient * strength
             for name, original in self._headlight.items():

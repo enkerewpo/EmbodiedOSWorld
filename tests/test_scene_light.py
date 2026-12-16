@@ -199,3 +199,18 @@ def test_automatic_lamps_stagger_by_stable_name(monkeypatch):
     assert len(second.state['lamps_on']) == len(second._lamps)
     second.set(lamps=False)
     assert second.state['lamps_on'] == []
+
+
+def test_classic_stays_readable_at_night():
+    from embodiedosworld.scenes.light import LightState
+    spec = mj.MjSpec()
+    spec.worldbody.add_light(type=mj.mjtLightType.mjLIGHT_DIRECTIONAL, dir=(0, 0, -1), diffuse=[.5, .5, .5])
+    model = spec.compile()
+    sim = SimpleNamespace(model=model, data=mj.MjData(model))
+    light = LightState(sim, {'time': '12:00'})
+    np.testing.assert_allclose(model.light_diffuse, .5)
+    light.set(time='23:00')
+    np.testing.assert_allclose(model.light_diffuse, .15)
+    assert model.light_dir[0, 2] < 0
+    light.set(time='12:00')
+    np.testing.assert_allclose(model.light_diffuse, .5)

@@ -9,8 +9,8 @@ import numpy as np
 from PIL import Image
 
 from .display import CONTRAST, filmic_to_agx, to_agx
-from .ibl import cubemap, intensity, sky, surroundings
-from .lighting import build_lighting
+from .ibl import radiance, cubemap, intensity, sky, surroundings
+from .lighting import build_lighting, build_display_settings, lights
 from .lightmap import PROBE
 from .export import _round_mesh
 from .studio import detail, parts, real_room, modeled
@@ -210,8 +210,9 @@ class Filament:
         self.space = environments.layout(model)
         self.kitchen = modeled(model)
         self.rig = build_lighting(model, data)
-        filmic_to_agx(self.rig.look)  # Build the table now, not in the first picture.
-        self.settings = _options(fast, self.rig.exposure)
+        self.display = build_display_settings(model)
+        filmic_to_agx(self.display["look"])  # Build the table now, not in the first picture.
+        self.settings = _options(fast, self.display["exposure"])
         scene.configure_from_model(self.settings)
         self.msaa = 1 if fast else 4
         scene.set_msaa(self.msaa)
@@ -225,13 +226,13 @@ class Filament:
         self.posed = None
         self.fixed = []
         draws, images = parts(model)
-        outside = sky(self.rig)
+        outside = sky(self.rig, self.display)
         try:
             floor = float(model.geom("floor").pos[2])
         except KeyError:
             floor = 0.
         eye = np.array([*PROBE[:2], floor+PROBE[2]])
-        probe = surroundings(model, data, draws, images, self.rig, eye)
+        probe = surroundings(model, data, draws, images, self.rig, eye, display=self.display)
         self.probe = probe
         draws = self._prepare(model, data, draws, images, floor)
         self.textures = {"ibl": _texture(ctx, "ibl", probe), "sky": _texture(ctx, "ibl", outside)}
@@ -242,7 +243,7 @@ class Filament:
 
     def _prepare(self, model, data, draws, images, floor):
         """Fit scene detail to the preset and prepare screen-space optics."""
-        self.sky_name = os.path.basename(self.rig.environment_image)
+        self.sky_name = os.path.basename(next(light["inputs:texture:file"] for light in lights(self.rig) if light["type"] == "DomeLight"))
         self.optics = None
         if self.room:
             if self.kitchen:
@@ -251,7 +252,7 @@ class Filament:
                 from .optics import Optics
                 detail(draws, images, model)
                 if not self.space:
-                    self.optics = Optics(draws, floor, self.probe, self.scale, exposure=self.rig.exposure)
+                    self.optics = Optics(draws, floor, self.probe, self.scale, exposure=self.display["exposure"])
             if self.kitchen:
                 from .studio import batch_stock
                 draws = list(batch_stock(draws, data, articulated=True))
@@ -330,17 +331,29 @@ class Filament:
             self.lights.append(light)
 
         # All shadow maps get the size of the largest one, so a room with lamps keeps the sun's small.
-        sun_only = all(light.kind in ("sun", "rectangle") for light in self.rig.lights)
-        for light in self.rig.lights:
-            if light.kind == "sun":
+        direct = [light for light in lights(self.rig) if light["type"] != "DomeLight"]
+        sun_only = all(light["type"] in ("DistantLight", "RectLight") for light in direct)
+        for light in direct:
+            transform = np.asarray(light["xformOp:transform"])
+            position, direction = transform[3, :3], -transform[2, :3]
+            color = light["inputs:color"]
+            if light["type"] == "DistantLight":
                 # Four times the sun's radius gives the soft edges Cycles has under a tree.
-                add(rf.LightType.LIGHT_DIRECTIONAL, light.power, light.color, light.position, light.direction,
-                    cast_shadow=True, bulb_radius=4*np.tan(light.angle/2), shadow_map_size=2048 if sun_only and not self.fast else 1024)
+                add(rf.LightType.LIGHT_DIRECTIONAL, np.pi*radiance(light), color, position, direction,
+                    cast_shadow=light.get("inputs:shadow:enable", True), bulb_radius=4*np.tan(np.deg2rad(light["inputs:angle"])/2), shadow_map_size=2048 if sun_only and not self.fast else 1024)
             else:
                 # The cone stands in for the cosine of a flat lamp and for the opal's profile.
-                add(rf.LightType.LIGHT_SPOT, intensity(light, 1.), light.color, light.position, light.direction,
-                    range=12., cutoff=60. if light.ies else 89., softness=.55 if not light.ies else .9,
-                    cast_shadow=not self.fast and light.kind != "rectangle", bulb_radius=max(light.size)/2, shadow_map_size=1024)
+                ies = bool(light.get("inputs:shaping:ies:file"))
+                radius = (max(light["inputs:width"], light["inputs:height"])/2
+                          if light["type"] == "RectLight" else light["inputs:radius"])
+                cone = light.get("inputs:shaping:cone:angle", 90.)
+                softness = light.get("inputs:shaping:cone:softness", 0.)
+                shaped = cone < 90. or softness != 0.
+                add(rf.LightType.LIGHT_SPOT, intensity(light, 1.), color, position, direction,
+                    range=12., cutoff=cone if shaped else 60. if ies else 89.,
+                    softness=softness if shaped else .55 if not ies else .9,
+                    cast_shadow=light.get("inputs:shadow:enable", True) and not self.fast and light["type"] != "RectLight",
+                    bulb_radius=radius, shadow_map_size=1024)
         add(rf.LightType.LIGHT_IMAGE, 1., [1.]*3, [0.]*3, [0., 0., -1.],
             texture=self.textures["ibl"], image_diffuse_scale=1.)
 
@@ -450,4 +463,4 @@ class Filament:
             picture = self.optics.resolve(self.buffer, optics)
         else:
             picture = self.buffer
-        return to_agx(picture, self.rig.look)
+        return to_agx(picture, self.display["look"])

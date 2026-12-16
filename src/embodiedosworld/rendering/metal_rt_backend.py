@@ -245,7 +245,7 @@ class MetalRenderer:
             self._last_poses = transforms.copy()
             self._rendered = True
             from .display import unpack_hdr
-            rgb = unpack_hdr(rgba.view(np.uint32)[..., 0], self._scene.lighting)
+            rgb = unpack_hdr(rgba.view(np.uint32)[..., 0], self._scene.display)
             return {name: (rgb[i], depth[i]) for i, name in enumerate(names)}
 
     def render_rgbd(self, data, camera):

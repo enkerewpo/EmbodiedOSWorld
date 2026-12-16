@@ -224,47 +224,6 @@ def _mesh(out, index, part, transform, material):
     print('    }', file=out)
 
 
-def _shadow_link(out, excluded):
-    # OVRTX's UsdLux shadowLink excludes shadow casters, without changing
-    # camera, reflection or depth visibility (unlike a transparent material).
-    if excluded:
-        print('        uniform bool collection:shadowLink:includeRoot = true', file=out)
-        print(f'        rel collection:shadowLink:excludes = [{", ".join(f"<{path}>" for path in excluded)}]', file=out)
-
-
-def _light(out, name, light, shadow_excludes=()):
-    kind = dict(sun="DistantLight", disk="DiskLight", rectangle="RectLight", point="SphereLight")[light.kind]
-    physical = ', "PhysicalLightIlluminantAPI"' if light.ies else ''
-    print(f'    def {kind} "{name}" (prepend apiSchemas = ["ShadowAPI", "ShapingAPI"{physical}]) {{', file=out)
-    print(f'        color3f inputs:color = {_tuple(light.color)}', file=out)
-    # This SDK expects Lambert-normalized intensity (including distant lights).
-    # The 1/pi conversion was checked with isolated sun and sky HDR captures;
-    # it is a unit conversion shared by all scenes, not an exposure correction.
-    # Physical IES consumes directional intensity; it already accounts for emitter area.
-    intensity = light.power * light.ies_scale / (4*np.pi) if light.ies else light.power / np.pi
-    print(f'        float inputs:intensity = {intensity:.9g}', file=out)
-    print(f'        bool inputs:normalize = {str(not light.ies).lower()}', file=out)
-    print('        bool inputs:shadow:enable = true', file=out)
-    if light.kind == "sun":
-        print(f'        float inputs:angle = {np.degrees(light.angle):.9g}', file=out)
-    elif light.kind == "rectangle":
-        print(f'        float inputs:width = {light.size[0]:.9g}', file=out)
-        print(f'        float inputs:height = {light.size[1]:.9g}', file=out)
-    else:
-        print(f'        float inputs:radius = {light.size[0]/2:.9g}', file=out)
-    if light.ies:
-        print('        asset inputs:shaping:ies:file = @opal.ies@', file=out)
-        print('        bool inputs:shaping:ies:normalize = false', file=out)
-    _shadow_link(out, shadow_excludes)
-    _matrix(out, light_transform(light.position, light.direction))
-    print('    }', file=out)
-
-
-def _lights(out, rig, shadow_excludes=()):
-    for i, light in enumerate(rig.lights):
-        _light(out, f"Light_{i}", light, shadow_excludes)
-
-
 def _write_hdr(path, pixels):
     """Write linear RGB as Radiance RGBE without an optional image dependency."""
     pixels = np.maximum(np.asarray(pixels, dtype=np.float32), 0.)
@@ -284,25 +243,10 @@ def _write_hdr(path, pixels):
                     stream.write(block.tobytes())
 
 
-def _environment(out, rig, enabled, shadow_excludes):
-    print('    def DomeLight "Environment" (prepend apiSchemas = ["ShadowAPI"]) {', file=out)
-    print(f'        bool visibleInPrimaryRay = {str(rig.visible_background).lower()}', file=out)
-    print(f'        float inputs:intensity = {rig.environment_strength if enabled else 0.:.9g}', file=out)
-    print('        bool inputs:shadow:enable = true', file=out)
-    _shadow_link(out, shadow_excludes)
-    # The SDK already orients domes to the stage up axis. Its panorama center
-    # differs from Blender by 180 degrees about Z; do not rotate Y-up again.
-    _matrix(out, row_transform([0, 0, 0], [[-1, 0, 0], [0, -1, 0], [0, 0, 1]]))
-    if enabled:
-        print('        asset inputs:texture:file = @Environment.hdr@', file=out)
-        print('        token inputs:texture:format = "latlong"', file=out)
-    print('    }', file=out)
-
-
 def write_scene(path, model, data, width, height, *, environment=True, mode=MODE):
     """Write topology/materials at startup; return camera and dynamic geom paths."""
     from .studio import parts
-    from .lighting import build_lighting, IES
+    from .lighting import build_lighting, build_display_settings, lights
     from .ibl import _radiance
 
     if mode not in (MODE, OFFLINE_MODE):
@@ -323,17 +267,44 @@ def write_scene(path, model, data, width, height, *, environment=True, mode=MODE
     for body in range(1, model.nbody):
         moving[body] |= moving[model.body_parentid[body]]
     rig = build_lighting(model, data, environment_image=None if environment else ".")
-    hdr = Path(rig.environment_image) if environment else None
+    display = build_display_settings(model)
+    dome = next(light for light in lights(rig) if light["type"] == "DomeLight")
+    hdr = Path(dome["inputs:texture:file"]) if environment else None
     shadow_excludes = tuple(f"/World/Mesh_{i}" for i, part in enumerate(draws) if not part.cast_shadow)
     if hdr is not None:
-        _write_hdr(path.parent/"Environment.hdr", np.minimum(_radiance(hdr), rig.environment_clamp))
-    (path.parent/"opal.ies").write_text(IES)
+        _write_hdr(path.parent/"Environment.hdr", np.minimum(_radiance(hdr), display["environment_clamp"]))
+    # Copy authoritative UsdLux prims into the existing geometry writer's stage.
+    from pxr import Gf, Sdf, UsdLux
+    stage = rig
+    for source in lights(rig):
+        prim_path = source["path"]
+        prim = stage.GetPrimAtPath(prim_path)
+        if source["type"] != "DomeLight":
+            matrix = np.asarray(source["xformOp:transform"])
+            matrix[2, :3] /= np.linalg.norm(matrix[2, :3])
+            prim.GetAttribute("xformOp:transform").Set(Gf.Matrix4d(matrix.tolist()))
+        if source["type"] == "DomeLight":
+            prim.GetAttribute("inputs:intensity").Set(source["inputs:intensity"] if environment else 0.)
+            prim.GetAttribute("inputs:texture:file").Set(Sdf.AssetPath("Environment.hdr" if environment else ""))
+            prim.CreateAttribute("visibleInPrimaryRay", Sdf.ValueTypeNames.Bool).Set(display["visible_background"])
+        if source.get("inputs:shaping:ies:file"):
+            # This SDK requires its physical IES extension; values remain standard UsdLux.
+            prim.AddAppliedSchema("PhysicalLightIlluminantAPI")
+            intensity = prim.GetAttribute("inputs:intensity")
+            intensity.Set(source["inputs:intensity"] * 2**source.get("inputs:exposure", 0.))
+            prim.GetAttribute("inputs:exposure").Set(0.)
+        if shadow_excludes:
+            link = UsdLux.LightAPI(prim).GetShadowLinkCollectionAPI()
+            link.CreateIncludeRootAttr(True)
+            link.CreateExcludesRel().SetTargets([Sdf.Path(p) for p in shadow_excludes])
     with path.open("w", encoding="utf-8") as out:
         materials = _Materials(out, path.parent, images)
         print('#usda 1.0\n(\n    defaultPrim = "World"\n    metersPerUnit = 1\n    upAxis = "Z"\n)', file=out)
         print('def Xform "World" {', file=out)
-        _environment(out, rig, hdr is not None, shadow_excludes)
-        _lights(out, rig, shadow_excludes)
+        for source in lights(stage):
+            layer = Sdf.Layer.CreateAnonymous()
+            Sdf.CopySpec(stage.GetRootLayer(), source["path"], layer, "/" + source["path"].rsplit("/", 1)[1])
+            print(layer.ExportToString().split("\n", 1)[1], file=out)
         for index in cameras.values():
             _camera(out, index, model, data, width, height)
         for index, part in enumerate(draws):

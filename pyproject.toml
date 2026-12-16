@@ -2,12 +2,13 @@
 name = "embodiedosworld"
 version = "0.2.0"
 description = "A composable indoor–outdoor test environment for agentic operating systems for embodied AI, built on MuJoCo"
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.15"
 dependencies = [
     "mujoco>=4.1",
     "mink>=1.4",
     "qpsolvers[daqp]",
     "numpy",
+    "usd-core>=26.11",
     "scipy",
     "imageio-ffmpeg>=0.6",
     "pillow",

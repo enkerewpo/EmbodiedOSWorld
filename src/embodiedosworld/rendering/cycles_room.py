@@ -241,7 +241,7 @@ if modeled:
     import blender_joinery as joinery
 sys.path.insert(0, str(Path(__file__).parent))
 from lighting import apply_cycles
-apply_cycles(scene, cfg, object_for)
+apply_cycles(scene, cfg["lights"], cfg["display"], object_for)
 construct()
 for name, view in cfg["views"].items():
     matrix = Matrix(np.reshape(view["rotation"], (3, 3))).to_4x4()

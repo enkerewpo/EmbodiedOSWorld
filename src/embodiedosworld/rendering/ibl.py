@@ -1,13 +1,14 @@
 """Convert a Radiance RGBE panorama to a linear floating-point KTX cubemap."""
 
 import copy
+from functools import cache
 from pathlib import Path
 import struct
 
 import mujoco as mj
 import numpy as np
 
-from .lighting import IES_SAMPLES
+from .lighting import lights
 
 
 def _radiance(path):
@@ -37,12 +38,13 @@ def _radiance(path):
     return np.ldexp(raw[:, :3].transpose(0, 2, 1).astype("f"), raw[:, 3, :, None].astype(int) - 136)
 
 
-def sky(rig):
+def sky(stage, display):
     """The environment picture in the radiance units of the rig, as Cycles shows it."""
-    return np.minimum(_radiance(Path(rig.environment_image)), rig.environment_clamp) * rig.environment_strength
+    dome = next(light for light in lights(stage) if light["type"] == "DomeLight")
+    return np.minimum(_radiance(Path(dome["inputs:texture:file"])), display["environment_clamp"]) * radiance(dome)
 
 
-def surroundings(model, data, draws, images, rig, eye, size=(64, 128), paths=4, bounces=3):
+def surroundings(model, data, draws, images, rig, eye, size=(64, 128), paths=4, bounces=3, *, display=None):
     """What a point inside the scene sees: the sky where it is open, lit walls elsewhere.
 
     Filament lights every surface with one panorama and has no bounced light of its own.
@@ -64,7 +66,8 @@ def surroundings(model, data, draws, images, rig, eye, size=(64, 128), paths=4, 
             color = color*np.where(texels <= .04045, texels/12.92, ((texels+.055)/1.055)**2.4).mean(axis=0)
         albedo[part.geom], glow[part.geom] = color, color*part.emission
     shown = np.array([1, 0, 0, 0, 0, 0], np.uint8)
-    outside = sky(rig)
+    outside = sky(rig, display)
+    direct_lights = [light for light in lights(rig) if light["type"] != "DomeLight"]
     rng = np.random.default_rng(0)
     geom, normal = np.empty((1, 1), np.int32), np.empty((3, 1))
 
@@ -85,13 +88,15 @@ def surroundings(model, data, draws, images, rig, eye, size=(64, 128), paths=4, 
 
     def direct(at, facing):
         total = np.zeros_like(at)
-        for light in rig.lights:
-            aim = np.array(light.direction)/np.linalg.norm(light.direction)
-            if light.kind == "sun":
+        for light in direct_lights:
+            transform = np.asarray(light["xformOp:transform"])
+            direction = -transform[2, :3]
+            aim = direction/np.linalg.norm(direction)
+            if light["type"] == "DistantLight":
                 toward, reach = np.tile(-aim, (len(at), 1)), np.full(len(at), np.inf)
-                power = np.full(len(at), light.power)
+                power = np.full(len(at), np.pi*radiance(light))
             else:
-                toward = np.array(light.position)-at
+                toward = transform[3, :3]-at
                 reach = np.linalg.norm(toward, axis=1)
                 toward /= reach[:, None]
                 power = intensity(light, -toward @ aim)/reach**2
@@ -100,7 +105,7 @@ def surroundings(model, data, draws, images, rig, eye, size=(64, 128), paths=4, 
                 hit = mj.mj_ray(space, data, at[i], toward[i], shown, True, -1, None)
                 if 0 <= hit < reach[i]-.02:
                     power[i] = 0
-            total += power[:, None]*light.color
+            total += power[:, None]*light["inputs:color"]
         return total
 
     h, w = size
@@ -126,11 +131,44 @@ def surroundings(model, data, draws, images, rig, eye, size=(64, 128), paths=4, 
     return result.reshape(h, w, 3).astype("f")
 
 
+def radiance(light):
+    """Read UsdLux intensity including its standard exposure multiplier."""
+    return light["inputs:intensity"] * 2**light.get("inputs:exposure", 0.)
+
+
 def intensity(light, cosine):
-    """Watts per steradian of a lamp at an angle from its axis."""
-    if light.ies:
-        return light.power*light.ies_scale/(4*np.pi)*np.interp(np.degrees(np.arccos(np.clip(cosine, -1, 1))), *zip(*IES_SAMPLES))
-    return light.power/np.pi*np.maximum(cosine, 0)
+    """Watts per steradian of a UsdLux lamp at an angle from its axis."""
+    angle = np.degrees(np.arccos(np.clip(cosine, -1, 1)))
+    if light.get("inputs:shaping:ies:file"):
+        power = radiance(light)*np.interp(angle, *zip(*ies_samples(light["inputs:shaping:ies:file"])))
+    else:
+        power = radiance(light)*np.maximum(cosine, 0)
+    cone = light.get("inputs:shaping:cone:angle", 90.)
+    softness = light.get("inputs:shaping:cone:softness", 0.)
+    if cone < 90. or softness:
+        fade = np.clip((cone-angle)/max(cone*softness, 1e-12), 0, 1)
+        power = power*fade
+    return power
+
+
+@cache
+def ies_samples(path):
+    """Read rotationally symmetric Type-C LM-63 photometry from its USD asset."""
+    text = Path(path).read_text()
+    marker = "TILT=NONE"
+    if marker not in text:
+        raise ValueError("IES adapter requires an LM-63 profile with TILT=NONE")
+    values = list(map(float, text.split(marker, 1)[1].replace(",", " ").split()))
+    if len(values) < 13:
+        raise ValueError("Incomplete LM-63 photometry")
+    vertical, horizontal, kind = int(values[3]), int(values[4]), int(values[5])
+    if horizontal != 1 or kind != 1:
+        raise ValueError("IES adapter supports rotationally symmetric Type-C profiles only")
+    angles = values[13:13+vertical]
+    candela = values[14+vertical:14+2*vertical]
+    if len(angles) != vertical or len(candela) != vertical:
+        raise ValueError("Incomplete LM-63 angular samples")
+    return tuple((angle, value*values[2]) for angle, value in zip(angles, candela))
 
 
 def cubemap(hdr, size=256):

@@ -159,6 +159,18 @@ Scenes with many parts, such as the street and the library, are faster with Fila
 
 ## Lighting
 
+Scene lights are OpenUSD UsdLux prims: `DistantLight`, `DiskLight`, `RectLight`,
+`SphereLight` with `ShapingAPI`, and `DomeLight`. Positions and sizes use meters;
+angles use degrees. The dome references the HDR panorama, and shaping can
+reference an IES file. Exposure and the AgX look are separate display settings.
+
+Filament, Cycles, the portable ray tracers, OVRTX, and Classic read these lights.
+Adapters map fields and units. Blender receives UsdLux attributes in the existing
+`scene.json`, since its bundled Python has no `pxr`. Classic approximates area
+lights with point or spot lights and the dome with ambient light.
+Filament and the portable ray tracers read rotationally symmetric Type-C IES
+files with `TILT=NONE`. Portable RT samples shaping cones into angular tables.
+
 Filament uses the same sun, lamps and AgX color as Cycles, with direct shadows
 that follow moving objects.
 At startup, it traces rays through the static scene to make one panorama for

@@ -306,6 +306,12 @@ class _Renderer:
                                      "Update the Windows GPU driver and WSL, or select nogpu.")
         if not depth:
             self.classic.update_scene(data, camera=name)
+            from .rendering.classic import apply_classic
+            from .rendering.lighting import build_lighting, build_display_settings
+            if not hasattr(self, "_classic_lighting"):
+                self._classic_lighting = build_lighting(self.model, data)
+                self._classic_display = build_display_settings(self.model)
+            apply_classic(self.classic.scene, self._classic_lighting, self._classic_display)
             return self.classic
         # Depth has no shadows or reflections, so leave out what the camera cannot see.
         groups = self.model.geom_group.copy()

@@ -24,10 +24,12 @@ def _prepare(draws, images, data, work, views, out, samples, device):
         detail(draws, images, data.model)
     for key, pixels in images.items():
         Image.fromarray(pixels).save(work/f"{key}.png")
-    from .lighting import scene_facts
+    from .lighting import scene_facts, description, display_settings, lights
     fields = dict(device=device, samples=samples, objects=[],
                   output=str(out.resolve()), views=views)
     fields.update(scene_facts(data.model, environment_image=PARK.resolve()))
+    fields["lights"] = lights(description(fields))
+    fields["display"] = display_settings(fields)
     if modeled:
         fields["near"] = data.model.vis.map.znear * data.model.stat.extent
     for i, part in enumerate(draws):

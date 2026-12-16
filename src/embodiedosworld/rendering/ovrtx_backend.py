@@ -10,8 +10,8 @@ from uuid import UUID
 
 import numpy as np
 
-from .lighting import build_lighting
-from .ovrtx_scene import DEPTH_VAR, MODE, OFFLINE_MODE, REFERENCE_SPP, RGB_VAR, light_transform, write_scene
+from .lighting import build_lighting, build_display_settings, lights
+from .ovrtx_scene import DEPTH_VAR, MODE, OFFLINE_MODE, REFERENCE_SPP, RGB_VAR, write_scene
 
 OVRTX_VERSION = "0.7.0.1794596436"
 OVSTAGE_VERSION = "0.4.0.1794520352"
@@ -137,8 +137,8 @@ class OvrTxRenderer:
             self._cam_ids = np.asarray(tuple(self._cameras.values()), dtype=np.intp)
             self._model = model
             rig = build_lighting(model, data, environment_image=".")
-            self._lighting = rig
-            self._light_ids = tuple(i for i, light in enumerate(rig.lights) if light.kind != "image")
+            self._lighting = build_display_settings(model)
+            self._light_ids = tuple(i for i, light in enumerate(lights(rig)) if light["type"] != "DomeLight")
             paths = (list(dynamic) + [f"/World/Camera_{i}" for i in self._cam_ids]
                      + [f"/World/Light_{i}" for i in self._light_ids])
             self._products = {name: f"/Render/Camera_{i}" for name, i in self._cameras.items()}
@@ -186,9 +186,10 @@ class OvrTxRenderer:
         xforms[ngeom:nposes, :3, :3] = data.cam_xmat[self._cam_ids].reshape(-1, 3, 3).transpose(0, 2, 1)
         xforms[ngeom:nposes, 3, :3] = data.cam_xpos[self._cam_ids]
         rig = build_lighting(self._model, data, environment_image=".")
+        sources = lights(rig)
         for row, i in enumerate(self._light_ids, nposes):
-            light = rig.lights[i]
-            xforms[row] = light_transform(light.position, light.direction)
+            xforms[row] = sources[i]["xformOp:transform"]
+            xforms[row, 2, :3] /= np.linalg.norm(xforms[row, 2, :3])
         if np.array_equal(xforms, self._last_transforms):
             return
         stage_api = self._stage_api

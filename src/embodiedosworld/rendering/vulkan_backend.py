@@ -200,7 +200,7 @@ class VulkanRenderer:
             )
             if rc:
                 raise RuntimeError(error.value.decode(errors="replace") or "Vulkan ray-query render failed")
-            result = {name: _unpack(item, self._scene.lighting) for name, item in zip(names, packed)}
+            result = {name: _unpack(item, self._scene.display) for name, item in zip(names, packed)}
             self._last = transforms
             self._rendered = True
             return result

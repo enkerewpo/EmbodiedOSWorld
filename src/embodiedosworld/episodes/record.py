@@ -185,7 +185,7 @@ class Recorder(ShowcaseRecorder):
         renderer = self.sim._renderer.classic
         renderer.disable_depth_rendering()
         for data in self.snapshots:
-            renderer.update_scene(data, camera=self.camera.name)
+            self.sim._renderer._classic_scene(data, self.camera.name)
             self.video.stdin.write(renderer.render().tobytes())
 
     def log(self, name, tick, **payload):

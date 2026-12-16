@@ -93,17 +93,19 @@ class RigidScene:
 
     def __init__(self, model, data):
         from .studio import parts
-        from .lighting import build_lighting
+        from .lighting import build_lighting, build_display_settings, lights
 
         if model.nflex:
             raise ValueError("Portable hardware RT does not yet support deformable flex geometry")
         draws, images = parts(model)
         self.model = model
         self.lighting = build_lighting(model, data)
+        self.display = build_display_settings(model)
         self.exposure = 1.  # the common HDR output stage applies the rig's EV
-        self.environment = _environment(self.lighting.environment_image,
-                                        self.lighting.environment_strength,
-                                        self.lighting.environment_clamp)
+        dome = next(light for light in lights(self.lighting) if light["type"] == "DomeLight")
+        from .ibl import radiance
+        self.environment = _environment(dome["inputs:texture:file"], radiance(dome),
+                                        self.display["environment_clamp"])
         meshes, geom_ids, textures = [], [], {}
         for part in draws:
             vertices, normals, uv, faces = part.mesh
@@ -168,24 +170,58 @@ class RigidScene:
 
     def lights(self, data):
         """Radiometric emitters followed by a visibility-tested HDR panorama."""
-        from .lighting import IES_SAMPLES
-        direct = self.lighting.lights
-        profile = np.zeros((len(IES_SAMPLES) if any(l.ies for l in direct) else 0,4,4),np.float32)
-        if len(profile):
-            profile[:,0,:2] = IES_SAMPLES
+        from .lighting import lights
+        from .ibl import radiance, ies_samples
+        direct = [light for light in lights(self.lighting) if light["type"] != "DomeLight"]
+        profiles, profile_rows = {}, []
         result = np.zeros((len(direct),4,4),np.float32)
         for record, light in zip(result,direct):
-            record[0,:3] = light.position
-            record[0,3] = dict(sun=0,point=1,disk=2,rectangle=3)[light.kind]
-            direction = np.asarray(light.direction,float)
+            ies = bool(light.get("inputs:shaping:ies:file"))
+            cone = light.get("inputs:shaping:cone:angle", 90.)
+            softness = light.get("inputs:shaping:cone:softness", 0.)
+            shaped = cone < 90. or softness != 0.
+            samples = ies_samples(light["inputs:shaping:ies:file"]) if ies else ()
+            if shaped:
+                # Native kernels already interpolate per-light angular tables.
+                # Include cone boundaries so hard cutoffs occupy at most one
+                # float32 ULP; soft cones are sampled every half degree.
+                angles = np.unique(np.asarray(np.r_[np.linspace(0, 180, 361), cone,
+                    max(0., cone*(1-softness)),
+                    np.nextafter(np.float32(cone), np.float32(0.)),
+                    [a for a, _ in samples]], dtype=np.float32))
+                fade = np.clip((cone-angles)/max(cone*softness, 1e-12), 0, 1)
+                if ies:
+                    values = np.interp(angles, *zip(*samples))*fade
+                elif light["type"] == "SphereLight":
+                    values = np.maximum(np.cos(np.deg2rad(angles)), 0)*fade
+                else:
+                    values = fade  # Area-light cosine is already applied in the kernel.
+                samples = tuple(zip(angles, values))
+            if samples and samples not in profiles:
+                profiles[samples] = (len(direct)+len(profile_rows), len(samples))
+                profile_rows.extend(samples)
+            transform = np.asarray(light["xformOp:transform"])
+            record[0,:3] = transform[3, :3]
+            record[0,3] = dict(DistantLight=0,SphereLight=1,DiskLight=2,RectLight=3)[light["type"]]
+            direction = -transform[2, :3]
             record[1,:3] = direction/np.linalg.norm(direction)
-            record[1,3] = light.ies
-            record[2,:3] = np.asarray(light.color)*light.power
-            record[2,3] = np.tan(light.angle/2) if light.kind == "sun" else light.size[0]/2
-            record[3,0] = light.size[1]/2
-            record[3,1] = light.ies_scale if light.ies else 0.
-            if light.ies:
-                record[3,2:] = [len(direct), len(profile)]
+            record[1,3] = bool(samples)
+            power = light["inputs:intensity"]*177.83 if ies else np.pi*radiance(light)
+            record[2,:3] = np.asarray(light["inputs:color"])*power
+            if light["type"] == "DistantLight":
+                record[2,3] = np.tan(np.deg2rad(light["inputs:angle"])/2)
+            elif light["type"] == "RectLight":
+                record[2,3], record[3,0] = light["inputs:width"]/2, light["inputs:height"]/2
+            else:
+                record[2,3] = record[3,0] = light["inputs:radius"]
+            record[3,1] = 2**light["inputs:exposure"]*(4*np.pi/177.83) if ies else 0.
+            if shaped and not ies:
+                record[3,1] = 4. if light["type"] == "SphereLight" else 1.
+            if samples:
+                record[3,2:] = profiles[samples]
+        profile = np.zeros((len(profile_rows),4,4),np.float32)
+        if len(profile):
+            profile[:,0,:2] = profile_rows
         result = np.concatenate((result,profile,self.environment))
         result[-1,0,0] = len(direct)+len(profile)
         result[-1,1,0] = len(direct)

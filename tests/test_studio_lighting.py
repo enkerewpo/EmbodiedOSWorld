@@ -1,5 +1,5 @@
 """Filament's shared display transform and local environment lighting."""
-from types import SimpleNamespace
+from pxr import Usd
 
 import mujoco as mj
 import numpy as np
@@ -30,8 +30,8 @@ def test_filmic_round_trip_matches_agx(look):
 
 def test_surroundings_sees_sky_and_ceiling(monkeypatch):
     outside = np.full((8, 16, 3), [2., 3., 4.], dtype=np.float32)
-    monkeypatch.setattr(ibl, "sky", lambda rig: outside)
-    rig = SimpleNamespace(lights=())
+    monkeypatch.setattr(ibl, "sky", lambda rig, display: outside)
+    rig = Usd.Stage.CreateInMemory()
     model = mj.MjModel.from_xml_string('''<mujoco><worldbody>
       <geom name="ceiling" type="box" pos="0 0 2" size="4 4 .1"/>
     </worldbody></mujoco>''')
@@ -58,3 +58,20 @@ def test_cut_discards_only_clear_triangles():
     assert all(actual is original for actual, original in zip(result[:3], mesh[:3]))
     np.testing.assert_array_equal(result[3], faces[1:])
     assert _cut(mesh, texture[..., :3]) is mesh
+
+
+def test_ies_intensity_reads_authored_asset(tmp_path):
+    from embodiedosworld.rendering.lighting import IES
+    path = tmp_path / "custom.ies"
+    path.write_text(IES.replace("445 432", "890 432"))
+    source = {"inputs:intensity": 2., "inputs:exposure": -1.,
+              "inputs:shaping:ies:file": str(path)}
+    assert ibl.intensity(source, 1.) == pytest.approx(890.)
+
+
+def test_shaping_cone_limits_analytic_irradiance():
+    source = {"inputs:intensity": 2., "inputs:shaping:cone:angle": 30.,
+              "inputs:shaping:cone:softness": .5}
+    assert ibl.intensity(source, 1.) == pytest.approx(2.)
+    assert ibl.intensity(source, np.cos(np.deg2rad(45.))) == 0.
+    assert ibl.intensity(source, np.cos(np.deg2rad(22.5))) == pytest.approx(np.cos(np.deg2rad(22.5)))

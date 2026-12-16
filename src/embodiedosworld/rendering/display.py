@@ -19,8 +19,8 @@ def _lut(look):
 def display_rgb(rgb, rig=None, look="AgX - Medium High Contrast"):
     if not np.isfinite(rgb).all():
         raise RuntimeError("Ray tracer returned non-finite HDR radiance")
-    exposure = rig.exposure if rig is not None else 0.
-    look = rig.look if rig is not None else look
+    exposure = rig["exposure"] if rig is not None else 0.
+    look = rig["look"] if rig is not None else look
     table = _lut(look)
     # log2(1 + RGB/2^-12) covers black to 2^12 with dense shadow samples.
     coord = np.clip(np.log2(1 + np.maximum(np.asarray(rgb,np.float32), 0)*np.float32(2**(exposure+12)))/24, 0, 1)*(len(table)-1)

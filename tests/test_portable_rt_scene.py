@@ -1,3 +1,4 @@
+from pathlib import Path
 from types import SimpleNamespace
 
 import mujoco as mj
@@ -123,37 +124,48 @@ def test_portable_keeps_backdrop_geometry_but_preserves_shared_shadow_exclusions
 
 def test_portable_packets_use_radiometry_and_raw_sky():
     model,data=_model();scene=RigidScene(model,data)
-    lights=scene.lights(data);key=scene.lighting.lights[0]
+    from embodiedosworld.rendering.lighting import lights as usd_lights
+    lights=scene.lights(data);key=usd_lights(scene.lighting)[0]
+    direction = -np.asarray(key["xformOp:transform"])[2,:3]
     assert lights.dtype==np.float32 and lights.flags.c_contiguous
-    np.testing.assert_allclose(lights[0,2,:3],np.asarray(key.color)*key.power)
-    np.testing.assert_allclose(lights[0,1,:3],np.asarray(key.direction)/np.linalg.norm(key.direction))
-    assert lights[0,2,3]==pytest.approx(np.tan(key.angle/2))
+    np.testing.assert_allclose(lights[0,2,:3],np.asarray(key["inputs:color"])*key["inputs:intensity"]*np.pi)
+    np.testing.assert_allclose(lights[0,1,:3],direction/np.linalg.norm(direction))
+    assert lights[0,2,3]==pytest.approx(np.tan(np.deg2rad(key["inputs:angle"])/2))
     start,w,h,kind=lights[-1,0]
     assert start==1 and kind==4 and len(lights)==start+int(np.ceil(w*h/4))+1
     assert scene.exposure==1  # AgX output stage owns the sole EV application
 
 
 def test_portable_area_emitter_keeps_real_dimensions():
-    from embodiedosworld.rendering.lighting import Light
-    from dataclasses import replace
+    from pxr import Usd, UsdLux, UsdGeom, Gf
     model,data=_model();scene=RigidScene(model,data)
-    lamp=Light("rectangle",1.8,(1.,.67,.39),(1,2,3),(0,0,-2),size=(.71,.045))
-    scene.lighting=replace(scene.lighting,lights=(lamp,))
+    scene.lighting = Usd.Stage.CreateInMemory()
+    lamp = UsdLux.RectLight.Define(scene.lighting, "/Lamp")
+    lamp.CreateIntensityAttr(1.8/np.pi)
+    lamp.CreateColorAttr((1.,.67,.39))
+    lamp.CreateWidthAttr(.71)
+    lamp.CreateHeightAttr(.045)
+    UsdGeom.Xformable(lamp).AddTransformOp().Set(Gf.Matrix4d().SetTranslate(Gf.Vec3d(1,2,3)))
     packet=scene.lights(data)[0]
     np.testing.assert_allclose(packet[0],[1,2,3,3])
     np.testing.assert_allclose(packet[1],[0,0,-1,0])
-    np.testing.assert_allclose(packet[2,:3],np.asarray(lamp.color)*1.8)
+    np.testing.assert_allclose(packet[2,:3],np.asarray([1.,.67,.39])*1.8)
     assert packet[2,3]==pytest.approx(.355)
     assert packet[3,0]==pytest.approx(.0225)
 
 
 def test_portable_ies_packet_has_shared_samples_and_radiometric_scale():
-    from embodiedosworld.rendering.lighting import Light, IES_SAMPLES
-    from dataclasses import replace
+    from embodiedosworld.rendering import lighting
+    from embodiedosworld.rendering.lighting import IES_SAMPLES
+    from pxr import Usd, UsdLux, Sdf
     model, data = _model()
     scene = RigidScene(model, data)
-    lamp = Light("point", 11., (1., 1., 1.), size=(.072, .072), ies=True, ies_strength=.32)
-    scene.lighting = replace(scene.lighting, lights=(lamp,))
+    scene.lighting = Usd.Stage.CreateInMemory()
+    lamp = UsdLux.SphereLight.Define(scene.lighting, "/Lamp")
+    lamp.CreateIntensityAttr(11./177.83)
+    lamp.CreateExposureAttr(float(np.log2(.32)))
+    lamp.CreateRadiusAttr(.036)
+    UsdLux.ShapingAPI.Apply(lamp.GetPrim()).CreateShapingIesFileAttr(Sdf.AssetPath(str(Path(lighting.__file__).with_name("opal.ies"))))
     packet = scene.lights(data)
     start, count = packet[0,3,2:].astype(int)
     np.testing.assert_array_equal(packet[start:start+count,0,:2], IES_SAMPLES)
@@ -310,3 +322,46 @@ def test_sky_packing_partial_packets_and_size_limit(monkeypatch, tmp_path, shape
     assert not texels[width*height:].any()
     assert not texels[:,3].any()
     portable_rt_scene._environment.cache_clear()
+
+
+def test_portable_shaping_cone_maps_to_angular_profile():
+    from pxr import Usd, UsdLux
+    from embodiedosworld.rendering.ibl import intensity
+    from embodiedosworld.rendering.lighting import lights
+    scene = RigidScene.__new__(RigidScene)
+    scene.environment = np.zeros((1,4,4), np.float32)
+    scene.lighting = Usd.Stage.CreateInMemory()
+    lamp = UsdLux.SphereLight.Define(scene.lighting, "/Lamp")
+    lamp.CreateIntensityAttr(2.)
+    shaping = UsdLux.ShapingAPI.Apply(lamp.GetPrim())
+    shaping.CreateShapingConeAngleAttr(30.)
+    shaping.CreateShapingConeSoftnessAttr(.5)
+    packet = scene.lights(None)
+    source = lights(scene.lighting)[0]
+    start, count = packet[0,3,2:].astype(int)
+    for angle in (0., 15., 22.5, 30., 45.):
+        samples = packet[start:start+count,0,:2]
+        value = np.interp(angle, samples[:,0], samples[:,1])
+        irradiance = packet[0,2,0]*packet[0,3,1]*value/(4*np.pi)
+        assert irradiance == pytest.approx(intensity(source, np.cos(np.deg2rad(angle))), abs=1e-6)
+
+
+def test_portable_keeps_distinct_ies_profiles(tmp_path):
+    from pxr import Usd, UsdLux, Sdf
+    from embodiedosworld.rendering.lighting import IES
+    scene = RigidScene.__new__(RigidScene)
+    scene.environment = np.zeros((1,4,4), np.float32)
+    scene.lighting = Usd.Stage.CreateInMemory()
+    for i, peak in enumerate((445, 890)):
+        path = tmp_path / f"profile{i}.ies"
+        path.write_text(IES.replace("445 432", f"{peak} 432"))
+        lamp = UsdLux.SphereLight.Define(scene.lighting, f"/Lamp{i}")
+        lamp.CreateIntensityAttr(11./177.83)
+        lamp.CreateExposureAttr(float(np.log2(.32)))
+        UsdLux.ShapingAPI.Apply(lamp.GetPrim()).CreateShapingIesFileAttr(Sdf.AssetPath(str(path)))
+    packet = scene.lights(None)
+    starts = packet[:2,3,2].astype(int)
+    assert starts[0] != starts[1]
+    np.testing.assert_array_equal(packet[starts,0,1], [445,890])
+    assert packet[-1,1,0] == 2
+    assert packet[-1,0,0] == 2+38

@@ -9,10 +9,10 @@ import pytest
 
 from embodiedosworld.rendering import ovrtx_backend as rt
 from embodiedosworld.rendering.ovrtx_scene import (
-    DEPTH_VAR, RGB_VAR, _camera, _light, _lights, _mesh, _Materials,
+    DEPTH_VAR, RGB_VAR, _camera, _mesh, _Materials,
     row_transform, write_scene,
 )
-from embodiedosworld.rendering.lighting import Light, build_lighting
+from embodiedosworld.rendering.lighting import build_lighting, description, lights
 
 
 def _scene():
@@ -148,7 +148,8 @@ def test_usd_ignores_mujoco_lights_and_uses_shared_rig_exposure(tmp_path):
     assert 'def SphereLight' not in scene
     assert '"Light_1"' not in scene
     rig = build_lighting(model, data, environment_image=".")
-    assert f'float inputs:intensity = {rig.lights[0].power / np.pi:.9g}' in scene
+    from pxr import Usd
+    assert lights(Usd.Stage.Open(str(path)))[0]['inputs:intensity'] == pytest.approx(lights(rig)[0]['inputs:intensity'])
     assert 'float exposure:fStop = 1' in scene
     assert 'float exposure:time = 1' in scene
     assert 'omni:rtx:autoExposure:enabled = false' in scene
@@ -170,14 +171,12 @@ def test_apartment_uses_layout_lamps_even_with_modeled_fixtures():
     </worldbody></mujoco>''')
     data = mj.MjData(model)
     mj.mj_forward(model, data)
-    out = StringIO()
     rig = build_lighting(model, data, environment_image=".")
-    _lights(out, rig)
-    text = out.getvalue()
+    text = rig.GetRootLayer().ExportToString()
     assert text.count('def DiskLight') == 6
     assert text.count('def DistantLight') == 1
     assert 'inputs:shadow:enable = false' not in text
-    assert text.count('inputs:shadow:enable = true') == 7
+    assert all(light['inputs:shadow:enable'] for light in lights(rig))
 
 
 def test_batch_publishes_mocap_and_both_cameras_at_one_ordinal():
@@ -221,7 +220,7 @@ def test_batch_publishes_mocap_and_both_cameras_at_one_ordinal():
     np.testing.assert_allclose(operations[0][2][0, 3, :3], data.geom_xpos[1])
     np.testing.assert_allclose(operations[0][2][1:3, 3, :3], data.cam_xpos)
     np.testing.assert_allclose(operations[0][2][3, 3, :3], [0,0,0])
-    direction=np.asarray(build_lighting(model,data,environment_image=".").lights[0].direction)
+    direction=-np.asarray(lights(build_lighting(model,data,environment_image="."))[0]["xformOp:transform"])[2,:3]
     np.testing.assert_allclose(-operations[0][2][3, 2, :3],direction/np.linalg.norm(direction))
     scene._publish(data)
     assert len(operations) == 2
@@ -234,28 +233,23 @@ def test_batch_publishes_mocap_and_both_cameras_at_one_ordinal():
 
 
 def test_radiometric_area_units_and_solar_angle():
-    sun=Light("sun",4.,(1.,.92,.79),angle=.012)
-    disk=Light("disk",74.,(1.,.84,.68),size=(.37,.37))
-    for light in (sun,disk):
-        out=StringIO();_light(out,"Test",light);text=out.getvalue()
-        assert f'float inputs:intensity = {light.power/np.pi:.9g}' in text
-        assert 'inputs:shadow:enable = true' in text
-        assert 'inputs:normalize = true' in text
-        assert 'cone' not in text and 'range' not in text
-    assert 'inputs:radius = 0.185' in text
+    stage = description(dict(floor=0, scene="patio", sun=(0,0,-1), lamps=[(0,0,2)],
+                             park=".", lumens=22200))
+    sun, disk, dome = lights(stage)
+    assert sun["inputs:intensity"] == pytest.approx(4/np.pi)
+    assert sun["inputs:angle"] == pytest.approx(np.degrees(.012))
+    assert disk["inputs:intensity"] == pytest.approx(74/np.pi)
+    assert disk["inputs:radius"] == pytest.approx(.185)
+    assert disk["inputs:normalize"] and disk["inputs:shadow:enable"]
 
 
 def test_physical_ies_preserves_candela_without_double_area_normalization():
-    light = Light("point", 11., (1., 1., 1.), size=(.072, .072), ies=True, ies_strength=.32)
-    out = StringIO()
-    _light(out, "Downlight", light)
-    text = out.getvalue()
-    assert '"PhysicalLightIlluminantAPI"' in text
-    assert 'PhotometricAreaLightAPI' not in text  # Its default 1600 lm would override the profile.
-    assert f'inputs:intensity = {11*.32/177.83:.9g}' in text
-    assert 'inputs:normalize = false' in text
-    assert 'inputs:shaping:ies:normalize = false' in text
-    assert 'cone' not in text
+    stage = description(dict(floor=0, modeled=True, sun=(0,0,-1), lamps=[(0,0,2)], park="."))
+    light = lights(stage)[1]
+    assert light["inputs:intensity"] * 2**light["inputs:exposure"] == pytest.approx(11*.32/177.83)
+    assert not light["inputs:normalize"]
+    assert not light["inputs:shaping:ies:normalize"]
+    assert light["inputs:shaping:ies:file"].endswith("opal.ies")
 
 
 def test_uv_origin_and_opengl_normal_relief_are_preserved(tmp_path):
@@ -300,12 +294,14 @@ def test_environment_uses_physical_park_with_solar_disc_clamped(tmp_path):
     rig=build_lighting(model,data);text=path.read_text()
     assert hdr=="rooitou_park_2k.hdr"
     from pathlib import Path
-    np.testing.assert_allclose(_radiance(tmp_path/"Environment.hdr"),np.minimum(_radiance(Path(rig.environment_image)),12),rtol=.01,atol=.01)
+    np.testing.assert_allclose(_radiance(tmp_path/"Environment.hdr"),np.minimum(_radiance(Path(next(x for x in lights(rig) if x["type"] == "DomeLight")["inputs:texture:file"])),12),rtol=.01,atol=.01)
     assert not (tmp_path/"IndirectEnvironment.hdr").exists()
     assert text.count('def DomeLight')==1
     assert 'inputs:shadow:enable = false' not in text
     assert 'float inputs:intensity = 0.85' in text
-    assert 'visibleInPrimaryRay = true' in text
+    from pxr import Usd
+    stage = Usd.Stage.Open(str(path))
+    assert stage.GetPrimAtPath('/World/Environment').GetAttribute('visibleInPrimaryRay').Get()
 
 
 def test_shadow_links_preserve_backdrop_and_glass_primary_geometry(tmp_path, monkeypatch):
@@ -322,8 +318,10 @@ def test_shadow_links_preserve_backdrop_and_glass_primary_geometry(tmp_path, mon
     path = tmp_path/"scene.usda"
     write_scene(path, model, data, 128, 96, environment=False)
     text = path.read_text()
-    exclusion = 'rel collection:shadowLink:excludes = [</World/Mesh_0>, </World/Mesh_1>, </World/Mesh_2>]'
-    assert text.count(exclusion) == 2  # Studio key and dome; walls remain casters.
+    from pxr import Usd
+    stage = Usd.Stage.Open(str(path))
+    for source in lights(stage):
+        assert [str(p) for p in stage.GetPrimAtPath(source['path']).GetRelationship('collection:shadowLink:excludes').GetTargets()] == ['/World/Mesh_0', '/World/Mesh_1', '/World/Mesh_2']
     assert text.count('def Mesh "Mesh_') == 4
     assert 'token visibility = "invisible"' not in text
     meshes = text.split('def Mesh "Mesh_')[1:]

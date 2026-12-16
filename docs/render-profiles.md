@@ -121,7 +121,7 @@ Check `rgb`, `depth`, `profile` and `classic_device`. Filament prints the name o
 
 ![The tabletop and the apartment in Cycles, Metal RT and OVRTX](media/ray-tracing.jpg)
 
-From left to right: Cycles as the reference, Metal RT, and OVRTX in path tracing mode. All three use the same lights, camera and scene state.
+From left to right: Cycles as the reference, Metal RT, and OVRTX in path tracing mode. All three read the same UsdLux lights and use the same camera and scene state.
 
 Use Filament for training and evaluation images. Use Cycles for pictures and videos.
 See [Filament lighting and its limits](rendering.md#lighting).
@@ -173,6 +173,6 @@ A first draw can spend minutes compiling shaders. Running `uv sync` again may re
 
 ## Compare experiments
 
-Fix the **profile and actual backend**, scene, camera timing, resolution, and clock mode. Keep device, driver and render settings with the result. The backends can use different lighting, shading and sampling; matching the `realtime-rt` profile across two backends does not make their images interchangeable. Neither passing a probe nor selecting `realtime-rt` guarantees a deadline.
+Fix the **profile and actual backend**, scene, camera timing, resolution, and clock mode. Keep device, driver and render settings with the result. The backends read the same UsdLux lights but use different shading and sampling; matching the `realtime-rt` profile across two backends does not make their images interchangeable. Neither passing a probe nor selecting `realtime-rt` guarantees a deadline.
 
 For controlled throughput measurements use [`eow serve`](connect.md) with `--no-observer-video` to exclude drawing and encoding the observer view without changing agent-visible frames. Run the same episode and compare observation lag, throughput and image/depth parity separately. Missing support or an unsupported scene must fail explicitly. A rendered probe applies to its small fixture, not to every scene or camera stack.

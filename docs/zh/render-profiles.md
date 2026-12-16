@@ -121,7 +121,7 @@ print(sim.camera.render_profile())
 
 ![桌面场景与公寓的 Cycles、Metal RT 与 OVRTX 对比](../media/ray-tracing.jpg)
 
-从左到右依次为作为参考的 Cycles、Metal RT 和 OVRTX 路径追踪模式，三者使用相同的灯光、相机和场景状态。
+从左到右依次为作为参考的 Cycles、Metal RT 和 OVRTX 路径追踪模式，三者读取相同的 UsdLux 光源，并使用相同的相机和场景状态。
 
 训练与评估图像建议使用 Filament；图片与视频建议使用 Cycles。
 另见 [Filament 光照及其限制](rendering.md#lighting)。
@@ -173,6 +173,6 @@ EOW_RENDER_PROFILE=realtime-rt EOW_RT_BACKEND=ovrtx ./quickstart
 
 ## 对比试验
 
-对比时请固定**档位和实际后端**、场景、相机采样时序、分辨率与时钟模式，并保存设备、驱动和画面设置。不同后端的光照、着色和采样算法可能不同；同是 `realtime-rt` 不代表画面可互换。探测成功或选择此档位也不保证达到实时期限。
+对比时请固定**档位和实际后端**、场景、相机采样时序、分辨率与时钟模式，并保存设备、驱动和画面设置。不同后端读取相同的 UsdLux 光源，但着色与采样算法可能不同；同是 `realtime-rt` 不代表画面可互换。探测成功或选择此档位也不保证达到实时期限。
 
 使用 [`eow serve`](connect.md) 的 `--no-observer-video` 可跳过与智能体无关的观察相机与视频编码，而不改变智能体观测。用相同任务分别对比观测延迟、吞吐量及 RGB 和深度一致性。缺少支持或遇到不支持的场景时必须报告失败。小型探测通过不等于所有场景和相机组合都已验证。

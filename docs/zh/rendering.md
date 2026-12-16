@@ -119,6 +119,10 @@ EOW_RENDERER=filament uv run python scripts/measure_speed.py "Street and office"
 
 ## 光照 {#lighting}
 
+场景光源以 OpenUSD UsdLux 图元描述，包括 `DistantLight`、`DiskLight`、`RectLight`、附带 `ShapingAPI` 的 `SphereLight` 和 `DomeLight`。位置与尺寸以米为单位，角度以度为单位。穹顶光引用 HDR 全景图，光束形状可引用 IES 文件。曝光与 AgX 外观属于独立的显示设置。
+
+Filament、Cycles、便携式光线追踪后端、OVRTX 和 Classic 均读取这些光源。适配器负责字段与单位转换。Blender 自带的 Python 不含 `pxr`，因此通过现有的 `scene.json` 接收 UsdLux 属性。Classic 将面光源近似为点光源或聚光灯，将穹顶光近似为环境光。Filament 与便携式光线追踪后端读取旋转对称且标记为 `TILT=NONE` 的 Type-C IES 文件。便携式光线追踪后端将锥形光束采样为角度表。
+
 Filament 与 Cycles 使用相同的太阳、灯具和 AgX 色调映射，直射光产生的阴影随物体运动而更新。启动时，渲染器在静态场景中追踪光线，生成一张全景图，用于间接光照和反射。每个场景仅使用一张全景图，因此室内外连通场景的室外背阴区域可能过暗，间接光照也不会随物体运动而更新。
 
 使用[离线回放](replay.md)渲染记录中的一帧：

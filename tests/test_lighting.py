@@ -1,22 +1,9 @@
 """Physical lighting shared by the ray tracers and Filament."""
 import math
-
-from types import SimpleNamespace
+from pathlib import Path
 
 import mujoco as mj
 import pytest
-
-from embodiedosworld.rendering import filament
-
-
-def test_ies_uses_cycles_d65_units_without_replacing_lamp_power():
-    from embodiedosworld.rendering.lighting import Light
-    # A 100-candela isotropic profile: E(1m) = power * node strength * cd / efficacy.
-    for power, strength in ((11., .32), (22., .16), (0., .32)):
-        light = Light("point", power, (1., 1., 1.), ies=True, ies_strength=strength)
-        irradiance = power * light.ies_scale * 100 / (4 * math.pi)
-        assert irradiance == pytest.approx(power * strength * 100 / 177.83)
-
 
 def _model_for(kind):
     asset = '<asset><material name="planks"/></asset>' if kind in ('room', 'apartment', 'connected', 'patio') else ''
@@ -31,82 +18,6 @@ def _model_for(kind):
     data = mj.MjData(model)
     mj.mj_forward(model, data)
     return model, data
-
-
-def _capture(kind, fast):
-    from embodiedosworld.rendering.lighting import build_lighting
-    model, data = _model_for(kind)
-    result = []
-
-    class Light:
-        def __init__(self, params):
-            self.record = dict(params)
-            result.append(self.record)
-
-        def set_active(self, active):
-            self.record['active'] = active
-
-        def set_pose(self, position, direction):
-            self.record.update(position=list(position), direction=list(direction))
-
-    old = filament.rf
-    filament.rf = SimpleNamespace(
-        LightParams=lambda **kw: kw,
-        LightType=SimpleNamespace(LIGHT_SPOT='spot', LIGHT_DIRECTIONAL='directional', LIGHT_IMAGE='image'))
-    renderer = SimpleNamespace(context=SimpleNamespace(create_light=Light),
-                               scene=lambda name: SimpleNamespace(add_light=lambda light: None))
-    rig = build_lighting(model, data, environment_image='park.hdr')
-    owner = SimpleNamespace(renderer=renderer, fast=fast, rig=rig, textures={'ibl': 'image-texture'})
-    try:
-        filament.Filament._light(owner)
-    finally:
-        filament.rf = old
-    return rig, result
-
-
-@pytest.mark.parametrize("kind", ["open", "room", "kitchen", "apartment", "connected", "patio"])
-@pytest.mark.parametrize("fast", [False, True])
-def test_filament_uses_every_physical_rig_light(kind, fast):
-    rig, lights = _capture(kind, fast)
-    assert len(lights) == len(rig.lights)+1
-    for source, actual in zip(rig.lights, lights):
-        if source.kind == "sun":
-            power = source.power
-            assert actual["type"] == "directional"
-        else:
-            # Axial watts/steradian: cosine area emitter, or the authored IES candela.
-            power = source.power/math.pi
-            if source.ies:
-                power = source.power*source.ies_strength*445/177.83
-            assert actual["type"] == "spot"
-        assert actual["intensity"] == pytest.approx(filament.WATT*power)
-        assert actual["color"] == list(source.color)
-        assert actual["position"] == list(source.position)
-        assert actual["direction"] == list(source.direction)
-        assert actual["active"]
-    assert lights[-1] == dict(type="image", intensity=filament.WATT, color=[1.]*3,
-                             texture="image-texture", image_diffuse_scale=1., active=True,
-                             position=[0.]*3, direction=[0., 0., -1.])
-
-
-@pytest.mark.parametrize("kind,expected", [("open", -1.), ("room", 0.), ("kitchen", .05), ("apartment", 1.65), ("connected", 1.65), ("patio", 0.)])
-def test_physical_exposures_are_owned_by_cycles(kind, expected):
-    from embodiedosworld.rendering.lighting import build_lighting
-    model,data=_model_for(kind)
-    rig=build_lighting(model,data,environment_image="park.hdr")
-    assert rig.exposure == expected
-    assert rig.transform == "AgX" and rig.environment_clamp == 12
-
-
-def test_workbench_uses_patio_sun_and_sky_without_lamps():
-    from embodiedosworld.rendering.lighting import build_lighting
-    a,da=_model_for("open");b,db=_model_for("patio")
-    open_rig=build_lighting(a,da,environment_image="park.hdr")
-    patio=build_lighting(b,db,environment_image="park.hdr")
-    assert len(open_rig.lights)==1
-    assert open_rig.lights==patio.lights
-    assert open_rig.environment_strength==patio.environment_strength==.85
-    assert open_rig.lights[0].power==4 and open_rig.lights[0].angle==.012
 
 
 @pytest.mark.parametrize("name,alpha,casts", [
@@ -138,5 +49,35 @@ def test_missing_daylight_asset_uses_bundled_environment(kind, tmp_path, monkeyp
     monkeypatch.setattr(store, "fetch", unavailable)
     model, data = _model_for(kind)
     rig = lighting.build_lighting(model, data)
-    assert rig.environment_image == str(studio.STUDIO)
+    assert next(x for x in lighting.lights(rig) if x["type"] == "DomeLight")["inputs:texture:file"] == str(studio.STUDIO)
     assert "offline test" in caplog.text
+
+
+@pytest.mark.parametrize("kind,expected", [("open", -1.), ("room", 0.), ("kitchen", .05), ("apartment", 1.65), ("connected", 1.65), ("patio", 0.)])
+def test_display_settings_preserve_accepted_exposures(kind, expected):
+    from embodiedosworld.rendering.lighting import build_display_settings
+    model, _ = _model_for(kind)
+    settings = build_display_settings(model)
+    assert settings['exposure'] == expected
+    assert settings['transform'] == 'AgX' and settings['environment_clamp'] == 12.
+
+
+def test_workbench_uses_patio_usdlux_without_lamps():
+    from embodiedosworld.rendering.lighting import build_lighting, lights
+    a, da = _model_for('open')
+    b, db = _model_for('patio')
+    open_lights = lights(build_lighting(a, da, environment_image='park.hdr'))
+    patio_lights = lights(build_lighting(b, db, environment_image='park.hdr'))
+    assert open_lights == patio_lights
+    assert [source['type'] for source in open_lights] == ['DistantLight', 'DomeLight']
+    assert open_lights[0]['inputs:intensity'] * math.pi == pytest.approx(4.)
+    assert math.radians(open_lights[0]['inputs:angle']) == pytest.approx(.012)
+
+
+@pytest.mark.parametrize('power,strength', [(11., .32), (22., .16), (0., .32)])
+def test_ies_standard_exposure_preserves_cycles_d65(power, strength):
+    from embodiedosworld.rendering.ibl import intensity
+    from embodiedosworld.rendering import lighting
+    source = {'inputs:intensity': power / 177.83, 'inputs:exposure': math.log2(strength),
+              'inputs:shaping:ies:file': str(Path(lighting.__file__).with_name('opal.ies'))}
+    assert intensity(source, 1.) == pytest.approx(power * strength * 445 / 177.83)

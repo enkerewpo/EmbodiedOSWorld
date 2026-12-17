@@ -1,5 +1,6 @@
 """One private simulation per process and a bidirectional public gRPC stream."""
 from concurrent.futures import ThreadPoolExecutor
+import json
 from pathlib import Path
 from queue import Queue
 import secrets
@@ -8,14 +9,15 @@ import traceback
 
 import grpc
 
+from .. import console
 from ..camera import wait
 from ..episodes import realtime
 from ..episodes.collection import Collection
 from ..episodes.episode import Checker, load_episode, scene_options
 from ..episodes.hardware import Hardware
-from ..episodes.record import Recorder, settle
+from ..episodes.record import Recorder, settle, sharp_video
 from ..episodes.trial import Trial
-from ..episodes.verdict import report
+from ..episodes import verdict
 from ..simulation import Simulation
 from . import world_pb2_grpc as rpc
 
@@ -72,7 +74,8 @@ class World(rpc.WorldServicer):
             checker = Checker(sim, self.cfg, self.path.parent)
             epoch = secrets.randbits(63) + 1
             with Recorder(self.output, self.path, self.cfg, sim, state,
-                          hardware.hello, epoch, observer_video=self.observer_video) as recorder:
+                          hardware.hello, epoch, observer_video=self.observer_video,
+                          sharp=self.clock == "lockstep" and self.source != "teleop" and sharp_video()) as recorder:
                 if self.record_fps is not None:
                     recorder.collection = recorder.enter_context(Collection(
                         self.output / "recording", hardware, checker, self.record_fps,
@@ -93,15 +96,33 @@ def serve(world, address):
 
 
 def run(args):
+    if args.output.exists():
+        raise console.Problem(f"{args.output} already exists", "Choose a new folder for this recording.")
     world = World(args.episode, args.output, args.clock,
                   modeled=args.kitchen == "modeled", scene=args.scene, layout=args.layout,
                   record_fps=args.record_fps, privileged=args.privileged, source=args.source,
                   observer_video=not getattr(args, "no_observer_video", False))
     server, port = serve(world, f"127.0.0.1:{args.port}")
-    print(f"Listening on 127.0.0.1:{port}", flush=True)
+    address = f"127.0.0.1:{port}"
+    if args.json:
+        print(json.dumps(dict(status="listening", address=address)), flush=True)
+    else:
+        print(f"Listening on {address}", flush=True)
+        console.rows([("episode", str(args.episode)), ("robot", world.cfg["robot"]),
+                      ("clock", f"{world.clock}, {world.cfg['end_tick']/world.cfg['physics_hz']:g} s"),
+                      ("next", "Connect your system to this address. To drive the robot yourself, run this in a second terminal: "
+                               f"uv run --with pygame-ce scripts/teleop.py --address {address}"),
+                      ("stop", "Ctrl+C")], stderr=True)
     try:
         wait(world.done)
     finally:
         server.stop(5).wait()
-    return 2 if world.error else report(world.output)
+    if world.error:
+        raise console.Problem(f"The episode stopped: {world.error}", "Start it again with a new output folder.")
+    result = verdict.summary(world.output)
+    if args.json:
+        print(json.dumps(result))
+    else:
+        verdict.show(result)
+    return result["exit_code"]
 

@@ -15,5 +15,4 @@ if __name__ == "__main__":
     source = f"https://raw.githubusercontent.com/google-deepmind/mujoco_menagerie/{REV}/{folder}"
     manifest = Path(__file__).resolve().with_name("panda.sha256").read_text(encoding="utf-8").splitlines()
     files = {name: (int(size), digest) for digest, size, name in map(str.split, manifest)}
-    print(f"Menagerie Panda {REV}", flush=True)
-    fetch_files(base/folder, source, files)
+    fetch_files(base/folder, source, files, "Robot arm", "Franka Panda from MuJoCo Menagerie")

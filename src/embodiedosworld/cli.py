@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import sys
 
-from . import SCENES
+from . import SCENES, console
 from .robots import ROBOTS
 from .rendering.rt_config import RT_BACKENDS, RT_PROFILES
 
@@ -56,7 +56,7 @@ def urdf(args):
 
 def quickstart(args):
     from . import quickstart as first
-    return first.run(args.clock, args.kitchen, args.scene)
+    return first.run(args.clock, args.kitchen, args.scene, args.json)
 
 
 def render_capabilities(args):
@@ -115,16 +115,13 @@ def _connect_commands(commands):
         p.set_defaults(run=connect)
 
 
-def _room(parser, default):
-    room = parser.add_mutually_exclusive_group()
-    room.add_argument("--kitchen", choices=(default, "modeled"), default=default)
-    room.add_argument("--scene", choices=SCENES, help="run in a built-in scene")
-
-
 def _episode_commands(commands):
     first = commands.add_parser("quickstart", help="download what is missing and run a first episode")
     first.add_argument("--clock", choices=("lockstep", "realtime"), default="lockstep")
-    _room(first, "legacy")
+    place = first.add_mutually_exclusive_group()
+    place.add_argument("--kitchen", choices=("modeled", "legacy"), default="modeled")
+    place.add_argument("--scene", choices=SCENES, help="run in a built-in scene")
+    first.add_argument("--json", action="store_true", help="print the result as one JSON object")
     first.set_defaults(run=quickstart)
     server = commands.add_parser("serve", help="run an episode and wait for your system over gRPC")
     server.add_argument("episode", type=Path)
@@ -132,7 +129,10 @@ def _episode_commands(commands):
     server.add_argument("--port", type=int, default=50051)
     server.add_argument("--clock", choices=("lockstep", "realtime"), help="replaces the clock of the episode")
     server.add_argument("--layout", type=int, default=1, help="which of the episode's layouts of the scene")
-    _room(server, "episode")
+    place = server.add_mutually_exclusive_group()
+    place.add_argument("--kitchen", choices=("episode", "modeled"), default="episode")
+    place.add_argument("--scene", choices=SCENES, help="run in a built-in scene")
+    server.add_argument("--json", action="store_true", help="print one JSON object when ready and one with the result")
     server.add_argument("--record-fps", type=int, help="also archive training transitions")
     server.add_argument("--no-observer-video", action="store_true",
                         help="skip the separate observer video and video encoding; leave sensor frames unchanged")
@@ -145,9 +145,32 @@ def _episode_commands(commands):
     robot.set_defaults(run=urdf)
 
 
+GROUPS = {
+    "Start here": ("quickstart",),
+    "Build a scene, a task or a block": ("assets", "check", "try", "episode", "block", "add"),
+    "Connect your system": ("serve", "mcp", "tools", "call", "urdf"),
+    "Check this computer": ("render-capabilities",),
+}
+
+
+def _help(commands):
+    about = {choice.dest: choice.help for choice in commands._choices_actions}
+    lines = ["usage: eow COMMAND [options]", "", "Build scenes, connect a robot and run episodes."]
+    for title, names in GROUPS.items():
+        lines += ["", title, *(f"  {name:<21}{about[name]}" for name in names)]
+    return "\n".join([*lines, "", "For programs and agents",
+                      "  Results go to standard output. Progress and problems go to standard error.",
+                      "  assets, check, try, episode, block and add always print JSON.",
+                      "  quickstart and serve print JSON with --json.",
+                      "  Exit codes: 0 good, 1 not good, 2 the command or the test itself went wrong.",
+                      "  EOW_DEBUG=1 shows the full Python error.", "",
+                      "eow COMMAND --help explains one command.",
+                      "Documentation: https://embodiedos.world/", ""])
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="eow", description="Build scenes, connect a robot and run episodes.")
-    commands = parser.add_subparsers(dest="command", required=True)
+    parser = argparse.ArgumentParser(prog="eow")
+    commands = parser.add_subparsers(dest="command")
     _episode_commands(commands)
     _author_commands(commands)
     _connect_commands(commands)
@@ -157,11 +180,23 @@ def main(argv=None):
                             help="default: active RT profile, otherwise realtime-rt")
     capability.add_argument("--require", choices=("raytrace",), help="exit 2 if hardware ray tracing is unavailable")
     capability.set_defaults(run=render_capabilities)
+    parser.format_help = lambda: _help(commands)
     args = parser.parse_args(argv)
+    if args.command is None:
+        parser.print_help()
+        return 0
     if (getattr(args, "clock", None) == "realtime" and
             os.environ.get("EOW_RENDER_PROFILE") == "pathtrace-reference"):
         parser.error("pathtrace-reference is offline; use --clock lockstep")
-    return args.run(args)
+    try:
+        return args.run(args)
+    except KeyboardInterrupt:
+        console.say("Stopped", stderr=True)
+        return 130
+    except (OSError, ValueError, RuntimeError) as exc:
+        if os.getenv("EOW_DEBUG"):
+            raise
+        return console.fail(exc, as_json=args.run is author or getattr(args, "json", False))
 
 
 if __name__ == "__main__":

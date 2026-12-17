@@ -61,7 +61,7 @@ cd EmbodiedOSWorld
 
 Run the quick start from the checkout: it uses the episode and client shipped in this repository. The first run downloads Python packages, the Panda arm and a small kitchen. The script lifts the orange cup after the order changes. It knows the cup's location, so a wrist camera outage does not stop it.
 
-Look for `VALID — PASS` and the paths to `observer.mp4` and `result.json`. This checks installation and scoring, not whether a model understood the new order. Next, [run a client that deliberately fails](docs/connect.md) or [drive the robot yourself](docs/setup.md#watch-it-live).
+Look for `PASSED` and the paths to `observer.mp4` and `result.json`. This checks installation and scoring, not whether a model understood the new order. Next, [run a client that deliberately fails](docs/connect.md) or [drive the robot yourself](docs/setup.md#watch-it-live).
 
 Next, put something of your own in place of the script.
 

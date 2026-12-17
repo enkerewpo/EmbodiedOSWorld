@@ -11,7 +11,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from urllib.request import Request, urlopen
 
-from embodiedosworld.downloads import STORE
+from embodiedosworld import console
+from embodiedosworld.downloads import STORE, pack
 
 REV = "8471065f52d088a0070d310c0d6ed599d099089e"
 SOURCE = f"https://raw.githubusercontent.com/robocasa/robocasa/{REV}/robocasa/models/assets/fixtures"
@@ -26,58 +27,54 @@ FILES = {
 
 
 def fetch():
-    print(f"RoboCasa {REV}", flush=True)
-    fetch_files(ROOT, SOURCE, FILES)
-    print("RoboCasa365 fixtures (CC BY 4.0). See docs/kitchen.md for attribution.")
+    fetch_files(ROOT, SOURCE, FILES, "Kitchen", "RoboCasa365, CC BY 4.0")
 
 
-def fetch_files(root, source, files):
+def fetch_files(root, source, files, name, about):
     """Verify each file before installation. Interrupted runs reuse good files."""
-    def download(name):
-        path = root/name
-        size, digest = files[name]
+    def valid(data, size, digest):
+        return len(data) == size and hashlib.sha256(data).hexdigest() == digest
 
-        def valid(data):
-            return len(data) == size and hashlib.sha256(data).hexdigest() == digest
+    def present(file):
+        path = root/file
+        return path.is_file() and valid(path.read_bytes(), *files[file])
 
-        if path.is_file() and valid(path.read_bytes()):
-            return size, 0
+    def download(file, arrived):
+        path = root/file
+        size, digest = files[file]
         for attempt in range(3):
+            data = b""
             try:
-                with urlopen(f"{source}/{name}", timeout=30) as response:
-                    data = response.read(size + 1)
-                if not valid(data):
-                    raise OSError(f"Size or SHA-256 mismatch for {name}")
+                with urlopen(f"{source}/{file}", timeout=30) as response:
+                    while len(data) <= size and (part := response.read(1 << 18)):
+                        data += part
+                        arrived(len(part))
+                if not valid(data, size, digest):
+                    raise OSError(f"Size or SHA-256 mismatch for {file}")
                 break
             except (OSError, IncompleteRead) as error:
+                arrived(-len(data))
                 if attempt == 2:
-                    raise OSError(f"Could not verify {name}: {error}") from error
-                print(f"Retrying {name} ({error})", flush=True)
+                    raise OSError(f"Could not verify {file}: {error}") from error
                 time.sleep(2 ** attempt)
         path.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
             tmp.write(data)
         Path(tmp.name).replace(path)
-        return size, size
 
-    total = sum(size for size, _ in files.values())
-    verified = downloaded = progress = 0
-    with ThreadPoolExecutor(max_workers=6) as pool:
-        pending = [pool.submit(download, name) for name in files]
-        for future in as_completed(pending):
-            try:
-                size, new = future.result()
-            except OSError as error:
-                for job in pending:
-                    job.cancel()
-                raise SystemExit(str(error)) from error
-            verified += size
-            downloaded += new
-            if new and downloaded-progress >= 2**20:
-                print(f"  {verified:,} / {total:,} bytes verified", flush=True)
-                progress = downloaded
-    print(f"{len(files)} files, {verified:,} bytes verified by SHA-256, "
-          f"{downloaded:,} bytes downloaded.", flush=True)
+    missing = [file for file in files if not present(file)]
+    size = sum(files[file][0] for file in missing)
+    if missing:
+        with console.downloading(name.lower(), size) as arrived, ThreadPoolExecutor(max_workers=6) as pool:
+            pending = [pool.submit(download, file, arrived) for file in missing]
+            for future in as_completed(pending):
+                try:
+                    future.result()
+                except OSError as error:
+                    for job in pending:
+                        job.cancel()
+                    raise SystemExit(str(error)) from error
+    console.step(name, f"{about}, " + (f"{size/1e6:.1f} MB downloaded" if missing else "already downloaded"))
 
 
 def _range(url, start, end):
@@ -142,11 +139,9 @@ def fetch_real(only=""):
         if not chosen:
             raise ValueError(f"{only} is not in kitchen_assets.json")
         groups = [(url, files) for (url, _), files in chosen.items()]
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        downloaded = sum(pool.map(_fetch_group, groups))
-    print(f"RoboCasa365 (CC BY 4.0): {sum(len(files) for _, files in groups)} "
-          f"additional files verified, {downloaded:,} range bytes downloaded. "
-          "See docs/kitchen-assets.md for attribution.")
+    with console.working("Checking the files of the kitchen"), ThreadPoolExecutor(max_workers=4) as pool:
+        size = sum(pool.map(_fetch_group, groups))
+    console.step("Kitchen", "RoboCasa365, CC BY 4.0, " + (f"{size/1e6:.1f} MB downloaded" if size else "already downloaded"))
 
 
 if __name__ == "__main__":
@@ -158,6 +153,7 @@ if __name__ == "__main__":
     options.add_argument("--real", action="store_true", help="include textured kitchen and vessels")
     args = parser.parse_args()
     if args.oak_only:
+        pack("studio")
         fetch_real("textures/wood/wood_grain_1.png")
     elif args.only:
         fetch_real(args.only)

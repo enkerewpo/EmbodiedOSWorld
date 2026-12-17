@@ -27,7 +27,7 @@ worker 打印 `Listening` 后，在**终端 B** 启动示例客户端：
 uv run --locked examples/minimal_os/client.py 127.0.0.1:50051
 ```
 
-终端 A 应输出 `VALID — PASS`。评分见 `out/my-first-run/result.json`。随后两个程序均退出：每个 worker **只接受一个客户端**，每次运行都需要新的输出目录。若 50051 端口已被占用，为 `eow serve` 添加 `--port 0`，并将客户端命令中的 `127.0.0.1:50051` 换成该 worker 打印的地址。
+终端 A 应输出 `PASSED`。评分见 `out/my-first-run/result.json`。随后两个程序均退出：每个 worker **只接受一个客户端**，每次运行都需要新的输出目录。若 50051 端口已被占用，为 `eow serve` 添加 `--port 0`，并将客户端命令中的 `127.0.0.1:50051` 换成该 worker 打印的地址。
 
 接下来验证仅确认收到指令不足以通过测试。**在终端 A 重新启动 worker**，换用新的输出目录：
 
@@ -41,7 +41,7 @@ uv run --locked eow serve episodes/changes.json out/noop
 uv run --locked scripts/client.py --noop --address 127.0.0.1:50051
 ```
 
-机械臂保持不动。终端 A 应输出 `VALID — FAIL` 并以退出码 1 结束：客户端已应答，但未拿起杯子。`INVALID`（退出码 2）表示本次测试无法评分。
+机械臂保持不动。终端 A 应输出 `FAILED` 并以退出码 1 结束：客户端已应答，但未拿起杯子。`INVALID`（退出码 2）表示本次测试无法评分。
 
 ## 两端的通信内容 {#what-the-two-sides-say}
 

@@ -9,7 +9,7 @@ Every command starts with `eow`, short for EmbodiedOSWorld. Run it from the chec
 | `./quickstart` | Finds OpenGL, then runs `eow quickstart` |
 | `eow quickstart` | Downloads what is missing and runs a first episode |
 
-Both take `--clock realtime` and either `--kitchen modeled` or `--scene apartment`, `patio` or `connected`.
+Both take `--json`, `--clock realtime` and either `--kitchen legacy` or `--scene apartment`, `patio` or `connected`.
 
 ## Build and check
 

@@ -39,7 +39,7 @@ cd EmbodiedOSWorld
 ./quickstart
 ```
 
-The first run downloads the Panda arm and a small kitchen, checks their SHA-256 hashes and starts the episode. When you see `VALID — PASS`, the installation works. [The next page](first-episode.md) explains what you just ran.
+The first run downloads the Panda arm and the textures of a kitchen, checks their SHA-256 hashes and starts the episode. When you see `PASSED`, the installation works. [The next page](first-episode.md) explains what you just ran.
 
 Run every later command from this directory. Where a page says `export NAME=value`, write `$env:NAME = "value"` in PowerShell.
 
@@ -82,19 +82,13 @@ Open `out/tiago-pick/observer.mp4` to watch it.
 
 <Plate photo="mac" alt="A window on a Mac: TIAGo on a crosswalk on the left, and the view from its wrist camera with both fingers on the right" caption="The street corner running live on a Mac with an M3 chip. Left the room camera, right the wrist camera" />
 
-Start the street corner in one terminal. The folder at the end must be new.
+Start the street corner and [drive the robot with the keyboard](data.md#drive-the-robot-yourself). The window shows the keys.
 
 ```sh
-uv run eow serve episodes/scenes/street.json out/drive-1 --source teleop
+uv run --with pygame-ce scripts/teleop.py --episode episodes/scenes/street.json
 ```
 
-Open the window in a second terminal, and [drive the robot with the keyboard](data.md#drive-the-robot-yourself).
-
-```sh
-uv run --with pygame-ce scripts/teleop.py
-```
-
-The graphics processor is used automatically, on a Mac as well as on Linux with Vulkan. The first picture takes about 12 seconds. [How fast the scenes run](rendering.md#speed) has the numbers for every scene.
+The graphics processor is used automatically, on a Mac as well as on Linux with Vulkan. Building the street takes up to a minute before the first picture. [How fast the scenes run](rendering.md#speed) has the numbers for every scene.
 
 ## If something goes wrong
 

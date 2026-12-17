@@ -23,21 +23,22 @@ The client drops its plans for the mug and the drawer, then lifts the cup. To pa
 ## What you should see
 
 ```text
-VALID — PASS
-Max lag 0.00 ms (lockstep)
-Missed targets none
-First violated rule — none
-Goal A@2 PASS
+Result
+  met    Task A, as given at 0.10 s
+  rules  None was broken
+
+PASSED  The robot met every goal and broke no rule.
 ```
 
-**VALID** means the test itself ran correctly. **PASS** means the robot met its goals. `A@2` is the second version of task A, the only one still active at the end.
+| Word | Meaning | Exit code |
+| --- | --- | --- |
+| `PASSED` | The robot met its goals and broke no rule | 0 |
+| `FAILED` | The test ran correctly, but the robot did not do what was asked | 1 |
+| `INVALID` or `ERROR` | The test itself went wrong. There is no score | 2 |
 
-The terminal also prints an output directory. Open these two files.
+Above the result, the terminal lists what the robot was told and when. Below it, it lists every file of the run with its content, and commands to try next. Start with `observer.mp4`, the video. [Recordings](recording.md) describes the other files.
 
-- `observer.mp4` shows the run.
-- `result.json` holds the score. [Recordings](recording.md) describes the other files.
-
-If the client crashed, read `client.log` in the parent directory.
+`./quickstart --json` prints the same as one JSON object, for programs and agents.
 
 ## See a failure that the video misses
 

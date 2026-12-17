@@ -9,7 +9,7 @@
 | `./quickstart` | 查找 OpenGL，然后运行 `eow quickstart` |
 | `eow quickstart` | 下载缺少的文件，并运行第一次测试 |
 
-两者均可附加 `--clock realtime`，以及 `--kitchen modeled` 或 `--scene apartment`、`patio`、`connected`。
+两者均可附加 `--json`、`--clock realtime`，以及 `--kitchen legacy` 或 `--scene apartment`、`patio`、`connected`。
 
 ## 构建与检查 {#build-and-check}
 

@@ -8,7 +8,7 @@ cd EmbodiedOSWorld
 ./quickstart
 ```
 
-机械臂拿起杯子，终端显示 `VALID — PASS` 和一个含有录像的文件夹。如遇问题，参见[安装](setup.md)；运行内容的说明见[第一个测试](first-episode.md)。
+机械臂拿起杯子，终端显示 `PASSED` 和一个含有录像的文件夹。如遇问题，参见[安装](setup.md)；运行内容的说明见[第一个测试](first-episode.md)。
 
 随后根据目的选择后续步骤。机器人、模型和贴图在首次使用时自动下载。
 

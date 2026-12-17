@@ -39,7 +39,7 @@ cd EmbodiedOSWorld
 ./quickstart
 ```
 
-首次运行时下载 Panda 机械臂和一个小型厨房，核对其 SHA-256 校验和，然后开始测试。出现 `VALID — PASS` 即表示安装成功。[下一页](first-episode.md)说明刚才运行的内容。
+首次运行时下载 Panda 机械臂和厨房贴图，核对其 SHA-256 校验和，然后开始测试。出现 `PASSED` 即表示安装成功。[下一页](first-episode.md)说明刚才运行的内容。
 
 后续命令均在该目录下执行。文档中的 `export NAME=value` 在 PowerShell 中写作 `$env:NAME = "value"`。
 
@@ -82,19 +82,13 @@ uv run scripts/showcase.py --robot tiago --task pick \
 
 <Plate photo="mac" alt="Mac 上的一个窗口：左侧为位于斑马线上的 TIAGo，右侧为其腕部相机的画面，两个手指均可见" caption="街角场景在搭载 M3 芯片的 Mac 上实时运行。左侧为旁观相机，右侧为腕部相机" />
 
-在一个终端中启动街角场景。末尾的文件夹必须是新建的。
+以下命令启动街角场景，并可[用键盘操控机器人](data.md#drive-the-robot-yourself)。窗口中显示按键说明。
 
 ```sh
-uv run eow serve episodes/scenes/street.json out/drive-1 --source teleop
+uv run --with pygame-ce scripts/teleop.py --episode episodes/scenes/street.json
 ```
 
-在第二个终端中打开窗口，并[用键盘操控机器人](data.md#drive-the-robot-yourself)。
-
-```sh
-uv run --with pygame-ce scripts/teleop.py
-```
-
-GPU 自动启用，在 macOS 以及支持 Vulkan 的 Linux 上均如此。首张画面约需 12 s。各场景的运行速度数据见[场景运行速度](rendering.md#speed)。
+GPU 自动启用，在 macOS 以及支持 Vulkan 的 Linux 上均如此。首张画面出现前需构建街道，最长约一分钟。各场景的运行速度数据见[场景运行速度](rendering.md#speed)。
 
 ## 常见问题 {#if-something-goes-wrong}
 

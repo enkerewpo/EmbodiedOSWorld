@@ -23,21 +23,22 @@
 ## 预期结果 {#what-you-should-see}
 
 ```text
-VALID — PASS
-Max lag 0.00 ms (lockstep)
-Missed targets none
-First violated rule — none
-Goal A@2 PASS
+Result
+  met    Task A, as given at 0.10 s
+  rules  None was broken
+
+PASSED  The robot met every goal and broke no rule.
 ```
 
-**VALID** 表示测试本身运行正常。**PASS** 表示机器人达成了目标。`A@2` 为任务 A 的第二个修订，也是结束时唯一仍然有效的任务。
+| 结果 | 含义 | 退出码 |
+| --- | --- | --- |
+| `PASSED` | 机器人达成目标，且未违反规则 | 0 |
+| `FAILED` | 测试运行正常，但机器人未完成要求 | 1 |
+| `INVALID` 或 `ERROR` | 测试本身出错，没有评分 | 2 |
 
-终端还会输出一个目录。请打开其中的两个文件。
+结果上方列出机器人收到的指令及时间，下方列出本次运行的全部文件及其内容，以及后续可执行的命令。可先打开录像 `observer.mp4`。其他文件见[记录](recording.md)。
 
-- `observer.mp4` 显示运行过程。
-- `result.json` 保存评分结果。其他文件见[记录](recording.md)。
-
-若客户端异常退出，请查看上一级目录中的 `client.log`。
+`./quickstart --json` 将相同内容输出为一个 JSON 对象，供程序和智能体使用。
 
 ## 视频中无法观察到的失败 {#see-a-failure-that-the-video-misses}
 

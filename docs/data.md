@@ -28,11 +28,13 @@ The data goes to `out/trial/recording/`. Recording does not change what your cli
 
 ## Drive the robot yourself
 
-Start a worker with a long lockstep episode, such as [the street corner](setup.md#watch-it-live), and `--source teleop`, which labels the data as human control. Then run this client.
+One command starts the simulator with an episode and opens a window to drive in. The data is labeled as human control.
 
 ```sh
-uv run --with pygame-ce scripts/teleop.py
+uv run --with pygame-ce scripts/teleop.py --episode episodes/scenes/street.json
 ```
+
+For a worker that already runs, pass its address with `--address`.
 
 | Motion | Keyboard | `--gamepad` (mapping varies) |
 | --- | --- | --- |

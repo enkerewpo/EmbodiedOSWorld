@@ -23,8 +23,13 @@ def test_quickstart_scene(monkeypatch, scene):
     monkeypatch.setattr(sys, "argv", ["eow", "quickstart", "--scene", scene])
     monkeypatch.setattr(quickstart, "preflight", lambda: None)
     calls = []
+
+    def stand_in(clock, kitchen, *, scene):
+        calls.append((clock, scene))
+        raise RuntimeError("enough")
+
     monkeypatch.setattr(quickstart.subprocess, "run", lambda cmd, **kw: calls.append(cmd[1:]))
-    monkeypatch.setattr(quickstart, "trial", lambda clock, *, scene: calls.append((clock, scene)))
+    monkeypatch.setattr(quickstart, "trial", stand_in)
     cli.main()
     assert calls == [["-m", "embodiedosworld.downloads.fetch_panda"], ("lockstep", scene)]
 

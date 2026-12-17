@@ -1,11 +1,12 @@
 """Bootstrap the scored Panda episode from a source checkout."""
 import ctypes
+import json
 import os
 from pathlib import Path
 import subprocess
 import sys
-import tempfile
 import threading
+import time
 from types import SimpleNamespace
 
 INSTALL = """Ubuntu with sudo:
@@ -58,103 +59,129 @@ def probe():
                          "libOSMesa.so.8" if os.environ["MUJOCO_GL"] == "osmesa" else "libGL.so.1")
         gl.glGetString.restype = ctypes.c_char_p
         driver = gl.glGetString(0x1F01)  # GL_RENDERER
-        mode = "Filament" if sim._renderer.filament else "classic"
-        print(f"{mode} RGB, {os.environ['MUJOCO_GL']} depth, {driver.decode() if driver else 'unknown GL device'}")
+        mode = "realistic pictures" if sim._renderer.filament else "simple pictures"
+        print(f"DEVICE {driver.decode() if driver else 'unknown device'}, {mode}")
     finally:
         if sim._renderer:
             sim._renderer.close()
 
 
 def preflight():
+    from . import console
     from .rendering.rt_config import RT_PROFILES, require_rt_backend, resolve_render_config
 
     config = resolve_render_config()
     if config.profile not in RT_PROFILES:
         os.environ.setdefault("MUJOCO_GL", GL.get(sys.platform, ("osmesa",))[0])
-        os.environ.setdefault("EOW_RENDERER", "classic")
+        gpu = sys.platform != "linux" or any(Path("/dev").glob("nvidia0")) or any(Path("/dev").glob("dri/renderD*"))
+        os.environ.setdefault("EOW_RENDERER", "auto" if gpu else "classic")
         check_host()
     if sys.version_info < (3, 11):
         raise RuntimeError("Run uv python install 3.12")
-    uv = subprocess.check_output(["uv", "--version"], text=True).strip()
-    print(f"{uv}, Python {sys.version.split()[0]}", flush=True)
     if config.profile in RT_PROFILES:
-        print(f"Probing {config.profile}; first-time shader compilation can take minutes.", flush=True)
-        backend = require_rt_backend(config)
-        print(f"{backend.selected} RGB-D probe passed; running the scored Panda episode next.", flush=True)
+        with console.working(f"Testing {config.profile}. Compiling shaders the first time can take minutes"):
+            backend = require_rt_backend(config)
+        console.step("Graphics", f"{config.profile} on {backend.selected}")
         return
     test = subprocess.run([sys.executable, "-c", "from embodiedosworld.quickstart import probe; probe()"],
                           capture_output=True, text=True, timeout=60)
     if test.returncode:
-        raise RuntimeError(f"RGB-D preflight failed ({test.returncode}) {test.stderr[-400:]}")
-    print(test.stdout.strip(), flush=True)
+        raise RuntimeError(f"drawing a test picture failed ({test.returncode}) {test.stderr[-400:]}")
+    console.step("Graphics", test.stdout.split("DEVICE ")[-1].splitlines()[0])
 
 
 def trial(clock, kitchen="legacy", *, scene=None, episode="episodes/changes.json", root=None):
-    Path("out").mkdir(exist_ok=True)
+    """Run the simulator and the example client. Returns the summary of the run."""
+    from . import console
+    from .episodes import verdict
     if root is None:
-        root = Path(os.path.relpath(tempfile.mkdtemp(prefix="quickstart-", dir="out")))
+        root = Path("out", time.strftime("quickstart-%Y%m%d-%H%M%S"))
+    Path(root).mkdir(parents=True, exist_ok=True)
     cmd = [sys.executable, "-m", "embodiedosworld.cli", "serve", str(episode),
-           str(root/"trial"), "--clock", clock, "--port", "0"]
-    if kitchen == "modeled":
+           str(root/"trial"), "--clock", clock, "--port", "0", "--json"]
+    if kitchen == "modeled" and scene is None:
         cmd.extend(["--kitchen", kitchen])
     if scene is not None:
         cmd.extend(["--scene", scene])
     rt = os.getenv("EOW_RENDER_PROFILE") in ("realtime-rt", "pathtrace-reference")
-    with (root/"worker.log").open("w") as log, (root/"client.log").open("w") as client_log:
+    logs = dict(simulator=root/"simulator.log", client=root/"client.log")
+    started = time.monotonic()
+    with logs["simulator"].open("w") as log, logs["client"].open("w") as client_log:
         worker = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=log, text=True)
         try:
-            late = threading.Timer(420 if rt else 30, worker.kill)
+            late = threading.Timer(420 if rt else 60, worker.kill)
             late.start()
-            banner = worker.stdout.readline().strip()
+            with console.working("Starting the simulator"):
+                first = worker.stdout.readline()
             late.cancel()
-            if not banner.startswith("Listening on 127.0.0.1:"):
-                raise RuntimeError(f"Worker did not start. See {root}/worker.log")
-            address = banner.split()[-1]
-            print(f"Running {clock} on {address} (logs in {root})", flush=True)
-            client = subprocess.run([sys.executable, "examples/minimal_os/client.py", address],
-                                    stdout=client_log, stderr=subprocess.STDOUT, timeout=480 if rt else 150)
-            if client.returncode:
-                raise RuntimeError(f"Trial aborted. See {root}/client.log and {root}/worker.log")
-            output, _ = worker.communicate(timeout=15)
-            if worker.returncode not in (0, 1, 2) or not (root/"trial/result.json").exists():
-                raise RuntimeError(f"Worker failed. See {root}/worker.log")
-            print(output.strip())
-            return worker.returncode
+            try:
+                address = json.loads(first)["address"]
+            except (ValueError, KeyError):
+                raise console.Problem("The simulator did not start", "Read the last lines of the log.",
+                                      [logs["simulator"]]) from None
+            with console.working("Running the episode"):
+                client = subprocess.run([sys.executable, "examples/minimal_os/client.py", address],
+                                        stdout=client_log, stderr=subprocess.STDOUT, timeout=480 if rt else 300)
+                worker.communicate(timeout=60)
+            if client.returncode or worker.returncode not in (0, 1, 2) or not (root/"trial/result.json").exists():
+                raise console.Problem("The episode stopped before its end", "Read the last lines of the logs.", logs.values())
         finally:
             if worker.poll() is None:
                 worker.kill()
             worker.wait()
             worker.stdout.close()
+    console.step("Episode", f"finished in {time.monotonic()-started:.0f} s")
+    result = verdict.summary(root/"trial")
+    for name, path in logs.items():
+        result["files"][path.name] = dict(path=str(path), what=f"Messages of the {name}, for when something goes wrong")
+    return result
 
 
-def run(clock, kitchen, scene):
+def _next(run):
+    """What to do after the first episode, as commands that can be copied."""
+    play = {"darwin": "open", "win32": "start"}.get(sys.platform, "xdg-open")
+    steps = [("Watch the video", f"{play} {run['files']['observer.mp4']['path']}")] if "observer.mp4" in run["files"] else []
+    return [dict(what=what, command=command) for what, command in (
+        *steps,
+        ("Drive a robot through a street yourself, with the keyboard",
+         "uv run --with pygame-ce scripts/teleop.py --episode episodes/scenes/street.json"),
+        ("Give a robot to your own agent", "uv run eow mcp --robot panda"),
+        ("See every command", "uv run eow --help"))]
+
+
+def run(clock, kitchen, scene, as_json=False):
+    from . import console
     if not Path("episodes/changes.json").is_file():
-        print("Run from the repository root", file=sys.stderr)
-        return 2
+        raise console.Problem("This is not the folder of the repository", "Run cd into your checkout of EmbodiedOSWorld.")
+    console.say("EmbodiedOSWorld quickstart", "bold", stderr=True)
+    console.say("A robot arm in a kitchen is given a task. While it works, the task changes and a camera fails.\n", stderr=True)
     try:
         preflight()
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
-        print(exc, file=sys.stderr)
-        if not os.getenv("EOW_RENDER_PROFILE"):
-            print(HELP, file=sys.stderr)
-        return 2
+        raise console.Problem(f"This computer cannot draw the scene: {exc}",
+                              None if os.getenv("EOW_RENDER_PROFILE") else HELP) from exc
     try:
-        subprocess.run([sys.executable, "-m", "embodiedosworld.downloads.fetch_panda"], check=True, timeout=300)
+        subprocess.run([sys.executable, "-m", "embodiedosworld.downloads.fetch_panda"], check=True, timeout=900)
         if scene is None:
             command = [sys.executable, "-m", "embodiedosworld.downloads.fetch_kitchen"]
             if kitchen == "modeled":
                 command.append("--oak-only")
-            subprocess.run(command, check=True, timeout=300)
+            subprocess.run(command, check=True, timeout=900)
     except (OSError, subprocess.SubprocessError) as exc:
-        print(f"{exc}\nCheck GitHub access or HTTPS_PROXY, then retry ./quickstart", file=sys.stderr)
-        return 2
-    try:
-        if scene is not None:
-            return trial(clock, scene=scene)
-        return trial(clock, kitchen)
-    except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
-        print(f"INVALID — {exc}", file=sys.stderr)
-        return 2
+        raise console.Problem(f"A download failed: {exc}", "Check that this computer can reach github.com, or set HTTPS_PROXY.\n"
+                              "Then run the same command again. Finished files are kept.") from exc
+    result = trial(clock, kitchen, scene=scene)
+    result["next"] = _next(result)
+    if as_json:
+        print(json.dumps(result, indent=2))
+        return result["exit_code"]
+    from .episodes import verdict
+    verdict.show(result)
+    console.say("\nNext", "bold")
+    for step in result["next"]:
+        console.say(f"  {step['what']}", "dim")
+        console.say(f"    {step['command']}", "cyan")
+    return result["exit_code"]
 
 
 if __name__ == "__main__":

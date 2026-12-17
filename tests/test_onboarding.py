@@ -1,6 +1,7 @@
 import asyncio
 import json
 from pathlib import Path
+import re
 import runpy
 from types import SimpleNamespace
 
@@ -8,8 +9,7 @@ import pytest
 
 from embodiedosworld import cli, quickstart
 from embodiedosworld.connect import world_pb2 as pb
-from embodiedosworld.episodes import realtime
-from embodiedosworld.episodes.verdict import report
+from embodiedosworld.episodes import realtime, verdict
 
 ROOT = Path(__file__).parents[1]
 
@@ -23,13 +23,32 @@ def test_verdict(tmp_path, capsys, invalid, success, status):
                   violations=[] if success or invalid else [dict(tick=601, forbid=["open", "drawer"])])
     (tmp_path/"result.json").write_text(json.dumps(result), encoding="utf-8")
     (tmp_path/"commands.jsonl").write_text('{"receipt":{"id":"late","state":"expired"}}\n', encoding="utf-8")
-    assert report(tmp_path) == status
+    run = verdict.summary(tmp_path)
+    assert run["exit_code"] == status and run["ok"] is (status == 0)
+    assert [goal["revision"] for goal in run["goals"]] == [2]
+    assert run["late_commands"] == ["late"]
+    verdict.show(run)
     text = capsys.readouterr().out
-    assert text.startswith("INVALID" if invalid else "VALID")
-    assert "Goal A@1" not in text and "Goal A@2" in text
-    assert "Missed targets late" in text
+    assert f"\n{('PASSED', 'FAILED', 'INVALID')[status]}  " in text
     if status == 1:
-        assert "601" in text and "drawer" in text
+        assert run["broken_rules"][0]["seconds"] == .601
+        assert "0.60 s" in text and "drawer" in text
+
+
+def test_help_lists_every_command(capsys):
+    assert cli.main([]) == 0
+    text = capsys.readouterr().out
+    listed = [name for names in cli.GROUPS.values() for name in names]
+    with pytest.raises(SystemExit):
+        cli.main(["unknown"])
+    assert sorted(re.search(r"choose from (.*)\)", capsys.readouterr().err)[1].replace("'", "").split(", ")) == sorted(listed)
+    assert all(f"  {name} " in text for name in listed)
+
+
+def test_a_problem_is_one_json_object(capsys):
+    assert cli.main(["serve", "absent.json", "out/absent", "--json"]) == 2
+    problem = json.loads(capsys.readouterr().out)
+    assert problem["status"] == "error" and "absent.json" in problem["error"]
 
 
 def test_no_assets_before_probe(monkeypatch):
@@ -99,14 +118,14 @@ def test_asset_cache_verifies_each_file(tmp_path, monkeypatch):
     remote.mkdir()
     (remote/"mesh").write_bytes(b"abc")
     files = {"mesh": (3, sha256(b"abc").hexdigest())}
-    fetch(cache, remote.as_uri(), files)
+    fetch(cache, remote.as_uri(), files, "Mesh", "a test")
     (remote/"mesh").unlink()
-    fetch(cache, remote.as_uri(), files)
+    fetch(cache, remote.as_uri(), files, "Mesh", "a test")
     (cache/"mesh").write_bytes(b"bad")
     (remote/"mesh").write_bytes(b"bad")
     monkeypatch.setattr(fetch.__globals__["time"], "sleep", lambda seconds: None)
     with pytest.raises(SystemExit, match="SHA-256 mismatch"):
-        fetch(cache, remote.as_uri(), files)
+        fetch(cache, remote.as_uri(), files, "Mesh", "a test")
     (remote/"mesh").write_bytes(b"abc")
-    fetch(cache, remote.as_uri(), files)
+    fetch(cache, remote.as_uri(), files, "Mesh", "a test")
     assert (cache/"mesh").read_bytes() == b"abc"

@@ -1,10 +1,20 @@
-"""Keyboard or gamepad control over a public lockstep World stream."""
+"""Drive the robot of an episode with the keyboard or a gamepad."""
 import argparse
-from queue import Queue
+import json
+from pathlib import Path
+from queue import Empty, Queue
+import subprocess
+import sys
+from threading import Thread
+import time
 
 import grpc
 
+from embodiedosworld import console
 from embodiedosworld.connect import world_pb2 as pb, world_pb2_grpc as rpc
+
+
+SHORT = [("W A S D", "hand"), ("R F", "hand up, down"), ("arrows", "drive"), ("O C", "open, close the hand")]
 
 
 def command(reply, packet, hello, axes, grip):
@@ -50,21 +60,62 @@ def inputs(pg, pad):
     return axes, True if pad.get_button(0) else False if pad.get_button(1) else None
 
 
-def run(address, gamepad):
+def run(address, gamepad, log=None):
     import pygame as pg
     pg.init()
     pad = pg.joystick.Joystick(0) if gamepad else None
-    window = pg.display.set_mode((1280, 520))
+    window = pg.display.set_mode((1280, 550))
     pg.display.set_caption("EmbodiedOSWorld")
-    font = pg.font.Font(None, 24)
+    font, large = pg.font.Font(None, 24), pg.font.Font(None, 44)
     clock = pg.time.Clock()
-    replies = Queue()
+    replies, packets = Queue(), Queue()
+    keys = "    ".join(f"{key}: {what}" for key, what in SHORT)
+
+    def closed():
+        return any(event.type == pg.QUIT for event in pg.event.get())
+
+    def arriving(stream):
+        """The packets. Keeps the window alive and says why it is empty while the scene is built."""
+        def read():
+            try:
+                for packet in stream:
+                    packets.put(packet)
+            except grpc.RpcError as exc:
+                packets.put(exc)
+            packets.put(None)
+
+        Thread(target=read, daemon=True).start()
+        started, shown = time.monotonic(), False
+        while True:
+            try:
+                packet = packets.get(timeout=.1)
+            except Empty:
+                if closed():
+                    return
+                if not shown:
+                    window.fill("black")
+                    doing = [line for line in log.read_text(encoding="utf-8").splitlines()
+                             if line.startswith("Downloading")] if log else []
+                    text = f"{doing[-1] if doing else 'Building the scene, up to a minute'} ...  {time.monotonic()-started:.0f} s"
+                    window.blit(large.render(text, True, "white"), (60, 200))
+                    window.blit(font.render(keys, True, "gray"), (60, 260))
+                    pg.display.flip()
+                continue
+            if packet is None:
+                return
+            if isinstance(packet, grpc.RpcError):
+                raise packet
+            shown = shown or bool(packet.sensors.images)
+            yield packet
+            if closed():
+                return
+
     label = "Waiting for a task"
     options = [("grpc.max_receive_message_length", 8 << 20)]
     with grpc.insecure_channel(address, options=options) as channel:
         stream = rpc.WorldStub(channel).Run(iter(replies.get, None), wait_for_ready=True)
         try:
-            for packet in stream:
+            for packet in arriving(stream):
                 if packet.finished:
                     return
                 reply = pb.Input(header=packet.header)
@@ -75,9 +126,6 @@ def run(address, gamepad):
                     reply.ready.CopyFrom(pb.Ready(protocol=hello.protocol,
                                                   profile_sha256=hello.profile_sha256))
                 else:
-                    for event in pg.event.get():
-                        if event.type == pg.QUIT:
-                            return
                     for event in packet.events:
                         reply.acks.add(event_id=event.event_id)
                         label = f"{event.op} {event.task} v{event.revision}  {event.text}"
@@ -87,8 +135,9 @@ def run(address, gamepad):
                         if image.valid:
                             window.blit(pg.image.frombytes(image.rgb8, rect[2:], "RGB"), rect)
                     tick = packet.header.sim_tick
-                    window.fill("black", (0, 480, 1280, 40))
-                    window.blit(font.render(f"{tick} ms   {label}", True, "white"), (10, 490))
+                    window.fill("black", (0, 480, 1280, 70))
+                    window.blit(font.render(f"{tick/1000:.1f} s   {label}", True, "white"), (10, 490))
+                    window.blit(font.render(keys, True, "gray"), (10, 520))
                     pg.display.flip()
                     if tick % hello.profile.decision_ticks == 0:
                         command(reply, packet, hello, *inputs(pg, pad))
@@ -99,9 +148,48 @@ def run(address, gamepad):
             pg.quit()
 
 
+KEYS = [("W S", "move the hand forward and back"), ("A D", "move the hand left and right"),
+        ("R F", "move the hand up and down"), ("arrow keys", "drive and turn a mobile robot"),
+        ("O C", "open and close the hand"), ("close the window", "stop")]
+
+
+def simulate(episode, gamepad):
+    """Start the simulator for this episode, drive, and report."""
+    output = Path("out", time.strftime("drive-%Y%m%d-%H%M%S"))
+    output.parent.mkdir(exist_ok=True)
+    log = output.with_suffix(".log")
+    with log.open("w") as messages, subprocess.Popen(
+            [sys.executable, "-m", "embodiedosworld.cli", "serve", str(episode), str(output), "--source", "teleop",
+             "--port", "0", "--json"], stdout=subprocess.PIPE, stderr=messages, text=True) as worker:
+        with console.working("Starting the simulator"):
+            first = worker.stdout.readline()
+        if not first:
+            return console.fail(console.Problem("The simulator did not start", "Read the last lines of the log.", [log]))
+        console.say("Click the window, then use the keys.", "bold")
+        console.rows(KEYS)
+        try:
+            run(json.loads(first)["address"], gamepad, log)
+        finally:
+            try:
+                last = worker.communicate(timeout=30)[0]
+            except subprocess.TimeoutExpired:
+                worker.terminate()
+                last = ""
+    if '"timeline"' in last:
+        from embodiedosworld.episodes import verdict
+        verdict.show(json.loads(last))
+    else:
+        console.say(f"\nStopped before the end of the episode, so there is no score. Files are in {output}")
+    return 0
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--address", default="127.0.0.1:50051")
+    place = parser.add_mutually_exclusive_group()
+    place.add_argument("--episode", type=Path, help="start the simulator with this episode file and drive in it")
+    place.add_argument("--address", default="127.0.0.1:50051", help="of a running `eow serve`")
     parser.add_argument("--gamepad", action="store_true")
     args = parser.parse_args()
+    if args.episode:
+        sys.exit(simulate(args.episode, args.gamepad))
     run(args.address, args.gamepad)

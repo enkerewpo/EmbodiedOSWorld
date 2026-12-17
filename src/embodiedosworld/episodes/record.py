@@ -3,6 +3,7 @@ from contextlib import ExitStack
 from copy import copy
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import subprocess
 from time import monotonic_ns
@@ -12,7 +13,8 @@ import imageio_ffmpeg
 import mujoco as mj
 import numpy as np
 
-from ..camera import Camera
+from ..camera import Camera, _Renderer
+from ..rendering.rt_config import resolve_render_config
 from ..rendering.export import Exporter
 
 
@@ -43,6 +45,13 @@ def _input_hashes(package, episode, cfg, start):
 
 def _save(path, payload):
     path.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+
+
+def sharp_video():
+    """A large video costs little on a GPU and much time on a processor."""
+    config = resolve_render_config()
+    return (os.getenv("MUJOCO_GL") != "osmesa" and config.profile != "nogpu"
+            and config.renderer not in ("raytrace", "ovrtx"))
 
 
 def integration(sim):
@@ -79,6 +88,7 @@ class ShowcaseRecorder(ExitStack):
             raise ValueError("Expected positive video_ticks")
         self.root, self.sim, self.video_ticks = Path(output), sim, video_ticks
         self.camera = Camera(sim, camera)
+        self.view = None
         self.hd = hd
         self.observer = self.video = None
         self.observer_video = observer_video
@@ -90,8 +100,10 @@ class ShowcaseRecorder(ExitStack):
             self.callback(self.export.close)
             if not self.observer_video:
                 return self
+            if self.view:
+                self.callback(self.view.close)
             hz = round(1 / self.sim.model.opt.timestep)
-            width, height = self.camera.width, self.camera.height
+            width, height = self.view.size if self.view else (self.camera.width, self.camera.height)
             if self.hd:
                 from ..rendering.filament import Filament
                 width, height = 1280, 720
@@ -102,7 +114,7 @@ class ShowcaseRecorder(ExitStack):
                 "-f", "rawvideo", "-pix_fmt", "rgb24",
                 "-s", f"{width}x{height}", "-r",
                 f"{hz}/{self.video_ticks}", "-i", "-",
-                "-c:v", "libx264", "-threads", "1", "-preset", "veryfast",
+                "-c:v", "libx264", "-threads", "1", "-preset", "veryfast", "-crf", "18",
                 "-pix_fmt", "yuv420p", str(self.root/"observer.mp4")], stdin=subprocess.PIPE))
             return self
         except BaseException:
@@ -133,10 +145,20 @@ class ShowcaseRecorder(ExitStack):
 
 
 class Recorder(ShowcaseRecorder):
-    def __init__(self, root, episode, cfg, sim, state, hello, epoch, *, observer_video=True):
+    def __init__(self, root, episode, cfg, sim, state, hello, epoch, *, observer_video=True, sharp=False):
         camera = "observer" if "scene" in cfg else "kitchen"
         super().__init__(sim, root, camera, cfg["video_ticks"], observer_video=observer_video)
         self.snapshots = None
+        if sharp and observer_video:
+            # The video has a renderer of its own, so the pictures of the robot's cameras stay as they are.
+            self.video_ticks = min(self.video_ticks, 40)
+            screen = sim.model.vis.global_
+            before = screen.offwidth, screen.offheight
+            screen.offwidth, screen.offheight = 1280, 720
+            self.view = _Renderer(sim.model, sim.data, size=(1280, 720))
+            if self.view.filament is None:
+                self.view._classic_scene(sim.data, camera)
+            screen.offwidth, screen.offheight = before
         self.video_plane = self.pending_frame = None
         self.collection = None
         self.cfg = cfg
@@ -209,6 +231,8 @@ class Recorder(ShowcaseRecorder):
             elif self.video_plane is not None:
                 self.drain_video()
                 self.pending_frame = self.video_plane.submit(self.sim.data)
+            elif self.view is not None:
+                self.video.stdin.write(self.view.render(self.sim, self.camera.name, False).tobytes())
             else:
                 self.video.stdin.write(self.camera.render().tobytes())
         if last:

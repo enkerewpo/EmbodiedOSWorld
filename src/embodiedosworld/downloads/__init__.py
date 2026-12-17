@@ -9,6 +9,8 @@ import tempfile
 import urllib.request
 import zipfile
 
+from ..console import downloading, working
+
 CACHE = Path(os.getenv("EMBODIEDOSWORLD_CACHE", Path.home()/".cache/embodiedosworld"))
 _CHECKOUT = Path(__file__).resolve().parents[3]
 # An installed package has no checkout around it, and its own folder may be deleted at any time.
@@ -23,13 +25,17 @@ PACKS = {
 }
 
 
-def download(sha256, *urls):
+def download(sha256, *urls, name=None):
     """The bytes at the first address that works, refused if their SHA-256 differs."""
     for url in urls:
         try:
             request = urllib.request.Request(url, headers={"User-Agent": "embodiedosworld"})
             with urllib.request.urlopen(request, timeout=60) as response:
-                data = response.read()
+                with downloading(name or Path(urls[0]).name, int(response.headers.get("Content-Length") or 0)) as arrived:
+                    data = b""
+                    while part := response.read(1 << 18):
+                        data += part
+                        arrived(len(part))
         except OSError as exc:
             problem = f"cannot be downloaded ({exc})"
             continue
@@ -44,7 +50,6 @@ def pack(name):
     archive, sha256 = PACKS[name]
     folder = CACHE/"packs"/Path(archive).stem
     if not folder.is_dir():
-        print(f"Downloading {archive}, once", file=sys.stderr, flush=True)
         folder.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=folder.parent) as tmp:
             zipfile.ZipFile(io.BytesIO(download(sha256, RELEASE+archive))).extractall(Path(tmp)/"new")
@@ -72,8 +77,8 @@ def robot_file(path):
         if chosen:
             raise FileNotFoundError(f"{path} is not in {chosen}, the folder in EMBODIEDOSWORLD_ASSETS")
         if not attempt:
-            print("Downloading the robots, 27 MB, once", file=sys.stderr, flush=True)
-            _run("fetch_assets")
+            with working("Downloading the robots, 27 MB, once"):
+                _run("fetch_assets")
     raise FileNotFoundError(f"{path} is not in MuJoCo Menagerie")
 
 

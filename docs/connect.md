@@ -27,7 +27,7 @@ uv run --locked eow serve episodes/changes.json out/my-first-run
 uv run --locked examples/minimal_os/client.py 127.0.0.1:50051
 ```
 
-Expect `VALID — PASS` in terminal A. Check `out/my-first-run/result.json`. Both programs exit: each worker accepts **one** client and needs a new output directory. If port 50051 is taken, add `--port 0` to `eow serve` and replace `127.0.0.1:50051` in the client command with the address printed by that worker.
+Expect `PASSED` in terminal A. Check `out/my-first-run/result.json`. Both programs exit: each worker accepts **one** client and needs a new output directory. If port 50051 is taken, add `--port 0` to `eow serve` and replace `127.0.0.1:50051` in the client command with the address printed by that worker.
 
 Now check that acknowledging every instruction is not enough to pass. **Restart the worker in terminal A** with a different output directory:
 
@@ -41,7 +41,7 @@ uv run --locked eow serve episodes/changes.json out/noop
 uv run --locked scripts/client.py --noop --address 127.0.0.1:50051
 ```
 
-The arm stays still. Terminal A should print `VALID — FAIL` and exit with code 1: the client replied but did not lift the cup. `INVALID` (code 2) means the run cannot be scored.
+The arm stays still. Terminal A should print `FAILED` and exit with code 1: the client replied but did not lift the cup. `INVALID` (code 2) means the run cannot be scored.
 
 ## What the two sides say
 

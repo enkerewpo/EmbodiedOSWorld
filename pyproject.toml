@@ -15,6 +15,7 @@ dependencies = [
     "bddl>=3.6.0",
     "grpcio>=1.86.0",
     "protobuf>=7.37.0",
+    "rich>=14",
 ]
 
 [project.scripts]

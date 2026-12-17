@@ -8,6 +8,7 @@ import time
 
 from google.protobuf.json_format import MessageToDict
 
+from .. import console
 from ..connect import world_pb2 as pb
 from . import realtime
 from .episode import due
@@ -119,8 +120,8 @@ class Trial:
             time.sleep(remaining)
         lag = time.monotonic()-target
         if self.lag <= self.lag_limit < lag:
-            print(f"INVALID — worker clock overrun at tick {self.tick} "
-                  f"({lag*1000:.1f} ms > {self.lag_limit*1000:g} ms)", flush=True)
+            console.say(f"This computer is too slow for real time: {lag*1000:.0f} ms late at {target-self.start:.2f} s, "
+                        f"{self.lag_limit*1000:g} ms allowed. The run is invalid.", "yellow", stderr=True)
         self.lag = max(self.lag, lag)
 
     def advance_schedule(self, starting):

@@ -28,11 +28,13 @@ uv run eow serve episodes/changes.json out/trial --record-fps 10
 
 ## 手动操控机器人 {#drive-the-robot-yourself}
 
-以时间较长的锁步测试启动 worker（例如[街角场景](setup.md#watch-it-live)），并添加 `--source teleop`，将数据标注为人工操控。然后运行以下客户端：
+以下命令启动仿真器和指定的测试，并打开操控窗口。数据标记为人工操控。
 
 ```sh
-uv run --with pygame-ce scripts/teleop.py
+uv run --with pygame-ce scripts/teleop.py --episode episodes/scenes/street.json
 ```
+
+若 worker 已在运行，用 `--address` 指定其地址。
 
 | 动作 | 键盘 | `--gamepad`（映射因手柄而异） |
 | --- | --- | --- |

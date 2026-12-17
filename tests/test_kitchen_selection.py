@@ -50,14 +50,19 @@ def test_modeled_quickstart_station():
         assert sim.data.body("cup").xpos == pytest.approx(sim.robot.station, abs=.001)
 
 
-@pytest.mark.parametrize("args,kitchen", [([], "legacy"), (["--kitchen", "modeled"], "modeled")])
+@pytest.mark.parametrize("args,kitchen", [([], "modeled"), (["--kitchen", "legacy"], "legacy")])
 def test_quickstart_assets(monkeypatch, args, kitchen):
     monkeypatch.chdir(ROOT)
     monkeypatch.setattr(sys, "argv", ["eow", "quickstart", *args])
     monkeypatch.setattr(quickstart, "preflight", lambda: None)
     calls = []
     monkeypatch.setattr(quickstart.subprocess, "run", lambda cmd, **kwargs: calls.append(cmd[1:]))
-    monkeypatch.setattr(quickstart, "trial", lambda *args: calls.append(args))
+
+    def stand_in(*args, scene):
+        calls.append(args)
+        raise RuntimeError("enough")
+
+    monkeypatch.setattr(quickstart, "trial", stand_in)
     cli.main()
     flags = ["--oak-only"] if kitchen == "modeled" else []
     assert calls == [["-m", "embodiedosworld.downloads.fetch_panda"], ["-m", "embodiedosworld.downloads.fetch_kitchen", *flags],

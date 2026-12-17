@@ -8,7 +8,7 @@ cd EmbodiedOSWorld
 ./quickstart
 ```
 
-A robot arm lifts a cup, and the terminal shows `VALID — PASS` and a folder with the film of it. [Installation](setup.md) helps if something goes wrong, and [Your first episode](first-episode.md) explains what you saw.
+A robot arm lifts a cup, and the terminal shows `PASSED` and a folder with the film of it. [Installation](setup.md) helps if something goes wrong, and [Your first episode](first-episode.md) explains what you saw.
 
 Then pick what you want to do. Robots, models and textures are downloaded when you first use them.
 

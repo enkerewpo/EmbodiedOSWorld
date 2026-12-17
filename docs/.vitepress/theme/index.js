@@ -1,3 +1,4 @@
+import { onMounted } from 'vue'
 import Theme from 'vitepress/theme-without-fonts'
 import '@fontsource-variable/dm-sans/standard.css'
 import '@fontsource-variable/dm-sans/standard-italic.css'
@@ -18,8 +19,22 @@ import Route from './Route.vue'
 import Timeline from './Timeline.vue'
 import Versus from './Versus.vue'
 
+// The number of stars beside the GitHub icon. Without an answer, the icon stands alone.
+async function stars() {
+  const show = count => document.documentElement.style.setProperty('--stars', `"★ ${count}"`)
+  const seen = sessionStorage.getItem('stars')
+  if (seen) return show(seen)
+  const answer = await fetch('https://api.github.com/repos/enkerewpo/EmbodiedOSWorld')
+  if (!answer.ok) return
+  const { stargazers_count: count } = await answer.json()
+  const text = count < 1000 ? String(count) : (count / 1000).toFixed(1) + 'k'
+  sessionStorage.setItem('stars', text)
+  show(text)
+}
+
 export default {
   extends: Theme,
+  setup() { onMounted(() => stars().catch(() => {})) },
   enhanceApp({ app }) {
     app.component('Board', Board)
     app.component('Clip', Clip)

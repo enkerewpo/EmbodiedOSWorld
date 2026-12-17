@@ -261,3 +261,9 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--vp-c-tex
 .compare .vp-doc table :is(th, td) { min-width: 0; padding-left: .3rem; padding-right: .3rem; }
 .compare .vp-doc table :is(th, td):first-child { padding-left: .7rem; }
 .compare .vp-doc tbody tr:first-child td { background: var(--vp-c-brand-soft); }
+
+/* The theme sets --stars when GitHub answers. Until then there is no second part. */
+.VPSocialLink[href*='github.com'] { width: auto; min-width: 2.25rem; }
+.VPSocialLink[href*='github.com']::after {
+  content: var(--stars); margin-inline-start: .375rem; font-size: .875rem; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap;
+}

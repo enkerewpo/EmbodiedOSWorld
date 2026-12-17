@@ -32,10 +32,11 @@
 | --- | --- |
 | `eow urdf go2 FOLDER` | 将机器人及其网格模型导出为 URDF |
 | `eow mcp --robot panda` | 仿真一台机器人，并提供给 MCP 客户端 |
+| `eow robot panda` | 仿真一台持续运行的机器人，供以下两条命令、`eow mcp` 和 `Robot()` 使用，直至用户停止 |
+| `eow tools`、`eow call TOOL '{…}'` | 列出当前机器人的工具，或[调用其中一个](agents.md#try-the-tools-by-hand) |
 | `eow serve episode.json OUTPUT` | 运行测试，并等待被测系统通过 gRPC 连接 |
-| `eow tools`、`eow call TOOL '{…}'` | 在[试验](agents.md#trial)中列出机器人的工具，或调用其中一个 |
 
-`eow mcp` 还可附加 `--scene FILE`、`--kitchen real` 和 `--window`。`eow serve` 支持以下选项。
+`eow robot` 和 `eow mcp` 还可附加 `--scene FILE`、`--kitchen real` 和 `--window`。`eow serve` 支持以下选项。
 
 | 选项 | 取值 |
 | --- | --- |

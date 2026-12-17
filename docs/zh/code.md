@@ -69,7 +69,8 @@ class Bell(Block):
 | `eow mcp` | 将机器人提供给 MCP 客户端 |
 | `eow serve` | 运行测试，等待用户的系统通过 gRPC 连接 |
 | `eow urdf` | 将机器人导出为带网格的 URDF，供 RViz 等工具显示 |
-| `eow tools`、`eow call` | 在试验中列出机器人的工具，或调用其中一个工具 |
+| `eow robot` | 仿真一台持续运行的机器人，直至用户停止 |
+| `eow tools`、`eow call` | 列出当前机器人的工具，或调用其中一个工具 |
 
 ## 运行流程 {#paths}
 

@@ -6,7 +6,7 @@
 
 | 目标 | 入口 | 结果 |
 | --- | --- | --- |
-| 单独试用机器人 | `Robot("panda")` 或 `eow mcp --robot panda` | 新建仿真，不下发指令，不评分 |
+| 单独试用机器人 | `Robot("panda")`、`eow mcp --robot panda` 或 [`eow robot panda`](agents.md#try-the-tools-by-hand) | 新建仿真，不下发指令，不评分 |
 | 通过 gRPC 运行带评分的测试 | `eow serve` 加客户端，见下文 | worker 输出目录中的 `result.json` |
 | 使用[智能体测试](scoreboard.md#submit)提供的机器人 | `Robot()` 或 `eow mcp`，**不加** `--robot` | 测试程序提供连接，写入 `run.json` 和 `verdict.json` |
 

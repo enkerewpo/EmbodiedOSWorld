@@ -1,12 +1,18 @@
 """One program, in its own simulation and against a trial."""
 from concurrent.futures import ThreadPoolExecutor
+import json
+import os
 from pathlib import Path
 import runpy
+import subprocess
+import sys
+import tempfile
 
 import numpy as np
 import pytest
 
 from embodiedosworld import NewMessage, Robot, RobotError, robot as library
+from embodiedosworld.downloads import CACHE
 from embodiedosworld.simulation import Simulation
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,9 +43,38 @@ def test_drives_and_looks_with_tiago():
         assert robot.head.capture().rgb.shape == (480, 640, 3)
 
 
-def test_without_a_trial_there_is_no_robot():
-    with pytest.raises(RobotError, match="No trial is running"):
+def test_without_a_running_robot_there_is_none(monkeypatch, tmp_path):
+    monkeypatch.setattr(library, "SHARED", tmp_path/"robot")
+    with pytest.raises(RobotError, match="No robot is running"):
         Robot()
+
+
+def test_a_shell_and_a_program_share_one_robot():
+    with tempfile.TemporaryDirectory() as home:
+        env = os.environ | dict(HOME=home, USERPROFILE=home, EMBODIEDOSWORLD_CACHE=str(CACHE))
+
+        def eow(*args):
+            return subprocess.run([sys.executable, "-m", "embodiedosworld.cli", *args], env=env, capture_output=True, text=True)
+
+        none = eow("call", "state")
+        assert none.returncode == 2 and "eow robot panda" in none.stderr and not none.stdout
+        with subprocess.Popen([sys.executable, "-m", "embodiedosworld.cli", "robot", "panda", "--json"], env=env,
+                              stdout=subprocess.PIPE, text=True) as robot:
+            try:
+                assert json.loads(robot.stdout.readline()) == dict(status="ready", robot="panda")
+                assert eow("call", "set_gripper", '{"width_m": 0.02, "force_n": 10}').stdout == '"accepted"\n'
+                assert json.loads(eow("call", "wait", '{"device": "gripper", "timeout_ms": 3000}').stdout)["status"] == "reached"
+                program = "from embodiedosworld import Robot; print(Robot().gripper.get_width())"
+                width = subprocess.run([sys.executable, "-c", program], env=env, capture_output=True, text=True).stdout
+                assert abs(float(width)-.02) < .002
+                picture = json.loads(eow("call", "capture", '{"camera": "wrist"}').stdout)
+                assert Path(picture["rgb_file"]).read_bytes().startswith(b"\x89PNG")
+                refused = eow("call", "capture", '{"camera": "moon"}')
+                assert refused.returncode == 1 and "moon" in refused.stderr
+                assert eow("robot", "panda").returncode == 2
+            finally:
+                robot.terminate()
+        assert not (Path(home)/".cache/embodiedosworld/robot").exists() or sys.platform == "win32"
 
 
 def test_same_calls_inside_a_trial(tmp_path, monkeypatch):

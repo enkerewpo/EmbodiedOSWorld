@@ -32,7 +32,7 @@ claude mcp add embodiedosworld -- uv run eow mcp --robot panda
 
 `--robot` 可取任意一种机械臂或 `tiago`。添加 `--scene my-scene.json` 可使用自定义场景，添加 `--kitchen modeled` 可使用厨房场景。
 
-[试验](#trial)容器中已提供 `eow` 命令。在试验中运行 `eow mcp` 时无需指定机器人，机器人由试验提供。
+不指定 `--robot` 时，`eow mcp` 提供已在运行的机器人，即用户[自行启动](#try-the-tools-by-hand)的机器人，或[试验](#trial)中的机器人。
 
 ## 智能体的可用功能 {#what-the-agent-can-do}
 
@@ -52,22 +52,40 @@ claude mcp add embodiedosworld -- uv run eow mcp --robot panda
 
 位置均以[机器人底盘坐标系](coordinates.md#robot-base)表示。每次调用消耗 100 ms 仿真时间，因此工具调用次数过多的智能体会耗尽时间。`wait` 仅消耗实际等待的时间。被拒绝的调用不消耗时间，并会说明原因。
 
-## 手动调用工具 {#try-the-tools-by-hand}
+## 在 shell 中使用工具 {#try-the-tools-by-hand}
 
-在试验中，也可以在 shell 中使用这些工具。
+首先启动一台机器人，并使其保持运行。输出 `Ready` 后即可使用。
+
+```sh
+uv run eow robot panda --window
+```
+
+此后，在其他终端中执行的命令均作用于该机器人。
 
 ```bash
-eow tools
-eow call inbox
-eow call ack
-eow call state
-eow call capture '{"camera": "wrist"}'
+uv run eow tools
+uv run eow call state
+uv run eow call capture '{"camera": "wrist"}'
+uv run eow call set_gripper '{"width_m": 0.02, "force_n": 10}'
+uv run eow call wait '{"device": "gripper", "timeout_ms": 3000}'
 ```
+
+`tools` 列出全部工具及其参数。`call` 以 JSON 输出结果。`capture` 将图像保存为 PNG 文件并输出文件路径，智能体可按需打开。两次调用之间，仿真世界保持静止。按 Ctrl+C 可停止机器人。
+
+| 退出码 | 含义 |
+| --- | --- |
+| 0 | 机器人接受调用 |
+| 1 | 机器人拒绝调用，原因见标准错误输出 |
+| 2 | 没有正在运行的机器人，或命令有误 |
+
+用户、通过 `eow mcp` 接入的 MCP 客户端以及使用 `Robot()` 的程序可共用这台机器人。`eow robot` 支持与 `eow mcp` 相同的 `--scene`、`--kitchen` 和 `--window` 选项。
+
+在[试验](#trial)中，机器人已处于运行状态。此时直接使用 `eow`，无需 `uv run`，并可通过 `eow call inbox` 和 `eow call ack` 读取和确认用户消息。
 
 要获取物体的位置，需在最近一张图像中选定一个像素：以左上角为原点，`u` 向右，`v` 向下。`frame_tick` 取该图像附带的值。
 
 ```bash
-eow call depth_point '{"camera": "wrist", "frame_tick": 300,
+uv run eow call depth_point '{"camera": "wrist", "frame_tick": 300,
   "u": 320, "v": 240}'
 ```
 

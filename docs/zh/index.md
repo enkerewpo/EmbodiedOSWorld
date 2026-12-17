@@ -188,11 +188,12 @@ claude mcp add embodiedosworld -- \
 
 ### 使用 shell {#use-a-shell}
 
-在正式测试中，相同的工具也以命令形式提供，每条命令输出 JSON：
+相同的工具也以命令形式提供。第一条命令启动机器人并保持运行，其余命令在另一终端中执行并输出 JSON：
 
 ```sh
-eow call inbox
-eow call capture '{"camera": "wrist"}'
+uv run eow robot panda
+uv run eow call state
+uv run eow call capture '{"camera": "wrist"}'
 ```
 
 ### 使用 gRPC {#speak-grpc}

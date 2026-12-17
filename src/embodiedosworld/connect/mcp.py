@@ -2,12 +2,16 @@
 
 In a trial the agent has this file and robot.py, not the simulator, so nothing else of the package is imported.
 """
+import base64
 import json
+import os
+from pathlib import Path
 from queue import Empty, Queue
 import sys
+import tempfile
 from threading import Thread
 
-from ..robot import in_trial, request
+from ..robot import request, running
 
 VERSIONS = ("2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25")
 USAGE = "eow mcp | eow tools | eow call TOOL ['{\"argument\": value}']"
@@ -65,17 +69,46 @@ def serve(ask=request, output=sys.stdout, idle=None):
             print(json.dumps(answer), file=output, flush=True)
 
 
+def _shown(result):
+    """What a tool returned, for a shell. Pictures become files, because nobody can read them as text."""
+    text, *images = result["content"]
+    value = json.loads(text["text"])
+    if images:
+        folder = Path(tempfile.gettempdir())/f"eow-pictures-{os.getuid() if hasattr(os, 'getuid') else 0}"
+        folder.mkdir(exist_ok=True)
+        value.pop("order")
+        for kind, image in zip(("rgb", "depth_mm", "depth_preview"), images):
+            path = folder/f"{value['frame_tick']:06d}-{kind}.png"
+            path.write_bytes(base64.b64decode(image["data"]))
+            value[f"{kind}_file"] = str(path)
+    return value
+
+
+def _problem(text, code=2):
+    print(f"ERROR  {text}", file=sys.stderr)
+    sys.exit(code)
+
+
 def main(args=None):
-    """The command as it works inside a trial."""
+    """The command for a robot that already runs. It is all there is inside a trial."""
     args = sys.argv[1:] if args is None else args
     if args not in (["mcp"], ["tools"]) and not (args[:1] == ["call"] and len(args) in (2, 3)):
-        sys.exit(USAGE)
-    if not in_trial():
-        sys.exit("No trial is running here. `eow mcp --robot panda` starts a simulation of your own")
+        _problem(USAGE)
+    if not running():
+        _problem("No robot is running here. Start one with `eow robot panda` in another terminal")
     if args == ["mcp"]:
         return serve()
-    if args == ["tools"]:
-        return print(json.dumps(request("tools/list", {})))
-    result = request("tools/call", dict(name=args[1], arguments=json.loads(args[2]) if args[2:] else {}))
-    print(json.dumps(result))
-    sys.exit(int(result.get("isError", False)))
+    try:
+        arguments = json.loads(args[2]) if args[2:] else {}
+    except ValueError:
+        _problem(f"The arguments are not JSON: {args[2]}")
+    try:
+        if args == ["tools"]:
+            return print(json.dumps(request("tools/list", {})))
+        result = request("tools/call", dict(name=args[1], arguments=arguments))
+    except OSError as error:
+        _problem(f"The robot does not answer. {error}")
+    value = _shown(result)
+    if result.get("isError"):
+        _problem(value, 1)
+    print(json.dumps(value))

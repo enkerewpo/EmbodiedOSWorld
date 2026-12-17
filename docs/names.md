@@ -32,10 +32,11 @@ These print JSON. They exit with 0 when the result is good and with 1 when it is
 | --- | --- |
 | `eow urdf go2 FOLDER` | Writes a robot with its meshes as URDF |
 | `eow mcp --robot panda` | Simulates a robot and offers it to an MCP client |
+| `eow robot panda` | Simulates a robot that stays until you stop it, for the two commands below, `eow mcp` and `Robot()` |
+| `eow tools`, `eow call TOOL '{…}'` | Lists the tools of the robot that runs, or [uses one](agents.md#try-the-tools-by-hand) |
 | `eow serve episode.json OUTPUT` | Runs a test and waits for your system over gRPC |
-| `eow tools`, `eow call TOOL '{…}'` | Inside a [trial](agents.md#trial), lists the robot's tools or uses one |
 
-`eow mcp` also takes `--scene FILE`, `--kitchen real` and `--window`. `eow serve` takes these options.
+`eow robot` and `eow mcp` also take `--scene FILE`, `--kitchen real` and `--window`. `eow serve` takes these options.
 
 | Option | Values |
 | --- | --- |

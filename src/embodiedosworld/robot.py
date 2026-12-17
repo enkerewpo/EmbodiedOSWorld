@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import io
 import json
 import os
+from pathlib import Path
 import socket
 import sys
 
@@ -14,7 +15,9 @@ import numpy as np
 
 from . import interfaces
 
-TRIAL = os.environ.get("EOW_TRIAL", "/bridge/robot")  # the socket of a running trial, host:port on Windows
+# Sockets. On Windows the first is host:port, and the second a file that contains it.
+TRIAL = os.environ.get("EOW_TRIAL", "/bridge/robot")
+SHARED = Path.home()/".cache/embodiedosworld/robot"  # where `eow robot` answers
 LONGEST_WAIT = 12000
 
 
@@ -57,18 +60,35 @@ def in_trial():
     return os.path.exists(TRIAL) or sys.platform == "win32" and "EOW_TRIAL" in os.environ
 
 
-def request(method, params):
-    """Ask the running trial, in the form that MCP defines."""
+def running():
+    """The robot of the trial around us, or else the one that `eow robot` simulates. None if there is neither."""
+    if in_trial():
+        return TRIAL
+    # A trial that has ended must not turn into another robot.
+    return SHARED if "EOW_TRIAL" not in os.environ and SHARED.exists() else None
+
+
+def request(method, params, place=None):
+    """Ask a running robot, in the form that MCP defines."""
+    place = place or running()
+    if place is None:
+        raise ConnectionError("No robot is running here")
     # Python has no Unix sockets on Windows.
-    with socket.socket(socket.AF_INET if sys.platform == "win32" else socket.AF_UNIX) as trial:
-        trial.settimeout(60)
-        host, _, port = TRIAL.rpartition(":")
-        trial.connect((host, int(port)) if sys.platform == "win32" else TRIAL)
-        trial.sendall(json.dumps([method, params]).encode()+b"\n")
-        return json.loads(trial.makefile("rb").readline())
+    with socket.socket(socket.AF_INET if sys.platform == "win32" else socket.AF_UNIX) as robot:
+        robot.settimeout(60)
+        if sys.platform == "win32":
+            host, _, port = (place.read_text() if isinstance(place, Path) else place).rpartition(":")
+            robot.connect((host, int(port)))
+        else:
+            robot.connect(str(place))
+        robot.sendall(json.dumps([method, params]).encode()+b"\n")
+        answer = robot.makefile("rb").readline()
+    if not answer:
+        raise ConnectionError("The robot gave no answer")
+    return json.loads(answer)
 
 
-def _ask_trial(name, args):
+def _ask_running(name, args):
     reply = request("tools/call", dict(name=name, arguments=args))
     text, *images = reply["content"]
     value = json.loads(text["text"])
@@ -97,7 +117,8 @@ def _simulate(name, options):
 
 
 class Robot:
-    """`Robot("panda")` starts a simulation of your own. `Robot()` takes the robot of the trial around you.
+    """`Robot("panda")` starts a simulation of your own. `Robot()` takes the robot that already runs: the one of the
+    trial around you, or the one of `eow robot`.
 
     It has the same devices and methods for every robot, see docs/hardware.md, and a device that the robot lacks is
     None. Further options, such as `scene="my-scene.json"`, go to `Simulation`. Positions are meters in the base frame
@@ -105,9 +126,9 @@ class Robot:
     """
 
     def __init__(self, name=None, **options):
-        if not name and not in_trial():
-            raise RobotError("No trial is running here. Name a robot to simulate one, such as Robot('panda')")
-        self.simulation, self._ask = _simulate(name, options) if name else (None, _ask_trial)
+        if not name and not running():
+            raise RobotError("No robot is running here. Name one to simulate it, such as Robot('panda')")
+        self.simulation, self._ask = _simulate(name, options) if name else (None, _ask_running)
         state = self.state()
         self.arm = Arm(self, state["wxyz"]) if "wxyz" in state else None
         self.gripper = Gripper(self, state["max_width_m"]) if "max_width_m" in state else None

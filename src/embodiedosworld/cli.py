@@ -23,8 +23,15 @@ def author(args):
     return 0 if result.get("ok", True) else 1
 
 
+def _only_ours():
+    """Standard output for what we print. The graphics driver prints there too, and goes to standard error from now on."""
+    ours = os.fdopen(os.dup(1), "w")
+    os.dup2(2, 1)
+    return ours
+
+
 def connect(args):
-    """Offer the robot of the trial around us, or one in a simulation of our own."""
+    """Offer the robot that already runs, or one in a simulation of our own."""
     from .connect import mcp
     if args.command == "call":
         return mcp.main(["call", args.tool, args.arguments])
@@ -32,15 +39,18 @@ def connect(args):
         return mcp.main(["tools"])
     if not args.robot:
         return mcp.main(["mcp"])
-    # Only MCP messages may reach the client. Everything else that prints goes to standard error.
-    client = os.fdopen(os.dup(1), "w")
-    os.dup2(2, 1)
+    client = _only_ours()
     from .connect.tools import RobotTools
     from .simulation import Simulation
     with Simulation(args.robot, scene=args.scene, kitchen=args.kitchen or False) as sim:
         if args.window:
             sim.open_window()
         mcp.serve(RobotTools(sim).answer, client, idle=sim.window and sim.window.idle)
+
+
+def robot(args):
+    from .connect import local
+    return local.run(args, _only_ours())
 
 
 def serve(args):
@@ -105,13 +115,18 @@ def _author_commands(commands):
 
 def _connect_commands(commands):
     mcp = commands.add_parser("mcp", help="offer a robot's tools to an MCP client on standard input and output")
-    mcp.add_argument("--robot", choices=ROBOTS, help="simulate this robot. Without it, use the trial around you")
-    place = mcp.add_mutually_exclusive_group()
-    place.add_argument("--scene", help=f"a scene file, or {', '.join(SCENES)}")
-    place.add_argument("--kitchen", choices=("real", "modeled"))
-    mcp.add_argument("--window", action="store_true", help="watch the robot in a window")
-    tools = commands.add_parser("tools", help="inside a trial, list the robot's tools as JSON")
-    call = commands.add_parser("call", help="inside a trial, use one of the robot's tools")
+    mcp.add_argument("--robot", choices=ROBOTS, help="simulate this robot. Without it, use the one that already runs")
+    shared = commands.add_parser("robot", help="simulate a robot that stays, for eow call, eow mcp and Robot()")
+    shared.add_argument("robot", choices=ROBOTS)
+    shared.add_argument("--json", action="store_true", help="print one JSON object when the robot is ready")
+    shared.set_defaults(run=robot)
+    for p in (mcp, shared):
+        place = p.add_mutually_exclusive_group()
+        place.add_argument("--scene", help=f"a scene file, or {', '.join(SCENES)}")
+        place.add_argument("--kitchen", choices=("real", "modeled"))
+        p.add_argument("--window", action="store_true", help="watch the robot in a window")
+    tools = commands.add_parser("tools", help="list the tools of the robot that runs, as JSON")
+    call = commands.add_parser("call", help="use one tool of the robot that runs")
     call.add_argument("tool")
     call.add_argument("arguments", nargs="?", default="{}", help="JSON, such as '{\"camera\": \"wrist\"}'")
     for p in (mcp, tools, call):
@@ -145,16 +160,16 @@ def _episode_commands(commands):
     server.add_argument("--privileged", action="store_true", help="include private poses and masks")
     server.add_argument("--source", choices=("os", "teleop"), default="os")
     server.set_defaults(run=serve)
-    robot = commands.add_parser("urdf", help="write a robot as URDF with its meshes, for viewers such as RViz")
-    robot.add_argument("robot", choices=ROBOTS)
-    robot.add_argument("output", type=Path, help="the folder for robot.urdf and the STL files")
-    robot.set_defaults(run=urdf)
+    description = commands.add_parser("urdf", help="write a robot as URDF with its meshes, for viewers such as RViz")
+    description.add_argument("robot", choices=ROBOTS)
+    description.add_argument("output", type=Path, help="the folder for robot.urdf and the STL files")
+    description.set_defaults(run=urdf)
 
 
 GROUPS = {
     "Start here": ("quickstart",),
     "Build a scene, a task or a block": ("assets", "check", "try", "episode", "block", "add"),
-    "Connect your system": ("serve", "mcp", "tools", "call", "urdf"),
+    "Connect your system": ("robot", "tools", "call", "mcp", "serve", "urdf"),
     "Check this computer": ("render-capabilities",),
 }
 
@@ -166,8 +181,8 @@ def _help(commands):
         lines += ["", title, *(f"  {name:<21}{about[name]}" for name in names)]
     return "\n".join([*lines, "", "For programs and agents",
                       "  Results go to standard output. Progress and problems go to standard error.",
-                      "  assets, check, try, episode, block and add always print JSON.",
-                      "  quickstart and serve print JSON with --json.",
+                      "  assets, check, try, episode, block, add, tools and call always print JSON.",
+                      "  quickstart, robot and serve print JSON with --json.",
                       "  Exit codes: 0 good, 1 not good, 2 the command or the test itself went wrong.",
                       "  EOW_DEBUG=1 shows the full Python error.", "",
                       "eow COMMAND --help explains one command.",

@@ -6,7 +6,7 @@ Choose how to connect before you start:
 
 | Goal | Entry point | Where to look |
 | --- | --- | --- |
-| Try the robot without a test | `Robot("panda")` or `eow mcp --robot panda` | A new simulation; no orders or score |
+| Try the robot without a test | `Robot("panda")`, `eow mcp --robot panda` or [`eow robot panda`](agents.md#try-the-tools-by-hand) | A new simulation; no orders or score |
 | Run a scored episode over gRPC | `eow serve` and a client, as below | `result.json` in the worker's output directory |
 | Use the robot inside an [agent trial](scoreboard.md#submit) | `Robot()` or `eow mcp` **without** `--robot` | The trial provides the connection and writes `run.json` and `verdict.json` |
 

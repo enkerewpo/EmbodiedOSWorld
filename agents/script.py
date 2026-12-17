@@ -96,7 +96,7 @@ def exercise(prompt):
         point = call("depth_point", **query)
         assert point["frame"] == frame["frame"]
         cli = json.loads(subprocess.check_output(["eow", "call", "depth_point", json.dumps(query)]))
-        assert point == json.loads(cli["content"][0]["text"])
+        assert point == cli
     if "head_rad" in state:
         call("turn_head", pan_rad=.08, tilt_rad=-.1)
         call("move_torso", height_m=.16)

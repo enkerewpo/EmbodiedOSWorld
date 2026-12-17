@@ -188,11 +188,12 @@ claude mcp add embodiedosworld -- \
 
 ### Use a shell
 
-The same tools as commands, inside a trial. Each one prints JSON.
+The same tools as commands. The first one starts a robot and stays. The others go in a second terminal and print JSON.
 
 ```sh
-eow call inbox
-eow call capture '{"camera": "wrist"}'
+uv run eow robot panda
+uv run eow call state
+uv run eow call capture '{"camera": "wrist"}'
 ```
 
 ### Speak gRPC

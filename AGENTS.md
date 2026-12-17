@@ -79,15 +79,26 @@ Describe a building with the block `building`. [A building, story by story](docs
 
 ## Drive a robot
 
-Import the library. Do not start a process for each command.
+Import the library for anything longer than a few steps.
 
 ```python
 from embodiedosworld import Robot
 
-robot = Robot("panda")  # Robot() inside a trial
+robot = Robot("panda")  # Robot() for the one that already runs
 position = robot.camera.capture().point(350, 341)
 robot.arm.move_tcp(position + [0, 0, .10])
 ```
+
+To look and move step by step from a shell, keep one robot running in the background. It prints `Ready` when it can be used, and the world stands still between calls.
+
+```sh
+eow robot panda                             # leave it running, stop it with Ctrl+C or kill
+eow tools                                   # every tool with its arguments
+eow call capture '{"camera": "external"}'   # prints where it saved the pictures. Open them
+eow call state
+```
+
+`call` prints JSON and exits with 0 when the robot accepts, 1 when it refuses and 2 when the command is wrong. After a motion, `call wait` says whether it arrived. `Robot()` in a program uses the same robot. `--scene scene.json` puts it in your scene, and `--window` shows it.
 
 [`examples/stack_blocks.py`](examples/stack_blocks.py) is a complete program, and [the guide](docs/agents.md#write-a-program) lists the calls. [The code map](docs/code.md) says what every file is for.
 

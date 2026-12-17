@@ -217,9 +217,10 @@ class Recorder(ShowcaseRecorder):
     def sample(self, tick):
         video = tick % self.video_ticks == 0 and tick < self.cfg["end_tick"]
         last = tick == self.cfg["end_tick"]
-        # A long episode stores poses less often than every millisecond.
-        if video or last or tick % self.cfg.get("pose_ticks", 1) == 0:
-            self.export.record(self.sim.data, tick, liquid=self.sim.liquid if video or last else None)
+        # A long episode stores poses less often than every millisecond. The speed of the video does not change them.
+        full = last or tick % self.cfg["video_ticks"] == 0
+        if full or tick % self.cfg.get("pose_ticks", 1) == 0:
+            self.export.record(self.sim.data, tick, liquid=self.sim.liquid if full else None)
         if tick % self.cfg["trace_ticks"] == 0 or last:
             self.ticks.append(tick)
             self.trace.append(integration(self.sim))

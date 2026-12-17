@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 from queue import Queue
 import secrets
+import signal
+import sys
 from threading import Event, Lock, Thread
 import traceback
 
@@ -43,10 +45,11 @@ class World(rpc.WorldServicer):
         self.driving = source == "teleop" and not record_fps
         if self.driving:
             self.cfg = driving.settings(self.cfg)
+            timeout = None  # a person may pause for as long as they like
         self.clock = clock or self.cfg.get("clock", "lockstep")
-        self.timeout = timeout
         if window and self.clock == "realtime":
             raise ValueError("The window needs the lockstep clock, because drawing it would delay real time")
+        self.timeout = timeout
         self.record_fps, self.privileged, self.source = record_fps, privileged, source
         self.observer_video, self.window = observer_video, window
         self.used, self.done = Lock(), Event()
@@ -83,10 +86,12 @@ class World(rpc.WorldServicer):
                 sim.open_window()
             console.building(14)
             state = settle(sim, self.cfg)
-            hardware = Hardware(sim, self.cfg, self.clock)
+            hardware = Hardware(sim, self.cfg, self.clock, every_camera=self.driving)
             console.building(24)
             if self.driving:
                 hardware.views = driving.Views(sim, hardware.cameras)
+                if not sys.stdin.isatty():
+                    Thread(target=hardware.views.listen, args=(sys.stdin,), daemon=True).start()
             checker = Checker(sim, self.cfg, self.path.parent)
             epoch = secrets.randbits(63) + 1
             with Recorder(self.output, self.path, self.cfg, sim, state,
@@ -111,6 +116,10 @@ def serve(world, address):
     return server, port
 
 
+def _give_up(percent):
+    raise RuntimeError("stopped while the scene was built")
+
+
 def run(args):
     if args.output.exists():
         raise console.Problem(f"{args.output} already exists", "Choose a new folder for this recording.")
@@ -118,6 +127,9 @@ def run(args):
                   modeled=args.kitchen == "modeled", scene=args.scene, layout=args.layout,
                   record_fps=args.record_fps, privileged=args.privileged, source=args.source,
                   observer_video=not getattr(args, "no_observer_video", False), window=args.window)
+    for name in ("SIGTERM", "SIGHUP"):
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), signal.default_int_handler)
     server, port = serve(world, f"127.0.0.1:{args.port}")
     address = f"127.0.0.1:{port}"
     if args.json:
@@ -132,7 +144,11 @@ def run(args):
     try:
         wait(world.done)
     finally:
-        server.stop(5).wait()
+        server.stop(5 if world.done.is_set() else 0).wait()
+        if world.used.locked():
+            # The trial notices that its client is gone. Let it write its files and delete the temporary ones.
+            console.built = _give_up
+            wait(world.done, 20)
     if world.error:
         raise console.Problem(f"The episode stopped: {world.error}", "Start it again with a new output folder.")
     result = verdict.summary(world.output)

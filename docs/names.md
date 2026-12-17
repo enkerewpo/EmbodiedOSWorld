@@ -46,7 +46,7 @@ These print JSON. They exit with 0 when the result is good and with 1 when it is
 | `--record-fps` | Also [records for training](data.md). Add `--privileged` for true positions and masks |
 | `--source` | Label of the recording, `os` or `teleop` |
 | `--no-observer-video` | Skips the separate observer video and its encoding. The system's sensor frames stay the same |
-| `--window` | Shows the robot at work in a window, with the lockstep clock only. Sensor frames, score and video stay the same |
+| `--window` | Shows the robot at work in a window, with the lockstep clock only. It changes neither the timing nor the score |
 
 `OUTPUT` must be a new folder. `eow serve` exits with 0 for a valid pass, 1 for a valid failure and 2 for an invalid run.
 

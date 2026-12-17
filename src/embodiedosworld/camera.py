@@ -7,6 +7,7 @@ import platform
 import subprocess
 import sys
 import threading
+import time
 
 import mujoco as mj
 import numpy as np
@@ -107,18 +108,19 @@ def _software_renderer(model, width, height):
 _main_helps = threading.Event()
 
 
-def wait(done):
+def wait(done, seconds=float("inf")):
     """Wait on the main thread while another one draws. On a Mac, only the main thread can create a surface to draw on."""
     if sys.platform != "darwin":
-        done.wait()
+        done.wait(None if seconds == float("inf") else seconds)
         return
     from ctypes import CDLL, c_bool, c_double, c_void_p
     system = CDLL("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
     system.CFRunLoopRunInMode.argtypes = c_void_p, c_double, c_bool
     mode = c_void_p.in_dll(system, "kCFRunLoopDefaultMode")
     _main_helps.set()
+    end = time.monotonic()+seconds
     try:
-        while not done.wait(.005):
+        while not done.wait(.005) and time.monotonic() < end:
             system.CFRunLoopRunInMode(mode, .05, False)
     finally:
         _main_helps.clear()

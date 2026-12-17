@@ -88,7 +88,8 @@ Everything in a terminal is a subcommand of `eow`, short for EmbodiedOSWorld.
 | `robot.py` | `Robot`, the library for programs and agents |
 | `interfaces.py` | [What an arm, a gripper, a base and a camera can do](hardware.md), on any robot |
 | `simulation.py` | `Simulation`, the whole world behind it |
-| `window.py` | The window that shows a robot at work |
+| `window.py` | Sends pictures of a robot at work to a window in its own process |
+| `panel.py` | What that window and the one for driving look like, with Dear ImGui |
 | `camera.py` | Color and depth from any camera, with any renderer |
 | `predicates.py` | Reads BDDL goals and measures whether they are true |
 | `navigation.py` | Plans a way around obstacles to a place |

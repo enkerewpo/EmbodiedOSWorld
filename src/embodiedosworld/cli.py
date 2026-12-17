@@ -40,7 +40,7 @@ def connect(args):
     with Simulation(args.robot, scene=args.scene, kitchen=args.kitchen or False) as sim:
         if args.window:
             sim.open_window()
-        mcp.serve(RobotTools(sim).answer, client)
+        mcp.serve(RobotTools(sim).answer, client, idle=sim.window and sim.window.idle)
 
 
 def serve(args):
@@ -141,7 +141,7 @@ def _episode_commands(commands):
     server.add_argument("--no-observer-video", action="store_true",
                         help="skip the separate observer video and video encoding; leave sensor frames unchanged")
     server.add_argument("--window", action="store_true",
-                        help="watch the robot in a window. Pictures, scores and the video stay the same")
+                        help="watch the robot in a window. The video is recorded separately")
     server.add_argument("--privileged", action="store_true", help="include private poses and masks")
     server.add_argument("--source", choices=("os", "teleop"), default="os")
     server.set_defaults(run=serve)

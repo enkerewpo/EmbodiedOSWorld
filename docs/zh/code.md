@@ -88,7 +88,8 @@ class Bell(Block):
 | `robot.py` | `Robot`，供程序和智能体使用的库 |
 | `interfaces.py` | [机械臂、夹爪、底盘和相机的功能](hardware.md)，各机器人通用 |
 | `simulation.py` | `Simulation`，其背后的整个世界 |
-| `window.py` | 实时显示机器人执行过程的窗口 |
+| `window.py` | 将机器人执行过程的画面发送到独立进程中的窗口 |
+| `panel.py` | 观察窗口和操控窗口的界面，使用 Dear ImGui |
 | `camera.py` | 任意相机的彩色图和深度图，支持任意渲染器 |
 | `predicates.py` | 读取 BDDL 目标，测量目标是否成立 |
 | `navigation.py` | 规划绕过障碍物到达目的地的路线 |

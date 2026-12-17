@@ -8,7 +8,7 @@ An episode is one complete test. The robot starts in a known position, instructi
 
 Two programs start. The **worker** runs the simulator and keeps the score. The **client** plays the part of your system. Here it is a [short script](../examples/minimal_os/client.py) that already knows where the cup is.
 
-While they run, a window shows the robot at work, with its latest instruction and command. Close it with Esc at any time, and the episode goes on. `--no-window` starts without it.
+While they run, a window shows the robot at work, with its latest instruction and command. Pause with the space bar, or close it with Esc at any time, and the episode goes on. At the end, it stays open for 20 seconds. `--no-window` starts without it.
 
 ## What the robot is told
 

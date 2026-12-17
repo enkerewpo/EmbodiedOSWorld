@@ -16,7 +16,8 @@ dependencies = [
     "grpcio>=1.86.0",
     "protobuf>=7.37.0",
     "rich>=14",
-    "pygame-ce>=2.5",
+    "imgui-bundle>=1.92 ; platform_machine == 'arm64' or sys_platform != 'darwin'",
+    "pyopengl>=3.1.10",
 ]
 
 [project.scripts]

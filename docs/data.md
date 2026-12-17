@@ -36,14 +36,17 @@ uv run scripts/teleop.py --episode episodes/scenes/street.json
 
 For a worker that already runs, pass its address with `--address`.
 
-| Motion | Keyboard | `--gamepad` (mapping varies) |
+| Motion | Keyboard | `--gamepad` |
 | --- | --- | --- |
-| Jog tool along base X/Y/Z, orientation fixed | W/S, A/D, R/F | Axes 1/0, buttons 5/4 for Z |
-| Open/close | O/C | Buttons 0/1 |
-| Drive/steer | Arrows | Axes 3/2 |
+| Jog tool along base X/Y/Z, orientation fixed | W/S, A/D, R/F | Left stick, shoulder buttons for Z |
+| Open/close | O/C | Lower/right face button |
+| Drive/steer | Arrows | Right stick |
+| Pause | Space | |
 | Quit | Esc, or close the window | |
 
-The left picture follows a robot that moves around, the right one comes from its hand. The window aims at 30 pictures per second with the `fast` level of Filament. On a MacBook Air with M3 and 16 GB of memory, the street runs at about 26. Set `EOW_RENDER_QUALITY=quality` for softer shadows and fewer pictures.
+The large picture follows a robot that moves around. Drag it to look around, scroll to zoom and double-click to go back. Choose another camera above it, or click the small picture. The right side shows the state of the robot and the instructions it received.
+
+The window aims at 30 pictures per second with the `fast` level of Filament. On a MacBook Air with M3 and 16 GB of memory, the street runs at about 28. Set `EOW_RENDER_QUALITY=quality` for softer shadows and fewer pictures.
 
 Add `--gamepad` to use a controller. Stop TIAGo's base before moving its arm. If you quit early, the episode ends without a score.
 

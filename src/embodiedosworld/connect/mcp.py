@@ -3,7 +3,9 @@
 In a trial the agent has this file and robot.py, not the simulator, so nothing else of the package is imported.
 """
 import json
+from queue import Empty, Queue
 import sys
+from threading import Thread
 
 from ..robot import in_trial, request
 
@@ -31,9 +33,30 @@ def reply(message, ask):
     return answer
 
 
-def serve(ask=request, output=sys.stdout):
-    """Answer an MCP client on standard input until it hangs up."""
-    for line in getattr(sys.stdin, "buffer", sys.stdin):  # bytes, because Windows would not read UTF-8
+def _waiting(lines, idle):
+    arrived = Queue()
+
+    def read():
+        for line in lines:
+            arrived.put(line)
+        arrived.put(None)
+
+    Thread(target=read, daemon=True).start()
+    while True:
+        try:
+            line = arrived.get(timeout=.03)
+        except Empty:
+            idle()
+            continue
+        if line is None:
+            return
+        yield line
+
+
+def serve(ask=request, output=sys.stdout, idle=None):
+    """Answer an MCP client on standard input until it hangs up. `idle` runs again and again while nothing is asked."""
+    lines = getattr(sys.stdin, "buffer", sys.stdin)  # bytes, because Windows would not read UTF-8
+    for line in _waiting(lines, idle) if idle else lines:
         try:
             answer = reply(json.loads(line), ask)
         except (ValueError, KeyError, TypeError, AttributeError, OSError):

@@ -10,6 +10,7 @@ from google.protobuf.json_format import MessageToDict
 
 from .. import console
 from ..connect import world_pb2 as pb
+from ..window import describe
 from . import realtime
 from .episode import due
 from .hardware import PROTOCOL
@@ -53,12 +54,17 @@ class Trial:
             result.update(success=False, error=str(exc), stopped_tick=self.tick)
             self.rec.finish(result)
             raise
-        self.rec.finish(self.result())
+        result = self.result()
+        if self.hw.sim.window:
+            self.hw.sim.window.say(result="PASSED" if result["success"] else "FAILED")
+        self.rec.finish(result)
         return self.output(finished=True, receipts=self.hw.receipts)
 
     def warm_up(self):
         """Load geometry, renderer and optional IK dependencies before the timed loop."""
         hw, rec = self.hw, self.rec
+        if hw.sim.window:
+            hw.sim.window.zero = hw.sim.data.time
         rec.sample(0)
         if hw.sim._renderer is None:
             # With no observer video, prime the actual sensor instead.
@@ -181,10 +187,22 @@ class Trial:
             self.frame_delay = max(self.frame_delay, delay)
         return packet
 
+    def _arrived(self, timeout):
+        """The next message. While the robot waits for it, the window follows the person's view."""
+        window = self.hw.sim.window
+        while window and timeout:
+            try:
+                return self.inbox.get(timeout=.03)
+            except Empty:
+                window.idle()
+                if (timeout := timeout-.03) <= 0:
+                    raise
+        return self.inbox.get(timeout=timeout)
+
     def receive(self, wait):
         """The next message of the client, or None. A message has to answer something already sent."""
         try:
-            msg = self.inbox.get(timeout=self.timeout if wait else 0)
+            msg = self._arrived(self.timeout if wait else 0)
         except Empty:
             if wait:
                 raise TimeoutError("response watchdog expired") from None
@@ -211,8 +229,7 @@ class Trial:
                 valid = self.revisions.get(claim.task) == claim.revision and claim.state in _CLAIMS
                 self.rec.log("events", self.tick, claim=MessageToDict(claim), valid=valid)
             if msg.commands and self.hw.sim.window:
-                kinds = dict.fromkeys(c.WhichOneof("target") for c in msg.commands)
-                self.hw.sim.window.say(action="Commands: "+", ".join(filter(None, kinds)))
+                self.hw.sim.window.say(action=". ".join(map(describe, msg.commands)))
             for cmd in msg.commands:
                 self.rec.log("commands", self.tick, command=MessageToDict(cmd))
                 self.hw.submit(cmd, self.tick, self.faults)

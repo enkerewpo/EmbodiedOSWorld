@@ -3,24 +3,21 @@ import argparse
 import json
 import os
 from pathlib import Path
-from queue import Empty, Queue
+from queue import Queue
 import re
 import subprocess
 import sys
-from threading import Thread
+from threading import Event, Thread
 import time
 
 import grpc
 
 from embodiedosworld import console
 from embodiedosworld.connect import world_pb2 as pb, world_pb2_grpc as rpc
-from embodiedosworld.window import Screen
+from embodiedosworld.panel import KEYS, Panel
 
 
-SHORT = [("W A S D", "hand"), ("R F", "hand up, down"), ("arrows", "drive"), ("O C", "open, close the hand"), ("Esc", "quit")]
-
-
-def command(reply, packet, hello, axes, grip):
+def command(reply, packet, hello, axes, grip, speed=.5):
     """Turn normalized axes and an optional open/close request into device commands."""
     tick = packet.header.sim_tick
     profile = hello.profile
@@ -33,8 +30,8 @@ def command(reply, packet, hello, axes, grip):
     x, y, z, forward, yaw = axes
     if profile.max_linear_m_s:
         twist = add("drive").base
-        twist.linear_m_s = forward * min(.5, profile.max_linear_m_s)
-        twist.angular_rad_s = yaw * min(1., profile.max_angular_rad_s)
+        twist.linear_m_s = forward * min(speed, profile.max_linear_m_s)
+        twist.angular_rad_s = yaw * min(2*speed, profile.max_angular_rad_s)
     if any((x, y, z)) and not (forward or yaw):
         current = packet.sensors.tcp
         tcp = add("reach").tcp
@@ -47,77 +44,15 @@ def command(reply, packet, hello, axes, grip):
         jaw.force_n = 18.
 
 
-def inputs(pg, pad):
-    keys = pg.key.get_pressed()
-    if pad is None:
-        def pair(a, b):
-            return int(keys[a]) - int(keys[b])
-        axes = [pair(pg.K_w, pg.K_s), pair(pg.K_a, pg.K_d), pair(pg.K_r, pg.K_f),
-                pair(pg.K_UP, pg.K_DOWN), pair(pg.K_LEFT, pg.K_RIGHT)]
-        return axes, True if keys[pg.K_o] else False if keys[pg.K_c] else None
-
-    def axis(i):
-        value = -pad.get_axis(i)
-        return value if abs(value) > .15 else 0.
-    axes = [axis(1), axis(0), pad.get_button(5)-pad.get_button(4), axis(3), axis(2)]
-    return axes, True if pad.get_button(0) else False if pad.get_button(1) else None
-
-
-def run(address, gamepad, log=None):
-    screen = Screen()
-    pg = screen.pg
-    pad = pg.joystick.Joystick(0) if gamepad else None
-    clock = pg.time.Clock()
-    replies, packets = Queue(), Queue()
-    keys = "    ".join(f"{key}: {what}" for key, what in SHORT)
-
-    def arriving(stream):
-        """The packets. Keeps the window alive and says why it is empty while the scene is built."""
-        def read():
-            try:
-                for packet in stream:
-                    packets.put(packet)
-            except grpc.RpcError as exc:
-                packets.put(exc)
-            packets.put(None)
-
-        Thread(target=read, daemon=True).start()
-        started, shown = time.monotonic(), False
-        while True:
-            try:
-                packet = packets.get(timeout=.1)
-            except Empty:
-                if screen.closed():
-                    return
-                if not shown:
-                    lines = [line for line in log.read_text(encoding="utf-8").splitlines()
-                             if line.startswith(("Download", "Building"))] if log else []
-                    text, part = "Building the scene, up to a minute", None
-                    if lines and lines[-1].startswith("Downloading"):
-                        text = lines[-1]
-                        if amount := re.search(r"([\d.]+) of ([\d.]+) MB", text):
-                            part = min(1., float(amount[1])/float(amount[2]))
-                    elif lines and (percent := re.search(r"(\d+) %", lines[-1])):
-                        part = int(percent[1])/100
-                    text += f" ...  {time.monotonic()-started:.0f} s"
-                    screen.waiting(text, keys, part)
-                    screen.show()
-                continue
-            if packet is None:
-                return
-            if isinstance(packet, grpc.RpcError):
-                raise packet
-            shown = shown or bool(packet.sensors.images)
-            yield packet
-            if screen.closed():
-                return
-
-    label = "Waiting for a task"
+def drive(address, panel):
+    """Answer every packet with what the person does. Runs beside the window."""
     options = [("grpc.max_receive_message_length", 8 << 20)]
+    replies, shown, due = Queue(), False, 0.
     with grpc.insecure_channel(address, options=options) as channel:
         stream = rpc.WorldStub(channel).Run(iter(replies.get, None), wait_for_ready=True)
+        Thread(target=lambda: (panel.over.wait(), stream.cancel()), daemon=True).start()
         try:
-            for packet in arriving(stream):
+            for packet in stream:
                 if packet.finished:
                     return
                 reply = pb.Input(header=packet.header)
@@ -127,27 +62,89 @@ def run(address, gamepad, log=None):
                         raise ValueError("Expected lockstep v1 stream")
                     reply.ready.CopyFrom(pb.Ready(protocol=hello.protocol,
                                                   profile_sha256=hello.profile_sha256))
-                else:
-                    for event in packet.events:
-                        reply.acks.add(event_id=event.event_id)
-                        label = f"{event.op} {event.task} v{event.revision}  {event.text}"
-                    for image in packet.sensors.images:
-                        screen.picture(image.calibration.name, image.rgb8 if image.valid else None)
-                    tick = packet.header.sim_tick
-                    screen.text(f"{tick/1000:.1f} s   {label}", keys)
-                    screen.show()
-                    if tick % hello.profile.decision_ticks == 0:
-                        command(reply, packet, hello, *inputs(pg, pad))
-                        clock.tick(hello.profile.physics_hz / hello.profile.decision_ticks)
+                    panel.receive(cameras=[camera.name for camera in hello.profile.cameras])
+                    replies.put(reply)
+                    continue
+                for event in packet.events:
+                    reply.acks.add(event_id=event.event_id)
+                    if event.text:
+                        panel.receive(task=event.text)
+                shown = shown or bool(packet.sensors.images)
+                panel.receive(pictures={image.calibration.name: (image.rgb8, 640, 480)
+                                        for image in packet.sensors.images if image.valid},
+                              state=state(packet, hello.profile) if shown else None)
+                if packet.header.sim_tick % hello.profile.decision_ticks == 0:
+                    while panel.paused and not panel.closed:
+                        time.sleep(.01)
+                    command(reply, packet, hello, panel.axes, panel.grip, panel.speed)
+                    time.sleep(max(0., due-time.monotonic()))
+                    due = max(due, time.monotonic()-.1)+hello.profile.decision_ticks/hello.profile.physics_hz
                 replies.put(reply)
+        except grpc.RpcError:
+            if not panel.over.is_set():
+                raise
         finally:
             replies.put(None)
-            pg.quit()
 
 
-KEYS = [("W S", "move the hand forward and back"), ("A D", "move the hand left and right"),
-        ("R F", "move the hand up and down"), ("arrow keys", "drive and turn a mobile robot"),
-        ("O C", "open and close the hand"), ("Esc", "stop, the same as closing the window")]
+def state(packet, profile):
+    """The numbers that the panel shows."""
+    sensors, numbers = packet.sensors, dict(time=packet.header.sim_tick/1000)
+    if sensors.position_rad:
+        numbers.update(joints=list(sensors.position_rad), hand=list(sensors.tcp.xyz_m))
+    if profile.max_width_m:
+        numbers["gripper"] = sensors.width_m
+    if profile.max_linear_m_s:
+        numbers["base"] = [sensors.odometry.linear_m_s, sensors.odometry.angular_rad_s]
+    return numbers
+
+
+def progress(panel, log):
+    """Say why there is no picture yet. The simulator writes it to its log."""
+    while panel.waiting and not panel.closed:
+        lines = [line for line in log.read_text(encoding="utf-8").splitlines() if line.startswith(("Download", "Building"))]
+        text, part = lines[-1] if lines else "Starting the simulator", None
+        if amount := re.search(r"([\d.]+) of ([\d.]+) MB", text):
+            part = min(1., float(amount[1])/float(amount[2]))
+        elif percent := re.search(r"(\d+) %", text):
+            text, part = "Building the scene", int(percent[1])/100
+        panel.receive(waiting=text, part=part)
+        time.sleep(.1)
+
+
+def run(address, gamepad, log=None, wishes=None):
+    """Show the window and drive until the person quits or the episode ends. False if there was no picture yet."""
+    def control(**wish):
+        if wishes:
+            try:
+                print(json.dumps(wish), file=wishes, flush=True)
+            except OSError:
+                pass
+
+    panel, failed = Panel(control, driving=True, gamepad=gamepad), []
+    panel.over = Event()
+
+    def work():
+        try:
+            drive(address, panel)
+        except (grpc.RpcError, ValueError) as exc:
+            failed.append(exc)
+        panel.close()
+
+    threads = [Thread(target=work)]
+    if log:
+        threads.append(Thread(target=progress, args=(panel, log), daemon=True))
+    for thread in threads:
+        thread.start()
+    try:
+        panel.run()
+    finally:
+        panel.closed = True
+        panel.over.set()
+        threads[0].join()
+    if failed:
+        raise failed[0]
+    return not panel.waiting
 
 
 def simulate(episode, gamepad):
@@ -157,7 +154,7 @@ def simulate(episode, gamepad):
     log = output.with_suffix(".log")
     with log.open("w") as messages, subprocess.Popen(
             [sys.executable, "-m", "embodiedosworld.cli", "serve", str(episode), str(output), "--source", "teleop",
-             "--port", "0", "--json"], stdout=subprocess.PIPE, stderr=messages, text=True,
+             "--port", "0", "--json"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=messages, text=True,
             env={"EOW_RENDER_QUALITY": "fast", **os.environ}) as worker:
         with console.working("Starting the simulator"):
             first = worker.stdout.readline()
@@ -166,7 +163,8 @@ def simulate(episode, gamepad):
         console.say("Click the window, then use the keys.", "bold")
         console.rows(KEYS)
         try:
-            run(json.loads(first)["address"], gamepad, log)
+            if not run(json.loads(first)["address"], gamepad, log, worker.stdin):
+                worker.terminate()  # It would finish the scene first.
         except KeyboardInterrupt:
             pass  # Ctrl+C in the terminal stops, like Esc in the window.
         finally:

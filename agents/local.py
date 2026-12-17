@@ -97,6 +97,8 @@ def main():
             output = Output(proc)
             while proc.poll() is None and worker.tick < worker.end and time.monotonic() < start + args.seconds:
                 robot.handle_request()
+                if sim.window:
+                    sim.window.idle()
             stopped = None if proc.poll() is not None else "simulation_time" if worker.tick >= worker.end else "wall_watchdog"
             proc.terminate()
             stdout, stderr = output.close()

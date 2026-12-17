@@ -29,10 +29,11 @@ def _pose_message(sim):
 
 
 class Hardware:
-    def __init__(self, sim, cfg, clock):
+    def __init__(self, sim, cfg, clock, every_camera=False):
         self.sim = sim
         self.capture = self.views = None
-        self.cameras = [c for c in (sim.camera, sim.wrist or sim.cameras.get("head")) if c]
+        self.cameras = (list(sim.cameras.values()) if every_camera else
+                        [c for c in (sim.camera, sim.wrist or sim.cameras.get("head")) if c])
         self.pending, self.seen, self.expiry, self.receipts = [], {}, {}, []
         self.pictures = {}
         self.begun = {}  # the tick of the first command for each device

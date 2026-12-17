@@ -133,6 +133,8 @@ class RobotTools:
     def __init__(self, sim):
         self.sim = sim
         sim.step(250)
+        if sim.window:
+            sim.window.zero = sim.data.time
         self.tools = catalog(sim)
         self.tick = 0
         self.pictures, self.jobs, self.transitions = {}, {}, []

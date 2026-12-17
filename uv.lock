@@ -118,13 +118,14 @@ dependencies = [
     { name = "bddl" },
     { name = "grpcio" },
     { name = "imageio-ffmpeg" },
+    { name = "imgui-bundle", marker = "platform_machine == 'arm64' or sys_platform != 'darwin'" },
     { name = "mink" },
     { name = "mujoco" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "pillow" },
     { name = "protobuf" },
-    { name = "pygame-ce" },
+    { name = "pyopengl" },
     { name = "qpsolvers", extra = ["daqp"] },
     { name = "rich" },
     { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -143,12 +144,13 @@ requires-dist = [
     { name = "bddl", specifier = ">=3.6.0" },
     { name = "grpcio", specifier = ">=1.86.0" },
     { name = "imageio-ffmpeg", specifier = ">=0.6" },
+    { name = "imgui-bundle", marker = "platform_machine == 'arm64' or sys_platform != 'darwin'", specifier = ">=1.92" },
     { name = "mink", specifier = ">=1.4" },
     { name = "mujoco", specifier = ">=4.1" },
     { name = "numpy" },
     { name = "pillow" },
     { name = "protobuf", specifier = ">=7.37.0" },
-    { name = "pygame-ce", specifier = ">=2.5" },
+    { name = "pyopengl", specifier = ">=3.1.10" },
     { name = "qpsolvers", extras = ["daqp"] },
     { name = "rich", specifier = ">=14" },
     { name = "scipy" },
@@ -311,6 +313,43 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/02/be/ccd6e880df4dd7ced9ffa16c90ee39f15aa1464fe2a9ab5280f6f9e17d35/imageio_ffmpeg-0.8.2-py3-none-win32.whl", hash = "sha256:e969f58f6aff16028943ee3185728a689cb9b74f7d7a43156a7d94318c1ed2cd", size = 19653058, upload-time = "2026-11-27T09:42:28.979Z" },
     { url = "https://files.pythonhosted.org/packages/d9/07/73b19acba7237928a8199c5526d9370b842bf51db457c4cbe835d7d2b9cd/imageio_ffmpeg-0.8.2-py3-none-win_amd64.whl", hash = "sha256:c5d528e1daa9c17c71d7a600c31e1a0983ca739a20dd014159b2b7431b0b1ea7", size = 38893844, upload-time = "2026-11-27T09:42:32.586Z" },
     { url = "https://files.pythonhosted.org/packages/7f/d3/577da0f5ad1f7baec1e7c2052bf6a837de4799b634754a36374348da0184/imageio_ffmpeg-0.8.2-py3-none-win_arm64.whl", hash = "sha256:bfff5584740caa1e84375f53d3e7dc2dd12051d5c56e3bc3611c76c6e2300c76", size = 37500044, upload-time = "2026-11-27T09:42:35.531Z" },
+]
+
+[[package]]
+name = "imgui-bundle"
+version = "1.93.101"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/af/d2/a0b41fdd2e911cbb4e963c8910b2e045bd0c296456995af6827df54ea82b/imgui_bundle-1.93.101.tar.gz", hash = "sha256:3d2605ab2777839dfca2cec4f8c9de69eb6f5be6a59289e77b822570bc50a417", size = 54152358, upload-time = "2026-12-01T15:00:31.901Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/78/8f/c56334e54fa00c81da9e5dbe26370d0924e6dc4bd9b2c22433b2015872e1/imgui_bundle-1.93.101-cp311-cp311-macosx_14_0_arm64.whl", hash = "sha256:f67bb37c90dee6d78a5a36ee2b12dd66bbe0a2e0b8d12f99bb60126f20dc46d1", size = 11647173, upload-time = "2026-12-01T14:58:53.751Z" },
+    { url = "https://files.pythonhosted.org/packages/81/92/8fd4adf10b9524001f97a3232717300cad64421c6d7f9cb1d6d6bb6077ff/imgui_bundle-1.93.101-cp311-cp311-manylinux_2_28_aarch64.whl", hash = "sha256:6f04b5e4f1ad271554b5332781265b46958728f28baaae20bcbda23ea94b05c2", size = 13661009, upload-time = "2026-12-01T14:58:56.623Z" },
+    { url = "https://files.pythonhosted.org/packages/c2/d1/0df5baf528778640af1342c8c4dddcf10b28b9627fe8b3c2118406c85c51/imgui_bundle-1.93.101-cp311-cp311-manylinux_2_28_x86_64.whl", hash = "sha256:47bf039fa230722a3b15d8653209216543ee4a5d77de1526dc7b8abd0d5be7d9", size = 14810640, upload-time = "2026-12-01T14:58:59.291Z" },
+    { url = "https://files.pythonhosted.org/packages/e5/26/ed12efef8f313c6424616910536534a8c8283ba9da83043516e74d35ed94/imgui_bundle-1.93.101-cp311-cp311-musllinux_1_2_aarch64.whl", hash = "sha256:7bbd25a04e8dea041a1cabae0e30343dd5a162da4d690d8d5bc9a0892a9ac4e1", size = 14615747, upload-time = "2026-12-01T14:59:01.761Z" },
+    { url = "https://files.pythonhosted.org/packages/3b/c3/ed0a52759db96fdf55d452a977e3d4774144f7330847c800b9f2240d3eca/imgui_bundle-1.93.101-cp311-cp311-musllinux_1_2_x86_64.whl", hash = "sha256:499654fe5d03d63e316581b5b9638d832122f30965e7f8379a445d330a5c1905", size = 15650847, upload-time = "2026-12-01T14:59:05.006Z" },
+    { url = "https://files.pythonhosted.org/packages/16/8a/0d035b0f01068c9fcad2bd5061345aaa3e4f0e5fda0cb799150218b4989f/imgui_bundle-1.93.101-cp311-cp311-win_amd64.whl", hash = "sha256:37b684facd1d9bac3e5112f914c7939a8f74dc96813ad8dfac35b82b9145b0c4", size = 12928499, upload-time = "2026-12-01T14:59:07.413Z" },
+    { url = "https://files.pythonhosted.org/packages/5d/06/35595b9f8e0ed36904c98d9a9168d4c906821d34154922e7094af200a5d4/imgui_bundle-1.93.101-cp311-cp311-win_arm64.whl", hash = "sha256:dd193ab3ccf99fd2c65a063a103f5a1c6dc9e3ea08e9fa44a8fc4461deb290dd", size = 12570795, upload-time = "2026-12-01T14:59:09.865Z" },
+    { url = "https://files.pythonhosted.org/packages/4f/7e/cb699349e27b84a3008fb1a9f09f96e1af89a4d73f90e3ab0277c354b78b/imgui_bundle-1.93.101-cp312-cp312-macosx_14_0_arm64.whl", hash = "sha256:75eb756278eead6afeb7e05f1d4f8dcb20c8fd1651fa555a5aacd880de690e7f", size = 11639125, upload-time = "2026-12-01T14:59:12.434Z" },
+    { url = "https://files.pythonhosted.org/packages/ea/37/867f691ee200d8d5f79d7ecfab8fc6f0d3add10f1b4165f06329286b481e/imgui_bundle-1.93.101-cp312-cp312-manylinux_2_28_aarch64.whl", hash = "sha256:fac419f137f5560307da91b2e37beae902d8dd4d3842d0bd848c79f1d0796a35", size = 13649297, upload-time = "2026-12-01T14:59:14.89Z" },
+    { url = "https://files.pythonhosted.org/packages/5b/ab/1d679b1c75156774bb9597dd391350e7b87aaaa1430db9b1fd6e814f8e4e/imgui_bundle-1.93.101-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:3cf193259ad15dfc5e3e0843c65939cac05a1e2ea9358defdee1826c27906129", size = 14807177, upload-time = "2026-12-01T14:59:17.503Z" },
+    { url = "https://files.pythonhosted.org/packages/b2/65/5f15cfea550161dd05f8f2a3d81a2c422d5c68c96a688899c6e77eb67c56/imgui_bundle-1.93.101-cp312-cp312-musllinux_1_2_aarch64.whl", hash = "sha256:bc932f1def838f8c83b1ea4a690abe541c51caa51311c5c875fd69fa541604a4", size = 14602996, upload-time = "2026-12-01T14:59:20.042Z" },
+    { url = "https://files.pythonhosted.org/packages/0d/63/95ea99974dbb4a4eebbce5ec12a9eecedeb3780423a64a1803066517fef4/imgui_bundle-1.93.101-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:dca88a4a95577de0a4581790fc324e914b7a238fdb31a81c695879b1c15a334e", size = 15647700, upload-time = "2026-12-01T14:59:22.896Z" },
+    { url = "https://files.pythonhosted.org/packages/90/5a/665b3e4fdc91486278f2075516878cec582195dbdddd0ad1004715e1f147/imgui_bundle-1.93.101-cp312-cp312-win_amd64.whl", hash = "sha256:eb32782cb8c53fb8c30ee991420634fd3dab49e98a9ed687a6dbc668c0203a7d", size = 12883593, upload-time = "2026-12-01T14:59:25.654Z" },
+    { url = "https://files.pythonhosted.org/packages/f6/23/f1327b9a87bf5ff72618856873fb16142f87e55396f79f94942b18116b25/imgui_bundle-1.93.101-cp312-cp312-win_arm64.whl", hash = "sha256:c664a4f4b57a853bc56aedbf4c147208feebdcc6365640b77b70152f525116d2", size = 12576574, upload-time = "2026-12-01T14:59:28.041Z" },
+    { url = "https://files.pythonhosted.org/packages/95/f8/d4617e3ecee110291a4d5e5113be44b5b5d03faa33bee85e9f2d7219cf68/imgui_bundle-1.93.101-cp313-cp313-macosx_14_0_arm64.whl", hash = "sha256:174a7469be9a871b321ba83b5ce6645d6a76450bba8ebcf17849c97ff3584a21", size = 11639516, upload-time = "2026-12-01T14:59:30.465Z" },
+    { url = "https://files.pythonhosted.org/packages/45/3b/78b3dad5c943eeb9425b1352d6bf4dbd73ac2529efbbb44a8b46c58206ce/imgui_bundle-1.93.101-cp313-cp313-manylinux_2_28_aarch64.whl", hash = "sha256:eb217286f6129b2287c8efe3d1afc530f0d52e322ecd8096c5f28b7e49a8cf1b", size = 13650880, upload-time = "2026-12-01T14:59:33.385Z" },
+    { url = "https://files.pythonhosted.org/packages/08/63/8dab0f5b38a506fa658efad8915dc7c7142f091be9f4842d28ffae1c10fc/imgui_bundle-1.93.101-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:139d62890bb1145a66566423b1871da8c3da0e1e32c526d98f10234852e6d556", size = 14806736, upload-time = "2026-12-01T14:59:36.389Z" },
+    { url = "https://files.pythonhosted.org/packages/3f/87/01dce2bf561339c87f5678a21969866c57e197019453904d8107d8cc1c3b/imgui_bundle-1.93.101-cp313-cp313-musllinux_1_2_aarch64.whl", hash = "sha256:672cff22b7b0f64b8b8c36e6290f4583791bd7d438787f35cb70d18164512607", size = 14602236, upload-time = "2026-12-01T14:59:39.007Z" },
+    { url = "https://files.pythonhosted.org/packages/f4/a3/7b76606f9e5174cc63aead3dcfd71844447701f3070e1188cafa2078a768/imgui_bundle-1.93.101-cp313-cp313-musllinux_1_2_x86_64.whl", hash = "sha256:ec69d3e2c5c84ba88fbabd696bc49745e3ce91013b795250f073a80d448c0c1a", size = 15647534, upload-time = "2026-12-01T14:59:41.955Z" },
+    { url = "https://files.pythonhosted.org/packages/27/a4/382724d8a27fa3b70f7276ca225ceaa6621edb0eb01435049379ea6844a4/imgui_bundle-1.93.101-cp313-cp313-win_amd64.whl", hash = "sha256:7690a7f5caf5309d4f175e54125a6bff9581467ddbf14fbb8655111b501c8756", size = 12883500, upload-time = "2026-12-01T14:59:45.265Z" },
+    { url = "https://files.pythonhosted.org/packages/ee/1f/3adefd319d63d897cbf6c0ded41c9cff81757ea7c9e02406fea7b88a137e/imgui_bundle-1.93.101-cp313-cp313-win_arm64.whl", hash = "sha256:31d21f6bf09bd676a9d255774fd6f3825e4130ddcdf79741fb892df086c23d9d", size = 12576471, upload-time = "2026-12-01T14:59:47.791Z" },
+    { url = "https://files.pythonhosted.org/packages/c1/6b/eedb65991a9dd249bd67475bfeee6dcc1eecf554a7656bfd69bb8b46c99a/imgui_bundle-1.93.101-cp314-cp314-macosx_14_0_arm64.whl", hash = "sha256:0452e3c2b6e425f38d7f957d98fd8d5883a1de9f91b2614d84e9d4760e929f36", size = 11639357, upload-time = "2026-12-01T14:59:50.357Z" },
+    { url = "https://files.pythonhosted.org/packages/60/fc/84f0be605dd325de1d193a5cfd8498696f7c701d860326038057c257da4a/imgui_bundle-1.93.101-cp314-cp314-manylinux_2_28_aarch64.whl", hash = "sha256:24967a773355e652874a1541e4c4aa780b3983395fa38e9e4127984435a98746", size = 13650810, upload-time = "2026-12-01T14:59:53.07Z" },
+    { url = "https://files.pythonhosted.org/packages/fa/d0/d3c05c221686c13e5446ec7b47adfad8497e8e9bffa81d04798d7361c4c1/imgui_bundle-1.93.101-cp314-cp314-manylinux_2_28_x86_64.whl", hash = "sha256:ab16699bf3e6808fcc25ab0cf15afa3727d653dbbc2a7c7e58b25b9aaed8716c", size = 14807244, upload-time = "2026-12-01T14:59:55.733Z" },
+    { url = "https://files.pythonhosted.org/packages/a1/58/22167835f7b85ea5e80a9e4e68d2d2e4dece135808eff57442cd7deaec02/imgui_bundle-1.93.101-cp314-cp314-musllinux_1_2_aarch64.whl", hash = "sha256:0c3666e798a3051883dbfd5062ef9e0f8ea44bd5a61ab304dc7204a4f857f51b", size = 14602235, upload-time = "2026-12-01T14:59:58.828Z" },
+    { url = "https://files.pythonhosted.org/packages/6d/c4/31427ae3c25bc4471f4559c4f3fa56c66dfe6cb0a90429353093bda72e46/imgui_bundle-1.93.101-cp314-cp314-musllinux_1_2_x86_64.whl", hash = "sha256:7981ee9287710ae68e065b09fb80b1133687a6c75ebc1af3d2269ee4900d50c7", size = 15647792, upload-time = "2026-12-01T15:00:01.409Z" },
+    { url = "https://files.pythonhosted.org/packages/04/2a/35eed2285f48a2d7b9be14d78263da8946e6722bbe72ff62e920abd56a5e/imgui_bundle-1.93.101-cp314-cp314-pyemscripten_2026_0_wasm32.whl", hash = "sha256:41d7b3fea3a4a018ac353183ba64b97a9e420e3435f5eb8c4f3786e1cd37d82c", size = 5608304, upload-time = "2026-12-01T15:00:03.624Z" },
+    { url = "https://files.pythonhosted.org/packages/2d/17/35d5e84bc3914be0ee64569af226ea59fe55fb9f7bf3b1f20006e9376383/imgui_bundle-1.93.101-cp314-cp314-win_amd64.whl", hash = "sha256:c68a1b251f19b25e4ee32cf004e296c8e2c60419bd2bc7b97ede268d8395a607", size = 13048071, upload-time = "2026-12-01T15:00:05.715Z" },
+    { url = "https://files.pythonhosted.org/packages/2d/ed/594f84ab071ed8f318dbbf61f95b59cfa7aa313811017f3c383509051e4a/imgui_bundle-1.93.101-cp314-cp314-win_arm64.whl", hash = "sha256:f1cea6f141587b0ac0e0b0bb2fa5a7913cb43375d86d5d3a7707f904d16175b7", size = 12824610, upload-time = "2026-12-01T15:00:08.233Z" },
 ]
 
 [[package]]
@@ -864,47 +903,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/f8/d5/1ce7ef21ff50ca785f92d25e7a6ad5f01f971305da4c5e8aa37d7648b387/protobuf-7.37.0-cp310-abi3-win32.whl", hash = "sha256:863bc93c80781ae600eddd3b64f8a92a483585920c46283011fc88c647f9bc63", size = 459868, upload-time = "2026-12-09T16:24:06.111Z" },
     { url = "https://files.pythonhosted.org/packages/2d/4f/8f5e5c666de369b3eb8d4db6419425c7bbc7dd1ff8cddad21b0030960772/protobuf-7.37.0-cp310-abi3-win_amd64.whl", hash = "sha256:ede61b5c93df06bbb412067ea5b07cd150e1eddafe368a4434186947a4ae4522", size = 473735, upload-time = "2026-12-09T16:24:07.239Z" },
     { url = "https://files.pythonhosted.org/packages/5d/b9/9420b2bd42654b864959f81a62da48d3ec5504698a42d929a53167144640/protobuf-7.37.0-py3-none-any.whl", hash = "sha256:34913c332e903b77d163aa93648243d050ad93687dae8fdd4ea88a0a88911e6f", size = 181459, upload-time = "2026-12-09T16:24:08.163Z" },
-]
-
-[[package]]
-name = "pygame-ce"
-version = "2.5.8"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/26/2d/0f942ec31d558a6a1f2fd0df9965ff0055f165ed5b8d36f6509b1f3768a2/pygame_ce-2.5.8.tar.gz", hash = "sha256:3c8e69088ead310037972c391306ea58e74d7296b35d1890067749235fd554ba", size = 5300831, upload-time = "2026-08-09T11:39:49.226Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/97/9b/884fb7367951e74e7f77061bb08e893272794c07b1212dc61ba258c3c71e/pygame_ce-2.5.8-cp311-cp311-macosx_10_11_universal2.whl", hash = "sha256:9e98223c8874177c8441923a8f60da76b1de9d7f2450602a4c7ef24c15e84f1a", size = 16588698, upload-time = "2026-08-09T11:38:07.009Z" },
-    { url = "https://files.pythonhosted.org/packages/6f/7d/b3f3a58cd09e97dbbedde419bedb7ead1f7e4d3cd6465b00bdf56766ded9/pygame_ce-2.5.8-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:a7b2a54548926eaf535ac574cfa6528f96bd1e2f524a20fea514b2922dd68bcc", size = 12060566, upload-time = "2026-08-09T11:38:09.516Z" },
-    { url = "https://files.pythonhosted.org/packages/ca/8b/7ba5dbf40ff461984327539a6895ada8ab2eac4c035238f97a0fd9da9866/pygame_ce-2.5.8-cp311-cp311-manylinux2014_i686.manylinux_2_17_i686.whl", hash = "sha256:ff283d1bee65e208cf2f0da7f2f4e3d0993d1787938898de2872fbefab1f786b", size = 12599420, upload-time = "2026-08-09T11:38:12.101Z" },
-    { url = "https://files.pythonhosted.org/packages/05/02/c315738725cd08d2ff4cc8f8dd29638e69e70f200d3610bcd291cbb886b8/pygame_ce-2.5.8-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:33e1b5a78cd6d25c2c8f00c09cdc0ba8000eec81b53dc7d8d7323d8319691d69", size = 12155284, upload-time = "2026-08-09T11:38:14.456Z" },
-    { url = "https://files.pythonhosted.org/packages/17/3d/b9d57ebab57fdef946626ae275b111c077b83fe0d0ccc3a2ec12b17523d2/pygame_ce-2.5.8-cp311-cp311-win32.whl", hash = "sha256:b919b49b8a41564f7d0ad43f6dc97a66f29d3956fb592581f4abd62442644c9c", size = 9122893, upload-time = "2026-08-09T11:38:16.789Z" },
-    { url = "https://files.pythonhosted.org/packages/e7/68/54cbebea295bbd9598604e3b4c3ef2aff75df1612482c2d102963151096c/pygame_ce-2.5.8-cp311-cp311-win_amd64.whl", hash = "sha256:0f75f6cf17607e380687aa5551c46aa830c8037b2950c71e48be8891ddc737da", size = 9666898, upload-time = "2026-08-09T11:38:19.213Z" },
-    { url = "https://files.pythonhosted.org/packages/b7/8a/79129cc0c755d639d180a582869e4c7a0d5106dbf611262bcf5d554ce59d/pygame_ce-2.5.8-cp311-cp311-win_arm64.whl", hash = "sha256:8e7931bd6b8ffc1474e7b3d5717e18bf8ff3eed95ab9042f1b9a0907e9ff6519", size = 10212252, upload-time = "2026-08-09T11:38:21.537Z" },
-    { url = "https://files.pythonhosted.org/packages/ab/2a/9c48c56cb36baa49d8732fc41896d2d8a6027bf94155aa1a5663fd72f7ff/pygame_ce-2.5.8-cp312-cp312-macosx_10_13_universal2.whl", hash = "sha256:0ae2141c81595b4b13b780d325b9ea0016c6647f8b3a6004278b00765a96664d", size = 16570732, upload-time = "2026-08-09T11:38:24.118Z" },
-    { url = "https://files.pythonhosted.org/packages/a6/83/f4979079f5a8f729b0f488e987db1227086816c26e1b985d61fc9a60605f/pygame_ce-2.5.8-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:e401643af9455cb69f8cb77050c325f290314da0051e9ab82c5ccaf8017c314a", size = 12048869, upload-time = "2026-08-09T11:38:26.733Z" },
-    { url = "https://files.pythonhosted.org/packages/8b/38/9961f6543bfb4ecc4dbeee0fdb57edbd633945dc143df9c70ee476416cc4/pygame_ce-2.5.8-cp312-cp312-manylinux2014_i686.manylinux_2_17_i686.whl", hash = "sha256:6d4839f127b1b66f1dfe7e0dca3d2233b6f3a63077690081d1996e24087c6055", size = 12587614, upload-time = "2026-08-09T11:38:29.143Z" },
-    { url = "https://files.pythonhosted.org/packages/1e/07/e139faa8911d48991e161e356e652be2a642303f3baf6a57c7ba4a1f0f49/pygame_ce-2.5.8-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:bf9c8b4376077efec6ae31443172ae98545f278d0e4426852e81c28ab1f5d7c2", size = 12147342, upload-time = "2026-08-09T11:38:32.166Z" },
-    { url = "https://files.pythonhosted.org/packages/e3/e6/238b48936733ed1908486df072137e7eef61fd26de4620d54e438b69d509/pygame_ce-2.5.8-cp312-cp312-win32.whl", hash = "sha256:91d2434d8cbdb7cd04c9b37e76a8154641da25f4e274265806407f495fe6e889", size = 9126160, upload-time = "2026-08-09T11:38:34.812Z" },
-    { url = "https://files.pythonhosted.org/packages/81/13/2bba0ebe563047ae9de68dc05656dc0bfa9394c60970548b06d2f2e106c5/pygame_ce-2.5.8-cp312-cp312-win_amd64.whl", hash = "sha256:2cfe8afe1e7955780f0bd4f01d65f1b4903f561407052081cfcec31e80957c3c", size = 9668595, upload-time = "2026-08-09T11:38:37.279Z" },
-    { url = "https://files.pythonhosted.org/packages/b1/2e/871161f0546d549fa458609029771d7a36c1e7758e164a3b2c2ed61b507b/pygame_ce-2.5.8-cp312-cp312-win_arm64.whl", hash = "sha256:6c48a3ad5f7102e076055a3c817c12e932ee5c9b831080db2ea9754236b0490d", size = 10213955, upload-time = "2026-08-09T11:38:39.559Z" },
-    { url = "https://files.pythonhosted.org/packages/8a/06/f2e2d9fe3eb2dc1fde30b90e250274e85ba355af729892ac71ba653924a1/pygame_ce-2.5.8-cp313-cp313-macosx_10_13_universal2.whl", hash = "sha256:56441a9bb75c2461750dc0e6e4a46e3833b3cf6339bfbaf16f93ecac037510f3", size = 16562516, upload-time = "2026-08-09T11:38:42.311Z" },
-    { url = "https://files.pythonhosted.org/packages/4d/fe/4be67df98bb05f7b024900f80fe4d07a72cec7022262d17c449b2a9f6034/pygame_ce-2.5.8-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:e3183bc0d808e739ca2400df45a5bfae10704ccbcacab0f04f9adc9027e86427", size = 12045702, upload-time = "2026-08-09T11:38:44.903Z" },
-    { url = "https://files.pythonhosted.org/packages/5d/8f/f7d283799aaa2208c1276f085d514f2ac37ce1bb5df940c7cbac7e6a6320/pygame_ce-2.5.8-cp313-cp313-manylinux2014_i686.manylinux_2_17_i686.whl", hash = "sha256:841aecccb498419367936bea0b1b0c6e9d635dc81c41ef26ec1769158f1ab871", size = 12585829, upload-time = "2026-08-09T11:38:47.507Z" },
-    { url = "https://files.pythonhosted.org/packages/27/4d/03fd52c7f958b8e929757a118cada9aee16ae9d4fd84f2682ee0cbd3941d/pygame_ce-2.5.8-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:5bb966b610e161a8f6d908b4c62ef3a1f3e922bc7bed73bd70a3e15dc780b90e", size = 12145623, upload-time = "2026-08-09T11:38:49.87Z" },
-    { url = "https://files.pythonhosted.org/packages/6e/61/c02613190a3256a656258bb4f677aecc09c3cb1f5521490ce7d5fb6308dd/pygame_ce-2.5.8-cp313-cp313-win32.whl", hash = "sha256:cab944d76af71e707803856b4db984ca90d9d6453e470e89771ed963c11ed912", size = 9123635, upload-time = "2026-08-09T11:38:52.452Z" },
-    { url = "https://files.pythonhosted.org/packages/c0/1b/da9186e5b88714c16fdb23bc4ba0bca4a75c21e3a5cf9607765773f68d22/pygame_ce-2.5.8-cp313-cp313-win_amd64.whl", hash = "sha256:f495b0eb7a5c54c59da58e964bc7f68073c3f43cf307729fd48309104a04c190", size = 9668342, upload-time = "2026-08-09T11:38:54.988Z" },
-    { url = "https://files.pythonhosted.org/packages/55/d3/78136bc51be25afbd7954c22488860e80f32d9a885f6667fed8aac7df0d6/pygame_ce-2.5.8-cp313-cp313-win_arm64.whl", hash = "sha256:dea22b4d4c418bbd0bd9853ae797ecfa882436d2684ceb6063ba8b520adc8500", size = 10211021, upload-time = "2026-08-09T11:38:57.529Z" },
-    { url = "https://files.pythonhosted.org/packages/4d/e6/8e83904cf4184223419345a78c905e7c1ace10228befd87eb497ba015c8c/pygame_ce-2.5.8-cp314-cp314-macosx_10_15_universal2.whl", hash = "sha256:7ec4efa6b57a194f5ad51b92211cc74b485320df951b0cc870235b2b889b9b6d", size = 16571019, upload-time = "2026-08-09T11:39:00.084Z" },
-    { url = "https://files.pythonhosted.org/packages/2e/f3/4f90a0b5e86635d741111084eaa4d4c65fcab2f461edb8c9efa502e4c630/pygame_ce-2.5.8-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:bb91d0bb0b5e2a4da61910d752769d4580cacffb4b7338cee57c932351c67e7b", size = 12051251, upload-time = "2026-08-09T11:39:02.561Z" },
-    { url = "https://files.pythonhosted.org/packages/99/7e/b0c4f5d43261e8707353ef40cf6620d46d42f43a502c236e93ce6ea82e7b/pygame_ce-2.5.8-cp314-cp314-manylinux2014_i686.manylinux_2_17_i686.whl", hash = "sha256:68bd9c4ac42bb2549c034d56399404f16c87c56714db721ed975a759798a3d16", size = 12585932, upload-time = "2026-08-09T11:39:04.989Z" },
-    { url = "https://files.pythonhosted.org/packages/dd/62/06f0ceb7f5a154e0071a4ce81a16de47b9f3b85034fa391686d489d15be5/pygame_ce-2.5.8-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:0027bd2255cbb39789d9c7ff95a5f040f56d1cfeb09504497447c0ee06169a24", size = 12147357, upload-time = "2026-08-09T11:39:07.433Z" },
-    { url = "https://files.pythonhosted.org/packages/05/57/14d6b40318af71cf20e4c750866795424e018f79c5a5cf3a9a74a8717c4c/pygame_ce-2.5.8-cp314-cp314-win32.whl", hash = "sha256:c5285d444e4b789ef95522bbd2b90433163ad2b89e0ae4891236fde88a027fbd", size = 9255121, upload-time = "2026-08-09T11:39:09.723Z" },
-    { url = "https://files.pythonhosted.org/packages/f1/31/92d32a9bf9b78e9ef10cec7224e2f00efc957757505822af8dc4225e9b41/pygame_ce-2.5.8-cp314-cp314-win_amd64.whl", hash = "sha256:b4c2e28c201240199356952e6bd0221969d2eb8a1a15c3454d77db209bad7891", size = 9833757, upload-time = "2026-08-09T11:39:11.989Z" },
-    { url = "https://files.pythonhosted.org/packages/5a/26/4024483d4a3161ed8fb8d3f3f4957580af31d468e0c31df7e6038f45ccdc/pygame_ce-2.5.8-cp314-cp314-win_arm64.whl", hash = "sha256:b23034594412456504822d3088cf5f292f63bbe415eac29735340a59999e4116", size = 10410381, upload-time = "2026-08-09T11:39:14.417Z" },
-    { url = "https://files.pythonhosted.org/packages/9f/b8/525dfcfda50ea9e98cd4097d6d0beabcfa0a6007475c04dab2021077c6de/pygame_ce-2.5.8-pp311-pypy311_pp73-macosx_10_15_universal2.whl", hash = "sha256:0aa908c9fce4d508205e0b9cdc0f7338066da63322f6bcaa9a9c8aff9155a87e", size = 16485912, upload-time = "2026-08-09T11:39:37.277Z" },
-    { url = "https://files.pythonhosted.org/packages/bc/33/d02386a4314be22bc6198d93c2d99f372c0c8c7b71fc9c390cf36d5c5c99/pygame_ce-2.5.8-pp311-pypy311_pp73-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:894faf17699ea7f14eabd9161ef532c1d248e40f568dab9240fc68b4c1ea85dc", size = 12008829, upload-time = "2026-08-09T11:39:39.717Z" },
-    { url = "https://files.pythonhosted.org/packages/f5/26/a14abbac97c681385dbb01d5c44c867992dbf2265a784af35141c485813e/pygame_ce-2.5.8-pp311-pypy311_pp73-manylinux2014_i686.manylinux_2_17_i686.whl", hash = "sha256:0d0c4b2b38e1946ea7a7c625ea317e237573e8731e4a56055eb4361b3c2daa0f", size = 12538786, upload-time = "2026-08-09T11:39:42.37Z" },
-    { url = "https://files.pythonhosted.org/packages/28/6c/2a8d9ca41d40e2d30e940107a019bbc17de518948c360789f59a439d689a/pygame_ce-2.5.8-pp311-pypy311_pp73-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:9ea02f653f76d496870766e1fb8419b6a6aebd81d40265057672f1f6d63d3509", size = 12102335, upload-time = "2026-08-09T11:39:44.64Z" },
-    { url = "https://files.pythonhosted.org/packages/47/b5/1068d4d24891b17fcb6cf3556b1de8d5821a2bc44ebbea2b25dbd767ae2b/pygame_ce-2.5.8-pp311-pypy311_pp73-win_amd64.whl", hash = "sha256:f2f2f1c03dc8d4460779f9e55f959a7c7e523101b3530f60f3208e5ca65a6216", size = 9635346, upload-time = "2026-08-09T11:39:46.968Z" },
 ]
 
 [[package]]

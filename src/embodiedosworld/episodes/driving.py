@@ -1,6 +1,7 @@
 """What changes when a person drives the robot: more pictures, no depth, and a camera that follows."""
 from concurrent.futures import ThreadPoolExecutor
 from copy import copy
+import json
 from types import SimpleNamespace
 
 import mujoco as mj
@@ -37,13 +38,17 @@ class _Artist:
 
 
 class Chase:
-    """A copy of the scene in which the outside camera flies behind a robot that moves around."""
+    """A copy of the scene in which the outside camera flies behind a robot that moves around.
+
+    `view` is how far a person has turned it around the robot and raised it, in degrees, and how far it is drawn back.
+    """
 
     def __init__(self, sim):
         self.sim, self.data, self.heading = sim, copy(sim.data), None
+        self.view = [0., 0., 1.]
+        self.camera = sim.model.camera(sim.camera.name).id
         if sim.base:
             self.base = sim.model.body(sim.robot.base).id
-            self.camera = sim.model.camera(sim.camera.name).id
             root = sim.model.body_rootid
             self.own = root[sim.model.geom_bodyid] == root[self.base]
             head = sim.cameras.get("head")
@@ -54,6 +59,8 @@ class Chase:
         mj.mj_copyData(self.data, self.sim.model, self.sim.data)
         if self.sim.base:
             self._follow(self.data)
+        elif self.view != [0., 0., 1.]:
+            self._orbit(self.data)
         return SimpleNamespace(data=self.data, liquid=self.sim.liquid)
 
     def _free(self, data, start, direction, reach):
@@ -70,17 +77,34 @@ class Chase:
         return reach
 
     def _follow(self, data):
+        turn, raised, back = self.view
         forward = data.xmat[self.base].reshape(3, 3)[:2, 0]
-        forward = np.array([*forward/np.linalg.norm(forward), 0.])
+        forward = forward/np.linalg.norm(forward)
         self.heading = forward if self.heading is None else self.heading+.2*(forward-self.heading)
-        ahead = self.heading/np.linalg.norm(self.heading)
+        angle = np.arctan2(self.heading[1], self.heading[0])+np.radians(turn)
+        ahead = np.array([np.cos(angle), np.sin(angle), 0.])
         target = data.xpos[self.base]+[0, 0, .8*self.height]
-        back = -2.4*ahead+[0, 0, 1.1]
-        reach = (1.+self.height)*.55*np.linalg.norm(back)
-        back /= np.linalg.norm(back)
-        place = target+self._free(data, target, back, reach)*back
-        look = target+.8*ahead-place
-        look /= np.linalg.norm(look)
+        up = np.radians(np.clip(24.6+raised, -10, 85))
+        away = np.array([0, 0, np.sin(up)])-np.cos(up)*ahead
+        reach = 1.45*(1.+self.height)*back
+        place = target+self._free(data, target, away, reach)*away
+        self._look(data, place, target+.8*np.cos(up)*ahead)
+
+    def _orbit(self, data):
+        """A robot that stands still has a fixed camera. It turns around what is in the middle of its picture."""
+        turn, raised, back = self.view
+        place, forward = data.cam_xpos[self.camera].copy(), -data.cam_xmat[self.camera].reshape(3, 3)[:, 2]
+        distance = mj.mj_ray(self.sim.model, data, place, forward, None, True, -1, np.zeros(1, np.int32))
+        center = place+(distance if 0 < distance < 5 else 1.5)*forward
+        away = place-center
+        reach = np.linalg.norm(away)
+        angle = np.arctan2(away[1], away[0])+np.radians(turn)
+        up = np.radians(np.clip(np.degrees(np.arcsin(away[2]/reach))+raised, 2, 88))
+        away = np.array([np.cos(up)*np.cos(angle), np.cos(up)*np.sin(angle), np.sin(up)])
+        self._look(data, center+back*reach*away, center)
+
+    def _look(self, data, place, at):
+        look = (at-place)/np.linalg.norm(at-place)
         right = np.cross(look, [0, 0, 1])
         right /= np.linalg.norm(right)
         data.cam_xpos[self.camera] = place
@@ -91,16 +115,22 @@ class Views:
     """The pictures for a person who drives. Each is drawn while the physics goes on, so it arrives one picture later."""
 
     def __init__(self, sim, cameras):
-        self.sim, self.cameras, self.count = sim, cameras, 0
+        self.sim, self.count = sim, 0
         self.artist = sim._renderer = _Artist(sim)
         self.chase, self.pending = Chase(sim), {}
+        self.main, self.side = cameras[0].name, cameras[1].name if len(cameras) > 1 else None
+
+    def listen(self, wishes):
+        """Lines of JSON from the window. Which cameras to show and how the outside camera is turned."""
+        for line in wishes:
+            wish = json.loads(line)
+            self.main, self.side = wish.get("main", self.main), wish.get("side", self.side)
+            self.chase.view = wish.get("view", self.chase.view)
 
     def draw(self):
-        """The outside picture every time, the others in turn, every fifth time."""
+        """The large picture every time, the small one every third time."""
         ready = {name: picture.result() for name, picture in self.pending.items()}
-        due = [self.cameras[0].name]
-        if len(self.cameras) > 1 and self.count % 5 == 0:
-            due.append(self.cameras[1+self.count//5 % (len(self.cameras)-1)].name)
+        due = [self.main] if self.count % 3 or not self.side else [self.main, self.side]
         self.count += 1
         scene = self.chase.scene()
         self.pending = {name: self.artist.submit(scene, name) for name in due}

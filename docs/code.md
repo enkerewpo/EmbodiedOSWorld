@@ -63,7 +63,7 @@ Everything in a terminal is a subcommand of `eow`, short for EmbodiedOSWorld.
 | Command | What it does |
 | --- | --- |
 | `eow quickstart` | Downloads what is missing and runs a first episode |
-| `eow assets` | Lists rooms, grounds and blocks |
+| `eow assets` | Lists robots, rooms, grounds and blocks |
 | `eow block`, `eow add` | Checks a block, installs one from GitHub |
 | `eow check`, `eow try`, `eow episode` | Checks a scene, tries a solution, writes a test file |
 | `eow mcp` | Offers a robot to an MCP client |

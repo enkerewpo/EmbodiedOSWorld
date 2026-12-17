@@ -1,4 +1,5 @@
 """Native hands and planar mobile-base control."""
+import mujoco as mj
 import numpy as np
 import pytest
 
@@ -51,3 +52,27 @@ def test_relative_odometry():
         travel = sim.data.body("base_link").xpos - start
         np.testing.assert_allclose(travel, .05*np.array([np.cos(.5), np.sin(.5), 0]),
                                    atol=.001)
+
+
+@pytest.mark.parametrize("name", [name for name, robot in ROBOTS.items() if robot.mobile and "arm" in robot.devices])
+def test_hand_gets_to_the_heights_that_are_listed(name):
+    robot, rng = ROBOTS[name], np.random.default_rng(0)
+    with Simulation(name, scene=dict(schema="scene.v1", ground="paving")) as sim:
+        sim.step(1500)
+        m, d = sim.model, mj.MjData(sim.model)
+        d.qpos[:] = sim.data.qpos
+        joints = [m.joint(j).qposadr[0] for j in robot.joints]
+        torso = [m.joint("torso_lift_joint").qposadr[0]] if sim.torso else []
+        heights = []
+        for _ in range(60000):
+            d.qpos[joints] = rng.uniform(*sim.arm.limits.T)
+            d.qpos[torso] = rng.uniform(0, .35)
+            mj.mj_kinematics(m, d)
+            hand = d.site(robot.tcp)
+            # Well ahead of the robot and less than about 30 degrees from level.
+            if hand.xpos[0]-sim.data.body(robot.base).xpos[0] > .62 and hand.xmat[2] > .85:
+                heights.append(hand.xpos[2])
+    low, high = robot.hand_height
+    for height in (low, high):
+        assert np.abs(np.array(heights)-height).min() < .03
+    assert max(heights) < high+.2

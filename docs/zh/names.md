@@ -17,7 +17,7 @@
 
 | 命令 | 作用 |
 | --- | --- |
-| `eow assets` | 列出房间、地面和积木 |
+| `eow assets` | 列出机器人、房间、地面和积木 |
 | `eow block NAME` | 构建单个积木并按下其按钮。参数为名称或文件夹 |
 | `eow add github.com/OWNER/REPO/FOLDER@TAG` | 从 GitHub 安装一个积木 |
 | `eow check scene.json` | 报告场景存在的问题。添加 `--task goal.bddl` 可同时检查目标 |

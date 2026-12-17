@@ -26,6 +26,7 @@ class RobotModel:
     actuators: tuple[str, ...] = ()
     max_width: float = 0.
     tcp: str = "tcp"
+    hand_height: tuple[float, float] | None = None  # above the ground, where a robot that gets around can grasp and press
 
     @property
     def mobile(self):
@@ -97,7 +98,7 @@ ROBOTS = {
         (.547505, .973002, -.982284, 1.754063, 1.016239, -1.095231, .144581),
         (.57, -.2, .55), "tiago", "arm_7_link", .258,
         ("gripper_left_finger_link", "gripper_right_finger_link"),
-        ("gripper_left_finger_position", "gripper_right_finger_position"), .09),
+        ("gripper_left_finger_position", "gripper_right_finger_position"), .09, hand_height=(.3, 1.6)),
     "go2": RobotModel("go2.spec", "base", dict(base="go2.Legs")),
     "go2_piper": RobotModel(
         "go2_piper.spec", "base",
@@ -106,5 +107,6 @@ ROBOTS = {
         # Two hundredths of a radian inside the ranges of the model, which are those that the maker states.
         (_symmetric(2.598), (.02, 3.12), (-2.677, -.02), _symmetric(1.725), _symmetric(1.2), _symmetric(2.074)),
         (-pi/3, 1.2, -1.35, 0, .15, 0),  # folded above the head
-        gripper=("arm_link7", "arm_link8"), actuators=("arm_gripper",), max_width=.07, tcp="tip"),
+        gripper=("arm_link7", "arm_link8"), actuators=("arm_gripper",), max_width=.07, tcp="tip",
+        hand_height=(.4, 1.)),
 }

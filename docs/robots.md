@@ -13,6 +13,19 @@ EmbodiedOSWorld has eight robots: five fixed arms, a [mobile manipulator](#pal-t
 | Unitree Go2 | `go2` | 12 | None | On legs: curbs, steps and stairs |
 | Unitree Go2 with AgileX PiPER | `go2_piper` | 12 + 6 | 70 mm | On legs, also through doors and in elevators |
 
+## Which robot for which height {#height}
+
+The two robots that get around and have an arm reach different heights. Send the one that fits the job.
+
+| Robot | Grasps and presses at | Boxes of the parcel locker |
+| --- | --- | --- |
+| `tiago` | 0.3 to 1.6 m above the ground | All 16 |
+| `go2_piper` | 0.4 to 1.0 m above the ground | 11 and 15 |
+
+The dog cannot press keys 1 to 8 of the locker, and its arm is too short for the two upper shelves. From the lowest shelf it cannot lift a parcel into its tray. TIAGo raises its torso and tilts the hand up for the top shelf. For the lowest shelf it lowers the torso and tilts the hand down.
+
+A program reads these limits from `uv run eow assets`, under `robots`, as `hand_height_m`. The value is `null` for a robot without an arm and for an arm that is fixed to a table.
+
 ## Franka Panda
 
 <Plate clip="real" alt="Panda picks up a red mug in a kitchen" caption="Panda picks up a mug" />
@@ -96,7 +109,7 @@ Everything moves by contact and friction, within the joint and torque limits tha
 
 - The robot gets the places of the lever, the buttons and the parcel from the simulator, and also the height of the ground. A real robot would have to find them with its cameras. The route is written in the example.
 - The parcel is a narrow box of 350 g. The gripper opens 7 cm.
-- The parcel lies in box 15 for a reason. With this arm the dog only gets parcels out of boxes 11 and 15. It cannot reach keys 1 to 8, and the other shelves are too high or too low for it. TIAGo reaches the two middle shelves of all four columns, for example boxes 2 and 3.
+- The parcel lies in box 15, at [a height the dog reaches](#height).
 - The elevator has an additional panel with its buttons at 1.0 m. Accessibility rules limit the height of elevator buttons for wheelchair users, in the US to 1.22 m. The hall button keeps its usual 1.12 m.
 
 [`go2_piper_skills.py`](../src/embodiedosworld/robots/go2_piper_skills.py) contains the single steps for use in your own scenes.

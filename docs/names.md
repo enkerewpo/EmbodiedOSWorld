@@ -17,7 +17,7 @@ These print JSON. They exit with 0 when the result is good and with 1 when it is
 
 | Command | What it does |
 | --- | --- |
-| `eow assets` | Lists rooms, grounds and blocks |
+| `eow assets` | Lists robots, rooms, grounds and blocks |
 | `eow block NAME` | Builds one block and presses its buttons. Takes a name or a folder |
 | `eow add github.com/OWNER/REPO/FOLDER@TAG` | Installs a block from GitHub |
 | `eow check scene.json` | Reports what is wrong with a scene. Add `--task goal.bddl` to check a goal too |

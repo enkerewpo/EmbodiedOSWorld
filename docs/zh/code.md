@@ -63,7 +63,7 @@ class Bell(Block):
 | 命令 | 作用 |
 | --- | --- |
 | `eow quickstart` | 下载缺失的文件，并运行第一个测试 |
-| `eow assets` | 列出房间、地面与积木 |
+| `eow assets` | 列出机器人、房间、地面与积木 |
 | `eow block`、`eow add` | 检查积木，从 GitHub 安装积木 |
 | `eow check`、`eow try`、`eow episode` | 检查场景，试运行解法，写出测试文件 |
 | `eow mcp` | 将机器人提供给 MCP 客户端 |

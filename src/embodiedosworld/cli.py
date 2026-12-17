@@ -75,7 +75,7 @@ def render_capabilities(args):
 
 
 def _author_commands(commands):
-    commands.add_parser("assets", help="list rooms, grounds and blocks as JSON")
+    commands.add_parser("assets", help="list robots, rooms, grounds and blocks as JSON")
     block = commands.add_parser("block", help="build one block alone, press its buttons and take pictures")
     block.add_argument("block", help="a name, a folder with block.json, or a .py file")
     add = commands.add_parser("add", help="install a block from GitHub")

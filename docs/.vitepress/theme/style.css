@@ -82,22 +82,30 @@ html { font-size: 103%; }
 .vp-doc .film {
   position: relative;
   width: 100cqw;
-  /* Nearly the whole picture of the film, and the next heading still peeks out below it. */
-  height: min(56.25cqw, 92svh);
+  height: clamp(23rem, 30cqw, 33rem);
   margin: calc(-1 * var(--vp-nav-height)) calc(50% - 50cqw) 2.5rem;
   overflow: hidden;
   color: #fff;
   background: #14110f;
 }
-.film .view { position: absolute; inset: 0; }
+/* The whole film stands at the right. Behind the words its own colors go on, out of focus, so no robot is covered. */
+.film .view {
+  position: absolute; inset: 0 0 0 auto; aspect-ratio: 16 / 9;
+  mask-image: linear-gradient(90deg, #0000, #0002 5%, #0006 11%, #000b 18%, #000e 25%, #000 33%);
+}
+.film canvas {
+  position: absolute; inset: -4rem auto -4rem -4rem; height: calc(100% + 8rem); filter: blur(2.6rem);
+  /* The film is as wide as its height allows, and this reaches a little way under its soft edge. */
+  width: calc(100cqw - 1.2 * clamp(23rem, 30cqw, 33rem) + 4rem);
+}
 .vp-doc .film .view > * {
   position: absolute; inset: 0; width: 100%; height: 100%;
   object-fit: cover; border-radius: 0; background: none;
 }
-.film video { opacity: 0; transition: opacity .3s; }
-.film video.shown { opacity: 1; }
+.vp-doc .film video { opacity: 0; transition: opacity .3s; }
+.vp-doc .film video.shown { opacity: 1; }
 .film .over {
-  position: absolute; inset: 0; isolation: isolate; display: flex; align-items: flex-end;
+  position: absolute; inset: 0; z-index: 1; display: flex; align-items: center;
 }
 /* Film.vue sets how dark these shades are, from 0 to 1, by what the text is in front of. */
 @property --title { syntax: "<number>"; inherits: true; initial-value: 0; }
@@ -106,8 +114,7 @@ html { font-size: 103%; }
 @property --note { syntax: "<number>"; inherits: true; initial-value: 0; }
 .Layout:has(.film) { transition: --title .3s, --lead .3s, --bar .3s, --note .3s; }
 .film .over {
-  inset: auto 0 0;
-  background: linear-gradient(#0b090800, rgb(11 9 8 / max(var(--title), var(--lead), .5)) 5.5rem);
+  background: linear-gradient(90deg, rgb(11 9 8 / max(var(--title), var(--lead), .45)) 25%, rgb(11 9 8 / .3) 48%, rgb(11 9 8 / .08) 62%, #0b090800 75%);
 }
 .film::before {
   content: ""; position: absolute; inset: 0 0 auto; z-index: 1; height: calc(var(--vp-nav-height) * 2.2);
@@ -115,18 +122,17 @@ html { font-size: 103%; }
 }
 .film .words {
   /* Share the left edge of the page below, whose gutters VitePress sets. */
-  --gutter: 4rem; width: min(100% - 2 * var(--gutter), 72rem); margin-inline: auto; padding-block: 4rem 1.4rem;
-  display: grid; grid-template-columns: 1fr auto; column-gap: 3rem;
+  --gutter: 4rem; width: min(100% - 2 * var(--gutter), 72rem); margin-inline: auto; padding-top: var(--vp-nav-height);
 }
-.vp-doc .film .kind { grid-column: 1 / -1; margin: 0 0 .3rem; font-size: 1rem; font-weight: 600; color: #fff; }
+.vp-doc .film .kind { margin: 0 0 .5rem; font-size: 1rem; font-weight: 600; color: #fff; }
 .vp-doc .film h1 {
-  grid-column: 1 / -1; font-size: clamp(2.25rem, 3.4vw, 3.5rem); line-height: 1.08; font-weight: 650; color: #fff;
+  font-size: clamp(2.25rem, 3.1vw, 3.5rem); line-height: 1.08; font-weight: 650; color: #fff;
 }
 .vp-doc .film h1 + p {
-  max-width: 66ch; margin: .6rem 0 0;
-  font-size: clamp(1.05rem, 1.2vw, 1.25rem); line-height: 1.5; text-wrap: pretty; color: #fffffff0;
+  max-width: min(30rem, 36cqw); margin: .9rem 0 1.5rem;
+  font-size: clamp(1.125rem, 1.4vw, 1.25rem); line-height: 1.5; text-wrap: pretty; color: #fffffff0;
 }
-.vp-doc .film h1 + p + p { display: flex; flex-wrap: wrap; align-self: end; gap: 1rem; margin: 0; }
+.vp-doc .film h1 + p + p { display: flex; flex-wrap: wrap; gap: 1rem; margin: 0; }
 .vp-doc .film a {
   padding: .7rem 1.35rem; border-radius: .6rem;
   font-size: 1rem; font-weight: 600; text-decoration: none;
@@ -136,7 +142,7 @@ html { font-size: 103%; }
 .vp-doc .film a:first-child { color: #14110f; background: #fff; }
 .vp-doc .film a:first-child:hover { background: #ffffffd9; }
 .vp-doc .film .shot {
-  position: absolute; right: clamp(1rem, 2vw, 2rem); top: calc(var(--vp-nav-height) + 1rem);
+  position: absolute; z-index: 1; right: clamp(1rem, 2vw, 2rem); bottom: 1.1rem;
   display: flex; align-items: center; gap: .8rem; margin: 0;
   font-size: .9rem; line-height: 1.3;
 }
@@ -159,17 +165,16 @@ html { font-size: 103%; }
 .Layout:has(.film) .VPNavBar.top:not(.screen-open) .VPNavBarSearch { color: #fff; }
 @media (max-width: 59.99rem) { .film .words { --gutter: 3rem; } }
 @media (max-width: 39.99rem) { .film .words { --gutter: 1.5rem; } }
-@media (max-width: 51rem) {
+@media (max-width: 72rem) {
   .vp-doc .film { height: auto; margin-bottom: 1rem; }
-  .film .view { position: relative; height: 17rem; }
+  .film canvas { inset: -4rem; width: calc(100% + 8rem); }
+  .film .view { position: relative; aspect-ratio: auto; height: clamp(17rem, 42cqw, 24rem); mask-image: linear-gradient(#000 55%, #000b 72%, #0004 88%, #0000); }
   .vp-doc .film .view > * { object-position: 72%; }
   .film .over {
     position: relative; margin-top: -5rem;
-    background: linear-gradient(#14110f00, #14110f 5rem);
+    background: linear-gradient(#0b090800, rgb(11 9 8 / max(var(--title), var(--lead), .55)) 6rem);
   }
-  .film .words { padding-block: 3.2rem 4.4rem; }
-  .vp-doc .film .shot { top: auto; bottom: 1.1rem; }
-  .film .words { display: block; }
+  .film .words { padding-top: 3.2rem; padding-bottom: 4.4rem; }
   .vp-doc .film h1 + p { max-width: none; margin: .8rem 0 1.2rem; }
 }
 

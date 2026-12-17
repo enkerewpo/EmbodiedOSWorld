@@ -9,6 +9,7 @@ const zh = useData().lang.value.startsWith('zh')
 const film = ref()
 const video = ref()
 const still = ref()
+const beside = ref()
 const source = ref()
 const shown = ref(false)
 const playing = ref(false)
@@ -24,6 +25,18 @@ const WORDS = {
   '--note': ['.film .shot span', 4.5]
 }
 let picture, sight
+// Mirrored, the film goes on from its left edge without a seam.
+function extend(frame) {
+  const pen = beside.value?.getContext('2d')
+  if (!pen) return
+  pen.setTransform(-1, 0, 0, 1, 64, 0)
+  pen.drawImage(frame, 0, 0, 64, 36)
+}
+function follow() {
+  if (!video.value) return
+  extend(video.value)
+  video.value.requestVideoFrameCallback?.(follow)
+}
 function shade() {
   const v = video.value, box = v?.getBoundingClientRect()
   if (!box || box.bottom < 0) return
@@ -92,6 +105,7 @@ function start() {
   sight.observe(film.value)
 }
 onMounted(() => {
+  if (still.value.complete) extend(still.value)
   shade()
   addEventListener('resize', shade)
   document.readyState === 'complete' ? start() : addEventListener('load', start, { once: true })
@@ -109,10 +123,11 @@ function toggle() {
 <template>
   <section ref="film" class="film">
     <!-- A video is a black box until its first frame, so it stays invisible over the still picture until it moves. -->
+    <canvas ref="beside" width="64" height="36" aria-hidden="true"></canvas>
     <div class="view" :style="preview('film')">
-      <img ref="still" :src="poster" alt="" fetchpriority="high" @load="shade">
+      <img ref="still" :src="poster" alt="" fetchpriority="high" @load="extend(still), shade()">
       <video ref="video" :class="{ shown }" :src="source" muted loop playsinline preload="auto" tabindex="-1" aria-hidden="true"
-             @play="playing = true" @pause="playing = false" @timeupdate="tick"></video>
+             @loadeddata.once="follow" @play="playing = true" @pause="playing = false" @timeupdate="tick"></video>
     </div>
     <div class="over"><div class="words"><slot /></div></div>
     <p class="shot">

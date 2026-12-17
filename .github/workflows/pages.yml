@@ -27,6 +27,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0  # The whole history, to measure its size.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26.0.0'
@@ -42,6 +43,10 @@ jobs:
         env:
           # A fork is served below /<repository>/, a custom domain at its root.
           SITE_BASE: ${{ steps.pages.outputs.base_path }}/
+      # GitHub's own number still counts history that was removed, so the badge in the README reads this one.
+      - run: |
+          size=$(git count-objects -v | awk '/^size-pack/ {printf "%.1f MB", $2/1000}')
+          echo "{\"schemaVersion\": 1, \"label\": \"repo size\", \"message\": \"$size\", \"color\": \"blue\"}" > docs/.vitepress/dist/repo-size.json
       # Browsers keep a page for ten minutes, and it still asks for the styles and scripts of the last version.
       - run: |
           curl -sfL "$SITE/" | grep -oE 'assets/[^"]+\.(css|js)' | sort -u | while read -r file; do

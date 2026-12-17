@@ -5,7 +5,7 @@
 <a href="LICENSE"><img src="https://img.shields.io/github/license/enkerewpo/EmbodiedOSWorld" alt="License"></a>
 <img src="https://img.shields.io/github/languages/top/enkerewpo/EmbodiedOSWorld" alt="Language">
 <img src="https://img.shields.io/github/languages/code-size/enkerewpo/EmbodiedOSWorld" alt="Code size">
-<img src="https://img.shields.io/github/repo-size/enkerewpo/EmbodiedOSWorld" alt="Repository size">
+<img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fembodiedos.world%2Frepo-size.json" alt="Repository size">
 <a href="https://github.com/enkerewpo/EmbodiedOSWorld/actions/workflows/quickstart.yml"><img src="https://img.shields.io/github/actions/workflow/status/enkerewpo/EmbodiedOSWorld/quickstart.yml?branch=main&label=tests" alt="Tests"></a>
 </p>
 

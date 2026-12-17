@@ -22,7 +22,7 @@ EmbodiedOSWorld 是面向具身智能的开源仿真器和测试环境，用于�
 - **[八种机器人](docs/zh/robots.md)。** Franka Panda、UR5e、Kinova Gen3、xArm7、AgileX PiPER，移动操作机器人 PAL TIAGo，以及四足机器人宇树 Go2（单独使用，或背部加装 PiPER 机械臂）。所有机器人共用[同一套接口](docs/zh/hardware.md)。两种四足机器人经训练的步态随代码提供。
 - **任意系统均可接入。** 编程智能体、智能体操作系统、大模型以及导航和操作策略，可通过 [Python 库](docs/zh/agents.md#write-a-program)、MCP、shell、gRPC 或 [ROS 2](docs/zh/ros2.md) 接入。
 
-<p align="center"><img src="docs/media/gallery/street-dusk.jpg" width="860" alt="黄昏时的街道：亮灯的办公室、大堂与咖啡馆，人行横道上有一台机器人"></p>
+<p align="center"><img src="docs/media/day-night.webp" width="800" alt="街道从上午到夜晚：日影移动，窗内与招牌的灯光依次亮起，一台机器人正在过街"></p>
 
 <p align="center"><img src="docs/media/gallery/blocks-home.jpg" width="860" alt="家具和物品，各陈列在独立的底座上：沙发、桌子、椅子、冰箱、烤箱、植物、杯子、瓶子、碗和书"></p>
 

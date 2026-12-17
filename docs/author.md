@@ -233,7 +233,7 @@ Then [run the episode](connect.md#run-a-pair) against your own system. The recor
 
 ## Day and night {#day-and-night}
 
-<Plate photo="street-dusk" alt="The street at dusk: lit offices, a lobby and a café, trees and a robot on the crosswalk" caption="The street at 20:45, path traced with Cycles" />
+<Plate clip="day-night" alt="The street from morning until night: the sun moves on, the windows and signs light up, a robot crosses" caption="The street from 9:00 to 21:12, path traced with Cycles" />
 
 Add `light` to a scene with `room`, `ground`, or `base`. Every field is optional.
 Omitting `light` preserves the original lighting until a program or event changes it.

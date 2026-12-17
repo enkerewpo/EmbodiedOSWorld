@@ -52,7 +52,7 @@ The errand of the Go2 is [a short Python file](robots.md#with-an-arm). It also s
 
 Set the hour in the scene file. The sun and the sky follow it, and street lamps, rooms and shop signs light up at dusk. A program or an event can change the hour while the robot works, so one task can be tested at noon and at night.
 
-<Plate photo="street-dusk" alt="The street at dusk: lit offices, a lobby and a café, trees and a robot on the crosswalk" caption="The street at 20:45, path traced with Cycles" />
+<Plate clip="day-night" alt="The street from morning until night: the sun moves on, the windows and signs light up, a robot crosses" caption="The street from 9:00 to 21:12, path traced with Cycles" />
 
 ```json
 "light": {"time": "20:45", "sky": "clear"}

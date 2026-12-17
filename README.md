@@ -22,7 +22,7 @@ EmbodiedOSWorld is an open-source simulator and benchmark environment for embodi
 - **[Eight robots](docs/robots.md).** Franka Panda, UR5e, Kinova Gen3, xArm7, AgileX PiPER, the mobile manipulator PAL TIAGo and the robot dog Unitree Go2, alone or with a PiPER arm on its back. [One interface](docs/hardware.md) for all of them. The trained gaits of both dogs come with the code.
 - **Any system can connect.** Coding agents, agentic operating systems, large models, and navigation and manipulation policies, through [a Python library](docs/agents.md#write-a-program), MCP, a shell, gRPC or [ROS 2](docs/ros2.md).
 
-<p align="center"><img src="docs/media/gallery/street-dusk.jpg" width="860" alt="The street at dusk: lit offices, a lobby and a café, street trees and a robot on the crosswalk"></p>
+<p align="center"><img src="docs/media/day-night.webp" width="800" alt="The street from morning until night: the sun moves on, the windows and signs light up, a robot crosses"></p>
 
 <p align="center"><img src="docs/media/gallery/blocks-home.jpg" width="860" alt="Furniture and objects, each on its own plinth: sofas, tables, chairs, fridge, oven, plants, cups, bottles, bowls and books"></p>
 

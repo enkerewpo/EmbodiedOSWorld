@@ -11,7 +11,7 @@ import numpy as np
 from PIL import Image
 import pytest
 
-from embodiedosworld import author, blocks
+from embodiedosworld import author, blocks, downloads
 from embodiedosworld.blocks import store
 from embodiedosworld.predicates import Predicates
 from embodiedosworld.scenes import gltf
@@ -75,22 +75,22 @@ def test_large_file_with_another_checksum_is_refused(tmp_path, monkeypatch):
         def read(self): return b"changed"
 
     monkeypatch.setattr(store, "CACHE", tmp_path)
-    monkeypatch.setattr(store.urllib.request, "urlopen", lambda *_, **__: Response())
+    monkeypatch.setattr(downloads.urllib.request, "urlopen", lambda *_, **__: Response())
     with pytest.raises(ValueError, match="SHA-256"):
-        store.fetch(dict(path="a.glb", url="https://example.com/a.glb", sha256="0"*64))
+        store.fetch(dict(path="a.glb", url="https://example.com/a.glb", sha256="0"*64), "cup")
     assert not list(tmp_path.rglob("*.glb"))
 
 
 def test_copy_replaces_a_dead_address(tmp_path, monkeypatch):
     def urlopen(request, timeout):
-        if not request.full_url.startswith(store.MIRROR):
+        if request.full_url != downloads.RELEASE+"cup-a.glb":
             raise OSError("gone")
         return io.BytesIO(b"model")
 
     monkeypatch.setattr(store, "CACHE", tmp_path)
-    monkeypatch.setattr(store.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(downloads.urllib.request, "urlopen", urlopen)
     entry = dict(path="a.glb", url="https://example.com/a.glb", sha256=hashlib.sha256(b"model").hexdigest())
-    assert store.fetch(entry).read_bytes() == b"model"
+    assert store.fetch(entry, "cup").read_bytes() == b"model"
 
 
 @pytest.mark.parametrize("address", ["github.com/a/b/phone", "http://example.com/a@v1", "github.com/a/b/../c@v1"])

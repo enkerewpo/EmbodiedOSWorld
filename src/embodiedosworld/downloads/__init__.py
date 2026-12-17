@@ -1,13 +1,59 @@
-"""Fetches the robots and kitchen models of other projects when something first needs them."""
+"""Fetches models, textures and robots when something first needs them."""
+import hashlib
+import io
 import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
+import urllib.request
+import zipfile
 
 CACHE = Path(os.getenv("EMBODIEDOSWORLD_CACHE", Path.home()/".cache/embodiedosworld"))
 _CHECKOUT = Path(__file__).resolve().parents[3]
 # An installed package has no checkout around it, and its own folder may be deleted at any time.
 STORE = (_CHECKOUT if (_CHECKOUT/"pyproject.toml").exists() else CACHE)/"third_party"
+RELEASE = "https://github.com/enkerewpo/EmbodiedOSWorld/releases/download/assets-v2/"
+# The archives of scripts/pack_assets.py and their SHA-256. A change gets a new number, so older versions still work.
+PACKS = {
+    "scenes": ("scene-textures-v1.zip", "d664b3fb94acf77b3708d8caa0f28cca2aeb9f0660d79b33bc05e581271b077b"),
+    "pantry": ("pantry-food-v1.zip", "4373f56847c99c754e58f6794f48c6d7bccf822e01b28aa428ed3e31a87bf045"),
+    "studio": ("kitchen-studio-v1.zip", "f442aeffc0a1e90a8e8d565b4b75f1521d22712055f452b82adb2e40736b151d"),
+    "gaits": ("go2-gaits-v1.zip", "ee831f641e0a484c1bc18c705f6b172c92bad480aaa6307e93ad827063819861"),
+}
+
+
+def download(sha256, *urls):
+    """The bytes at the first address that works, refused if their SHA-256 differs."""
+    for url in urls:
+        try:
+            request = urllib.request.Request(url, headers={"User-Agent": "embodiedosworld"})
+            with urllib.request.urlopen(request, timeout=60) as response:
+                data = response.read()
+        except OSError as exc:
+            problem = f"cannot be downloaded ({exc})"
+            continue
+        if hashlib.sha256(data).hexdigest() == sha256:
+            return data
+        problem = "does not have the expected SHA-256"
+    raise ValueError(f"{urls[0]} {problem}")
+
+
+def pack(name):
+    """The folder of one archive of `PACKS`."""
+    archive, sha256 = PACKS[name]
+    folder = CACHE/"packs"/Path(archive).stem
+    if not folder.is_dir():
+        print(f"Downloading {archive}, once", file=sys.stderr, flush=True)
+        folder.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=folder.parent) as tmp:
+            zipfile.ZipFile(io.BytesIO(download(sha256, RELEASE+archive))).extractall(Path(tmp)/"new")
+            try:
+                (Path(tmp)/"new").replace(folder)
+            except OSError:
+                if not folder.is_dir():  # Another process may have finished first.
+                    raise
+    return folder
 
 
 def _run(script, *args, **env):

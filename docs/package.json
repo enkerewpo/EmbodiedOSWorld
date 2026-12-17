@@ -4,8 +4,9 @@
   "type": "module",
   "scripts": {
     "api": "python3 .vitepress/api.py",
-    "build": "npm run api && vitepress build",
-    "dev": "npm run api && vitepress dev",
+    "media": "python3 .vitepress/media.py",
+    "build": "npm run media && npm run api && vitepress build",
+    "dev": "npm run media && npm run api && vitepress dev",
     "preview": "vitepress preview"
   },
   "devDependencies": {

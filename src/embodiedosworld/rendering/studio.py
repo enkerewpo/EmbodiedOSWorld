@@ -5,18 +5,16 @@ window, trim and dressing are visual details, outside the manipulation area.
 """
 from dataclasses import dataclass, field
 import logging
-from pathlib import Path
 
 import mujoco as mj
 import numpy as np
 from PIL import Image
 
+from ..downloads import pack
 from ..scenes.kitchen_assets import root
 from .export import _appearance, _box, _geometry, _pixels, _round_mesh, _texture_id
 
-ASSETS = Path(__file__).parents[1]/"render_assets"
 PARK = root() / "render" / "rooitou_park_2k.hdr"
-STUDIO = ASSETS / "brown_photostudio_02_1k.hdr"
 SKY = dict(path=PARK.name, url="https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/rooitou_park_2k.hdr",
            sha256="9543b866207bd3d0fbe825c7fda2f72f8b70fa9e73ab287036f0dd92debbb51b")
 PANEL = (.097, .184, .16, 1)
@@ -29,10 +27,10 @@ def sky_picture():
     """The park around every scene, downloaded once. Without a network, an indoor picture."""
     from ..blocks.store import fetch
     try:
-        return PARK if PARK.is_file() else fetch(SKY)
+        return PARK if PARK.is_file() else fetch(SKY, "sky")
     except ValueError as error:
         logging.getLogger(__name__).warning("No picture of the sky, so an indoor one takes its place. %s", error)
-        return STUDIO
+        return pack("studio")/"brown_photostudio_02_1k.hdr"
 
 
 @dataclass
@@ -173,7 +171,7 @@ def author_parts(m):
             for role, channel in (("color", "diff"), ("normal", "nor_gl"), ("roughness", "rough")):
                 if room and not space and role == "color":
                     continue  # Keep the RoboCasa oak veneer.
-                image = Image.open(ASSETS/f"wood_table_001_{channel}_1k.jpg")
+                image = Image.open(pack("studio")/f"wood_table_001_{channel}_1k.jpg")
                 images[channel] = np.asarray(image.convert("RGB"))
                 part.maps[role] = channel
         if label.startswith("fixture:"):

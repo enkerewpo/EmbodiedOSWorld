@@ -95,7 +95,7 @@ vending_machine/
 
 **地址一经使用，其内容不得改变。** 不得替换积木已登记地址上的文件。应另行上传新文件，再修改 `url` 和 `sha256`。
 
-积木被本仓库接受后，维护者还会将其每个文件按校验和存入本项目的 [`assets` release](https://github.com/enkerewpo/EmbodiedOSWorld/releases/tag/assets)。原地址失效时，使用该副本。
+积木被本仓库接受后，维护者还会将其每个文件以 `<积木名>-<文件名>` 命名，存入本项目的 [`assets-v2` release](https://github.com/enkerewpo/EmbodiedOSWorld/releases/tag/assets-v2)。原地址失效时，使用该副本。
 
 ### 素材要求 {#what-they-look-like}
 

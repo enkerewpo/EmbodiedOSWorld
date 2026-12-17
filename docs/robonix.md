@@ -17,13 +17,13 @@ It did not get object positions, a grasp planner, a recorded motion or its score
 
 ## Step 1. Find things in the picture
 
-![The external camera view with the pixels that were sampled along the door, the handle and the bottle](media/robonix-pixels.png)
+![The external camera view with the pixels that were sampled along the door, the handle and the bottle](https://embodiedos.world/media/robonix-pixels.png)
 
 The model chose pixels by looking at the image, on the edge of the door, the handle and the bottle. The depth and the calibration of the camera turn each pixel into a position near the robot. With the Python library this is `picture.point(u, v)`, and [Coordinates](coordinates.md#cameras) shows the calculation.
 
 ## Step 2. Work out the shapes
 
-![Top view with the estimated hinge, the handle and the bottle](media/robonix-geometry.png)
+![Top view with the estimated hinge, the handle and the bottle](https://embodiedos.world/media/robonix-geometry.png)
 
 One pixel only gives a point on a surface. The model combined several points to estimate where the hinge is, where the handle is and how wide the bottle is. From the hinge and the handle it planned an arc for pulling the door.
 

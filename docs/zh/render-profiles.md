@@ -46,7 +46,7 @@ sudo apt-get install -y mesa-vulkan-drivers libosmesa6
 
 ## 选择档位 {#levels}
 
-![同一个厨房由 fast、quality 与 Cycles 渲染的画面](../media/render-levels.jpg)
+![同一个厨房由 fast、quality 与 Cycles 渲染的画面](https://embodiedos.world/media/render-levels.jpg)
 
 | 档位 | 适用场景 | 不适用的情况 |
 | --- | --- | --- |
@@ -127,7 +127,7 @@ print(sim.camera.render_profile())
 | Vulkan RT | 尚未在 GPU 上测试 | 方法与 Metal RT 相同，但着色器尚未编译或运行。 |
 | OVRTX | GeForce RTX 2060，Linux | 可绘制桌面场景、公寓和建模厨房，支持纹理和玻璃。一张 640 × 480 的图像在实时模式下约需 0.1 s，在路径追踪模式下需 5 至 9 s。 |
 
-![桌面场景与公寓的 Cycles、Metal RT 与 OVRTX 对比](../media/ray-tracing.jpg)
+![桌面场景与公寓的 Cycles、Metal RT 与 OVRTX 对比](https://embodiedos.world/media/ray-tracing.jpg)
 
 从左到右依次为作为参考的 Cycles、Metal RT 和 OVRTX 路径追踪模式，三者读取相同的 UsdLux 光源，并使用相同的相机和场景状态。
 

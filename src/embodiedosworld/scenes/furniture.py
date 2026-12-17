@@ -1,18 +1,18 @@
 """Compact Blender exports from Poly Haven. See docs/scenes.md for sources."""
 from functools import lru_cache
-from pathlib import Path
 
 import mujoco as mj
 import numpy as np
 from PIL import Image
 
-ROOT = Path(__file__).parents[1]/"render_assets"/"scenes"
+from ..downloads import pack
+
 VARNISH = {"herringbone_parquet": .32, "wood_floor": .38}
 
 
 @lru_cache(maxsize=16)
 def _surfaces(asset):
-    with np.load(ROOT/f"{asset}.npz", allow_pickle=False) as data:
+    with np.load(pack("scenes")/f"{asset}.npz", allow_pickle=False) as data:
         return [(key, data[key], data[key+"-tri"]) for key in data.files if not key.endswith("-tri")]
 
 
@@ -66,7 +66,7 @@ def material(part, images, key, tint=(1., 1., 1.)):
     for role in ("color", "roughness", "normal"):
         name = key+"_"+role
         if name not in images:
-            with Image.open(ROOT/(name+".jpg")) as image:
+            with Image.open(pack("scenes")/(name+".jpg")) as image:
                 pixels = np.asarray(image.convert("RGB"))
             if role == "roughness" and key in VARNISH:
                 # Satin varnish, with the local grain of the surveyed wood.

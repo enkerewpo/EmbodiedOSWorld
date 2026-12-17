@@ -88,7 +88,7 @@ sim/rviz.sh tf       # frames of the robot
 
 <figure>
 
-![TIAGo in RViz with the frames of its base, lidar, torso, arm, tool and cameras](media/robonix-rviz-tf.webp)
+![TIAGo in RViz with the frames of its base, lidar, torso, arm, tool and cameras](https://embodiedos.world/media/robonix-rviz-tf.webp)
 
 <figcaption>Frames of TIAGo</figcaption>
 </figure>
@@ -118,14 +118,14 @@ TIAGo starts without a map. While it drives, slam_toolbox draws the map from the
 
 <figure>
 
-![Map of the library with the way of the robot from the lobby through the cafe, the hall and the reading room back to the lobby](media/robonix-library.webp)
+![Map of the library with the way of the robot from the lobby through the cafe, the hall and the reading room back to the lobby](https://embodiedos.world/media/robonix-library.webp)
 
 <figcaption>Indoors, in the library</figcaption>
 </figure>
 
 <figure>
 
-![Map of the street with the way of the robot over the crossing, along the garden path to the cafe, to the parcel locker and back](media/robonix-street.webp)
+![Map of the street with the way of the robot over the crossing, along the garden path to the cafe, to the parcel locker and back](https://embodiedos.world/media/robonix-street.webp)
 
 <figcaption>Outdoors, over the crossing and past the gardens to the café and the parcel locker. Gray areas were never seen.</figcaption>
 </figure>

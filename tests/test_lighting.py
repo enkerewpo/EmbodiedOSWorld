@@ -49,7 +49,7 @@ def test_missing_daylight_asset_uses_bundled_environment(kind, tmp_path, monkeyp
     monkeypatch.setattr(store, "fetch", unavailable)
     model, data = _model_for(kind)
     rig = lighting.build_lighting(model, data)
-    assert next(x for x in lighting.lights(rig) if x["type"] == "DomeLight")["inputs:texture:file"] == str(studio.STUDIO)
+    assert next(x for x in lighting.lights(rig) if x["type"] == "DomeLight")["inputs:texture:file"] .endswith("brown_photostudio_02_1k.hdr")
     assert "offline test" in caplog.text
 
 

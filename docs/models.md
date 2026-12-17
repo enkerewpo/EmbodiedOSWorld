@@ -13,7 +13,7 @@ You have a 3D model from Blender, a scanner or a library, and you want it to do 
 | Blocks you installed with `eow add` | `~/.cache/embodiedosworld/blocks` |
 | Robots | `third_party/menagerie` |
 | Kitchen models and textures | `third_party/kitchen` |
-| Pictures and scans for the built-in rooms | [`src/embodiedosworld/render_assets`](../src/embodiedosworld/render_assets) |
+| Pictures and scans for the built-in rooms | `~/.cache/embodiedosworld/packs`, from the [release](https://github.com/enkerewpo/EmbodiedOSWorld/releases/tag/assets-v2) |
 
 Set `EMBODIEDOSWORLD_CACHE`, `EMBODIEDOSWORLD_ASSETS` or `EMBODIEDOSWORLD_KITCHEN` to keep the cache, the robots or the kitchen files in another folder.
 

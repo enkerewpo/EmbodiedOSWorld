@@ -91,7 +91,7 @@ This climbs to the second floor and comes back down.
 uv run python examples/street/go2_stairs.py
 ```
 
-We trained this gait ourselves, on stairs of many sizes with steps of up to about 20 cm. [The weights](#gait-weights) come with the code. It reads the height of the ground around the dog from the simulator. A real robot would need a depth camera or a lidar for that. Walk at 0.3 to 0.8 m/s.
+We trained this gait ourselves, on stairs of many sizes with steps of up to about 20 cm. [The weights](#gait-weights) are downloaded the first time. It reads the height of the ground around the dog from the simulator. A real robot would need a depth camera or a lidar for that. Walk at 0.3 to 0.8 m/s.
 
 ## Unitree Go2 with AgileX PiPER {#with-an-arm}
 
@@ -132,12 +132,12 @@ Heavier arms are another matter. A 6-axis industrial arm such as the UR5e weighs
 
 ## Weights of the two gaits {#gait-weights}
 
-Both files are in the repository, so there is nothing more to download. Each robot loads its own.
+Both files are downloaded the first time a robot needs them. Each robot loads its own.
 
 | Robot | Weights | Size |
 | --- | --- | ---: |
-| Go2 | [`go2_gait.npz`](https://github.com/enkerewpo/EmbodiedOSWorld/blob/main/src/embodiedosworld/robots/go2_gait.npz) | 249 KB |
-| Go2 with PiPER | [`go2_piper_gait.npz`](https://github.com/enkerewpo/EmbodiedOSWorld/blob/main/src/embodiedosworld/robots/go2_piper_gait.npz) | 256 KB |
+| Go2 | [`go2_gait.npz`](https://github.com/enkerewpo/EmbodiedOSWorld/releases/tag/assets-v2) | 249 KB |
+| Go2 with PiPER | [`go2_piper_gait.npz`](https://github.com/enkerewpo/EmbodiedOSWorld/releases/tag/assets-v2) | 256 KB |
 
 Each is a small network with three hidden layers. It turns what the robot senses into targets for the 12 leg joints, 50 times a second. NumPy is enough to run it. The gait for the dog with the arm was trained on its own, because the arm changes the balance. The arm does not use a trained network. Its movements are calculated.
 
@@ -149,7 +149,7 @@ TIAGo has a third camera in its head. The dogs also have one there.
 
 | External camera, third person | TIAGo wrist camera |
 | --- | --- |
-| ![TIAGo beside a low table in the apartment](media/apartment-observer.jpg) | ![Cup, bowl and two cubes seen from the gripper](media/apartment-wrist.jpg) |
+| ![TIAGo beside a low table in the apartment](https://embodiedos.world/media/apartment-observer.jpg) | ![Cup, bowl and two cubes seen from the gripper](https://embodiedos.world/media/apartment-wrist.jpg) |
 
 Those two pictures use the real-time Filament renderer, which needs a GPU. On other machines the images look simpler. [Rendering](rendering.md) explains the choice.
 

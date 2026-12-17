@@ -53,7 +53,7 @@ with closing(Exporter(model, "out/drop")) as output:
 ## Use another renderer
 
 Copy the following files together. Blender replay also needs the script's
-[HDR assets](../src/embodiedosworld/render_assets/). Source licenses still apply.
+[HDR assets](https://github.com/enkerewpo/EmbodiedOSWorld/releases/tag/assets-v2), which it downloads once. Source licenses still apply.
 
 | File | Contents |
 | --- | --- |

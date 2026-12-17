@@ -50,15 +50,15 @@
   },
   "files": [
     {"path": "home.jpg",
-     "url": "https://github.com/enkerewpo/EmbodiedOSWorld/releases/download/assets/bdb5239cc46d988f5843b8a90f5043f9a51b6de45acc9d87ad2b7103ec4afc03",
+     "url": "https://github.com/enkerewpo/EmbodiedOSWorld/releases/download/assets-v2/phone-home.jpg",
      "sha256": "bdb5239cc46d988f5843b8a90f5043f9a51b6de45acc9d87ad2b7103ec4afc03",
      "license": "CC0-1.0", "author": "EmbodiedOSWorld"},
     {"path": "in_call.jpg",
-     "url": "https://github.com/enkerewpo/EmbodiedOSWorld/releases/download/assets/d83823ed384de8302e27e1da15d0419c312eecb7fead70d36f064140e845a4ac",
+     "url": "https://github.com/enkerewpo/EmbodiedOSWorld/releases/download/assets-v2/phone-in_call.jpg",
      "sha256": "d83823ed384de8302e27e1da15d0419c312eecb7fead70d36f064140e845a4ac",
      "license": "CC0-1.0", "author": "EmbodiedOSWorld"},
     {"path": "ringing.jpg",
-     "url": "https://github.com/enkerewpo/EmbodiedOSWorld/releases/download/assets/9df4fe0c3dfe36d88c7f0662090db864e2e9cb8076fbd6d1fd7322e9dd9f7866",
+     "url": "https://github.com/enkerewpo/EmbodiedOSWorld/releases/download/assets-v2/phone-ringing.jpg",
      "sha256": "9df4fe0c3dfe36d88c7f0662090db864e2e9cb8076fbd6d1fd7322e9dd9f7866",
      "license": "CC0-1.0", "author": "EmbodiedOSWorld"}
   ]

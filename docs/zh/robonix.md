@@ -17,13 +17,13 @@ Robonix 的规划器是一个编写 Python 的语言模型。它可调用函数�
 
 ## 第 1 步：在图像中定位物体 {#step-1-find-things-in-the-picture}
 
-![外部相机画面，标出了沿冰箱门、把手和瓶子取样的像素](../media/robonix-pixels.png)
+![外部相机画面，标出了沿冰箱门、把手和瓶子取样的像素](https://embodiedos.world/media/robonix-pixels.png)
 
 模型通过观察图像，在门边、把手和瓶子上选取像素。根据深度和相机标定参数，每个像素可换算为机器人附近的一个位置。使用 Python 库时调用 `picture.point(u, v)`，计算方法见[坐标系与单位](coordinates.md#cameras)。
 
 ## 第 2 步：估算形状 {#step-2-work-out-the-shapes}
 
-![俯视图，标出估算的铰链、把手和瓶子](../media/robonix-geometry.png)
+![俯视图，标出估算的铰链、把手和瓶子](https://embodiedos.world/media/robonix-geometry.png)
 
 单个像素仅对应表面上的一个点。模型综合多个点，估算铰链位置、把手位置和瓶子宽度，再根据铰链和把手规划拉门的弧形轨迹。
 

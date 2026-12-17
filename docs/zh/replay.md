@@ -43,7 +43,7 @@ with closing(Exporter(model, "out/drop")) as output:
 
 ## 使用其他渲染器 {#use-another-renderer}
 
-需将以下文件一并复制。使用 Blender 回放时，还需要脚本所用的 [HDR 素材](../../src/embodiedosworld/render_assets/)。素材原有的许可证仍然适用。
+需将以下文件一并复制。使用 Blender 回放时，还需要脚本所用的 [HDR 素材](https://github.com/enkerewpo/EmbodiedOSWorld/releases/tag/assets-v2)（首次使用时自动下载）。素材原有的许可证仍然适用。
 
 | 文件 | 内容 |
 | --- | --- |

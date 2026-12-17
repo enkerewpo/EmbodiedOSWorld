@@ -1,14 +1,23 @@
 # EmbodiedOSWorld
 
+<p>
+<a href="https://github.com/enkerewpo/EmbodiedOSWorld/stargazers"><img src="https://img.shields.io/github/stars/enkerewpo/EmbodiedOSWorld" alt="Stars"></a>
+<a href="LICENSE"><img src="https://img.shields.io/github/license/enkerewpo/EmbodiedOSWorld" alt="License"></a>
+<img src="https://img.shields.io/github/languages/top/enkerewpo/EmbodiedOSWorld" alt="Language">
+<img src="https://img.shields.io/github/languages/code-size/enkerewpo/EmbodiedOSWorld" alt="Code size">
+<img src="https://img.shields.io/github/repo-size/enkerewpo/EmbodiedOSWorld" alt="Repository size">
+<a href="https://github.com/enkerewpo/EmbodiedOSWorld/actions/workflows/quickstart.yml"><img src="https://img.shields.io/github/actions/workflow/status/enkerewpo/EmbodiedOSWorld/quickstart.yml?branch=main&label=tests" alt="Tests"></a>
+</p>
+
 [English](README.md) · 简体中文
 
 **以具备功能的积木构建街道与楼宇，由任意智能体控制机器人，从人行道进入电梯。测试过程中可变更指令、注入传感器故障。**
 
 EmbodiedOSWorld 是面向具身智能的开源仿真器和测试环境，用于测试室内外场景中控制机器人的大语言模型智能体、编程智能体、智能体操作系统以及 VLA 和 VLN 策略。它对这些系统的作用，相当于 [OSWorld](https://osworld-v1.xlang.ai/) 对计算机操作智能体的作用。
 
-<p align="center"><a href="https://embodiedos.world/zh/"><img src="docs/media/gallery/street.jpg" width="860" alt="十字路口：办公楼以剖视方式显示各楼层，周围有咖啡馆、红绿灯和树木，一台机器人位于斑马线上"></a></p>
+<p align="center"><a href="https://embodiedos.world/zh/"><img src="https://embodiedos.world/media/gallery/street.jpg" width="860" alt="十字路口：办公楼以剖视方式显示各楼层，周围有咖啡馆、红绿灯和树木，一台机器人位于斑马线上"></a></p>
 
-<p align="center"><img src="docs/media/moves.webp" width="860" alt="宇树 Go2 登上入口台阶，用背部的机械臂开门并将包裹放置在桌面；TIAGo 按下电梯按钮"></p>
+<p align="center"><img src="https://embodiedos.world/media/moves.webp" width="860" alt="宇树 Go2 登上入口台阶，用背部的机械臂开门并将包裹放置在桌面；TIAGo 按下电梯按钮"></p>
 
 - **场景与任务由用户设计。** 用户可自行设计场所，选择机器人，并写明期望的结果。图中的街道与办公楼、图书馆、工厂车间、住宅和厨房均[随仓库提供](docs/zh/scenes.md)，可作为修改或复制的起点。
 - **以[积木](docs/zh/blocks.md)构建。** 场景中的一切均为积木：杯子和瓶子、桌子和椅子、电梯、红绿灯、传送带，直至整栋楼宇。积木将物体的形状、材质、可动部件及其运行程序合为一体。可将它们写入一份简短的文本文件，也可以[导入自己的 3D 模型](docs/zh/models.md)并为其添加可动部件。无需 3D 编辑器，也无需下载大量素材。
@@ -22,11 +31,11 @@ EmbodiedOSWorld 是面向具身智能的开源仿真器和测试环境，用于�
 - **[八种机器人](docs/zh/robots.md)。** Franka Panda、UR5e、Kinova Gen3、xArm7、AgileX PiPER，移动操作机器人 PAL TIAGo，以及四足机器人宇树 Go2（单独使用，或背部加装 PiPER 机械臂）。所有机器人共用[同一套接口](docs/zh/hardware.md)。两种四足机器人经训练的步态随代码提供。
 - **任意系统均可接入。** 编程智能体、智能体操作系统、大模型以及导航和操作策略，可通过 [Python 库](docs/zh/agents.md#write-a-program)、MCP、shell、gRPC 或 [ROS 2](docs/zh/ros2.md) 接入。
 
-<p align="center"><img src="docs/media/day-night.webp" width="800" alt="街道从上午到夜晚：日影移动，窗内与招牌的灯光依次亮起，一台机器人正在过街"></p>
+<p align="center"><img src="https://embodiedos.world/media/day-night.webp" width="800" alt="街道从上午到夜晚：日影移动，窗内与招牌的灯光依次亮起，一台机器人正在过街"></p>
 
-<p align="center"><img src="docs/media/gallery/blocks-home.jpg" width="860" alt="家具和物品，各陈列在独立的底座上：沙发、桌子、椅子、冰箱、烤箱、植物、杯子、瓶子、碗和书"></p>
+<p align="center"><img src="https://embodiedos.world/media/gallery/blocks-home.jpg" width="860" alt="家具和物品，各陈列在独立的底座上：沙发、桌子、椅子、冰箱、烤箱、植物、杯子、瓶子、碗和书"></p>
 
-<p align="center"><img src="docs/media/gallery/blocks.jpg" width="860" alt="建筑、街道、门、电梯、设备和机器，各陈列在独立的底座上，另有一个空底座留给新贡献的积木"></p>
+<p align="center"><img src="https://embodiedos.world/media/gallery/blocks.jpg" width="860" alt="建筑、街道、门、电梯、设备和机器，各陈列在独立的底座上，另有一个空底座留给新贡献的积木"></p>
 
 ## 参与共建
 
@@ -38,7 +47,7 @@ EmbodiedOSWorld 是面向具身智能的开源仿真器和测试环境，用于�
 
 Claude Code、Codex、OpenCode 和 Robonix 均已在其中控制过机器人。PhyAgentOS、OM1 和 InsightOS 通过[各自的 MCP 客户端](docs/zh/connect.md#operating-systems)接入。
 
-[文档](https://embodiedos.world/zh/) · [常见问题](docs/zh/about.md) · [使用方法](docs/zh/use.md) · [代码与接口](docs/zh/code.md) · [接入系统](docs/zh/connect.md) · [观看 Robonix 收纳瓶子](docs/media/robonix.mp4) · [浏览场景](docs/zh/scenes.md)
+[文档](https://embodiedos.world/zh/) · [常见问题](docs/zh/about.md) · [使用方法](docs/zh/use.md) · [代码与接口](docs/zh/code.md) · [接入系统](docs/zh/connect.md) · [观看 Robonix 收纳瓶子](https://embodiedos.world/media/robonix.mp4) · [浏览场景](docs/zh/scenes.md)
 
 ## 快速开始
 

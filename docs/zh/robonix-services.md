@@ -88,7 +88,7 @@ sim/rviz.sh tf       # 机器人的坐标系
 
 <figure>
 
-![RViz 中的 TIAGo，标注底盘、激光雷达、躯干、机械臂、末端和相机的坐标系](../media/robonix-rviz-tf.webp)
+![RViz 中的 TIAGo，标注底盘、激光雷达、躯干、机械臂、末端和相机的坐标系](https://embodiedos.world/media/robonix-rviz-tf.webp)
 
 <figcaption>TIAGo 的坐标系</figcaption>
 </figure>
@@ -118,14 +118,14 @@ TIAGo 启动时没有地图。行驶过程中，slam_toolbox 根据激光数据�
 
 <figure>
 
-![图书馆地图，以及机器人从大厅出发，经咖啡厅、门厅和阅览室返回大厅的轨迹](../media/robonix-library.webp)
+![图书馆地图，以及机器人从大厅出发，经咖啡厅、门厅和阅览室返回大厅的轨迹](https://embodiedos.world/media/robonix-library.webp)
 
 <figcaption>室内：图书馆</figcaption>
 </figure>
 
 <figure>
 
-![街道地图，以及机器人经过人行横道和花园小径前往咖啡馆、快递柜并返回的轨迹](../media/robonix-street.webp)
+![街道地图，以及机器人经过人行横道和花园小径前往咖啡馆、快递柜并返回的轨迹](https://embodiedos.world/media/robonix-street.webp)
 
 <figcaption>室外：经人行横道和花园前往咖啡馆与快递柜，灰色为未观测区域</figcaption>
 </figure>

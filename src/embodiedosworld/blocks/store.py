@@ -1,7 +1,6 @@
 """Finds blocks by name, loads them and fetches their large files. See docs/block-spec.md."""
 import difflib
 from functools import lru_cache
-import hashlib
 import importlib.util
 import io
 import json
@@ -11,14 +10,12 @@ import re
 import tarfile
 import urllib.request
 
-from ..downloads import CACHE
+from ..downloads import CACHE, RELEASE, download
 from .block import COLORS, Block
 
 LIBRARY = Path(__file__).parent/"library"  # <category>/<name>
 ADDED = CACHE/"blocks"
 LIMIT = 1 << 20  # A block to share keeps larger files elsewhere and lists them under "files".
-# Copies of the files of accepted blocks, named by their SHA-256, for when an address stops working.
-MIRROR = "https://github.com/enkerewpo/EmbodiedOSWorld/releases/download/assets/"
 # `properties` and `actions` have the meaning of a W3C Web of Things Thing Description.
 KEYS = ("schema", "description", "author", "license", "parts", "properties", "actions", "files")
 
@@ -65,23 +62,11 @@ def _folder(kind):
                      + "'eow assets' lists all. The path of a .py file or of a folder with block.json works too")
 
 
-def fetch(entry):
-    """Download one large file of a block once, and refuse it if its SHA-256 differs."""
+def fetch(entry, block):
+    """Download one large file of a block once. The release has a copy named `<block>-<file>`, if the address is gone."""
     target = CACHE/"files"/entry["sha256"]/Path(entry["path"]).name
     if not target.is_file():
-        for url in (entry["url"], MIRROR+entry["sha256"]):
-            try:
-                with urllib.request.urlopen(urllib.request.Request(
-                        url, headers={"User-Agent": "embodiedosworld"}), timeout=60) as response:
-                    data = response.read()
-            except OSError as exc:
-                problem = f"cannot be downloaded ({exc})"
-                continue
-            if hashlib.sha256(data).hexdigest() == entry["sha256"]:
-                break
-            problem = "does not have the SHA-256 in block.json"
-        else:
-            raise ValueError(f"{entry['url']} {problem}")
+        data = download(entry["sha256"], entry["url"], f"{RELEASE}{block}-{target.name}")
         target.parent.mkdir(parents=True, exist_ok=True)
         part = target.with_suffix(f".{os.getpid()}")
         part.write_bytes(data)
@@ -137,7 +122,7 @@ def load(kind):
     if len(found) != 1:
         raise ValueError(f"{path} must define exactly one subclass of Block, not {len(found)}")
     found[0].files = local_files(folder)
-    found[0].files |= {f["path"]: fetch(f) for f in manifest(kind).get("files", []) if f["path"] not in found[0].files}
+    found[0].files |= {f["path"]: fetch(f, label) for f in manifest(kind).get("files", []) if f["path"] not in found[0].files}
     return found[0]
 
 

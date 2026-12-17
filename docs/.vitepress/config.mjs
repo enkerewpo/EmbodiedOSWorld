@@ -5,7 +5,6 @@ import { defineConfig } from 'vitepress'
 const repo = 'https://github.com/enkerewpo/EmbodiedOSWorld'
 const site = 'https://embodiedos.world'
 const base = process.env.SITE_BASE ?? '/'
-const downloads = new Set()
 
 // Every page exists in English and in Chinese: [file, English title, Chinese title].
 const menu = [
@@ -42,7 +41,6 @@ const opening = source => {
 }
 // The same page as plain Markdown, with links that also work outside the site.
 const plain = (source, zh) => source.replace(/<script[\s\S]*?<\/script>\n*/g, '').replace(/^---[\s\S]*?---\n+/, '')
-  .replace(/\]\((?:\.\.\/)*(media\/[^)]+)\)/g, `](${repo}/raw/main/docs/$1)`)
   .replace(zh ? /\]\(\.\.\/\.\.\/([^)]+)\)/g : /\]\(\.\.\/([^)]+)\)/g, `](${repo}/blob/main/$1)`)
 
 const links = (pages, zh) => pages.map(([file, ...names]) => ({ text: names[zh], link: (zh ? '/zh/' : '/') + file }))
@@ -64,7 +62,7 @@ export default defineConfig({
   head: [
     ['link', { rel: 'icon', href: base + 'mark.svg' }],
     ['meta', { property: 'og:site_name', content: 'EmbodiedOSWorld' }],
-    ['meta', { property: 'og:image', content: site + '/card.jpg' }]
+    ['meta', { property: 'og:image', content: site + '/media/card.jpg' }]
   ],
   // The preview of a link on GitHub, in forums and in chats.
   transformHead: ({ title, description, page }) => {
@@ -144,9 +142,6 @@ export default defineConfig({
             // Source links leave docs/. Keep line fragments and fail on missing files.
             const kind = statSync(file).isDirectory() ? 'tree' : 'blob'
             token.attrSet('href', `${repo}/${kind}/main/${file.slice(3)}${line ? '#' + line : ''}`)
-          } else if (file.startsWith('media/')) {
-            downloads.add(file)
-            token.attrSet('href', base + file)
           }
         }
         return render(tokens, index, options, env, ...args)
@@ -201,10 +196,13 @@ export default defineConfig({
     writeFileSync(join(outDir, 'llms.txt'), `# EmbodiedOSWorld\n\n> ${summary}\n\nSource: ${repo}\nChinese: ${site}/zh/\nEverything in one file: ${site}/llms-full.txt\nGuide for coding agents that build scenes, tasks and blocks: ${site}/AGENTS.md\n\n` +
       menu.map(([title, , list]) => `## ${title}\n\n` + list.map(([file, name]) => `- [${name}](${site}/${file}.md): ${opening(read(file))}`).join('\n')).join('\n\n') + '\n')
     writeFileSync(join(outDir, 'llms-full.txt'), pages.filter(([file]) => file !== 'api').map(([file]) => `<!-- ${site}/${file}.html -->\n\n${read(file)}`).join('\n\n'))
-    // Vite bundles inline images, but videos and plain download links need their original paths.
-    mkdirSync(join(outDir, 'media'), { recursive: true })
-    for (const file of readdirSync('media')) if (file.endsWith('.mp4')) downloads.add('media/' + file)
-    for (const file of downloads) copyFileSync(file, join(outDir, file))
+    // Vite bundles the pictures of components. Films, and pictures that GitHub shows too, keep their addresses.
+    const texts = ['../README.md', '../README.zh-CN.md', ...pages.flatMap(([file]) => [file + '.md', 'zh/' + file + '.md'])]
+    const pictures = texts.flatMap(file => [...readFileSync(file, 'utf8').matchAll(/embodiedos\.world\/media\/([\w./-]+)/g)].map(m => m[1]))
+    for (const file of new Set([...pictures, ...readdirSync('media').filter(name => name.endsWith('.mp4')), 'card.jpg'])) {
+      mkdirSync(dirname(join(outDir, 'media', file)), { recursive: true })
+      copyFileSync(join('media', file), join(outDir, 'media', file))
+    }
     for (const font of ['dm-sans', 'jetbrains-mono']) {
       copyFileSync(resolve('node_modules/@fontsource-variable', font, 'LICENSE'),
         join(outDir, font + '-LICENSE.txt'))

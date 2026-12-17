@@ -141,8 +141,8 @@ Everything in a terminal is a subcommand of `eow`, short for EmbodiedOSWorld.
 | `drivers.py` | Drive arms, grippers, wheels, head and torso |
 | `grippers.py` | Builds the models: attaches grippers, motors and cameras |
 | `finishes.py`, `tiago_finishes.py` | Colors and materials |
-| `go2.py`, `go2_gait.npz` | The walking Go2 and its trained gait |
-| `go2_piper.py`, `go2_piper_skills.py`, `go2_piper_gait.npz` | Go2 with an arm, what it can do, and its gait |
+| `go2.py` | The walking Go2 and its trained gait |
+| `go2_piper.py`, `go2_piper_skills.py` | Go2 with an arm, what it can do, and its gait |
 
 ### `author/`, the checks
 
@@ -177,7 +177,7 @@ Everything in a terminal is a subcommand of `eow`, short for EmbodiedOSWorld.
 | `lighting.py`, `ibl.py` | UsdLux scene lights and the panorama for bounced light and reflections; separate display settings |
 | `export.py` | Writes a recording as glTF |
 
-`liquid/` simulates and draws water. `render_assets/` holds small pictures and models that come with the code.
+`liquid/` simulates and draws water. Models and textures are not in Git. `downloads/` fetches them from the releases when a scene first needs them.
 
 ### Beside the package
 

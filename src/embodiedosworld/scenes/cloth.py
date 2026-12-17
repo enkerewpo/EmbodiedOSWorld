@@ -1,7 +1,8 @@
 """Settled kitchen linens. Regenerate the grids with scripts/simulate_cloth.py."""
-from pathlib import Path
 
 import numpy as np
+
+from ..downloads import pack
 
 
 def _shell(p):
@@ -29,8 +30,7 @@ def _shell(p):
 
 
 def drape(a):
-    asset = Path(__file__).parents[1]/"render_assets" / "cloth.npz"
-    with np.load(asset) as grids:
+    with np.load(pack("studio")/"cloth.npz") as grids:
         for key in ("towel", "dishcloth"):
             a.mesh(key, *_shell(grids[key]))
 

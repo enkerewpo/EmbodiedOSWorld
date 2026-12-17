@@ -188,6 +188,6 @@ The apartment, patio and indoor–outdoor scenes use models, scans and textures 
 | Lawn and soil | [Grass Ground](https://polyhaven.com/a/grass_ground), [Farm Soil](https://polyhaven.com/a/farm_soil) |
 | Daylight HDR and fallback studio HDR | [Rooitou Park](https://polyhaven.com/a/rooitou_park), [Brown Photostudio 02](https://polyhaven.com/a/brown_photostudio_02) |
 
-Our [exports](../src/embodiedosworld/render_assets/scenes) simplify the meshes and resize the textures. Architecture, colliders and task geometry are part of this project and use [Apache-2.0](../LICENSE). Robot models keep their [own licenses](robots.md#model-licenses).
+Our [exports](https://github.com/enkerewpo/EmbodiedOSWorld/releases/tag/assets-v2) simplify the meshes and resize the textures. Architecture, colliders and task geometry are part of this project and use [Apache-2.0](../LICENSE). Robot models keep their [own licenses](robots.md#model-licenses).
 
 [Day and night](author.md#day-and-night) describes scene lighting, the solar clock, runtime changes, and previews.

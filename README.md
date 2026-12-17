@@ -1,14 +1,23 @@
 # EmbodiedOSWorld
 
+<p>
+<a href="https://github.com/enkerewpo/EmbodiedOSWorld/stargazers"><img src="https://img.shields.io/github/stars/enkerewpo/EmbodiedOSWorld" alt="Stars"></a>
+<a href="LICENSE"><img src="https://img.shields.io/github/license/enkerewpo/EmbodiedOSWorld" alt="License"></a>
+<img src="https://img.shields.io/github/languages/top/enkerewpo/EmbodiedOSWorld" alt="Language">
+<img src="https://img.shields.io/github/languages/code-size/enkerewpo/EmbodiedOSWorld" alt="Code size">
+<img src="https://img.shields.io/github/repo-size/enkerewpo/EmbodiedOSWorld" alt="Repository size">
+<a href="https://github.com/enkerewpo/EmbodiedOSWorld/actions/workflows/quickstart.yml"><img src="https://img.shields.io/github/actions/workflow/status/enkerewpo/EmbodiedOSWorld/quickstart.yml?branch=main&label=tests" alt="Tests"></a>
+</p>
+
 English · [简体中文](README.zh-CN.md)
 
 **Build streets and buildings from blocks that work. Let any agent drive a robot from the sidewalk into the elevator. Change its orders and break its sensors on the way.**
 
 EmbodiedOSWorld is an open-source simulator and benchmark environment for embodied AI. It tests LLM agents, coding agents, agentic operating systems, VLA and VLN policies that control robots, indoors and outdoors. It does for them what [OSWorld](https://osworld-v1.xlang.ai/) does for computer-use agents.
 
-<p align="center"><a href="https://embodiedos.world/"><img src="docs/media/gallery/street.jpg" width="860" alt="An intersection with an office cut open to show its floors, a café, traffic lights, trees and a robot on the crosswalk"></a></p>
+<p align="center"><a href="https://embodiedos.world/"><img src="https://embodiedos.world/media/gallery/street.jpg" width="860" alt="An intersection with an office cut open to show its floors, a café, traffic lights, trees and a robot on the crosswalk"></a></p>
 
-<p align="center"><img src="docs/media/moves.webp" width="860" alt="Unitree Go2 climbs the entrance steps, opens a door with an arm on its back and sets a parcel on a desk; TIAGo presses the elevator button"></p>
+<p align="center"><img src="https://embodiedos.world/media/moves.webp" width="860" alt="Unitree Go2 climbs the entrance steps, opens a door with an arm on its back and sets a parcel on a desk; TIAGo presses the elevator button"></p>
 
 - **The scenes and tasks are yours.** Design any place, choose the robot and write down the result you want. The street with its office, the library, the factory floor, the homes and the kitchens in the pictures all [come with the repository](docs/scenes.md), as starting points to change or copy from.
 - **Build with [blocks](docs/blocks.md).** Everything in a scene is a block: cups and bottles, tables and chairs, elevators, traffic lights, conveyors, whole buildings. A block joins the shape of a thing, its materials, its moving parts and the program that runs it. Write them into a short text file, or [bring your own 3D model](docs/models.md) and give it parts that move. No 3D editor and no huge download.
@@ -22,11 +31,11 @@ EmbodiedOSWorld is an open-source simulator and benchmark environment for embodi
 - **[Eight robots](docs/robots.md).** Franka Panda, UR5e, Kinova Gen3, xArm7, AgileX PiPER, the mobile manipulator PAL TIAGo and the robot dog Unitree Go2, alone or with a PiPER arm on its back. [One interface](docs/hardware.md) for all of them. The trained gaits of both dogs come with the code.
 - **Any system can connect.** Coding agents, agentic operating systems, large models, and navigation and manipulation policies, through [a Python library](docs/agents.md#write-a-program), MCP, a shell, gRPC or [ROS 2](docs/ros2.md).
 
-<p align="center"><img src="docs/media/day-night.webp" width="800" alt="The street from morning until night: the sun moves on, the windows and signs light up, a robot crosses"></p>
+<p align="center"><img src="https://embodiedos.world/media/day-night.webp" width="800" alt="The street from morning until night: the sun moves on, the windows and signs light up, a robot crosses"></p>
 
-<p align="center"><img src="docs/media/gallery/blocks-home.jpg" width="860" alt="Furniture and objects, each on its own plinth: sofas, tables, chairs, fridge, oven, plants, cups, bottles, bowls and books"></p>
+<p align="center"><img src="https://embodiedos.world/media/gallery/blocks-home.jpg" width="860" alt="Furniture and objects, each on its own plinth: sofas, tables, chairs, fridge, oven, plants, cups, bottles, bowls and books"></p>
 
-<p align="center"><img src="docs/media/gallery/blocks.jpg" width="860" alt="Buildings, streets, doors, elevators, devices and machines, each on its own plinth, and one empty plinth for yours"></p>
+<p align="center"><img src="https://embodiedos.world/media/gallery/blocks.jpg" width="860" alt="Buildings, streets, doors, elevators, devices and machines, each on its own plinth, and one empty plinth for yours"></p>
 
 ## Build it with us
 
@@ -38,7 +47,7 @@ One open world in which any robot system can be tested as a whole, before it mee
 
 Claude Code, Codex, OpenCode and Robonix have driven robots in it. PhyAgentOS, OM1 and InsightOS connect through [their own MCP clients](docs/connect.md#operating-systems).
 
-[Documentation](https://embodiedos.world/) · [Questions and answers](docs/about.md) · [How to use it](docs/use.md) · [The code and its interfaces](docs/code.md) · [Connect a system](docs/connect.md) · [Watch Robonix stow a bottle](docs/media/robonix.mp4) · [Explore the scenes](docs/scenes.md)
+[Documentation](https://embodiedos.world/) · [Questions and answers](docs/about.md) · [How to use it](docs/use.md) · [The code and its interfaces](docs/code.md) · [Connect a system](docs/connect.md) · [Watch Robonix stow a bottle](https://embodiedos.world/media/robonix.mp4) · [Explore the scenes](docs/scenes.md)
 
 ## Quick start
 

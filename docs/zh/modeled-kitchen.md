@@ -51,6 +51,6 @@ uv run python -m scripts.export_modeled out/modeled/fixtures.xml \
 
 参考图像需要在 `PATH` 中安装带有 Cycles 和 AgX 的 Blender **4.0.2**，并将 `OIDN_LIBRARY` 设为 Open Image Denoise 2.3.0 共享库的路径。参考图像默认使用 CPU。Cycles 使用 AgX 和 24 mm 的垂直片门，SDK 相机保持各自的针孔标定。
 
-[表面贴图](../../src/embodiedosworld/rendering/patina.py)使用固定的随机种子。[食品素材](../../src/embodiedosworld/render_assets/pantry)改编自 Poly Haven 的 [Croissant](https://polyhaven.com/a/croissant)、[Lemon](https://polyhaven.com/a/lemon) 和 [Food Apple 01](https://polyhaven.com/a/food_apple_01)（[CC0](https://polyhaven.com/license)），已转换为 Z 轴朝上，使用 MuJoCo 法线和 512 像素的 JPEG 贴图。另见[木材与天空](rendering.md#assets)以及 [RoboCasa 署名](kitchen-assets.md)。
+[表面贴图](../../src/embodiedosworld/rendering/patina.py)使用固定的随机种子。[食品素材](https://github.com/enkerewpo/EmbodiedOSWorld/releases/tag/assets-v2)改编自 Poly Haven 的 [Croissant](https://polyhaven.com/a/croissant)、[Lemon](https://polyhaven.com/a/lemon) 和 [Food Apple 01](https://polyhaven.com/a/food_apple_01)（[CC0](https://polyhaven.com/license)），已转换为 Z 轴朝上，使用 MuJoCo 法线和 512 像素的 JPEG 贴图。另见[木材与天空](rendering.md#assets)以及 [RoboCasa 署名](kitchen-assets.md)。
 
 录制[高清演示](showcase.md)的命令为 `python scripts/showcase.py --robot panda --task pick --kitchen modeled --hd --output out/pick`。

@@ -2,8 +2,8 @@
 import numpy as np
 from PIL import Image
 
+from ..downloads import pack
 from ..scenes.materials import FINISH, MAPS
-from .studio import ASSETS
 
 # Higher daylight angle through the east sash. At the sill this reaches
 # the floor 1.25 m inside the room. The garden is a separate backdrop.
@@ -40,7 +40,7 @@ def maps(images):
     relief("riven", cloud+.07*fine-2*(edge < 2), .14)
     relief("glaze", noise(22)+.2*noise(96)+.018*fine, .29)
     # Cross-grain pores and long rays from the bundled CC0 oak photograph.
-    wood = np.asarray(Image.open(ASSETS/"wood_table_001_diff_1k.jpg").convert("L"), dtype="f")
+    wood = np.asarray(Image.open(pack("studio")/"wood_table_001_diff_1k.jpg").convert("L"), dtype="f")
     grain = (wood-wood.mean())/wood.std()
     store("veneer", 212+14*grain+9*noise(33, 3))
     relief("pores", grain, .052)

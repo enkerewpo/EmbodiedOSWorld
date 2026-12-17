@@ -13,7 +13,7 @@
 
 | Filament | Cycles |
 | --- | --- |
-| ![建模厨房中的 TIAGo，实时绘制](../media/modeled-kitchen.jpg) | ![同一个厨房，路径追踪](../media/gallery/modeled.jpg) |
+| ![建模厨房中的 TIAGo，实时绘制](https://embodiedos.world/media/modeled-kitchen.jpg) | ![同一个厨房，路径追踪](https://embodiedos.world/media/gallery/modeled.jpg) |
 
 在 Python 中拍摄图像的方法如下。
 

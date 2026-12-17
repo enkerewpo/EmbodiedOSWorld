@@ -13,3 +13,16 @@ docs/node_modules/
 docs/.vitepress/cache/
 docs/api.md
 docs/zh/api.md
+
+# Models, textures, pictures and films are in the releases, see scripts/pack_assets.py
+*.zip
+*.mp4
+*.webp
+*.jpg
+*.png
+*.hdr
+*.exr
+*.npz
+*.glb
+*.bin
+docs/media/.packs.json

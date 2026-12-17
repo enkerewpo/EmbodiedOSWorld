@@ -3,13 +3,12 @@
 The gait in go2_gait.npz was trained for this project with reinforcement learning on stairs of many sizes. It knows the
 height of the ground around the robot, so it places its feet on the steps instead of feeling for them.
 """
-from pathlib import Path
 
 import mujoco as mj
 import numpy as np
 
 from .. import interfaces
-from ..downloads import robot_file
+from ..downloads import pack, robot_file
 
 # The values the gait was trained with. Every leg has a hip, a thigh and a calf joint.
 JOINTS = [f"{leg}_{part}" for leg in ("FL", "FR", "RL", "RR") for part in ("hip", "thigh", "calf")]
@@ -53,7 +52,7 @@ class Legs(interfaces.BaseDriver):
         self._q = [m.joint(n+"_joint").qposadr[0] for n in JOINTS]
         self._v = [m.joint(n+"_joint").dofadr[0] for n in JOINTS]
         self._ctrl = [m.actuator(n).id for n in JOINTS]
-        with np.load(Path(__file__).with_name(self.gait)) as gait:
+        with np.load(pack("gaits")/self.gait) as gait:
             self._mean, self._spread = gait["mean"], gait["scale"]
             self._layers = [(gait[f"w{i}"], gait[f"b{i}"]) for i in range(4)]
         self._action, self._stride, self._tick = np.zeros(12), 0., 0

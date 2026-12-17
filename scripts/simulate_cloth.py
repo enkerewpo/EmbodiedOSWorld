@@ -4,12 +4,12 @@ The cloth starts gathered by hand. Position-based dynamics then relaxes it
 under gravity on the countertop, with static friction on horizontal contacts.
 Only the settled midsurfaces ship with the scene.
 """
-from pathlib import Path
-
 import numpy as np
 from scipy.ndimage import zoom
 
-ASSET = Path(__file__).resolve().parents[1] / "src/embodiedosworld/render_assets/cloth.npz"
+from embodiedosworld.downloads import pack
+
+ASSET = pack("studio")/"cloth.npz"  # Publish it with scripts/pack_assets.py.
 STEP = .009
 EDGE, TOP = .803, .9
 RADIUS = .00165

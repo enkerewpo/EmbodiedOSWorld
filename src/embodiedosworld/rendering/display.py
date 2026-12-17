@@ -5,14 +5,16 @@ Exposure is applied to HDR before the transform. Both portable native kernels
 and OVRTX return linear radiance to this common output stage.
 """
 from functools import cache
-from pathlib import Path
+
 import numpy as np
+
+from ..downloads import pack
 
 
 @cache
 def _lut(look):
     name = "high" if look == "AgX - High Contrast" else "medium-high"
-    return np.load(Path(__file__).parents[1]/"render_assets"/f"agx-{name}.npz")["rgb"]
+    return np.load(pack("studio")/f"agx-{name}.npz")["rgb"]
 
 
 # K=12.5 reflected-meter calibration with the standard 1.2 saturation factor.

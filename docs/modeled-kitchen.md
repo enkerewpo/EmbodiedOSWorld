@@ -73,7 +73,7 @@ Reference pictures use the CPU by default.
 Cycles uses AgX and a 24 mm vertical gate. SDK cameras keep their pinhole calibration.
 
 [Surface maps](../src/embodiedosworld/rendering/patina.py) use a fixed seed.
-The [pantry](../src/embodiedosworld/render_assets/pantry) adapts Poly Haven
+The [pantry](https://github.com/enkerewpo/EmbodiedOSWorld/releases/tag/assets-v2) adapts Poly Haven
 [Croissant](https://polyhaven.com/a/croissant), [Lemon](https://polyhaven.com/a/lemon)
 and [Food Apple 01](https://polyhaven.com/a/food_apple_01)
 ([CC0](https://polyhaven.com/license)) to Z-up with MuJoCo normals and

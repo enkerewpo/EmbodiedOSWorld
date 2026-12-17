@@ -24,12 +24,13 @@ def _studio(scene):
     import bpy
     from mathutils import Vector
 
-    assets = Path(__file__).resolve().parents[1] / "src/embodiedosworld/render_assets"
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+    from embodiedosworld.downloads import pack
     world = scene.world = bpy.data.worlds.new("Studio")
     world.use_nodes = True
     nodes = world.node_tree.nodes
     env = nodes.new("ShaderNodeTexEnvironment")
-    env.image = bpy.data.images.load(str(assets / "brown_photostudio_02_1k.hdr"))
+    env.image = bpy.data.images.load(str(pack("studio") / "brown_photostudio_02_1k.hdr"))
     world.node_tree.links.new(env.outputs[0], nodes["Background"].inputs[0])
     nodes["Background"].inputs[1].default_value = .41
     scene.view_settings.exposure = -.65

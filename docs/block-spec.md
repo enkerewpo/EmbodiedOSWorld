@@ -95,7 +95,7 @@ On Hugging Face, write the commit and not `main`, because `main` changes. Links 
 
 **An address is for ever.** Never replace a file at an address that a block lists. Upload the new one beside it and change `url` and `sha256`.
 
-When a block is accepted here, a maintainer also stores each of its files in this project's [`assets` release](https://github.com/enkerewpo/EmbodiedOSWorld/releases/tag/assets), under its checksum. If the first address stops working, the copy is used.
+When a block is accepted here, a maintainer also stores each of its files in this project's [`assets-v2` release](https://github.com/enkerewpo/EmbodiedOSWorld/releases/tag/assets-v2), as `<block>-<file>`. If the first address stops working, the copy is used.
 
 ### What they look like
 

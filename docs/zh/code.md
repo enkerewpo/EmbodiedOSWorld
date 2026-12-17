@@ -141,8 +141,8 @@ class Bell(Block):
 | `drivers.py` | 驱动机械臂、夹爪、轮子、头部和躯干 |
 | `grippers.py` | 构建模型：安装夹爪、电机和相机 |
 | `finishes.py`、`tiago_finishes.py` | 颜色和材质 |
-| `go2.py`、`go2_gait.npz` | 可行走的 Go2，以及训练得到的步态 |
-| `go2_piper.py`、`go2_piper_skills.py`、`go2_piper_gait.npz` | 带机械臂的 Go2、其可执行的动作及其步态 |
+| `go2.py` | 可行走的 Go2，以及训练得到的步态 |
+| `go2_piper.py`、`go2_piper_skills.py` | 带机械臂的 Go2、其可执行的动作及其步态 |
 
 ### `author/`，检查工具 {#author}
 
@@ -177,7 +177,7 @@ class Bell(Block):
 | `lighting.py`、`ibl.py` | UsdLux 场景光源、用于间接光照和反射的全景图，以及独立的显示设置 |
 | `export.py` | 把记录写成 glTF |
 
-`liquid/` 模拟并绘制水。`render_assets/` 存放随代码提供的小型图片和模型。
+`liquid/` 模拟并绘制水。模型和贴图不存入 Git，由 `downloads/` 在场景首次需要时从 release 下载。
 
 ### 软件包之外的目录 {#beside-the-package}
 

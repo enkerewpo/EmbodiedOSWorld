@@ -61,11 +61,11 @@
      "sha256": "91e4310863002228003d100be83e0524832e532d05f27ef8ed62675b116f0bd1",
      "license": "CC0-1.0", "author": "Poly Haven"},
     {"path": "menu.jpg",
-     "url": "https://github.com/enkerewpo/EmbodiedOSWorld/releases/download/assets/056bbc04d620220510bf3cc8552637fb92d47f51322ca11a789c525ff919fb7e",
+     "url": "https://github.com/enkerewpo/EmbodiedOSWorld/releases/download/assets-v2/cafe-menu.jpg",
      "sha256": "056bbc04d620220510bf3cc8552637fb92d47f51322ca11a789c525ff919fb7e",
      "license": "CC0-1.0", "author": "EmbodiedOSWorld"},
     {"path": "sign.jpg",
-     "url": "https://github.com/enkerewpo/EmbodiedOSWorld/releases/download/assets/63a1c67e3ab9f569d6465ce2ed8afddf9e5e0a8d6424e17881f6fbf743b9696e",
+     "url": "https://github.com/enkerewpo/EmbodiedOSWorld/releases/download/assets-v2/cafe-sign.jpg",
      "sha256": "63a1c67e3ab9f569d6465ce2ed8afddf9e5e0a8d6424e17881f6fbf743b9696e",
      "license": "CC0-1.0", "author": "EmbodiedOSWorld"}
   ]

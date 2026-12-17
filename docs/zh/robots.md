@@ -91,7 +91,7 @@ with Robot("go2", scene="examples/street/scene.json",
 uv run python examples/street/go2_stairs.py
 ```
 
-该步态由项目自行训练，训练使用多种尺寸的楼梯，台阶高度最高约 20 cm。[权重](#gait-weights)随代码一并提供。步态从仿真器读取机器狗周围地面的高度，真实机器人需要深度相机或激光雷达才能获得这一信息。行走速度应为 0.3 至 0.8 m/s。
+该步态由项目自行训练，训练使用多种尺寸的楼梯，台阶高度最高约 20 cm。[权重](#gait-weights)在首次使用时自动下载。步态从仿真器读取机器狗周围地面的高度，真实机器人需要深度相机或激光雷达才能获得这一信息。行走速度应为 0.3 至 0.8 m/s。
 
 ## 宇树 Go2 + AgileX PiPER {#with-an-arm}
 
@@ -132,12 +132,12 @@ uv run python examples/street/go2_delivery.py
 
 ## 步态权重 {#gait-weights}
 
-两个权重文件均位于代码仓库中，无需另行下载。每种机器人自动加载各自的文件。
+两个权重文件在首次使用时自动下载。每种机器人加载各自的文件。
 
 | 机器人 | 权重文件 | 大小 |
 | --- | --- | ---: |
-| Go2 | [`go2_gait.npz`](https://github.com/enkerewpo/EmbodiedOSWorld/blob/main/src/embodiedosworld/robots/go2_gait.npz) | 249 KB |
-| Go2 + PiPER | [`go2_piper_gait.npz`](https://github.com/enkerewpo/EmbodiedOSWorld/blob/main/src/embodiedosworld/robots/go2_piper_gait.npz) | 256 KB |
+| Go2 | [`go2_gait.npz`](https://github.com/enkerewpo/EmbodiedOSWorld/releases/tag/assets-v2) | 249 KB |
+| Go2 + PiPER | [`go2_piper_gait.npz`](https://github.com/enkerewpo/EmbodiedOSWorld/releases/tag/assets-v2) | 256 KB |
 
 每个文件是一个含三个隐藏层的小型网络，以每秒 50 次的频率，将机器人感知到的数据转换为 12 个腿部关节的目标位置，使用 NumPy 即可运行。机械臂会改变重心，因此带机械臂的步态单独训练。机械臂本身不使用训练得到的网络，其动作由程序计算得出。
 
@@ -149,7 +149,7 @@ TIAGo 的头部还有第三个相机，机器狗的头部也有一个。
 
 | 外部相机，第三人称视角 | TIAGo 腕部相机 |
 | --- | --- |
-| ![公寓中，TIAGo 位于矮桌旁](../media/apartment-observer.jpg) | ![从夹爪处看到的杯子、碗和两个方块](../media/apartment-wrist.jpg) |
+| ![公寓中，TIAGo 位于矮桌旁](https://embodiedos.world/media/apartment-observer.jpg) | ![从夹爪处看到的杯子、碗和两个方块](https://embodiedos.world/media/apartment-wrist.jpg) |
 
 这两张图使用实时渲染器 Filament 生成，需要 GPU。在其他机器上，画面较为简单。渲染器的选择见[渲染](rendering.md)。
 

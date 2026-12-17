@@ -8,6 +8,8 @@ from pathlib import Path
 import mujoco as mj
 import numpy as np
 
+from ..downloads import pack
+
 
 _G = mj.mjtGeom
 
@@ -214,7 +216,7 @@ class _Scene:
         if tex in self.textures:
             return self.textures[tex]
         if isinstance(tex, str):
-            asset = Path(__file__).parents[1] / "render_assets" / f"wood_table_001_{tex}_1k.jpg"
+            asset = pack("studio") / f"wood_table_001_{tex}_1k.jpg"
             uri = "data:image/jpeg;base64," + base64.b64encode(asset.read_bytes()).decode()
         else:
             png = io.BytesIO()

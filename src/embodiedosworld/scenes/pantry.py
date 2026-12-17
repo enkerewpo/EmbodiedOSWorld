@@ -1,11 +1,11 @@
 """Small CC0 food models. Source buffer layouts and attribution in modeled-kitchen.md."""
 from math import sin, cos
-from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
-ROOT = Path(__file__).parents[1]/"render_assets"/"pantry"
+from ..downloads import pack
+
 COUNTS = {"croissant": 1031, "food_apple_01": 4019, "lemon": 2231}
 
 
@@ -17,7 +17,7 @@ def breakfast(a):
                             ("food_apple_01", .143, 1.081, .43),
                             ("lemon", .183, .979, -.71)):
         # glTF streams: position, normal, UV and uint16 triangle indices.
-        data = (ROOT/(key+".bin")).read_bytes()
+        data = (pack("pantry")/(key+".bin")).read_bytes()
         n = COUNTS[key]
         xyz = np.frombuffer(data, "<f4", n*3).reshape(n, 3)
         uv = np.frombuffer(data, "<f4", n*2, 24*n).reshape(n, 2)
@@ -37,5 +37,5 @@ def breakfast(a):
 def scanned(part, images, key):
     for role, channel in (("color", "diff"), ("normal", "nor_gl")):
         name = key+"_"+channel
-        images[name] = np.asarray(Image.open(ROOT/(name+".jpg")).convert("RGB"))
+        images[name] = np.asarray(Image.open(pack("pantry")/(name+".jpg")).convert("RGB"))
         part.maps[role] = name

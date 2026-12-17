@@ -5,6 +5,7 @@ import mujoco as mj
 import numpy as np
 
 from .. import SCENES
+from ..downloads import pack
 from ..robots import finishes
 from .assembly import Assembly
 from .furniture import material, model, planter, proxy
@@ -275,9 +276,8 @@ def _lounge(a):
 
 def _cloth(a, x, y, z):
     from .cloth import _shell
-    from .furniture import ROOT
 
-    with np.load(ROOT.parent/"cloth.npz") as data:
+    with np.load(pack("studio")/"cloth.npz") as data:
         a.mesh("dishcloth", *_shell(data["dishcloth"] + [x-1.69, y-.976, z-.90]))
 
 

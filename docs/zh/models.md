@@ -13,7 +13,7 @@
 | 通过 `eow add` 安装的积木 | `~/.cache/embodiedosworld/blocks` |
 | 机器人 | `third_party/menagerie` |
 | 厨房模型和贴图 | `third_party/kitchen` |
-| 内置房间使用的图片和扫描模型 | [`src/embodiedosworld/render_assets`](../../src/embodiedosworld/render_assets) |
+| 内置房间使用的图片和扫描模型 | `~/.cache/embodiedosworld/packs`，来自 [release](https://github.com/enkerewpo/EmbodiedOSWorld/releases/tag/assets-v2) |
 
 如需将缓存、机器人文件或厨房文件存放到其他文件夹，可分别设置 `EMBODIEDOSWORLD_CACHE`、`EMBODIEDOSWORLD_ASSETS` 或 `EMBODIEDOSWORLD_KITCHEN`。
 

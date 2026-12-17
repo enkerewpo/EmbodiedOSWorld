@@ -46,7 +46,7 @@ The first one contains lavapipe, a Vulkan driver that runs on the CPU. Without i
 
 ## Choose a level {#levels}
 
-![The same kitchen drawn by fast, quality and Cycles](media/render-levels.jpg)
+![The same kitchen drawn by fast, quality and Cycles](https://embodiedos.world/media/render-levels.jpg)
 
 | Level | Use it for | Avoid it when |
 | --- | --- | --- |
@@ -127,7 +127,7 @@ Check `rgb`, `depth`, `profile`, `filament_device` and `classic_device`. Filamen
 | Vulkan RT | Not tested on a GPU | Uses the same method as Metal RT, but the shader has not been compiled or run yet. |
 | OVRTX | GeForce RTX 2060, Linux | Draws the tabletop, the apartment and the modeled kitchen, with textures and glass. In its real-time mode, a 640 × 480 picture takes about 0.1 s. In path tracing mode it takes 5 to 9 s. |
 
-![The tabletop and the apartment in Cycles, Metal RT and OVRTX](media/ray-tracing.jpg)
+![The tabletop and the apartment in Cycles, Metal RT and OVRTX](https://embodiedos.world/media/ray-tracing.jpg)
 
 From left to right: Cycles as the reference, Metal RT, and OVRTX in path tracing mode. All three read the same UsdLux lights and use the same camera and scene state.
 

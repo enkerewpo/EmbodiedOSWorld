@@ -13,7 +13,7 @@ The renderer changes images, not physics. See [which level to choose](render-pro
 
 | Filament | Cycles |
 | --- | --- |
-| ![TIAGo in the modeled kitchen, drawn in real time](media/modeled-kitchen.jpg) | ![The same kitchen, path traced](media/gallery/modeled.jpg) |
+| ![TIAGo in the modeled kitchen, drawn in real time](https://embodiedos.world/media/modeled-kitchen.jpg) | ![The same kitchen, path traced](https://embodiedos.world/media/gallery/modeled.jpg) |
 
 From Python, take a picture like this.
 

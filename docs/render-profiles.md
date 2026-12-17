@@ -80,6 +80,16 @@ The profile `gpu-fast` selects `fast`, and `gpu-pbr` selects `quality`. The sett
 
 ### How fast it is
 
+The tables on this page and in [How fast it runs](rendering.md#speed) come from these computers:
+
+| Computer | Processor | Graphics | Memory | System |
+| --- | --- | --- | --- | --- |
+| Apple M3 | MacBook Air, 8 cores | Built in, 10 cores, Metal | 16 GB, shared | macOS 27 |
+| GeForce RTX 2060 | AMD Ryzen 5 7600X, 6 cores | 6 GB, Vulkan, driver 580.95.05 | 32 GB | Debian 13 |
+| DGX Spark | GB10, 20 cores | Built in, Vulkan, driver 580.196.07 | 128 GB, shared | Ubuntu 24.04 |
+
+Franka Panda is the robot in the tabletop, kitchen and apartment, TIAGo in the library and on the street.
+
 One set is color and depth from both cameras of the robot at 640 × 480. The table shows measured sets per second. All computers used their GPU, also for `classic`.
 
 | Computer | Level | Tabletop | Modeled kitchen | Apartment | Library | Street and office |
@@ -100,7 +110,7 @@ A robot camera usually needs 10 to 30 sets per second. The result depends on the
 EOW_RENDERER=filament EOW_RENDER_QUALITY=fast uv run python -m scripts.measure_speed --rgbd
 ```
 
-The first picture takes 2 s on the tabletop and up to 20 s on the street, because the textures move to the GPU and the program calculates the light in the room. On a Mac, choose `fast` rather than `classic` for large scenes.
+The first picture takes longer, because the program builds the shapes, calculates the light in the room and moves the textures to the GPU. With Filament at `quality`, the street takes about 20 s on the Apple M3 and on the computer with the GeForce RTX 2060, and the library 7 s on the Apple M3. On a Mac, choose `fast` rather than `classic` for large scenes.
 
 ## Check what ran
 

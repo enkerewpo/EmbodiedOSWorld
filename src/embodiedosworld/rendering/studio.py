@@ -301,26 +301,27 @@ def _bevel(mesh, radius, *, preserve_outline=False):
     half = np.ptp(p, axis=0)/2
     center = p.min(axis=0)+half
     core = half-min(radius, .4*half.min())
-    grids, normals, coords, triangles = [], [], [], []
-    for side in range(6):
-        a, b, _, d = p[4*side:4*side+4]
-        u, v, _, t = uv[4*side:4*side+4]
-        cuts = []
-        for edge in (b-a, d-a):
-            k = abs(edge).argmax()
-            margin = .5*(1-core[k]/half[k])
-            cuts.append([0, margin, 1-margin, 1])
-        x, y = [z.reshape(-1, 1) for z in np.meshgrid(*cuts)]
-        raw = a+x*(b-a)+y*(d-a)
-        nearest = np.clip(raw-center, -core, core)+center
-        normal = raw-nearest
-        normal /= np.linalg.norm(normal, axis=1, keepdims=True)
-        grids.append(raw if preserve_outline else nearest + normal*(half-core))
-        normals.append(normal)
-        coords.append(u+x*(v-u)+y*(t-u))
-        for j in (0, 1, 2, 4, 5, 6, 8, 9, 10):
-            triangles.append(np.array([[0, 1, 5], [0, 5, 4]])+j+16*side)
-    return tuple(np.vstack(a) for a in (grids, normals, coords, triangles))
+    # Four corners for each of the six sides, and a grid of four by four points on each.
+    a, b, _, d = np.moveaxis(p[:24].reshape(6, 4, 3), 1, 0)
+    u, v, _, t = np.moveaxis(uv[:24].reshape(6, 4, 2), 1, 0)
+    cuts = []
+    for edge in (b-a, d-a):
+        k = abs(edge).argmax(axis=1)
+        margin = .5*(1-core[k]/half[k])
+        cuts.append(np.stack([np.zeros(6), margin, 1-margin, np.ones(6)], axis=1))
+    x = np.tile(cuts[0], 4)[..., None]
+    y = np.repeat(cuts[1], 4, axis=1)[..., None]
+    a, b, d, u, v, t = (corner[:, None] for corner in (a, b, d, u, v, t))
+    raw = (a+x*(b-a)+y*(d-a)).reshape(-1, 3)
+    nearest = np.clip(raw-center, -core, core)+center
+    normal = raw-nearest
+    normal /= np.linalg.norm(normal, axis=1, keepdims=True)
+    grid = raw if preserve_outline else nearest + normal*(half-core)
+    return grid, normal, (u+x*(v-u)+y*(t-u)).reshape(-1, 2), _BEVEL_FACES.copy()
+
+
+_BEVEL_FACES = np.vstack([np.array([[0, 1, 5], [0, 5, 4]])+j+16*side
+                          for side in range(6) for j in (0, 1, 2, 4, 5, 6, 8, 9, 10)])
 
 
 def detail(draws, images, model=None):

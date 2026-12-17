@@ -80,6 +80,16 @@ EOW_RENDERER=filament EOW_RENDER_QUALITY=fast ./quickstart        # 或 quality
 
 ### 渲染速度
 
+本页和[运行速度](rendering.md#speed)中的数据在以下计算机上测得：
+
+| 计算机 | 处理器 | 显卡 | 内存 | 系统 |
+| --- | --- | --- | --- | --- |
+| Apple M3 | MacBook Air，8 核 | 集成，10 核，Metal | 16 GB，共享 | macOS 27 |
+| GeForce RTX 2060 | AMD Ryzen 5 7600X，6 核 | 6 GB，Vulkan，驱动 580.95.05 | 32 GB | Debian 13 |
+| DGX Spark | GB10，20 核 | 集成，Vulkan，驱动 580.196.07 | 128 GB，共享 | Ubuntu 24.04 |
+
+桌面、厨房和公寓场景使用 Franka Panda，图书馆和街道场景使用 TIAGo。
+
 一组图像包含机器人两个相机在 640 × 480 分辨率下的彩色图与深度图。下表为实测的每秒组数，各计算机均使用 GPU，`classic` 亦然。
 
 | 计算机 | 档位 | 桌面 | 建模厨房 | 公寓 | 图书馆 | 街道与办公楼 |
@@ -100,7 +110,7 @@ EOW_RENDERER=filament EOW_RENDER_QUALITY=fast ./quickstart        # 或 quality
 EOW_RENDERER=filament EOW_RENDER_QUALITY=fast uv run python -m scripts.measure_speed --rgbd
 ```
 
-首帧需要将纹理传输至 GPU 并计算室内光照，桌面场景约需 2 秒，街道场景最长约需 20 秒。在 Mac 上运行大型场景时，建议选择 `fast`，而不是 `classic`。
+首帧耗时较长，因为程序需要生成几何形状、计算室内光照，并将纹理传输至 GPU。使用 Filament 的 `quality` 档时，街道场景在 Apple M3 和配备 GeForce RTX 2060 的计算机上约需 20 秒，图书馆场景在 Apple M3 上约需 7 秒。在 Mac 上运行大型场景时，建议选择 `fast`，而不是 `classic`。
 
 ## 确认实际渲染器 {#check-what-ran}
 

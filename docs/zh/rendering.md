@@ -72,9 +72,9 @@ MUJOCO_GL=egl EGL_PLATFORM=surfaceless \
 
 这是实时光栅化 PBR，并非 Isaac Sim RTX 或路径追踪。仅在 RGB 中出现的装饰，以及反射、玻璃和液体近似，都可能与深度不一致。用于验证实机迁移前，应与相同位姿的实拍或路径追踪结果做对照。
 
-街景的第一张图像需要几秒，因为贴图需先传输到 GPU。天空图像大小为 6.5 MB，仅下载一次。
+大型场景的第一张图像[耗时较长](#speed)。天空图像大小为 6.5 MB，仅下载一次。
 
-`./quickstart` 使用 Classic 渲染器，以便在所有平台上运行。在命令前添加 `EOW_RENDERER=filament`，可使用贴图和阴影运行同一项测试。
+`./quickstart` 检测到 GPU 时使用 Filament，否则使用 Classic 渲染器。在命令前添加 `EOW_RENDERER=classic`，可指定使用 Classic 渲染器。
 
 在 Mac 上，macOS 仅允许主线程打开 GPU。`eow serve`、`eow mcp` 和 Python 库已处理这一限制。如果用户自己的程序在主线程被阻塞时从其他线程绘制，EmbodiedOSWorld 会记录警告，并改用 Classic 渲染器绘制。
 
@@ -91,7 +91,7 @@ EOW_RENDERER=filament uv run pytest -q tests/test_render.py
 
 ## 运行速度 {#speed}
 
-下表为预热后单个外部相机每秒生成的 640 × 480 RGB 图像数（Filament 档位为 `quality`），并非完整 RGB-D 测试的帧率。
+下表为预热后单个外部相机每秒生成的 640 × 480 RGB 图像数（Filament 档位为 `quality`），并非完整 RGB-D 测试的帧率。Mac 为配备 M3 和 16 GB 内存的 MacBook Air，GB10 为 DGX Spark，详见[完整配置](render-profiles.md#渲染速度)。
 
 | 场景 | Mac M3，Filament | Mac M3，Classic | NVIDIA GB10，Filament |
 | --- | --- | --- | --- |
@@ -104,7 +104,7 @@ EOW_RENDERER=filament uv run pytest -q tests/test_render.py
 | 图书馆 | 101 | 36 | 157 |
 | 街道与办公楼 | 39 | 7 | 64 |
 
-第一张图像耗时较长，因为网格和贴图需先传输到 GPU。在 Mac 上，街道场景需 12 秒，其他场景不超过 5 秒。此后物理仿真所占时间较少：在 Mac 上，街道场景的运行速度为实时的 3 倍，桌面场景为 60 倍。
+第一张图像耗时较长，因为程序需要生成几何形状，并将网格和贴图传输到 GPU。在该 Mac 上使用 Filament 的 `quality` 档时，街道场景约需 20 秒，图书馆场景约需 7 秒。此后物理仿真所占时间较少：在同一台 Mac 上，街道场景的运行速度为实时的 3 倍，桌面场景为 60 倍。
 
 用户可在自己的计算机上测量。各场景首次运行时会下载其模型。
 

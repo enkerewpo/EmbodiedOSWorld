@@ -180,8 +180,9 @@ class Scene:
             if not pixels.flags.writeable:
                 self._image_identity[id(pixels)] = (pixels, path)
             textures[key] = path
+        todo = []
         for index, part in enumerate(draws):
-            positions, normals, uv, faces = part.mesh
+            positions, _, _, faces = part.mesh
             if not len(positions) or not len(faces):
                 if index < len(baseline):
                     self.stage.OverridePrim(f'{root}/Mesh_{index}').SetActive(False)
@@ -199,18 +200,31 @@ class Scene:
                 self.dynamic[path] = part.geom
             if same_mesh and same_material and same_draw and self._variant != 'cycles':
                 continue
+            todo.append((index, part, previous, texture_paths, same_mesh, same_material, same_draw))
+        # One change for all new prims: the stage is composed again after each change.
+        layer, edit = self.stage.GetRootLayer(), self.stage.GetEditTarget()
+        binding = Sdf.TokenListOp.Create(prependedItems=['MaterialBindingAPI'])
+        with Sdf.ChangeBlock():
+            for index, _, _, _, _, same_material, _ in todo:
+                spec = Sdf.CreatePrimInLayer(layer, edit.MapToSpecPath(f'{root}/Mesh_{index}'))
+                spec.specifier, spec.typeName = Sdf.SpecifierDef, 'Mesh'
+                if not same_material or self._variant == 'cycles':
+                    spec.SetInfo('apiSchemas', binding)
+        for index, part, previous, texture_paths, same_mesh, same_material, same_draw in todo:
+            positions, normals, uv, faces = part.mesh
+            path = f'{root}/Mesh_{index}'
             signature = ('cycles' if self._variant == 'cycles' else 'preview',
                          part.name if self._variant == 'cycles' else '',
                          tuple(map(float, np.asarray(part.color, dtype=np.float32))),
                          float(np.float32(part.rough)), float(np.float32(part.metal)),
                          float(np.float32(part.emission)),
-                         tuple(sorted((role, str(textures.get(key, key))) for role, key in part.maps.items())))
+                         texture_paths)
             material = None
             if not same_material or self._variant == 'cycles':
                 if signature not in self._materials:
                     self._materials[signature] = self._material(part, textures, images)
                 material = self._materials[signature]
-            mesh = UsdGeom.Mesh.Define(self.stage, f'{root}/Mesh_{index}')
+            mesh = UsdGeom.Mesh(self.stage.GetPrimAtPath(path))
             if not same_mesh:
                 mesh.CreateSubdivisionSchemeAttr('none')
                 mesh.CreateDoubleSidedAttr(True)
@@ -233,7 +247,7 @@ class Scene:
                     [np.min(positions, axis=0), np.max(positions, axis=0)], dtype=np.float32)))
             prim = mesh.GetPrim()
             if material is not None:
-                UsdShade.MaterialBindingAPI.Apply(prim).Bind(material)
+                UsdShade.MaterialBindingAPI(prim).Bind(material)
             if self._variant == 'cycles':
                 author_geometry(mesh, part)
             if not same_draw:
@@ -342,8 +356,11 @@ class Scene:
         try:
             with self._variants.GetVariantEditContext():
                 self._author(draws, images, data, '/World', baseline)
-                for index in range(len(draws), len(baseline)):
-                    self.stage.OverridePrim(f'/World/Mesh_{index}').SetActive(False)
+                # One change for all of them: the stage is composed again after each change.
+                layer, edit = self.stage.GetRootLayer(), self.stage.GetEditTarget()
+                with Sdf.ChangeBlock():
+                    for index in range(len(draws), len(baseline)):
+                        Sdf.CreatePrimInLayer(layer, edit.MapToSpecPath(f'/World/Mesh_{index}')).active = False
             self._dynamic_by_variant[name] = dict(self.dynamic)
         finally:
             self.dynamic = base_dynamic

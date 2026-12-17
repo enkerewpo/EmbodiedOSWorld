@@ -21,7 +21,7 @@ def recorder(monkeypatch):
     sim = SimpleNamespace(data=object(), liquid=None)
     rec = Recorder.__new__(Recorder)
     rec.sim = sim
-    rec.cfg = dict(end_tick=6, trace_ticks=20)
+    rec.cfg = dict(end_tick=6, trace_ticks=20, video_ticks=2)
     rec.export = SimpleNamespace(record=lambda *args, **kwargs: None)
     rec.video = SimpleNamespace(stdin=stream)
     rec.trace, rec.ticks = [], []

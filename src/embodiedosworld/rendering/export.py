@@ -65,19 +65,27 @@ def _round_mesh(kind, size, segments=32, *, quadrant=8):
     return np.asarray(points)*scale, faces, np.asarray(normals)/scale
 
 
-def _box(size, repeat):
-    p, n, uv, f = [], [], [], []
+def _unit_box():
+    """Corners, normals, texture corners and the two axes each texture follows, for a box of half size one."""
+    p, n, uv, axes, f = [], [], [], [], []
     for axis in range(3):
         for sign in [-1, 1]:
             k = len(p)
             for u, v in [(-1, -1), (1, -1), (1, 1), (-1, 1)]:
-                p.append(np.roll([sign, sign * u, v], axis) * size)
+                p.append(np.roll([sign, sign * u, v], axis))
                 n.append(np.roll([sign, 0, 0], axis))
-                uv.append(
-                    ((u + 1) * size[(axis + 1) % 3] * repeat[0], (v + 1) * size[(axis + 2) % 3] * repeat[1])
-                )
+                uv.append((u + 1, v + 1))
+                axes.append(((axis + 1) % 3, (axis + 2) % 3))
             f.extend([[k, k + 1, k + 2], [k, k + 2, k + 3]])
-    return tuple(map(np.asarray, (p, f, n, uv)))
+    return tuple(map(np.asarray, (p, n, uv, axes, f)))
+
+
+_UNIT_BOX = _unit_box()
+
+
+def _box(size, repeat):
+    p, n, uv, axes, f = _UNIT_BOX
+    return p * size, f.copy(), n.copy(), uv * np.asarray(size)[axes] * np.asarray(repeat)[:2]
 
 
 def _appearance(model, i):

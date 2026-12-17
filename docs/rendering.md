@@ -100,9 +100,9 @@ approximations for reflections, glass, and liquid can disagree with depth. Valid
 the visual domain against matched real or path-traced views before drawing any
 sim-to-real conclusions.
 
-The first picture of a street takes a few seconds, because its textures move to the GPU. The picture of the sky, 6.5 MB, is downloaded once.
+The first picture of a large scene [takes longer](#speed). The picture of the sky, 6.5 MB, is downloaded once.
 
-`./quickstart` uses the classic renderer, so that it runs everywhere. Put `EOW_RENDERER=filament` in front of it to see the same test with textures and shadows.
+`./quickstart` uses Filament if it finds a GPU, and the classic renderer otherwise. Put `EOW_RENDERER=classic` in front of it to choose the classic renderer.
 
 On a Mac, macOS lets only the main thread open the graphics processor. `eow serve`, `eow mcp` and the Python library take care of that. If your own program draws from another thread while the main thread is blocked, EmbodiedOSWorld logs a warning and draws with the classic renderer.
 
@@ -126,7 +126,8 @@ even for transparent surfaces. Older scenes show liquid in RGB alone.
 ## How fast it runs {#speed}
 
 Warm external RGB pictures per second at 640 × 480 pixels (Filament: `quality`).
-This is not a full RGB-D episode rate.
+This is not a full RGB-D episode rate. The Mac is a MacBook Air with M3 and 16 GB of memory, the GB10 is a DGX Spark
+([full configuration](render-profiles.md#how-fast-it-is)).
 
 | Scene | Mac M3, Filament | Mac M3, classic | NVIDIA GB10, Filament |
 | --- | --- | --- | --- |
@@ -139,7 +140,7 @@ This is not a full RGB-D episode rate.
 | Library | 101 | 36 | 157 |
 | Street and office | 39 | 7 | 64 |
 
-The first picture takes longer, because meshes and textures move to the graphics processor. On the Mac that is 12 seconds for the street and 5 seconds or less for the others. After that, physics is the smaller part: on the Mac the street runs 3 times faster than real time, and the tabletop 60 times.
+The first picture takes longer, because the program builds the shapes and moves them and their textures to the GPU. On the Mac with Filament at `quality`, that is about 20 seconds for the street and 7 seconds for the library. After that, physics is the smaller part: on the same Mac the street runs 3 times faster than real time, and the tabletop 60 times.
 
 Measure your own computer. The scenes download their models the first time.
 

@@ -12,14 +12,14 @@ def test_a_chosen_folder_is_never_filled(tmp_path, monkeypatch):
 def test_a_missing_robot_is_downloaded_once(tmp_path, monkeypatch):
     runs = []
 
-    def fetch(script):
-        runs.append(script)
+    def fetch():
+        runs.append("robots")
         (tmp_path/"menagerie/arm").mkdir(parents=True)
         (tmp_path/"menagerie/arm/arm.xml").touch()
 
     monkeypatch.delenv("EMBODIEDOSWORLD_ASSETS", raising=False)
     monkeypatch.setattr("embodiedosworld.downloads.STORE", tmp_path)
-    monkeypatch.setattr("embodiedosworld.downloads._run", fetch)
+    monkeypatch.setattr("embodiedosworld.downloads._robots", fetch)
     for _ in range(2):
         assert robot_file("arm/arm.xml").exists()
-    assert runs == ["fetch_assets"]
+    assert runs == ["robots"]

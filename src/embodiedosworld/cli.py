@@ -38,6 +38,8 @@ def connect(args):
     from .connect.tools import RobotTools
     from .simulation import Simulation
     with Simulation(args.robot, scene=args.scene, kitchen=args.kitchen or False) as sim:
+        if args.window:
+            sim.open_window()
         mcp.serve(RobotTools(sim).answer, client)
 
 
@@ -56,7 +58,7 @@ def urdf(args):
 
 def quickstart(args):
     from . import quickstart as first
-    return first.run(args.clock, args.kitchen, args.scene, args.json)
+    return first.run(args.clock, args.kitchen, args.scene, args.json, window=not args.no_window)
 
 
 def render_capabilities(args):
@@ -107,6 +109,7 @@ def _connect_commands(commands):
     place = mcp.add_mutually_exclusive_group()
     place.add_argument("--scene", help=f"a scene file, or {', '.join(SCENES)}")
     place.add_argument("--kitchen", choices=("real", "modeled"))
+    mcp.add_argument("--window", action="store_true", help="watch the robot in a window")
     tools = commands.add_parser("tools", help="inside a trial, list the robot's tools as JSON")
     call = commands.add_parser("call", help="inside a trial, use one of the robot's tools")
     call.add_argument("tool")
@@ -122,6 +125,7 @@ def _episode_commands(commands):
     place.add_argument("--kitchen", choices=("modeled", "legacy"), default="modeled")
     place.add_argument("--scene", choices=SCENES, help="run in a built-in scene")
     first.add_argument("--json", action="store_true", help="print the result as one JSON object")
+    first.add_argument("--no-window", action="store_true", help="do not show the robot at work")
     first.set_defaults(run=quickstart)
     server = commands.add_parser("serve", help="run an episode and wait for your system over gRPC")
     server.add_argument("episode", type=Path)
@@ -136,6 +140,8 @@ def _episode_commands(commands):
     server.add_argument("--record-fps", type=int, help="also archive training transitions")
     server.add_argument("--no-observer-video", action="store_true",
                         help="skip the separate observer video and video encoding; leave sensor frames unchanged")
+    server.add_argument("--window", action="store_true",
+                        help="watch the robot in a window. Pictures, scores and the video stay the same")
     server.add_argument("--privileged", action="store_true", help="include private poses and masks")
     server.add_argument("--source", choices=("os", "teleop"), default="os")
     server.set_defaults(run=serve)
@@ -192,6 +198,8 @@ def main(argv=None):
         return args.run(args)
     except KeyboardInterrupt:
         console.say("Stopped", stderr=True)
+        if getattr(args, "json", False):
+            print(json.dumps(dict(ok=False, status="stopped", exit_code=130)))
         return 130
     except (OSError, ValueError, RuntimeError) as exc:
         if os.getenv("EOW_DEBUG"):

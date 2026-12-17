@@ -146,6 +146,8 @@ class Trial:
                     task=event.get("task", ""), revision=event.get("rev", 0),
                     text=event.get("text", ""), deadline_tick=self.end,
                     device=event.get("device", ""), mode=event.get("mode", ""))
+                if self.hw.sim.window and event.get("text"):
+                    self.hw.sim.window.say(task=event["text"])
                 news = True
         return news
 
@@ -208,6 +210,9 @@ class Trial:
             for claim in msg.claims:
                 valid = self.revisions.get(claim.task) == claim.revision and claim.state in _CLAIMS
                 self.rec.log("events", self.tick, claim=MessageToDict(claim), valid=valid)
+            if msg.commands and self.hw.sim.window:
+                kinds = dict.fromkeys(c.WhichOneof("target") for c in msg.commands)
+                self.hw.sim.window.say(action="Commands: "+", ".join(filter(None, kinds)))
             for cmd in msg.commands:
                 self.rec.log("commands", self.tick, command=MessageToDict(cmd))
                 self.hw.submit(cmd, self.tick, self.faults)

@@ -88,6 +88,7 @@ Everything in a terminal is a subcommand of `eow`, short for EmbodiedOSWorld.
 | `robot.py` | `Robot`, the library for programs and agents |
 | `interfaces.py` | [What an arm, a gripper, a base and a camera can do](hardware.md), on any robot |
 | `simulation.py` | `Simulation`, the whole world behind it |
+| `window.py` | The window that shows a robot at work |
 | `camera.py` | Color and depth from any camera, with any renderer |
 | `predicates.py` | Reads BDDL goals and measures whether they are true |
 | `navigation.py` | Plans a way around obstacles to a place |
@@ -161,6 +162,7 @@ Everything in a terminal is a subcommand of `eow`, short for EmbodiedOSWorld.
 | `trial.py` | The main loop |
 | `episode.py` | Reads the episode file and keeps score |
 | `hardware.py` | The border between gRPC messages and the robot's devices. Only what a robot could know gets through |
+| `driving.py` | Pictures for a person who drives, and the camera that follows a robot |
 | `faults.py` | Broken cameras, late wheels and lost satellites |
 | `instructions.py` | The wording of the orders |
 | `realtime.py` | Takes pictures while the clock keeps running |

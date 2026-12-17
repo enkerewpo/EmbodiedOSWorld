@@ -61,7 +61,7 @@ def rt_scene(monkeypatch):
     sim = SimpleNamespace(
         model=model, data=data, _renderer=None, camera_width=None, liquid=None,
         robot=SimpleNamespace(base="base_link"), arm=None, base=None, gripper=None, gnss=None,
-        head=None, torso=None, devices={},
+        head=None, torso=None, devices={}, window=None,
     )
     sim.camera, sim.wrist = (SmallCamera(sim, name) for name in ("external", "wrist"))
     sim.cameras = {cam.name: cam for cam in (sim.camera, sim.wrist)}
@@ -176,6 +176,7 @@ def test_model_facing_grpc_rt_uses_one_same_tick_batch_for_two_views(rt_scene, f
     hardware = Hardware.__new__(Hardware)
     hardware.sim, hardware.cameras = rt_scene, list(rt_scene.cameras.values())
     hardware.capture, hardware.pictures, hardware.extra, hardware._sweep = None, {}, {}, 0
+    hardware.views = None
     hardware.hello = pb.Hello(profile=pb.RobotProfile(camera_ticks=10))
     shape = (SmallCamera.height, SmallCamera.width)
     for tick in (20, 30):

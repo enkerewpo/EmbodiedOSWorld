@@ -31,7 +31,7 @@ The data goes to `out/trial/recording/`. Recording does not change what your cli
 One command starts the simulator with an episode and opens a window to drive in. The data is labeled as human control.
 
 ```sh
-uv run --with pygame-ce scripts/teleop.py --episode episodes/scenes/street.json
+uv run scripts/teleop.py --episode episodes/scenes/street.json
 ```
 
 For a worker that already runs, pass its address with `--address`.
@@ -41,8 +41,11 @@ For a worker that already runs, pass its address with `--address`.
 | Jog tool along base X/Y/Z, orientation fixed | W/S, A/D, R/F | Axes 1/0, buttons 5/4 for Z |
 | Open/close | O/C | Buttons 0/1 |
 | Drive/steer | Arrows | Axes 3/2 |
+| Quit | Esc, or close the window | |
 
-Add `--gamepad` to use a controller. Stop TIAGo's base before moving its arm. If you close the window early, the episode ends without a score.
+The left picture follows a robot that moves around, the right one comes from its hand. The window aims at 30 pictures per second with the `fast` level of Filament. On a MacBook Air with M3 and 16 GB of memory, the street runs at about 26. Set `EOW_RENDER_QUALITY=quality` for softer shadows and fewer pictures.
+
+Add `--gamepad` to use a controller. Stop TIAGo's base before moving its arm. If you quit early, the episode ends without a score.
 
 ## Record many scripted episodes
 

@@ -65,6 +65,7 @@ def main():
     parser.add_argument("--model", required=True)
     parser.add_argument("--layout", type=int, default=1, help="which of the three layouts of the scene")
     parser.add_argument("--seconds", type=int, default=3600, help="longest real time")
+    parser.add_argument("--window", action="store_true", help="watch the robot in a window")
     args = parser.parse_args(sys.argv[1:split])
     own = sys.argv[split + 1:]
     args.out.mkdir(parents=True)
@@ -80,6 +81,8 @@ def main():
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=windows) as tmp, \
             Simulation(episode["robot"], **scene_options(episode)) as sim, \
             Local(("127.0.0.1", 0) if windows else str(Path(tmp)/"robot"), Robot) as robot:
+        if args.window:
+            sim.open_window()
         robot.worker = worker = EpisodeWorker(sim, episode, path.parent)
         robot.timeout, robot.inspect_name, robot.observed = .1, None, None
         line = ([part.replace("{prompt}", worker.prompt) for part in own] or

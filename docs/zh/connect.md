@@ -29,6 +29,8 @@ uv run --locked examples/minimal_os/client.py 127.0.0.1:50051
 
 终端 A 应输出 `PASSED`。评分见 `out/my-first-run/result.json`。随后两个程序均退出：每个 worker **只接受一个客户端**，每次运行都需要新的输出目录。若 50051 端口已被占用，为 `eow serve` 添加 `--port 0`，并将客户端命令中的 `127.0.0.1:50051` 换成该 worker 打印的地址。
 
+为 `eow serve` 或 `eow mcp` 添加 `--window`，可在系统控制机器人时观察其执行过程。外部画面跟随移动机器人，观察视频单独录制。
+
 接下来验证仅确认收到指令不足以通过测试。**在终端 A 重新启动 worker**，换用新的输出目录：
 
 ```sh

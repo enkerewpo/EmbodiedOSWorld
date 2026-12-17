@@ -88,6 +88,7 @@ class Bell(Block):
 | `robot.py` | `Robot`，供程序和智能体使用的库 |
 | `interfaces.py` | [机械臂、夹爪、底盘和相机的功能](hardware.md)，各机器人通用 |
 | `simulation.py` | `Simulation`，其背后的整个世界 |
+| `window.py` | 实时显示机器人执行过程的窗口 |
 | `camera.py` | 任意相机的彩色图和深度图，支持任意渲染器 |
 | `predicates.py` | 读取 BDDL 目标，测量目标是否成立 |
 | `navigation.py` | 规划绕过障碍物到达目的地的路线 |
@@ -161,6 +162,7 @@ class Bell(Block):
 | `trial.py` | 主循环 |
 | `episode.py` | 读取测试文件并评分 |
 | `hardware.py` | gRPC 消息与机器人设备之间的边界，仅机器人可能获知的内容可以通过 |
+| `driving.py` | 手动操控时的画面，以及跟随机器人的相机 |
 | `faults.py` | 相机故障、车轮延迟、卫星信号丢失 |
 | `instructions.py` | 指令的措辞 |
 | `realtime.py` | 在时钟持续运行时采集图像 |

@@ -58,6 +58,7 @@ class Simulation:
         self.gnss = Receiver(self, **site) if site else None
         self.on_step = None
         self.before_step = None
+        self.window = None
         self.liquid = None
         if params is not None:
             from .liquid import Liquid
@@ -79,6 +80,8 @@ class Simulation:
                 self.gnss.step()
             if self.on_step is not None:
                 self.on_step()
+            if self.window is not None:
+                self.window.update()
 
     def step(self, steps=1):
         """Let this many milliseconds pass."""
@@ -99,7 +102,15 @@ class Simulation:
         mj.mju_mulQuat(turned, base.xquat, np.asarray(quaternion, float))
         return base.xpos+base.xmat.reshape(3, 3) @ position, turned
 
+    def open_window(self):
+        """Show the robot at work in a window. This changes nothing that the robot sees or does."""
+        from .window import Window
+        self.window = Window(self)
+
     def close(self):
+        if self.window is not None:
+            self.window.close()
+            self.window = None
         if self.liquid is not None:
             self.liquid.close()
             self.liquid = None

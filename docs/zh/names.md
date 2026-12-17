@@ -35,7 +35,7 @@
 | `eow serve episode.json OUTPUT` | 运行测试，并等待被测系统通过 gRPC 连接 |
 | `eow tools`、`eow call TOOL '{…}'` | 在[试验](agents.md#trial)中列出机器人的工具，或调用其中一个 |
 
-`eow mcp` 还可附加 `--scene FILE` 或 `--kitchen real`。`eow serve` 支持以下选项。
+`eow mcp` 还可附加 `--scene FILE`、`--kitchen real` 和 `--window`。`eow serve` 支持以下选项。
 
 | 选项 | 取值 |
 | --- | --- |
@@ -46,6 +46,7 @@
 | `--record-fps` | 同时[为训练录制数据](data.md)。添加 `--privileged` 可保存真实位置和掩码 |
 | `--source` | 记录的来源标签，取 `os` 或 `teleop` |
 | `--no-observer-video` | 跳过单独的观察视频及其编码，被测系统接收的传感器帧不变 |
+| `--window` | 在窗口中实时显示机器人的执行过程，仅支持锁步时钟。传感器帧、评分和录像不变 |
 
 `OUTPUT` 必须是新文件夹。`eow serve` 的退出码为：0 表示有效且通过，1 表示有效但失败，2 表示运行无效。
 

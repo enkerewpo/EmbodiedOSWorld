@@ -90,7 +90,7 @@ def preflight():
     console.step("Graphics", test.stdout.split("DEVICE ")[-1].splitlines()[0])
 
 
-def trial(clock, kitchen="legacy", *, scene=None, episode="episodes/changes.json", root=None):
+def trial(clock, kitchen="legacy", *, scene=None, episode="episodes/changes.json", root=None, window=False):
     """Run the simulator and the example client. Returns the summary of the run."""
     from . import console
     from .episodes import verdict
@@ -103,6 +103,8 @@ def trial(clock, kitchen="legacy", *, scene=None, episode="episodes/changes.json
         cmd.extend(["--kitchen", kitchen])
     if scene is not None:
         cmd.extend(["--scene", scene])
+    if window:
+        cmd.append("--window")
     rt = os.getenv("EOW_RENDER_PROFILE") in ("realtime-rt", "pathtrace-reference")
     logs = dict(simulator=root/"simulator.log", client=root/"client.log")
     started = time.monotonic()
@@ -144,12 +146,12 @@ def _next(run):
     return [dict(what=what, command=command) for what, command in (
         *steps,
         ("Drive a robot through a street yourself, with the keyboard",
-         "uv run --with pygame-ce scripts/teleop.py --episode episodes/scenes/street.json"),
+         "uv run scripts/teleop.py --episode episodes/scenes/street.json"),
         ("Give a robot to your own agent", "uv run eow mcp --robot panda"),
         ("See every command", "uv run eow --help"))]
 
 
-def run(clock, kitchen, scene, as_json=False):
+def run(clock, kitchen, scene, as_json=False, window=False):
     from . import console
     if not Path("episodes/changes.json").is_file():
         raise console.Problem("This is not the folder of the repository", "Run cd into your checkout of EmbodiedOSWorld.")
@@ -170,7 +172,7 @@ def run(clock, kitchen, scene, as_json=False):
     except (OSError, subprocess.SubprocessError) as exc:
         raise console.Problem(f"A download failed: {exc}", "Check that this computer can reach github.com, or set HTTPS_PROXY.\n"
                               "Then run the same command again. Finished files are kept.") from exc
-    result = trial(clock, kitchen, scene=scene)
+    result = trial(clock, kitchen, scene=scene, window=window and clock == "lockstep" and sys.stderr.isatty())
     result["next"] = _next(result)
     if as_json:
         print(json.dumps(result, indent=2))

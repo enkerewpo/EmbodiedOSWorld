@@ -29,6 +29,8 @@ uv run --locked examples/minimal_os/client.py 127.0.0.1:50051
 
 Expect `PASSED` in terminal A. Check `out/my-first-run/result.json`. Both programs exit: each worker accepts **one** client and needs a new output directory. If port 50051 is taken, add `--port 0` to `eow serve` and replace `127.0.0.1:50051` in the client command with the address printed by that worker.
 
+Add `--window` to `eow serve` or `eow mcp` to watch the robot while your system controls it. The outside picture follows a robot that moves around. The observer video is recorded separately.
+
 Now check that acknowledging every instruction is not enough to pass. **Restart the worker in terminal A** with a different output directory:
 
 ```sh

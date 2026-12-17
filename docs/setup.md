@@ -85,7 +85,7 @@ Open `out/tiago-pick/observer.mp4` to watch it.
 Start the street corner and [drive the robot with the keyboard](data.md#drive-the-robot-yourself). The window shows the keys.
 
 ```sh
-uv run --with pygame-ce scripts/teleop.py --episode episodes/scenes/street.json
+uv run scripts/teleop.py --episode episodes/scenes/street.json
 ```
 
 The graphics processor is used automatically, on a Mac as well as on Linux with Vulkan. Building the street takes up to a minute before the first picture. [How fast the scenes run](rendering.md#speed) has the numbers for every scene.

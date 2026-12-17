@@ -24,7 +24,7 @@ def test_quickstart_scene(monkeypatch, scene):
     monkeypatch.setattr(quickstart, "preflight", lambda: None)
     calls = []
 
-    def stand_in(clock, kitchen, *, scene):
+    def stand_in(clock, kitchen, *, scene, window):
         calls.append((clock, scene))
         raise RuntimeError("enough")
 

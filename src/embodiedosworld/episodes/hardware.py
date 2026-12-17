@@ -31,7 +31,7 @@ def _pose_message(sim):
 class Hardware:
     def __init__(self, sim, cfg, clock):
         self.sim = sim
-        self.capture = None
+        self.capture = self.views = None
         self.cameras = [c for c in (sim.camera, sim.wrist or sim.cameras.get("head")) if c]
         self.pending, self.seen, self.expiry, self.receipts = [], {}, {}, []
         self.pictures = {}
@@ -139,7 +139,10 @@ class Hardware:
                 longitude_deg=seen.get("longitude", 0), altitude_m=seen.get("altitude_m", 0),
                 accuracy_m=seen.get("accuracy_m", 0)))
         self._add_extra(frame, tick)
-        if tick % self.hello.profile.camera_ticks == 0:
+        if self.views and tick % self.hello.profile.camera_ticks == 0:
+            for name, rgb in self.views.draw().items():
+                frame.images.add(calibration=pb.Calibration(name=name), valid=True, rgb8=rgb)
+        elif tick % self.hello.profile.camera_ticks == 0:
             replaced = self.replaced(faults)
             if self.capture and tick:
                 names = [c.name for c in self.cameras if c.name not in replaced]

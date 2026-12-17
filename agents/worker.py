@@ -156,6 +156,8 @@ class EpisodeWorker(Worker):
                 self.delivered += 1
                 self.messages.append(self.delivered)
                 event = dict(event, seq=self.delivered)
+                if self.sim.window:
+                    self.sim.window.say(task=event["text"])
             self.checker.event(event)
         self.active = [e for e in self.active if self.tick < e["until_tick"]]
         self.stalled = set()

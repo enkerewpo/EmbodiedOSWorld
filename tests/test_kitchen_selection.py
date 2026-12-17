@@ -58,7 +58,7 @@ def test_quickstart_assets(monkeypatch, args, kitchen):
     calls = []
     monkeypatch.setattr(quickstart.subprocess, "run", lambda cmd, **kwargs: calls.append(cmd[1:]))
 
-    def stand_in(*args, scene):
+    def stand_in(*args, scene, window):
         calls.append(args)
         raise RuntimeError("enough")
 

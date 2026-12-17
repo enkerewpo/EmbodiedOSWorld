@@ -1,6 +1,7 @@
 """Drive the robot of an episode with the keyboard or a gamepad."""
 import argparse
 import json
+import os
 from pathlib import Path
 from queue import Empty, Queue
 import re
@@ -13,9 +14,10 @@ import grpc
 
 from embodiedosworld import console
 from embodiedosworld.connect import world_pb2 as pb, world_pb2_grpc as rpc
+from embodiedosworld.window import Screen
 
 
-SHORT = [("W A S D", "hand"), ("R F", "hand up, down"), ("arrows", "drive"), ("O C", "open, close the hand")]
+SHORT = [("W A S D", "hand"), ("R F", "hand up, down"), ("arrows", "drive"), ("O C", "open, close the hand"), ("Esc", "quit")]
 
 
 def command(reply, packet, hello, axes, grip):
@@ -31,8 +33,8 @@ def command(reply, packet, hello, axes, grip):
     x, y, z, forward, yaw = axes
     if profile.max_linear_m_s:
         twist = add("drive").base
-        twist.linear_m_s = forward * min(.25, profile.max_linear_m_s)
-        twist.angular_rad_s = yaw * min(.6, profile.max_angular_rad_s)
+        twist.linear_m_s = forward * min(.5, profile.max_linear_m_s)
+        twist.angular_rad_s = yaw * min(1., profile.max_angular_rad_s)
     if any((x, y, z)) and not (forward or yaw):
         current = packet.sensors.tcp
         tcp = add("reach").tcp
@@ -62,18 +64,12 @@ def inputs(pg, pad):
 
 
 def run(address, gamepad, log=None):
-    import pygame as pg
-    pg.init()
+    screen = Screen()
+    pg = screen.pg
     pad = pg.joystick.Joystick(0) if gamepad else None
-    window = pg.display.set_mode((1280, 550))
-    pg.display.set_caption("EmbodiedOSWorld")
-    font, large = pg.font.Font(None, 24), pg.font.Font(None, 44)
     clock = pg.time.Clock()
     replies, packets = Queue(), Queue()
     keys = "    ".join(f"{key}: {what}" for key, what in SHORT)
-
-    def closed():
-        return any(event.type == pg.QUIT for event in pg.event.get())
 
     def arriving(stream):
         """The packets. Keeps the window alive and says why it is empty while the scene is built."""
@@ -91,23 +87,19 @@ def run(address, gamepad, log=None):
             try:
                 packet = packets.get(timeout=.1)
             except Empty:
-                if closed():
+                if screen.closed():
                     return
                 if not shown:
-                    window.fill("black")
                     lines = [line for line in log.read_text(encoding="utf-8").splitlines()
                              if line.startswith("Download")] if log else []
-                    text = "Building the scene, up to a minute"
+                    text, part = "Building the scene, up to a minute", None
                     if lines and lines[-1].startswith("Downloading"):
                         text = lines[-1]
                         if amount := re.search(r"([\d.]+) of ([\d.]+) MB", text):
                             part = min(1., float(amount[1])/float(amount[2]))
-                            window.fill("gray25", (60, 160, 800, 12))
-                            window.fill("white", (60, 160, 800*part, 12))
                     text += f" ...  {time.monotonic()-started:.0f} s"
-                    window.blit(large.render(text, True, "white"), (60, 200))
-                    window.blit(font.render(keys, True, "gray"), (60, 260))
-                    pg.display.flip()
+                    screen.waiting(text, keys, part)
+                    screen.show()
                 continue
             if packet is None:
                 return
@@ -115,7 +107,7 @@ def run(address, gamepad, log=None):
                 raise packet
             shown = shown or bool(packet.sensors.images)
             yield packet
-            if closed():
+            if screen.closed():
                 return
 
     label = "Waiting for a task"
@@ -137,16 +129,11 @@ def run(address, gamepad, log=None):
                     for event in packet.events:
                         reply.acks.add(event_id=event.event_id)
                         label = f"{event.op} {event.task} v{event.revision}  {event.text}"
-                    for i, image in enumerate(packet.sensors.images):
-                        rect = (640*i, 0, 640, 480)
-                        window.fill("black", rect)
-                        if image.valid:
-                            window.blit(pg.image.frombytes(image.rgb8, rect[2:], "RGB"), rect)
+                    for image in packet.sensors.images:
+                        screen.picture(image.calibration.name, image.rgb8 if image.valid else None)
                     tick = packet.header.sim_tick
-                    window.fill("black", (0, 480, 1280, 70))
-                    window.blit(font.render(f"{tick/1000:.1f} s   {label}", True, "white"), (10, 490))
-                    window.blit(font.render(keys, True, "gray"), (10, 520))
-                    pg.display.flip()
+                    screen.text(f"{tick/1000:.1f} s   {label}", keys)
+                    screen.show()
                     if tick % hello.profile.decision_ticks == 0:
                         command(reply, packet, hello, *inputs(pg, pad))
                         clock.tick(hello.profile.physics_hz / hello.profile.decision_ticks)
@@ -158,7 +145,7 @@ def run(address, gamepad, log=None):
 
 KEYS = [("W S", "move the hand forward and back"), ("A D", "move the hand left and right"),
         ("R F", "move the hand up and down"), ("arrow keys", "drive and turn a mobile robot"),
-        ("O C", "open and close the hand"), ("close the window", "stop")]
+        ("O C", "open and close the hand"), ("Esc", "stop, the same as closing the window")]
 
 
 def simulate(episode, gamepad):
@@ -168,7 +155,8 @@ def simulate(episode, gamepad):
     log = output.with_suffix(".log")
     with log.open("w") as messages, subprocess.Popen(
             [sys.executable, "-m", "embodiedosworld.cli", "serve", str(episode), str(output), "--source", "teleop",
-             "--port", "0", "--json"], stdout=subprocess.PIPE, stderr=messages, text=True) as worker:
+             "--port", "0", "--json"], stdout=subprocess.PIPE, stderr=messages, text=True,
+            env={"EOW_RENDER_QUALITY": "fast", **os.environ}) as worker:
         with console.working("Starting the simulator"):
             first = worker.stdout.readline()
         if not first:
@@ -177,6 +165,8 @@ def simulate(episode, gamepad):
         console.rows(KEYS)
         try:
             run(json.loads(first)["address"], gamepad, log)
+        except KeyboardInterrupt:
+            pass  # Ctrl+C in the terminal stops, like Esc in the window.
         finally:
             try:
                 last = worker.communicate(timeout=30)[0]

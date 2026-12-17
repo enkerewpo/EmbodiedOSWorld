@@ -85,7 +85,7 @@ uv run scripts/showcase.py --robot tiago --task pick \
 以下命令启动街角场景，并可[用键盘操控机器人](data.md#drive-the-robot-yourself)。窗口中显示按键说明。
 
 ```sh
-uv run --with pygame-ce scripts/teleop.py --episode episodes/scenes/street.json
+uv run scripts/teleop.py --episode episodes/scenes/street.json
 ```
 
 GPU 自动启用，在 macOS 以及支持 Vulkan 的 Linux 上均如此。首张画面出现前需构建街道，最长约一分钟。各场景的运行速度数据见[场景运行速度](rendering.md#speed)。

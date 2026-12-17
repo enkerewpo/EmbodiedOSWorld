@@ -11,7 +11,7 @@ import grpc
 
 from .. import console
 from ..camera import wait
-from ..episodes import realtime
+from ..episodes import driving, realtime
 from ..episodes.collection import Collection
 from ..episodes.episode import Checker, load_episode, scene_options
 from ..episodes.hardware import Hardware
@@ -35,13 +35,20 @@ def _read(requests, inbox):
 class World(rpc.WorldServicer):
     """Single-use worker. A new process gives the next attempt fresh queues."""
     def __init__(self, episode, output, clock=None, timeout=60, *, modeled=False, scene=None, layout=1,
-                 record_fps=None, privileged=False, source="os", observer_video=True):
+                 record_fps=None, privileged=False, source="os", observer_video=True,
+                 window=False):
         self.path, self.output = Path(episode), Path(output)
         self.cfg = load_episode(episode, modeled=modeled, scene=scene, layout=layout)
+        # A recording for training keeps the cameras and the rates of the episode.
+        self.driving = source == "teleop" and not record_fps
+        if self.driving:
+            self.cfg = driving.settings(self.cfg)
         self.clock = clock or self.cfg.get("clock", "lockstep")
         self.timeout = timeout
+        if window and self.clock == "realtime":
+            raise ValueError("The window needs the lockstep clock, because drawing it would delay real time")
         self.record_fps, self.privileged, self.source = record_fps, privileged, source
-        self.observer_video = observer_video
+        self.observer_video, self.window = observer_video, window
         self.used, self.done = Lock(), Event()
         self.error = None
 
@@ -69,8 +76,12 @@ class World(rpc.WorldServicer):
 
     def _trial(self, inbox):
         with Simulation(self.cfg["robot"], **scene_options(self.cfg)) as sim:
+            if self.window:
+                sim.open_window()
             state = settle(sim, self.cfg)
             hardware = Hardware(sim, self.cfg, self.clock)
+            if self.driving:
+                hardware.views = driving.Views(sim, hardware.cameras)
             checker = Checker(sim, self.cfg, self.path.parent)
             epoch = secrets.randbits(63) + 1
             with Recorder(self.output, self.path, self.cfg, sim, state,
@@ -101,7 +112,7 @@ def run(args):
     world = World(args.episode, args.output, args.clock,
                   modeled=args.kitchen == "modeled", scene=args.scene, layout=args.layout,
                   record_fps=args.record_fps, privileged=args.privileged, source=args.source,
-                  observer_video=not getattr(args, "no_observer_video", False))
+                  observer_video=not getattr(args, "no_observer_video", False), window=args.window)
     server, port = serve(world, f"127.0.0.1:{args.port}")
     address = f"127.0.0.1:{port}"
     if args.json:
@@ -111,7 +122,7 @@ def run(args):
         console.rows([("episode", str(args.episode)), ("robot", world.cfg["robot"]),
                       ("clock", f"{world.clock}, {world.cfg['end_tick']/world.cfg['physics_hz']:g} s"),
                       ("next", "Connect your system to this address. To drive the robot yourself, run this in a second terminal: "
-                               f"uv run --with pygame-ce scripts/teleop.py --address {address}"),
+                               f"uv run scripts/teleop.py --address {address}"),
                       ("stop", "Ctrl+C")], stderr=True)
     try:
         wait(world.done)

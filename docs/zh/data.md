@@ -31,7 +31,7 @@ uv run eow serve episodes/changes.json out/trial --record-fps 10
 以下命令启动仿真器和指定的测试，并打开操控窗口。数据标记为人工操控。
 
 ```sh
-uv run --with pygame-ce scripts/teleop.py --episode episodes/scenes/street.json
+uv run scripts/teleop.py --episode episodes/scenes/street.json
 ```
 
 若 worker 已在运行，用 `--address` 指定其地址。
@@ -41,8 +41,11 @@ uv run --with pygame-ce scripts/teleop.py --episode episodes/scenes/street.json
 | 沿底座 X/Y/Z 方向点动工具，朝向不变 | W/S、A/D、R/F | 轴 1/0，Z 方向使用按键 5/4 |
 | 张开/闭合 | O/C | 按键 0/1 |
 | 行驶/转向 | 方向键 | 轴 3/2 |
+| 退出 | Esc，或关闭窗口 | |
 
-添加 `--gamepad` 可使用手柄。移动 TIAGo 的机械臂之前，应先停止其底盘。若提前关闭窗口，测试结束且无评分。
+左侧画面跟随移动机器人，右侧画面来自其手部相机。窗口以每秒 30 帧为目标，使用 Filament 的 `fast` 档。在配备 M3 和 16 GB 内存的 MacBook Air 上，街道场景约为每秒 26 帧。设置 `EOW_RENDER_QUALITY=quality` 可获得更柔和的阴影，但帧率会降低。
+
+添加 `--gamepad` 可使用手柄。移动 TIAGo 的机械臂之前，应先停止其底盘。若提前退出，测试结束且无评分。
 
 ## 批量录制脚本测试 {#record-many-scripted-episodes}
 

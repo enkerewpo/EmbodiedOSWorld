@@ -149,6 +149,8 @@ class RobotTools:
 
     def use(self, name, args):
         """Call a tool. Looking and commanding take time, as on a real robot."""
+        if self.sim.window:
+            self.sim.window.say(action=f"{name} {json.dumps(args, ensure_ascii=False)}")
         result = self.call(name, args)
         if name != "wait":
             self.advance(CALL_TICKS)

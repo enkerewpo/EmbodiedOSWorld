@@ -35,7 +35,7 @@ These print JSON. They exit with 0 when the result is good and with 1 when it is
 | `eow serve episode.json OUTPUT` | Runs a test and waits for your system over gRPC |
 | `eow tools`, `eow call TOOL '{…}'` | Inside a [trial](agents.md#trial), lists the robot's tools or uses one |
 
-`eow mcp` also takes `--scene FILE` or `--kitchen real`. `eow serve` takes these options.
+`eow mcp` also takes `--scene FILE`, `--kitchen real` and `--window`. `eow serve` takes these options.
 
 | Option | Values |
 | --- | --- |
@@ -46,6 +46,7 @@ These print JSON. They exit with 0 when the result is good and with 1 when it is
 | `--record-fps` | Also [records for training](data.md). Add `--privileged` for true positions and masks |
 | `--source` | Label of the recording, `os` or `teleop` |
 | `--no-observer-video` | Skips the separate observer video and its encoding. The system's sensor frames stay the same |
+| `--window` | Shows the robot at work in a window, with the lockstep clock only. Sensor frames, score and video stay the same |
 
 `OUTPUT` must be a new folder. `eow serve` exits with 0 for a valid pass, 1 for a valid failure and 2 for an invalid run.
 

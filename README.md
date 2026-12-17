@@ -61,7 +61,9 @@ cd EmbodiedOSWorld
 
 Run the quick start from the checkout: it uses the episode and client shipped in this repository. The first run downloads Python packages, the Panda arm and a small kitchen. The script lifts the orange cup after the order changes. It knows the cup's location, so a wrist camera outage does not stop it.
 
-Look for `PASSED` and the paths to `observer.mp4` and `result.json`. This checks installation and scoring, not whether a model understood the new order. Next, [run a client that deliberately fails](docs/connect.md) or [drive the robot yourself](docs/setup.md#watch-it-live).
+<p align="center"><img src="https://embodiedos.world/media/gallery/window-watch.jpg" width="860" alt="The window during the first episode: Panda beside a kitchen, its wrist camera, curves, instructions and commands"></p>
+
+A window shows the robot at work. In the terminal, look for `PASSED` and the paths to `observer.mp4` and `result.json`. This checks installation and scoring, not whether a model understood the new order. Next, [run a client that deliberately fails](docs/connect.md) or [drive the robot yourself](docs/setup.md#watch-it-live).
 
 Next, put something of your own in place of the script.
 

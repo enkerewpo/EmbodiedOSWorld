@@ -44,7 +44,7 @@ uv run scripts/teleop.py --episode episodes/scenes/street.json
 | 暂停 | 空格键 | |
 | 退出 | Esc，或关闭窗口 | |
 
-主画面跟随移动机器人。拖动可改变视角，滚动可缩放，双击恢复默认视角。可在画面上方选择其他相机，或点击小画面切换。右侧显示机器人状态和收到的指令。
+主画面跟随移动机器人。拖动可改变视角，滚动可缩放，双击恢复默认视角。可在 Episode 窗口中选择其他相机，或点击小画面切换。各窗口均可移动、缩放和折叠。
 
 窗口以每秒 30 帧为目标，使用 Filament 的 `fast` 档。在配备 M3 和 16 GB 内存的 MacBook Air 上，街道场景约为每秒 28 帧。设置 `EOW_RENDER_QUALITY=quality` 可获得更柔和的阴影，但帧率会降低。
 

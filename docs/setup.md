@@ -80,7 +80,7 @@ Open `out/tiago-pick/observer.mp4` to watch it.
 
 ## 4. Watch it live {#watch-it-live}
 
-<Plate photo="mac" alt="A window on a Mac: TIAGo on a crosswalk on the left, and the view from its wrist camera with both fingers on the right" caption="The street corner running live on a Mac with an M3 chip. Left the room camera, right the wrist camera" />
+<Plate photo="window-drive" alt="The window for driving: TIAGo on the street, the view from its wrist camera, the keys, its speed and the instruction" caption="Driving on the street, on a Mac with an M3 chip" />
 
 Start the street corner and [drive the robot with the keyboard](data.md#drive-the-robot-yourself). The window shows the keys.
 

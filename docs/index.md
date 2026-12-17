@@ -359,9 +359,11 @@ cd EmbodiedOSWorld
 ./quickstart
 ```
 
-The first run takes a few minutes, because it downloads Python packages and a robot arm. Then you watch one test from start to end. The arm is told to move a mug, then to lift the orange cup instead, and its camera goes dark for half a second. At the end the terminal shows `VALID — PASS` and the name of a folder. The film of the test is in there, `observer.mp4`.
+The first run takes a few minutes, because it downloads Python packages and a robot arm. Then you watch one test from start to end. The arm is told to move a mug, then to lift the orange cup instead, and its camera goes dark for half a second. A window shows the arm at work. At the end the terminal shows `PASSED` and the name of a folder. The film of the test is in there, `observer.mp4`.
 
-On a Mac, you can then [watch the street in a live window](setup.md#watch-it-live) and drive the robot with the keyboard.
+<Plate photo="window-watch" alt="The window during a test: Panda beside a kitchen, its wrist camera, curves of the gripper and the joints, and the instructions and commands" caption="The window at the end of the first episode" />
+
+You can also [drive a robot yourself](setup.md#watch-it-live) down the street with the keyboard.
 
 A short script controls the arm in this test. Now put something of your own in its place.
 

@@ -24,6 +24,7 @@ GROUPS = {
     "website-film": ("film*",),
     "website-clips": ("clips/*", "moves.webp", "day-night.webp"),
     "website-videos": ("*.mp4",),
+    "website-window": ("gallery/window-*",),
     "website-pictures": ("*.jpg", "*.png", "*.webp"),
 }
 

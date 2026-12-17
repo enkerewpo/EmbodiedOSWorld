@@ -10,6 +10,8 @@ Two programs start. The **worker** runs the simulator and keeps the score. The *
 
 While they run, a window shows the robot at work, with its latest instruction and command. Pause with the space bar, or close it with Esc at any time, and the episode goes on. At the end, it stays open for 20 seconds. `--no-window` starts without it.
 
+<Plate photo="window-watch" alt="The window during a test: Panda beside a kitchen, its wrist camera, curves of the gripper and the joints, and the instructions and commands" caption="The window at the end of the first episode" />
+
 ## What the robot is told
 
 | Time | Event |

@@ -61,7 +61,9 @@ cd EmbodiedOSWorld
 
 请在仓库根目录运行快速开始命令，因为它要读取仓库中的测试文件和客户端脚本。首次运行会下载 Python 软件包、Panda 机械臂模型和厨房贴图。指令变更后，脚本拿起橙色杯子。脚本已知杯子的位置，因此腕部相机短暂失效不影响抓取。
 
-终端应输出 `PASSED` 以及 `observer.mp4` 和 `result.json` 的路径。这一步验证安装和评分流程，不检验模型是否理解了新指令。接下来可[试运行一个预期失败的客户端](docs/zh/connect.md)，或[亲自控制机器人](docs/zh/setup.md#watch-it-live)。
+<p align="center"><img src="https://embodiedos.world/media/gallery/window-watch.jpg" width="860" alt="首次测试的窗口：厨房旁的 Panda、腕部相机画面、曲线、指令和命令"></p>
+
+窗口实时显示机器人的动作，终端应输出 `PASSED` 以及 `observer.mp4` 和 `result.json` 的路径。这一步验证安装和评分流程，不检验模型是否理解了新指令。接下来可[试运行一个预期失败的客户端](docs/zh/connect.md)，或[亲自控制机器人](docs/zh/setup.md#watch-it-live)。
 
 后续可替换为其他系统或内容：
 

@@ -80,7 +80,7 @@ uv run scripts/showcase.py --robot tiago --task pick \
 
 ## 4. 实时观察 {#watch-it-live}
 
-<Plate photo="mac" alt="Mac 上的一个窗口：左侧为位于斑马线上的 TIAGo，右侧为其腕部相机的画面，两个手指均可见" caption="街角场景在搭载 M3 芯片的 Mac 上实时运行。左侧为旁观相机，右侧为腕部相机" />
+<Plate photo="window-drive" alt="操控窗口：街道上的 TIAGo、腕部相机画面、按键说明、速度曲线和指令" caption="在搭载 M3 芯片的 Mac 上操控街道中的机器人" />
 
 以下命令启动街角场景，并可[用键盘操控机器人](data.md#drive-the-robot-yourself)。窗口中显示按键说明。
 

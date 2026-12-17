@@ -44,7 +44,7 @@ For a worker that already runs, pass its address with `--address`.
 | Pause | Space | |
 | Quit | Esc, or close the window | |
 
-The large picture follows a robot that moves around. Drag it to look around, scroll to zoom and double-click to go back. Choose another camera above it, or click the small picture. The right side shows the state of the robot and the instructions it received.
+The large picture follows a robot that moves around. Drag it to look around, scroll to zoom and double-click to go back. Choose another camera in the Episode window, or click the small picture. Every window can be moved, resized and folded.
 
 The window aims at 30 pictures per second with the `fast` level of Filament. On a MacBook Air with M3 and 16 GB of memory, the street runs at about 28. Set `EOW_RENDER_QUALITY=quality` for softer shadows and fewer pictures.
 

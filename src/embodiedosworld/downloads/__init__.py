@@ -6,10 +6,11 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 import zipfile
 
-from ..console import downloading, working
+from ..console import downloading
 
 CACHE = Path(os.getenv("EMBODIEDOSWORLD_CACHE", Path.home()/".cache/embodiedosworld"))
 _CHECKOUT = Path(__file__).resolve().parents[3]
@@ -66,6 +67,24 @@ def _run(script, *args, **env):
                    env={**os.environ, **env})
 
 
+def _robots():
+    """Git says nothing about its progress in a file, so this watches the files it writes."""
+    def size():
+        return sum(file.stat().st_size for file in (STORE/"menagerie/.git/objects/pack").glob("*") if file.exists())
+
+    with downloading("the robots", 28_450_000) as arrived, tempfile.TemporaryFile() as messages:
+        known = size()
+        with subprocess.Popen([sys.executable, "-m", f"{__name__}.fetch_assets"], stdout=messages, stderr=messages) as git:
+            while git.poll() is None:
+                time.sleep(.3)
+                now = size()
+                arrived(now-known)
+                known = now
+        if git.returncode:
+            messages.seek(0)
+            raise OSError("The robots cannot be downloaded. "+messages.read().decode(errors="replace").strip()[-600:])
+
+
 def robot_file(path):
     """A file of MuJoCo Menagerie. The quick start brings a Panda of its own."""
     chosen = os.getenv("EMBODIEDOSWORLD_ASSETS")
@@ -77,8 +96,7 @@ def robot_file(path):
         if chosen:
             raise FileNotFoundError(f"{path} is not in {chosen}, the folder in EMBODIEDOSWORLD_ASSETS")
         if not attempt:
-            with working("Downloading the robots, 27 MB, once"):
-                _run("fetch_assets")
+            _robots()
     raise FileNotFoundError(f"{path} is not in MuJoCo Menagerie")
 
 

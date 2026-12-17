@@ -7,6 +7,7 @@ import json
 import shutil
 import sys
 import textwrap
+import time
 
 from rich.console import Console
 from rich.progress import BarColumn, DownloadColumn, Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
@@ -70,8 +71,19 @@ def downloading(name, size):
     """Yields a function that takes the number of bytes that have just arrived."""
     console = _console(True)
     if not console.is_terminal:
-        console.print(f"Downloading {name}, {size/1e6:.1f} MB" if size else f"Downloading {name}")
-        yield lambda count: None
+        total = f" of {size/1e6:.1f} MB" if size else " MB"
+        done, said = 0, time.monotonic()
+        console.print(f"Downloading {name}, 0.0{total}")
+
+        def arrived(count):
+            nonlocal done, said
+            done += count
+            if time.monotonic()-said >= 2:
+                said = time.monotonic()
+                console.print(f"Downloading {name}, {done/1e6:.1f}{total}")
+
+        yield arrived
+        console.print(f"Downloaded {name}")
         return
     with Progress(SpinnerColumn(), TextColumn("Downloading {task.description}"), BarColumn(), DownloadColumn(),
                   console=console, transient=True) as bar:

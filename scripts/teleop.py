@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 from queue import Empty, Queue
+import re
 import subprocess
 import sys
 from threading import Thread
@@ -94,9 +95,16 @@ def run(address, gamepad, log=None):
                     return
                 if not shown:
                     window.fill("black")
-                    doing = [line for line in log.read_text(encoding="utf-8").splitlines()
-                             if line.startswith("Downloading")] if log else []
-                    text = f"{doing[-1] if doing else 'Building the scene, up to a minute'} ...  {time.monotonic()-started:.0f} s"
+                    lines = [line for line in log.read_text(encoding="utf-8").splitlines()
+                             if line.startswith("Download")] if log else []
+                    text = "Building the scene, up to a minute"
+                    if lines and lines[-1].startswith("Downloading"):
+                        text = lines[-1]
+                        if amount := re.search(r"([\d.]+) of ([\d.]+) MB", text):
+                            part = min(1., float(amount[1])/float(amount[2]))
+                            window.fill("gray25", (60, 160, 800, 12))
+                            window.fill("white", (60, 160, 800*part, 12))
+                    text += f" ...  {time.monotonic()-started:.0f} s"
                     window.blit(large.render(text, True, "white"), (60, 200))
                     window.blit(font.render(keys, True, "gray"), (60, 260))
                     pg.display.flip()

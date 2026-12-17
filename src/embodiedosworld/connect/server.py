@@ -75,11 +75,16 @@ class World(rpc.WorldServicer):
             self.done.set()
 
     def _trial(self, inbox):
+        if self.driving:
+            console.built = lambda percent: console.say(f"Building the scene, {percent} %", stderr=True)
+            console.building(2)
         with Simulation(self.cfg["robot"], **scene_options(self.cfg)) as sim:
             if self.window:
                 sim.open_window()
+            console.building(14)
             state = settle(sim, self.cfg)
             hardware = Hardware(sim, self.cfg, self.clock)
+            console.building(24)
             if self.driving:
                 hardware.views = driving.Views(sim, hardware.cameras)
             checker = Checker(sim, self.cfg, self.path.parent)

@@ -91,12 +91,14 @@ def run(address, gamepad, log=None):
                     return
                 if not shown:
                     lines = [line for line in log.read_text(encoding="utf-8").splitlines()
-                             if line.startswith("Download")] if log else []
+                             if line.startswith(("Download", "Building"))] if log else []
                     text, part = "Building the scene, up to a minute", None
                     if lines and lines[-1].startswith("Downloading"):
                         text = lines[-1]
                         if amount := re.search(r"([\d.]+) of ([\d.]+) MB", text):
                             part = min(1., float(amount[1])/float(amount[2]))
+                    elif lines and (percent := re.search(r"(\d+) %", lines[-1])):
+                        part = int(percent[1])/100
                     text += f" ...  {time.monotonic()-started:.0f} s"
                     screen.waiting(text, keys, part)
                     screen.show()

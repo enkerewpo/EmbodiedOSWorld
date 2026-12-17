@@ -6,7 +6,10 @@ import sys
 from threading import Thread
 import time
 
+from . import console
+
 SIZE = 640, 480
+WAITING = "Preparing the first picture"
 
 
 class Screen:
@@ -66,10 +69,20 @@ class Window:
         self.task, self.action, self.count, self.due = "", "", 0, 0.
         self.process = subprocess.Popen([sys.executable, "-m", "embodiedosworld.window"], stdin=subprocess.PIPE,
                                         stdout=subprocess.DEVNULL)
+        console.built = lambda percent: self._send(percent, WAITING, "")
 
     def say(self, *, task=None, action=None):
         self.task = self.task if task is None else task
         self.action = self.action if action is None else action
+
+    def _send(self, *message):
+        if self.process is None:
+            return
+        try:
+            pickle.dump(message, self.process.stdin)
+            self.process.stdin.flush()
+        except OSError:
+            self.close()
 
     def update(self):
         """Draw if it is time. Drawing takes at most half of the time, and 30 pictures per second are enough."""
@@ -82,11 +95,7 @@ class Window:
         self.count += 1
         renderer = self.sim.camera._renderer()
         pictures = {c.name: renderer.render(scene, c.name, False).tobytes() for c in cameras}
-        try:
-            pickle.dump((pictures, f"{self.sim.data.time:.1f} s   {self.task}", self.action), self.process.stdin)
-            self.process.stdin.flush()
-        except OSError:
-            self.close()
+        self._send(pictures, f"{self.sim.data.time:.1f} s   {self.task}", self.action)
         end = time.monotonic()
         # The first picture takes long, because it prepares the scene.
         self.due = max(start+1/30, end+min(end-start, .2))
@@ -94,7 +103,7 @@ class Window:
     def close(self):
         if self.process is None:
             return
-        process, self.process = self.process, None
+        process, self.process, console.built = self.process, None, None
         try:
             process.stdin.close()
         except OSError:
@@ -115,11 +124,16 @@ def main():
             ended = True
 
     Thread(target=read, daemon=True).start()
-    screen.waiting("Preparing the first picture", "Esc: close the window. The robot goes on without it.")
+    keys = "Esc: close the window. The robot goes on without it."
+    screen.waiting(WAITING, keys, 0.)
     screen.show()
     while not screen.closed() and not ended:
         while arrived:
             pictures, first, second = arrived.pop(0)
+            if isinstance(pictures, int):
+                screen.waiting(first, keys, pictures/100)
+                screen.show()
+                continue
             for name, rgb in pictures.items():
                 screen.picture(name, rgb)
             screen.text(first, second)

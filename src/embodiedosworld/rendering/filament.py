@@ -10,6 +10,7 @@ from mujoco.rendering.filament.renderer import Renderer, View
 import numpy as np
 from PIL import Image
 
+from .. import console
 from .display import CONTRAST, display_rgb, filmic_linear, merge_brackets, filmic_to_agx, to_agx
 from .ibl import radiance, cubemap, intensity, sky, surroundings
 from .lighting import lights
@@ -165,6 +166,7 @@ class Filament:
         existing_usd = self.usd is not None
         if self.usd is None:
             draws, images = author_parts(model)
+            console.building(38)
             self.usd = usd_scene(model, data, draws=draws, images=images)
         # Preserve legacy authoring exactly until lighting is activated.
         from ..scenes.light import get
@@ -174,6 +176,7 @@ class Filament:
         self.rig = self.usd.stage
         self.display = self.usd.display
         filmic_to_agx(self.display["look"])  # Build the table now, not in the first picture.
+        console.building(56)
         self.settings = _options(fast, 0. if self.display.get("metering") else self.display["exposure"],
                                  self.display.get("bloom", self.display.get("night", False)))
         scene.configure_from_model(self.settings)
@@ -193,6 +196,7 @@ class Filament:
         self._probe_faces = {}
         for part in probe_draws:
             self._probe_faces.setdefault(part.geom, []).append(part)
+        console.building(62)
         outside = sky(self.rig, self.display)
         try:
             floor = float(model.geom("floor").pos[2])
@@ -206,7 +210,9 @@ class Filament:
         self._floor = floor
         self._probe_eye = eye
         self.environment_rebuild_seconds = 0.
+        console.building(76)
         draws = self._prepare(model, data, draws, images, floor)
+        console.building(92)
         self.textures = {"ibl": _texture(ctx, "ibl", probe), "sky": _texture(ctx, "ibl", outside)}
         scene.set_skybox(self.textures["sky"])
         self._fresnel()

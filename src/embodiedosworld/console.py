@@ -66,6 +66,15 @@ def working(text):
         yield
 
 
+built = None  # a window that shows how far the scene is puts its function here
+
+
+def building(percent):
+    """Called between the long steps from a scene file to the first picture. The numbers are those of the street."""
+    if built:
+        built(percent)
+
+
 @contextmanager
 def downloading(name, size):
     """Yields a function that takes the number of bytes that have just arrived."""

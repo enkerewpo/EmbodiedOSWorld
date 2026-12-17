@@ -20,6 +20,11 @@ from embodiedosworld.simulation import Simulation
 EXAMPLES = Path(__file__).parents[1]/"examples"
 
 
+class Answer(io.BytesIO):
+    """What a web server returns."""
+    headers = {}
+
+
 @pytest.mark.parametrize("kind", [*blocks.kinds(), *map(str, sorted((EXAMPLES/"blocks").glob("*/")))])
 def test_block_does_what_its_sheet_says(kind):
     report = author.block(kind)
@@ -69,13 +74,8 @@ def test_floor_reaches_the_elevator_on_every_story():
 
 
 def test_large_file_with_another_checksum_is_refused(tmp_path, monkeypatch):
-    class Response:
-        def __enter__(self): return self
-        def __exit__(self, *_): pass
-        def read(self): return b"changed"
-
     monkeypatch.setattr(store, "CACHE", tmp_path)
-    monkeypatch.setattr(downloads.urllib.request, "urlopen", lambda *_, **__: Response())
+    monkeypatch.setattr(downloads.urllib.request, "urlopen", lambda *_, **__: Answer(b"changed"))
     with pytest.raises(ValueError, match="SHA-256"):
         store.fetch(dict(path="a.glb", url="https://example.com/a.glb", sha256="0"*64), "cup")
     assert not list(tmp_path.rglob("*.glb"))
@@ -85,7 +85,7 @@ def test_copy_replaces_a_dead_address(tmp_path, monkeypatch):
     def urlopen(request, timeout):
         if request.full_url != downloads.RELEASE+"cup-a.glb":
             raise OSError("gone")
-        return io.BytesIO(b"model")
+        return Answer(b"model")
 
     monkeypatch.setattr(store, "CACHE", tmp_path)
     monkeypatch.setattr(downloads.urllib.request, "urlopen", urlopen)

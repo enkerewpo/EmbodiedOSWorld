@@ -96,6 +96,7 @@ Everything moves by contact and friction, within the joint and torque limits tha
 
 - The robot gets the places of the lever, the buttons and the parcel from the simulator, and also the height of the ground. A real robot would have to find them with its cameras. The route is written in the example.
 - The parcel is a narrow box of 350 g. The gripper opens 7 cm.
+- The parcel lies in box 15 for a reason. With this arm the dog only gets parcels out of boxes 11 and 15. It cannot reach keys 1 to 8, and the other shelves are too high or too low for it. TIAGo reaches the two middle shelves of all four columns, for example boxes 2 and 3.
 - The elevator has an additional panel with its buttons at 1.0 m. Accessibility rules limit the height of elevator buttons for wheelchair users, in the US to 1.22 m. The hall button keeps its usual 1.12 m.
 
 [`go2_piper_skills.py`](../src/embodiedosworld/robots/go2_piper_skills.py) contains the single steps for use in your own scenes.

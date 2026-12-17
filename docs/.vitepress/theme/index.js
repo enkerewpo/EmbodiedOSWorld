@@ -19,16 +19,16 @@ import Route from './Route.vue'
 import Timeline from './Timeline.vue'
 import Versus from './Versus.vue'
 
-// The number of stars beside the GitHub icon. Without an answer, the icon stands alone.
+// The number of stars beside the GitHub icon: the last one seen at first, then the one GitHub gives now.
 async function stars() {
   const show = count => document.documentElement.style.setProperty('--stars', `"★ ${count}"`)
-  const seen = sessionStorage.getItem('stars')
-  if (seen) return show(seen)
-  const answer = await fetch('https://api.github.com/repos/enkerewpo/EmbodiedOSWorld')
+  const seen = localStorage.getItem('stars')
+  if (seen) show(seen)
+  const answer = await fetch('https://api.github.com/repos/enkerewpo/EmbodiedOSWorld', { cache: 'no-cache' })
   if (!answer.ok) return
   const { stargazers_count: count } = await answer.json()
   const text = count < 1000 ? String(count) : (count / 1000).toFixed(1) + 'k'
-  sessionStorage.setItem('stars', text)
+  localStorage.setItem('stars', text)
   show(text)
 }
 

@@ -6,41 +6,41 @@
 
 | 目标 | 入口 | 结果 |
 | --- | --- | --- |
-| 单独试用机器人 | `Robot("panda")`、`eow mcp --robot panda` 或 [`eow robot panda`](agents.md#try-the-tools-by-hand) | 新建仿真，不下发指令，不评分 |
-| 通过 gRPC 运行带评分的测试 | `eow serve` 加客户端，见下文 | worker 输出目录中的 `result.json` |
-| 使用[智能体测试](scoreboard.md#submit)提供的机器人 | `Robot()` 或 `eow mcp`，**不加** `--robot` | 测试程序提供连接，写入 `run.json` 和 `verdict.json` |
+| 单独试用机器人 | `Robot("panda")`、`eosworld mcp --robot panda` 或 [`eosworld robot panda`](agents.md#try-the-tools-by-hand) | 新建仿真，不下发指令，不评分 |
+| 通过 gRPC 运行带评分的测试 | `eosworld serve` 加客户端，见下文 | worker 输出目录中的 `result.json` |
+| 使用[智能体测试](scoreboard.md#submit)提供的机器人 | `Robot()` 或 `eosworld mcp`，**不加** `--robot` | 测试程序提供连接，写入 `run.json` 和 `verdict.json` |
 
 ## 手动运行两端 {#run-a-pair}
 
-先运行一次[第一个测试](first-episode.md)，以完成文件下载。然后在仓库目录中打开两个终端。
+先运行一次[第一个测试](first-episode.md)，以完成文件下载。然后在同一目录下打开两个终端。
 
 **终端 A** 启动 worker。在 Ubuntu 上先运行 `export MUJOCO_GL=osmesa`。在 PowerShell 中，将下方 `export` 一行改为 `$env:EOW_RENDERER = "classic"`。
 
 ```sh
 export EOW_RENDERER=classic
-uv run --locked eow serve episodes/changes.json out/my-first-run
+eosworld serve episodes/changes.json out/my-first-run
 ```
 
 worker 打印 `Listening` 后，在**终端 B** 启动示例客户端：
 
 ```sh
-uv run --locked examples/minimal_os/client.py 127.0.0.1:50051
+eosworld run examples/minimal_os/client.py 127.0.0.1:50051
 ```
 
-终端 A 应输出 `PASSED`。评分见 `out/my-first-run/result.json`。随后两个程序均退出：每个 worker **只接受一个客户端**，每次运行都需要新的输出目录。若 50051 端口已被占用，为 `eow serve` 添加 `--port 0`，并将客户端命令中的 `127.0.0.1:50051` 换成该 worker 打印的地址。
+终端 A 应输出 `PASSED`。评分见 `out/my-first-run/result.json`。随后两个程序均退出：每个 worker **只接受一个客户端**，每次运行都需要新的输出目录。若 50051 端口已被占用，为 `eosworld serve` 添加 `--port 0`，并将客户端命令中的 `127.0.0.1:50051` 换成该 worker 打印的地址。
 
-为 `eow serve` 或 `eow mcp` 添加 `--window`，可在系统控制机器人时观察其执行过程。外部画面跟随移动机器人，观察视频单独录制。
+为 `eosworld serve` 或 `eosworld mcp` 添加 `--window`，可在系统控制机器人时观察其执行过程。外部画面跟随移动机器人，观察视频单独录制。
 
 接下来验证仅确认收到指令不足以通过测试。**在终端 A 重新启动 worker**，换用新的输出目录：
 
 ```sh
-uv run --locked eow serve episodes/changes.json out/noop
+eosworld serve episodes/changes.json out/noop
 ```
 
 看到新的 `Listening` 消息后，在**终端 B** 运行：
 
 ```sh
-uv run --locked scripts/client.py --noop --address 127.0.0.1:50051
+eosworld run scripts/client.py --noop --address 127.0.0.1:50051
 ```
 
 机械臂保持不动。终端 A 应输出 `FAILED` 并以退出码 1 结束：客户端已应答，但未拿起杯子。`INVALID`（退出码 2）表示本次测试无法评分。
@@ -62,7 +62,7 @@ worker 先发送机器人配置。客户端用 `ready` 确认，然后按顺序�
 
 ## 接入智能体操作系统 {#operating-systems}
 
-以下配置为每个 MCP 服务启动一个**独立的** Panda 仿真，不会连接到 `eow serve`。可先调用 `state` 工具。此处 `inbox` 为空是正常现象。如需接收带评分的测试指令，请[在智能体测试中](agents.md#library-in-a-trial)启动客户端，使用不带 `--robot` 的 `eow mcp`。
+以下配置为每个 MCP 服务启动一个**独立的** Panda 仿真，不会连接到 `eosworld serve`。可先调用 `state` 工具。此处 `inbox` 为空是正常现象。如需接收带评分的测试指令，请[在智能体测试中](agents.md#library-in-a-trial)启动客户端，使用不带 `--robot` 的 `eosworld mcp`。
 
 **OM1**，在 JSON5 配置中设置：
 
@@ -70,7 +70,7 @@ worker 先发送机器人配置。客户端用 `ready` 确认，然后按顺序�
 "mcp_servers": [{
   "name": "embodiedosworld", "transport": "stdio",
   "command": "uv", "args": ["--directory", "/path/to/EmbodiedOSWorld",
-    "run", "eow", "mcp", "--robot", "panda"]
+    "run", "eosworld", "mcp", "--robot", "panda"]
 }]
 ```
 
@@ -79,7 +79,7 @@ worker 先发送机器人配置。客户端用 `ready` 确认，然后按顺序�
 ```json
 "mcpServers": {"embodiedosworld": {
   "command": "uv", "args": ["--directory", "/path/to/EmbodiedOSWorld",
-    "run", "eow", "mcp", "--robot", "panda"]
+    "run", "eosworld", "mcp", "--robot", "panda"]
 }}
 ```
 
@@ -91,7 +91,7 @@ mcp_servers:
     transport: stdio
     command: uv
     args: [--directory, /path/to/EmbodiedOSWorld,
-           run, eow, mcp, --robot, panda]
+           run, eosworld, mcp, --robot, panda]
 ```
 
 [Robonix](robonix.md) 采用另一种方式：由其模型编写调用相机和机械臂的 Python 代码。其[建图、导航和机械臂服务](robonix-services.md)通过 ROS 2 接入。

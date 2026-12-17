@@ -1,6 +1,6 @@
 """Up the ramp, through the lobby, up one story in the elevator and into the kids' room.
 
-    eow try examples/town_library/scene.json examples/town_library/kids_room.bddl examples/town_library/visit.py
+    eosworld try examples/town_library/scene.json examples/town_library/kids_room.bddl examples/town_library/visit.py
 """
 from pathlib import Path
 import runpy

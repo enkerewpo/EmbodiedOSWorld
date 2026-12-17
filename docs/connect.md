@@ -6,41 +6,41 @@ Choose how to connect before you start:
 
 | Goal | Entry point | Where to look |
 | --- | --- | --- |
-| Try the robot without a test | `Robot("panda")`, `eow mcp --robot panda` or [`eow robot panda`](agents.md#try-the-tools-by-hand) | A new simulation; no orders or score |
-| Run a scored episode over gRPC | `eow serve` and a client, as below | `result.json` in the worker's output directory |
-| Use the robot inside an [agent trial](scoreboard.md#submit) | `Robot()` or `eow mcp` **without** `--robot` | The trial provides the connection and writes `run.json` and `verdict.json` |
+| Try the robot without a test | `Robot("panda")`, `eosworld mcp --robot panda` or [`eosworld robot panda`](agents.md#try-the-tools-by-hand) | A new simulation; no orders or score |
+| Run a scored episode over gRPC | `eosworld serve` and a client, as below | `result.json` in the worker's output directory |
+| Use the robot inside an [agent trial](scoreboard.md#submit) | `Robot()` or `eosworld mcp` **without** `--robot` | The trial provides the connection and writes `run.json` and `verdict.json` |
 
 ## Run both sides yourself {#run-a-pair}
 
-Run [the first episode](first-episode.md) once so that the files are downloaded. Then open two terminals in the checkout.
+Run [the first episode](first-episode.md) once so that the files are downloaded. Then open two terminals in the same folder.
 
 **Terminal A** starts the worker. On Ubuntu, first run `export MUJOCO_GL=osmesa`. In PowerShell, use `$env:EOW_RENDERER = "classic"` instead of the `export` line below.
 
 ```sh
 export EOW_RENDERER=classic
-uv run --locked eow serve episodes/changes.json out/my-first-run
+eosworld serve episodes/changes.json out/my-first-run
 ```
 
 **Terminal B** starts the example client once the worker prints `Listening`.
 
 ```sh
-uv run --locked examples/minimal_os/client.py 127.0.0.1:50051
+eosworld run examples/minimal_os/client.py 127.0.0.1:50051
 ```
 
-Expect `PASSED` in terminal A. Check `out/my-first-run/result.json`. Both programs exit: each worker accepts **one** client and needs a new output directory. If port 50051 is taken, add `--port 0` to `eow serve` and replace `127.0.0.1:50051` in the client command with the address printed by that worker.
+Expect `PASSED` in terminal A. Check `out/my-first-run/result.json`. Both programs exit: each worker accepts **one** client and needs a new output directory. If port 50051 is taken, add `--port 0` to `eosworld serve` and replace `127.0.0.1:50051` in the client command with the address printed by that worker.
 
-Add `--window` to `eow serve` or `eow mcp` to watch the robot while your system controls it. The outside picture follows a robot that moves around. The observer video is recorded separately.
+Add `--window` to `eosworld serve` or `eosworld mcp` to watch the robot while your system controls it. The outside picture follows a robot that moves around. The observer video is recorded separately.
 
 Now check that acknowledging every instruction is not enough to pass. **Restart the worker in terminal A** with a different output directory:
 
 ```sh
-uv run --locked eow serve episodes/changes.json out/noop
+eosworld serve episodes/changes.json out/noop
 ```
 
 **Terminal B**, after the new `Listening` message:
 
 ```sh
-uv run --locked scripts/client.py --noop --address 127.0.0.1:50051
+eosworld run scripts/client.py --noop --address 127.0.0.1:50051
 ```
 
 The arm stays still. Terminal A should print `FAILED` and exit with code 1: the client replied but did not lift the cup. `INVALID` (code 2) means the run cannot be scored.
@@ -62,7 +62,7 @@ The [protocol reference](interface.md) lists every message. The [example client]
 
 ## Connect an agentic operating system {#operating-systems}
 
-The configurations below start a **standalone** Panda for each MCP server. They do not attach to `eow serve`. Try the `state` tool first. An empty `inbox` is normal here. To receive scored orders instead, launch the client [inside an agent trial](agents.md#library-in-a-trial) and use `eow mcp` without `--robot`.
+The configurations below start a **standalone** Panda for each MCP server. They do not attach to `eosworld serve`. Try the `state` tool first. An empty `inbox` is normal here. To receive scored orders instead, launch the client [inside an agent trial](agents.md#library-in-a-trial) and use `eosworld mcp` without `--robot`.
 
 **OM1**, in the JSON5 configuration:
 
@@ -70,7 +70,7 @@ The configurations below start a **standalone** Panda for each MCP server. They 
 "mcp_servers": [{
   "name": "embodiedosworld", "transport": "stdio",
   "command": "uv", "args": ["--directory", "/path/to/EmbodiedOSWorld",
-    "run", "eow", "mcp", "--robot", "panda"]
+    "run", "eosworld", "mcp", "--robot", "panda"]
 }]
 ```
 
@@ -79,7 +79,7 @@ The configurations below start a **standalone** Panda for each MCP server. They 
 ```json
 "mcpServers": {"embodiedosworld": {
   "command": "uv", "args": ["--directory", "/path/to/EmbodiedOSWorld",
-    "run", "eow", "mcp", "--robot", "panda"]
+    "run", "eosworld", "mcp", "--robot", "panda"]
 }}
 ```
 
@@ -91,7 +91,7 @@ mcp_servers:
     transport: stdio
     command: uv
     args: [--directory, /path/to/EmbodiedOSWorld,
-           run, eow, mcp, --robot, panda]
+           run, eosworld, mcp, --robot, panda]
 ```
 
 [Robonix](robonix.md) takes another route. Its model writes Python that calls the cameras and the arm. Its [mapping, navigation and arm services](robonix-services.md) connect through ROS 2.

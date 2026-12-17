@@ -9,7 +9,7 @@ For a kitchen recording in `out/run`, install Blender 4.x with glTF and
 Cycles on `PATH`, or set `EOW_BLENDER_PYTHON` to Python with `bpy`.
 
 ```sh
-uv run scripts/replay.py --cycles out/run --camera kitchen --stop 101 \
+eosworld run scripts/replay.py --cycles out/run --camera kitchen --stop 101 \
   --stride 40
 ```
 

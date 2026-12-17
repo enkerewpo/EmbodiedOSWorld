@@ -1,4 +1,4 @@
-"""`eow robot`: one simulated robot that stays, for every other command and program on this computer."""
+"""`eosworld robot`: one simulated robot that stays, for every other command and program on this computer."""
 import json
 import signal
 import socketserver
@@ -30,7 +30,7 @@ def run(args, output):
         except OSError:
             place.unlink()  # Left behind by a robot that could not clean up.
         else:
-            raise console.Problem("A robot already runs on this computer", fix="Use it with `eow call`, or stop it first")
+            raise console.Problem("A robot already runs on this computer", fix="Use it with `eosworld call`, or stop it first")
     # A shell lets its background jobs ignore SIGINT.
     for name in ("SIGINT", "SIGTERM", "SIGHUP"):
         if hasattr(signal, name):
@@ -50,7 +50,7 @@ def run(args, output):
                     place.chmod(0o600)
                 server.tools, server.timeout = tools, .03 if sim.window else None
                 print(json.dumps(dict(status="ready", robot=args.robot)) if args.json else
-                      f"Ready. {args.robot} answers `eow tools`, `eow call state`, `eow mcp` and Robot() until you stop it",
+                      f"Ready. {args.robot} answers `eosworld tools`, `eosworld call state`, `eosworld mcp` and Robot() until you stop it",
                       file=output, flush=True)
                 while True:
                     server.handle_request()

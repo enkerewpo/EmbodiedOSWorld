@@ -1,10 +1,10 @@
 """Let any agent on this computer try an episode. Nothing to set up, and the model is the one your agent uses.
 
-    uv run python agents/local.py tidy out/tidy-1 --agent claude --model claude-haiku-5-5
-    uv run python agents/local.py tidy.change out/tidy.change-2 --layout 2 --agent claude --model claude-haiku-5-5
+    eosworld run agents/local.py tidy out/tidy-1 --agent claude --model claude-haiku-5-5
+    eosworld run agents/local.py tidy.change out/tidy.change-2 --layout 2 --agent claude --model claude-haiku-5-5
 
 `--agent` knows claude, opencode and codex. For another one, write its command after `--`, with {prompt} where the
-instruction goes. It finds the robot through `eow mcp`, `eow call` or `Robot()`.
+instruction goes. It finds the robot through `eosworld mcp`, `eosworld call` or `Robot()`.
 """
 import argparse
 import json
@@ -27,20 +27,20 @@ from worker import EPISODES, EpisodeWorker
 
 def command(agent, model, prompt):
     """The agent with the robot's tools. It gets no file or shell tools, because the answers lie on this disk."""
-    eow = [shutil.which("eow") or str(Path(sys.executable).with_name("eow")), "mcp"]
+    command = [shutil.which("eosworld") or str(Path(sys.executable).with_name("eosworld")), "mcp"]
     if agent == "claude":
-        servers = {"mcpServers": {"embodiedosworld": {"command": eow[0], "args": eow[1:]}}}
+        servers = {"mcpServers": {"embodiedosworld": {"command": command[0], "args": command[1:]}}}
         return ["claude", "-p", "--verbose", "--output-format", "stream-json", "--model", model, "--strict-mcp-config",
                 "--mcp-config", json.dumps(servers), "--setting-sources", "", "--permission-mode", "dontAsk",
                 "--tools", "", "--allowedTools", "mcp__embodiedosworld", "--no-session-persistence", "--", prompt]
     if agent == "opencode":
         os.environ["OPENCODE_CONFIG_CONTENT"] = json.dumps({
-            "mcp": {"embodiedosworld": {"type": "local", "command": eow}},
+            "mcp": {"embodiedosworld": {"type": "local", "command": command}},
             "permission": {"*": "deny", "embodiedosworld_*": "allow"}})
         return ["opencode", "run", "--format", "json", "--model", model, "--", prompt]
     server = "mcp_servers.embodiedosworld"
     return ["codex", "exec", "--ephemeral", "--skip-git-repo-check", "--json", "--sandbox", "read-only", "--model", model,
-            "-c", f"{server}.command={json.dumps(eow[0])}", "-c", f'{server}.args=["mcp"]',
+            "-c", f"{server}.command={json.dumps(command[0])}", "-c", f'{server}.args=["mcp"]',
             "-c", f'{server}.default_tools_approval_mode="approve"', "--", prompt]
 
 

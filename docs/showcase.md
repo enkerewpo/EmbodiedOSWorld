@@ -5,9 +5,9 @@ Three short scripts pick up a mug, pour water and stack two cups. They read the 
 ## Run one
 
 ```sh
-uv run python -m embodiedosworld.downloads.fetch_assets
-uv run python -m embodiedosworld.downloads.fetch_kitchen --real
-uv run scripts/showcase.py --robot panda --task pick \
+eosworld run -m embodiedosworld.downloads.fetch_assets
+eosworld run -m embodiedosworld.downloads.fetch_kitchen --real
+eosworld run scripts/showcase.py --robot panda --task pick \
   --kitchen modeled --output out/guide-pick
 ```
 
@@ -39,11 +39,11 @@ Watch `observer.mp4` in the output directory. `result.json` says whether the tas
 For 1280 × 720, configure [Filament](rendering.md), then run all six takes.
 
 ```sh
-uv run python -m embodiedosworld.downloads.fetch_render
+eosworld run -m embodiedosworld.downloads.fetch_render
 export EOW_RENDERER=filament EOW_RENDER_QUALITY=quality
 for robot in panda tiago; do
   for task in pick pour stack; do
-    uv run scripts/showcase.py --robot "$robot" --task "$task" \
+    eosworld run scripts/showcase.py --robot "$robot" --task "$task" \
       --kitchen modeled --hd --backend cpu --particles 5000 \
       --output "out/$robot/$task"
   done
@@ -65,7 +65,7 @@ run=out/panda/pour
 sample=$(uv run python -c 'import json, sys
 ticks = json.load(open(sys.argv[1]))["stage_ticks"]
 print(round(ticks["tilt_85"] / 40))' "$run/result.json")
-uv run scripts/replay.py --cycles "$run" --camera external \
+eosworld run scripts/replay.py --cycles "$run" --camera external \
   --start "$sample" --stop "$((sample + 1))" --samples 32
 ```
 

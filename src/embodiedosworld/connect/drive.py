@@ -1,5 +1,4 @@
 """Drive the robot of an episode with the keyboard or a gamepad."""
-import argparse
 import json
 import os
 from pathlib import Path
@@ -12,9 +11,9 @@ import time
 
 import grpc
 
-from embodiedosworld import console
-from embodiedosworld.connect import world_pb2 as pb, world_pb2_grpc as rpc
-from embodiedosworld.panel import KEYS, Panel
+from .. import console
+from ..panel import KEYS, Panel
+from . import world_pb2 as pb, world_pb2_grpc as rpc
 
 
 def command(reply, packet, hello, axes, grip, speed=.5):
@@ -174,20 +173,12 @@ def simulate(episode, gamepad):
                 worker.terminate()
                 last = ""
     if '"timeline"' in last:
-        from embodiedosworld.episodes import verdict
+        from ..episodes import verdict
         verdict.show(json.loads(last))
     else:
         console.say(f"\nStopped before the end of the episode, so there is no score. Files are in {output}")
     return 0
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    place = parser.add_mutually_exclusive_group()
-    place.add_argument("--episode", type=Path, help="start the simulator with this episode file and drive in it")
-    place.add_argument("--address", default="127.0.0.1:50051", help="of a running `eow serve`")
-    parser.add_argument("--gamepad", action="store_true")
-    args = parser.parse_args()
-    if args.episode:
-        sys.exit(simulate(args.episode, args.gamepad))
-    run(args.address, args.gamepad)
+def main(args):
+    return run(args.address, args.gamepad) and 0 if args.address else simulate(args.episode, args.gamepad)

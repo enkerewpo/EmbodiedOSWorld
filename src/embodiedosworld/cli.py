@@ -1,11 +1,13 @@
-"""The `eow` command. docs/names.md lists what it does."""
+"""The `eosworld` command. docs/names.md lists what it does."""
 import argparse
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 
 from . import SCENES, console
+from .downloads import find
 from .robots import ROBOTS
 from .rendering.rt_config import RT_BACKENDS, RT_PROFILES
 
@@ -46,6 +48,25 @@ def connect(args):
         if args.window:
             sim.open_window()
         mcp.serve(RobotTools(sim).answer, client, idle=sim.window and sim.window.idle)
+
+
+def scene_of(text):
+    return text if text in SCENES else str(find(text))
+
+
+def program(args):
+    """Run Python with everything that is installed for this command."""
+    command = [sys.executable, *args.program]
+    if command[1:] and not command[1].startswith("-"):
+        command[1] = str(find(command[1]))
+    if sys.platform == "win32":
+        return subprocess.call(command)
+    os.execv(command[0], command)
+
+
+def drive(args):
+    from .connect import drive
+    return drive.main(args)
 
 
 def robot(args):
@@ -89,21 +110,21 @@ def render_capabilities(args):
 def _author_commands(commands):
     commands.add_parser("assets", help="list robots, rooms, grounds and blocks as JSON")
     block = commands.add_parser("block", help="build one block alone, press its buttons and take pictures")
-    block.add_argument("block", help="a name, a folder with block.json, or a .py file")
+    block.add_argument("block", type=lambda text: str(find(text)), help="a name, a folder with block.json, or a .py file")
     add = commands.add_parser("add", help="install a block from GitHub")
     add.add_argument("address", help="github.com/<owner>/<repository>/<folder>@<tag or commit>")
     check = commands.add_parser("check", help="build a scene, report problems and take pictures")
     attempt = commands.add_parser("try", help="run solve(sim, where) from a Python file and score the goal")
     episode = commands.add_parser("episode", help="write an episode file for your own system")
     for p in (check, attempt, episode):
-        p.add_argument("scene", type=Path)
+        p.add_argument("scene", type=find)
         p.add_argument("--robot", choices=ROBOTS, help="default: tiago in a scene with ground, else panda")
     check.add_argument("--light", type=json.loads, help='override scene lighting with a JSON object, e.g. {"time":"18:00"}')
     check.add_argument("--times", help="comma-separated solar times (HH:MM); save each under its HH-MM folder")
-    check.add_argument("--task", type=Path, help="also check this BDDL file against the scene")
+    check.add_argument("--task", type=find, help="also check this BDDL file against the scene")
     for p in (attempt, episode):
-        p.add_argument("task", type=Path)
-    attempt.add_argument("solution", type=Path)
+        p.add_argument("task", type=find)
+    attempt.add_argument("solution", type=find)
     for p in (block, check, attempt):
         p.add_argument("--output", type=Path, help="folder for pictures or video")
     episode.add_argument("output", type=Path, help="the episode file to write")
@@ -114,17 +135,22 @@ def _author_commands(commands):
 
 
 def _connect_commands(commands):
+    robots = "; ".join(f"{name}: {robot.title}" for name, robot in ROBOTS.items())
     mcp = commands.add_parser("mcp", help="offer a robot's tools to an MCP client on standard input and output")
     mcp.add_argument("--robot", choices=ROBOTS, help="simulate this robot. Without it, use the one that already runs")
-    shared = commands.add_parser("robot", help="simulate a robot that stays, for eow call, eow mcp and Robot()")
-    shared.add_argument("robot", choices=ROBOTS)
+    shared = commands.add_parser("robot", help="simulate a robot that stays, for eosworld call, eosworld mcp and Robot()")
+    shared.add_argument("robot", choices=ROBOTS, help=robots)
     shared.add_argument("--json", action="store_true", help="print one JSON object when the robot is ready")
     shared.set_defaults(run=robot)
     for p in (mcp, shared):
         place = p.add_mutually_exclusive_group()
-        place.add_argument("--scene", help=f"a scene file, or {', '.join(SCENES)}")
+        place.add_argument("--scene", type=scene_of, help=f"a scene file, or {', '.join(SCENES)}")
         place.add_argument("--kitchen", choices=("real", "modeled"))
         p.add_argument("--window", action="store_true", help="watch the robot in a window")
+    description = commands.add_parser("urdf", help="write a robot as URDF with its meshes, for viewers such as RViz")
+    description.add_argument("robot", choices=ROBOTS, help=robots)
+    description.add_argument("output", type=Path, help="the folder for robot.urdf and the STL files")
+    description.set_defaults(run=urdf)
     tools = commands.add_parser("tools", help="list the tools of the robot that runs, as JSON")
     call = commands.add_parser("call", help="use one tool of the robot that runs")
     call.add_argument("tool")
@@ -142,8 +168,19 @@ def _episode_commands(commands):
     first.add_argument("--json", action="store_true", help="print the result as one JSON object")
     first.add_argument("--no-window", action="store_true", help="do not show the robot at work")
     first.set_defaults(run=quickstart)
+    person = commands.add_parser("drive", help="drive a robot yourself, with the keyboard or a gamepad")
+    place = person.add_mutually_exclusive_group()
+    place.add_argument("episode", nargs="?", type=find, default="episodes/scenes/street.json",
+                       help="an episode file. Without it, TIAGo stands in a street")
+    place.add_argument("--address", help="drive in a running `eosworld serve`, such as 127.0.0.1:50051")
+    person.add_argument("--gamepad", action="store_true")
+    person.set_defaults(run=drive)
+    # Every argument belongs to the program, also those with a dash.
+    own = commands.add_parser("run", help="run a Python program that uses EmbodiedOSWorld", prefix_chars="\0", add_help=False)
+    own.add_argument("program", nargs="+")
+    own.set_defaults(run=program)
     server = commands.add_parser("serve", help="run an episode and wait for your system over gRPC")
-    server.add_argument("episode", type=Path)
+    server.add_argument("episode", type=find)
     server.add_argument("output", type=Path, help="a new folder for the recording and the verdict")
     server.add_argument("--port", type=int, default=50051)
     server.add_argument("--clock", choices=("lockstep", "realtime"), help="replaces the clock of the episode")
@@ -160,14 +197,10 @@ def _episode_commands(commands):
     server.add_argument("--privileged", action="store_true", help="include private poses and masks")
     server.add_argument("--source", choices=("os", "teleop"), default="os")
     server.set_defaults(run=serve)
-    description = commands.add_parser("urdf", help="write a robot as URDF with its meshes, for viewers such as RViz")
-    description.add_argument("robot", choices=ROBOTS)
-    description.add_argument("output", type=Path, help="the folder for robot.urdf and the STL files")
-    description.set_defaults(run=urdf)
 
 
 GROUPS = {
-    "Start here": ("quickstart",),
+    "Start here": ("quickstart", "drive", "run"),
     "Build a scene, a task or a block": ("assets", "check", "try", "episode", "block", "add"),
     "Connect your system": ("robot", "tools", "call", "mcp", "serve", "urdf"),
     "Check this computer": ("render-capabilities",),
@@ -176,7 +209,7 @@ GROUPS = {
 
 def _help(commands):
     about = {choice.dest: choice.help for choice in commands._choices_actions}
-    lines = ["usage: eow COMMAND [options]", "", "Build scenes, connect a robot and run episodes."]
+    lines = ["usage: eosworld COMMAND [options]", "", "Build scenes, connect a robot and run episodes."]
     for title, names in GROUPS.items():
         lines += ["", title, *(f"  {name:<21}{about[name]}" for name in names)]
     return "\n".join([*lines, "", "For programs and agents",
@@ -185,12 +218,12 @@ def _help(commands):
                       "  quickstart, robot and serve print JSON with --json.",
                       "  Exit codes: 0 good, 1 not good, 2 the command or the test itself went wrong.",
                       "  EOW_DEBUG=1 shows the full Python error.", "",
-                      "eow COMMAND --help explains one command.",
+                      "eosworld COMMAND --help explains one command.",
                       "Documentation: https://embodiedos.world/", ""])
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="eow")
+    parser = argparse.ArgumentParser(prog="eosworld")
     commands = parser.add_subparsers(dest="command")
     _episode_commands(commands)
     _author_commands(commands)

@@ -1,63 +1,62 @@
 # 安装
 
-EmbodiedOSWorld 支持 Windows、macOS 和 Ubuntu，无需 GPU 或 AI 服务账号。安装约需数分钟，占用约 400 MB。
+EmbodiedOSWorld 支持 Windows、macOS 和 Ubuntu，无需 GPU 或 AI 服务账号。仅需安装一次，之后可在任意目录下使用 `eosworld` 命令。安装约需数分钟，占用约 400 MB。
 
-## 1. 安装工具 {#_1-install-the-tools}
+## 1. 安装 uv {#_1-install-the-tools}
 
-**Windows** 须在 PowerShell 中安装 Git 和 [uv](https://docs.astral.sh/uv/)，由 uv 安装 Python 和所需的软件包。安装完成后，打开新的 PowerShell 窗口。
+**Windows** 须在 PowerShell 中安装 [uv](https://docs.astral.sh/uv/)，由 uv 安装 Python 和所需的软件包。安装完成后，打开新的 PowerShell 窗口。
 
 ```powershell
-winget install --id Git.Git -e
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
-**macOS** 仅需 Git。如尚未安装，运行以下命令安装：
-
-```sh
-xcode-select --install
-```
-
-**Ubuntu** 需要 Git 和 OSMesa。OSMesa 可在无显示器时绘制图像。
-
-```sh
-sudo apt-get update
-sudo apt-get install -y git curl libosmesa6
-```
-
-在 macOS 和 Ubuntu 上，按以下方式安装 uv：
+在 **macOS** 和 **Ubuntu** 上，按以下方式安装 uv：
 
 ```sh
 curl -LsSf https://astral.sh/uv/install.sh | sh
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-## 2. 运行第一个测试 {#_2-run-the-first-episode}
+**Ubuntu** 还需安装 OSMesa，用于在无显示器时绘制图像：
 
 ```sh
-git clone https://github.com/enkerewpo/EmbodiedOSWorld.git
-cd EmbodiedOSWorld
-./quickstart
+sudo apt-get update
+sudo apt-get install -y libosmesa6
 ```
 
-首次运行时下载 Panda 机械臂和厨房贴图，核对其 SHA-256 校验和，然后开始测试。出现 `PASSED` 即表示安装成功。[下一页](first-episode.md)说明刚才运行的内容。
+## 2. 安装 EmbodiedOSWorld {#_2-run-the-first-episode}
 
-后续命令均在该目录下执行。文档中的 `export NAME=value` 在 PowerShell 中写作 `$env:NAME = "value"`。
+```sh
+uv tool install https://github.com/enkerewpo/EmbodiedOSWorld/archive/main.tar.gz
+eosworld quickstart
+```
+
+第二条命令运行第一个测试。首次运行时下载 Panda 机械臂和厨房贴图，核对其 SHA-256 校验和，然后开始测试。出现 `PASSED` 即表示安装成功。[下一页](first-episode.md)说明刚才运行的内容。
+
+此后可在任意目录下运行 `eosworld`，结果保存在该目录的 `out` 中。`eosworld --help` 列出全部命令。示例已随软件一并安装，因此命令中的 `examples/street/scene.json` 等路径在任意目录下均有效。
+
+如需更新，附加 `--reinstall` 重新安装：
+
+```sh
+uv tool install --reinstall https://github.com/enkerewpo/EmbodiedOSWorld/archive/main.tar.gz
+```
+
+自行编写的 Python 程序用 `eosworld run my_program.py` 运行，其中已包含 EmbodiedOSWorld 的库，无需其他配置。文档中的 `export NAME=value` 在 PowerShell 中写作 `$env:NAME = "value"`。
 
 ## 3. 抓取测试与更精细的厨房 {#more-examples}
 
 其他机器人、模型和贴图在首次使用时自动下载。如需立即下载全部机器人和精简厨房，运行以下命令：
 
 ```sh
-uv sync --locked
-uv run python -m embodiedosworld.downloads.fetch_assets
-uv run python -m embodiedosworld.downloads.fetch_kitchen
+eosworld run -m embodiedosworld.downloads.fetch_assets
+eosworld run -m embodiedosworld.downloads.fetch_kitchen
 ```
 
 运行抓取测试。在 Ubuntu 上须先运行 `export MUJOCO_GL=osmesa`。
 
 ```sh
 export EOW_RENDERER=classic
-uv run scripts/demo.py --robot panda
+eosworld run scripts/demo.py --robot panda
 ```
 
 脚本在 `out/panda/` 中保存四张图片，并打印杯子被提起的高度。
@@ -65,14 +64,14 @@ uv run scripts/demo.py --robot panda
 贴图厨房和建模厨房需要下载更多文件：
 
 ```sh
-uv run python -m embodiedosworld.downloads.fetch_kitchen --real
-uv run python -m embodiedosworld.downloads.fetch_render
+eosworld run -m embodiedosworld.downloads.fetch_kitchen --real
+eosworld run -m embodiedosworld.downloads.fetch_render
 ```
 
 通过让 TIAGo 拿起一个马克杯，检查这两个厨房是否可用：
 
 ```sh
-uv run scripts/showcase.py --robot tiago --task pick \
+eosworld run scripts/showcase.py --robot tiago --task pick \
   --output out/tiago-pick
 ```
 
@@ -85,7 +84,7 @@ uv run scripts/showcase.py --robot tiago --task pick \
 以下命令启动街角场景，并可[用键盘操控机器人](data.md#drive-the-robot-yourself)。窗口中显示按键说明。
 
 ```sh
-uv run scripts/teleop.py --episode episodes/scenes/street.json
+eosworld drive
 ```
 
 GPU 自动启用，在 macOS 以及支持 Vulkan 的 Linux 上均如此。首张画面出现前需构建街道，最长约一分钟。各场景的运行速度数据见[场景运行速度](rendering.md#speed)。
@@ -94,23 +93,25 @@ GPU 自动启用，在 macOS 以及支持 Vulkan 的 Linux 上均如此。首张
 
 **下载停滞。** 如需使用代理，检查是否已设置 `HTTPS_PROXY`，并确认可访问 `raw.githubusercontent.com`。贴图厨房从 Box 下载。
 
-**在 Ubuntu 上无 sudo 权限。** 将 OSMesa 解压到仓库目录中，`./quickstart` 会自动找到它。
+**在 Ubuntu 上无 sudo 权限。** 将 OSMesa 解压到用户目录，并在每个新终端中设置该变量。
 
 ```sh
-mkdir -p third_party/mesa
-cd third_party/mesa
-apt-get download libosmesa6
-dpkg-deb -x libosmesa6*.deb .
-cd ../..
-```
-
-运行 `./quickstart` 以外的命令时，还须设置该路径：
-
-```sh
-mesa="$PWD/third_party/mesa/usr/lib/$(uname -m)-linux-gnu"
+mkdir -p ~/.local/mesa
+(cd ~/.local/mesa && apt-get download libosmesa6 && dpkg-deb -x libosmesa6*.deb .)
+mesa="$HOME/.local/mesa/usr/lib/$(uname -m)-linux-gnu"
 export LD_LIBRARY_PATH="$mesa:${LD_LIBRARY_PATH:-}"
 ```
 
-**机器无法联网。** 从已运行过第一个测试的机器上复制 `third_party/quickstart/` 和 `third_party/kitchen/`。若 uv 已缓存软件包，运行 `UV_OFFLINE=1 ./quickstart`。
+**机器无法联网。** 先在可联网的机器上完成安装并运行第一个测试，再将 `~/.cache/embodiedosworld/` 以及 uv 的缓存复制到该机器的相同位置，然后离线安装。
 
-**液体测试编译失败。** 在 CPU 上模拟液体需要支持 C++17 的编译器。运行 `uv run pytest -q` 可执行全部测试。
+**液体测试编译失败。** 在 CPU 上模拟液体需要支持 C++17 的编译器。在[克隆的仓库](#clone)中运行 `uv run pytest -q` 可执行全部测试。
+
+## 修改代码 {#clone}
+
+克隆仓库，并从该目录安装命令。此后 `eosworld` 运行的是这份代码，`git pull` 即可更新。
+
+```sh
+git clone https://github.com/enkerewpo/EmbodiedOSWorld.git
+cd EmbodiedOSWorld
+uv tool install --force -e .
+```

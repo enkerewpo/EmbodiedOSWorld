@@ -5,8 +5,8 @@
 A small kitchen with a refrigerator, a cabinet, two drawers, a sink, a sealed bottle and a cloth towel. [Your first episode](first-episode.md) uses it.
 
 ```sh
-uv run python -m embodiedosworld.downloads.fetch_assets
-uv run python -m embodiedosworld.downloads.fetch_kitchen
+eosworld run -m embodiedosworld.downloads.fetch_assets
+eosworld run -m embodiedosworld.downloads.fetch_kitchen
 ```
 
 ```python

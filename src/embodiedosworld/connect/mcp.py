@@ -1,4 +1,4 @@
-"""The robot's tools over MCP, or one at a time in a shell. `eow mcp`, `eow tools` and `eow call` end up here.
+"""The robot's tools over MCP, or one at a time in a shell. `eosworld mcp`, `eosworld tools` and `eosworld call` end up here.
 
 In a trial the agent has this file and robot.py, not the simulator, so nothing else of the package is imported.
 """
@@ -14,7 +14,7 @@ from threading import Thread
 from ..robot import request, running
 
 VERSIONS = ("2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25")
-USAGE = "eow mcp | eow tools | eow call TOOL ['{\"argument\": value}']"
+USAGE = "eosworld mcp | eosworld tools | eosworld call TOOL ['{\"argument\": value}']"
 
 
 def reply(message, ask):
@@ -95,7 +95,7 @@ def main(args=None):
     if args not in (["mcp"], ["tools"]) and not (args[:1] == ["call"] and len(args) in (2, 3)):
         _problem(USAGE)
     if not running():
-        _problem("No robot is running here. Start one with `eow robot panda` in another terminal")
+        _problem("No robot is running here. Start one with `eosworld robot panda` in another terminal")
     if args == ["mcp"]:
         return serve()
     try:

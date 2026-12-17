@@ -24,7 +24,7 @@ Check the scene, solve the task once and show me the video.
 | 验证 | 编写任务和解法并运行 | `try` | 目标是否达成，并附视频 |
 | 使用 | 为被测系统编写测试 | `episode` | 测试文件 |
 
-每条命令均输出 JSON。使用时在命令前添加 `uv run eow`。智能体在文件和检查之间反复修改，直至没有需要修正的问题。
+每条命令均输出 JSON。使用时在命令前添加 `eosworld`。智能体在文件和检查之间反复修改，直至没有需要修正的问题。
 
 ## 逐层描述建筑 {#a-building}
 
@@ -221,10 +221,10 @@ def solve(sim, where):
 [examples/studio](../../examples/studio) 包含一个场景、一个任务、一个解法和一个测试文件。以下两条命令分别检查并求解该任务。
 
 ```sh
-uv run eow check \
+eosworld check \
   examples/studio/scene.json \
   --task examples/studio/tidy.bddl --output out/studio
-uv run eow try \
+eosworld try \
   examples/studio/scene.json examples/studio/tidy.bddl \
   examples/studio/solve.py --output out/studio
 ```
@@ -284,14 +284,14 @@ sim.light.set(speed=0, lamps=True)
 无需修改场景文件即可预览光照覆盖或多个时刻：
 
 ```sh
-uv run eow check examples/night_room.json --light '{"time":"12:00"}' --output out/noon
-uv run eow check examples/night_room.json --times 06:00,12:00,18:00,23:00 --output out/day-night
+eosworld check examples/night_room.json --light '{"time":"12:00"}' --output out/noon
+eosworld check examples/night_room.json --times 06:00,12:00,18:00,23:00 --output out/day-night
 ```
 
 `--times` 在每个指定时刻保持太阳时不变并拍摄，将图片写入
 `out/day-night/06-00` 等目录，并在 JSON 报告中列出各时刻、光照状态和图片路径。
 `--light` 先覆盖文件中的配置，`--times` 再替换时间并暂停太阳时钟。
-`uv run eow assets` 列出全部光照字段及其默认值。
+`eosworld assets` 列出全部光照字段及其默认值。
 
 Classic 根据太阳方向和日间亮度调整光照。其他渲染器从 USD 场景读取灯光和天空。
 Filament 中距离相机最近的八盏灯投射阴影。设备开关更新直接光照；间接光照保留

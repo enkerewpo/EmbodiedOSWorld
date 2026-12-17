@@ -3,7 +3,7 @@
 一次测试是一个完整的过程：机器人从已知位置出发，指令在设定的时刻到达，结束时评分。本次测试的仿真时间为 2.6 秒。
 
 ```sh
-./quickstart
+eosworld quickstart
 ```
 
 该命令启动两个程序。**worker** 运行仿真器并负责评分。**客户端**扮演被测系统，此处为一个[简短脚本](../../examples/minimal_os/client.py)，其预先知道杯子的位置。
@@ -42,7 +42,7 @@ PASSED  The robot met every goal and broke no rule.
 
 结果上方列出机器人收到的指令及时间，下方列出本次运行的全部文件及其内容，以及后续可执行的命令。可先打开录像 `observer.mp4`。其他文件见[记录](recording.md)。
 
-`./quickstart --json` 将相同内容输出为一个 JSON 对象，供程序和智能体使用。
+`eosworld quickstart --json` 将相同内容输出为一个 JSON 对象，供程序和智能体使用。
 
 ## 视频中无法观察到的失败 {#see-a-failure-that-the-video-misses}
 

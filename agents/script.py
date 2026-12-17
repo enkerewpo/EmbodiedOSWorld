@@ -84,7 +84,7 @@ def exercise(prompt):
     rpc("initialize", protocolVersion="2025-06-18", capabilities={}, clientInfo={"name":"test","version":"1"})
     child.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
     tools = rpc("tools/list")
-    assert tools == json.loads(subprocess.check_output(["eow", "tools"]))
+    assert tools == json.loads(subprocess.check_output(["eosworld", "tools"]))
     for name in ("truth", "evaluator", "reset"):
         check(name, rpc("tools/call", name=name, arguments={})["isError"])
     assert call("inbox") == prompt.split("\n\n")[-1]
@@ -95,7 +95,7 @@ def exercise(prompt):
         query = dict(camera=camera, frame_tick=frame["frame_tick"], u=320, v=240)
         point = call("depth_point", **query)
         assert point["frame"] == frame["frame"]
-        cli = json.loads(subprocess.check_output(["eow", "call", "depth_point", json.dumps(query)]))
+        cli = json.loads(subprocess.check_output(["eosworld", "call", "depth_point", json.dumps(query)]))
         assert point == cli
     if "head_rad" in state:
         call("turn_head", pan_rad=.08, tilt_rad=-.1)
@@ -130,7 +130,7 @@ def exercise(prompt):
 
 
 seq = 0
-with subprocess.Popen(["eow", "mcp"], text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as child:
+with subprocess.Popen(["eosworld", "mcp"], text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as child:
     try:
         exercise(sys.argv[1])
     finally:

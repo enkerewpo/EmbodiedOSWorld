@@ -20,7 +20,7 @@ CHANGES = ROOT / "episodes/changes.json"
 @pytest.mark.parametrize("scene", SCENES)
 def test_quickstart_scene(monkeypatch, scene):
     monkeypatch.chdir(ROOT)
-    monkeypatch.setattr(sys, "argv", ["eow", "quickstart", "--scene", scene])
+    monkeypatch.setattr(sys, "argv", ["eosworld", "quickstart", "--scene", scene])
     monkeypatch.setattr(quickstart, "preflight", lambda: None)
     calls = []
 
@@ -35,7 +35,7 @@ def test_quickstart_scene(monkeypatch, scene):
 
 
 def test_conflicting_switches(monkeypatch, tmp_path):
-    monkeypatch.setattr(sys, "argv", ["eow", "quickstart", "--scene", "patio", "--kitchen", "modeled"])
+    monkeypatch.setattr(sys, "argv", ["eosworld", "quickstart", "--scene", "patio", "--kitchen", "modeled"])
     with pytest.raises(SystemExit) as exc:
         cli.main()
     assert exc.value.code == 2

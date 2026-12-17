@@ -1,11 +1,10 @@
 # 使用方法
 
-首先运行一次示例。所需环境为 Windows、macOS 或 Ubuntu，以及 [Git 和 uv](setup.md)，无需 GPU 或 AI 服务账号。
+首先运行一次示例。所需环境为 Windows、macOS 或 Ubuntu，以及 [uv](setup.md)，无需 GPU 或 AI 服务账号。
 
 ```sh
-git clone https://github.com/enkerewpo/EmbodiedOSWorld.git
-cd EmbodiedOSWorld
-./quickstart
+uv tool install https://github.com/enkerewpo/EmbodiedOSWorld/archive/main.tar.gz
+eosworld quickstart
 ```
 
 机械臂拿起杯子，终端显示 `PASSED` 和一个含有录像的文件夹。如遇问题，参见[安装](setup.md)；运行内容的说明见[第一个测试](first-episode.md)。
@@ -33,7 +32,7 @@ robot.arm.move_tcp(picture.point(350, 341) + [0, 0, .10])
 ```
 
 ```sh
-claude mcp add embodiedosworld -- uv run eow mcp --robot panda
+claude mcp add embodiedosworld -- eosworld mcp --robot panda
 ```
 
 两种方式以及容器中的评分试验见[接入编程智能体](agents.md)。
@@ -67,7 +66,7 @@ stories with an elevator and stairs. Check it and show me the pictures.
 ```
 
 ```sh
-uv run eow check my-scene.json --output out/my-scene
+eosworld check my-scene.json --output out/my-scene
 ```
 
 检查程序指出所有相互重叠或无法打开的部分，并保存图片。如需自行设计建筑，可[按层描述](author.md#a-building)其房间和门，检查程序还会判断机器人能否从街道到达每个房间。可放入场景的全部内容列于[使用积木构建](blocks.md)。
@@ -77,7 +76,7 @@ uv run eow check my-scene.json --output out/my-scene
 手机、收银机、机床等凡具有外形和按钮的物体均可制作为积木。复制[壁灯](../../examples/blocks/wall_lamp)，修改其中的两个文件，然后检查。
 
 ```sh
-uv run eow block examples/blocks/wall_lamp --output out/wall_lamp
+eosworld block examples/blocks/wall_lamp --output out/wall_lamp
 ```
 
 检查程序逐个按下按钮，并检查说明中承诺的效果是否出现。为 Blender 模型添加按钮和活动部件的方法见[使用自定义模型和贴图](models.md)。完成后可[共享积木](contribute.md)。

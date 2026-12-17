@@ -8,7 +8,7 @@ Physics advances in steps of one millisecond, called ticks. You choose what happ
 | Realtime | The simulation continues at real speed. | Find out whether your system is fast enough. |
 
 ```sh
-./quickstart --clock realtime
+eosworld quickstart --clock realtime
 ```
 
 In realtime mode a slow plan has consequences. The cup may have moved, or the deadline may have passed.

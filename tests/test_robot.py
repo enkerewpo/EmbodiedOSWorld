@@ -53,25 +53,25 @@ def test_a_shell_and_a_program_share_one_robot():
     with tempfile.TemporaryDirectory() as home:
         env = os.environ | dict(HOME=home, USERPROFILE=home, EMBODIEDOSWORLD_CACHE=str(CACHE))
 
-        def eow(*args):
+        def eosworld(*args):
             return subprocess.run([sys.executable, "-m", "embodiedosworld.cli", *args], env=env, capture_output=True, text=True)
 
-        none = eow("call", "state")
-        assert none.returncode == 2 and "eow robot panda" in none.stderr and not none.stdout
+        none = eosworld("call", "state")
+        assert none.returncode == 2 and "eosworld robot panda" in none.stderr and not none.stdout
         with subprocess.Popen([sys.executable, "-m", "embodiedosworld.cli", "robot", "panda", "--json"], env=env,
                               stdout=subprocess.PIPE, text=True) as robot:
             try:
                 assert json.loads(robot.stdout.readline()) == dict(status="ready", robot="panda")
-                assert eow("call", "set_gripper", '{"width_m": 0.02, "force_n": 10}').stdout == '"accepted"\n'
-                assert json.loads(eow("call", "wait", '{"device": "gripper", "timeout_ms": 3000}').stdout)["status"] == "reached"
+                assert eosworld("call", "set_gripper", '{"width_m": 0.02, "force_n": 10}').stdout == '"accepted"\n'
+                assert json.loads(eosworld("call", "wait", '{"device": "gripper", "timeout_ms": 3000}').stdout)["status"] == "reached"
                 program = "from embodiedosworld import Robot; print(Robot().gripper.get_width())"
                 width = subprocess.run([sys.executable, "-c", program], env=env, capture_output=True, text=True).stdout
                 assert abs(float(width)-.02) < .002
-                picture = json.loads(eow("call", "capture", '{"camera": "wrist"}').stdout)
+                picture = json.loads(eosworld("call", "capture", '{"camera": "wrist"}').stdout)
                 assert Path(picture["rgb_file"]).read_bytes().startswith(b"\x89PNG")
-                refused = eow("call", "capture", '{"camera": "moon"}')
+                refused = eosworld("call", "capture", '{"camera": "moon"}')
                 assert refused.returncode == 1 and "moon" in refused.stderr
-                assert eow("robot", "panda").returncode == 2
+                assert eosworld("robot", "panda").returncode == 2
             finally:
                 robot.terminate()
         assert not (Path(home)/".cache/embodiedosworld/robot").exists() or sys.platform == "win32"

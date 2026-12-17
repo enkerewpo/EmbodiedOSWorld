@@ -47,7 +47,7 @@ with Simulation("panda") as sim:
 
 `auto` 检查可用性，不测速度。若传入非空 `domain` 或显式指定 `camera_width`，即使请求 Filament 也会用 Classic；`realistic` 不会回退，而会直接报错。worker 将实际配置写入 `result.json` 的 `rendering` 字段。使用 Filament 时，除画质外还需核对设备、天空文件名和原生光学特效是否可用。这些信息不等于素材哈希，也不能证明逐像素一致。应固定素材、相机采样频率和时钟模式，用相同位姿跨机器验证后再合并结果。若要求输入逐字节一致，可在开环测试中回放同一份传感器数据。在线策略共用一台渲染主机可减少差异，但动作分叉后不能保证观测相同。
 
-Linux 无 GPU 基线可用 `EOW_RENDER_PROFILE=nogpu ./quickstart`。GPU 组单独固定 Filament 高质量档，并验证每台机器都能达到时限。初始化 Classic 后会记录其上下文（包括用于深度图时）。`classic_device` 在 EGL 或 OSMesa 下尽可能记录 OpenGL 渲染器名称，并非 Filament 的设备。EGL 也可能使用软件渲染。不要为迁就慢机器而在测试中途改变分辨率、画质或采样频率。
+Linux 无 GPU 基线可用 `EOW_RENDER_PROFILE=nogpu eosworld quickstart`。GPU 组单独固定 Filament 高质量档，并验证每台机器都能达到时限。初始化 Classic 后会记录其上下文（包括用于深度图时）。`classic_device` 在 EGL 或 OSMesa 下尽可能记录 OpenGL 渲染器名称，并非 Filament 的设备。EGL 也可能使用软件渲染。不要为迁就慢机器而在测试中途改变分辨率、画质或采样频率。
 
 | 合并结果前的检查 | 验收条件 |
 | --- | --- |
@@ -61,7 +61,7 @@ Linux 无 GPU 基线可用 `EOW_RENDER_PROFILE=nogpu ./quickstart`。GPU 组单�
 
 ```sh
 MUJOCO_GL=egl EGL_PLATFORM=surfaceless \
-  EOW_RENDERER=filament EOW_RENDER_QUALITY=realistic ./quickstart
+  EOW_RENDERER=filament EOW_RENDER_QUALITY=realistic eosworld quickstart
 ```
 
 `realistic` 的图像与 `quality` 相同，但不会回退到 Classic，因此记录的每张图像均由 Filament 生成。该配置采用 PBR 材质、HDR 环境、AgX 色调映射、软阴影和近距离 GTAO（屏幕空间近似）。各场景的曝光固定，所有效果均不依赖上一帧。
@@ -74,16 +74,16 @@ MUJOCO_GL=egl EGL_PLATFORM=surfaceless \
 
 大型场景的第一张图像[耗时较长](#speed)。天空图像大小为 6.5 MB，仅下载一次。
 
-`./quickstart` 检测到 GPU 时使用 Filament，否则使用 Classic 渲染器。在命令前添加 `EOW_RENDERER=classic`，可指定使用 Classic 渲染器。
+`eosworld quickstart` 检测到 GPU 时使用 Filament，否则使用 Classic 渲染器。在命令前添加 `EOW_RENDERER=classic`，可指定使用 Classic 渲染器。
 
-在 Mac 上，macOS 仅允许主线程打开 GPU。`eow serve`、`eow mcp` 和 Python 库已处理这一限制。如果用户自己的程序在主线程被阻塞时从其他线程绘制，EmbodiedOSWorld 会记录警告，并改用 Classic 渲染器绘制。
+在 Mac 上，macOS 仅允许主线程打开 GPU。`eosworld serve`、`eosworld mcp` 和 Python 库已处理这一限制。如果用户自己的程序在主线程被阻塞时从其他线程绘制，EmbodiedOSWorld 会记录警告，并改用 Classic 渲染器绘制。
 
 在带有无显示器 Vulkan、EGL 和 MuJoCo 4.1 Studio 的 Linux 上，须在导入 MuJoCo 之前设置以下变量。演示脚本会在 `out/panda/` 中写入四张 PNG。
 
 ```sh
 unset DISPLAY WAYLAND_DISPLAY
 export MUJOCO_GL=egl EGL_PLATFORM=surfaceless EOW_RENDERER=filament
-uv run scripts/demo.py --robot panda
+eosworld run scripts/demo.py --robot panda
 EOW_RENDERER=filament uv run pytest -q tests/test_render.py
 ```
 
@@ -109,11 +109,11 @@ EOW_RENDERER=filament uv run pytest -q tests/test_render.py
 用户可在自己的计算机上测量。各场景首次运行时会下载其模型。
 
 ```sh
-EOW_RENDERER=filament uv run python scripts/measure_speed.py
-EOW_RENDERER=filament uv run python scripts/measure_speed.py "Street and office"
+EOW_RENDERER=filament eosworld run scripts/measure_speed.py
+EOW_RENDERER=filament eosworld run scripts/measure_speed.py "Street and office"
 ```
 
-加上 `--rgbd` 可测默认相机组合（外部相机，以及可用的腕部或头部相机）的彩色和深度图，例如 `uv run python scripts/measure_speed.py --rgbd Tabletop`。脚本单列首组耗时，再测 60 组，每组包含一步物理仿真。p95 为耗时从短到长的第 57 组。该串行测试不包含传输、视频编码和客户端开销，能否满足时限仍须在同一台机器上运行[实时测试](world.md)。
+加上 `--rgbd` 可测默认相机组合（外部相机，以及可用的腕部或头部相机）的彩色和深度图，例如 `eosworld run scripts/measure_speed.py --rgbd Tabletop`。脚本单列首组耗时，再测 60 组，每组包含一步物理仿真。p95 为耗时从短到长的第 57 组。该串行测试不包含传输、视频编码和客户端开销，能否满足时限仍须在同一台机器上运行[实时测试](world.md)。
 
 部件较多的场景（如街道和图书馆）使用 Filament 更快，小型房间使用 Classic 渲染器更快。绘制过慢时，可设置 `EOW_RENDER_QUALITY=fast`，或减少请求的图像数。
 
@@ -132,11 +132,11 @@ Filament 与 Cycles 使用相同的太阳、灯具和 AgX 色调映射，直射�
 使用[离线回放](replay.md)渲染记录中的一帧：
 
 ```sh
-uv run scripts/replay.py --cycles out/run --camera kitchen --stop 1 \
+eosworld run scripts/replay.py --cycles out/run --camera kitchen --stop 1 \
   --samples 16 --size 640 480
 ```
 
-本站的机器人和场景图片均由 Cycles 渲染。运行 `uv run python scripts/render_gallery.py apartment out/gallery --device CUDA` 可自行渲染一张。
+本站的机器人和场景图片均由 Cycles 渲染。运行 `eosworld run scripts/render_gallery.py apartment out/gallery --device CUDA` 可自行渲染一张。
 
 ## 素材 {#assets}
 

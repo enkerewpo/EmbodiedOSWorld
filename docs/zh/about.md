@@ -48,7 +48,7 @@ Claude Code、Codex、OpenCode 和 Robonix 均已在其中控制过机器人。P
 ```sh
 git clone https://github.com/enkerewpo/EmbodiedOSWorld.git
 cd EmbodiedOSWorld
-./quickstart
+eosworld quickstart
 ```
 
 后续步骤见[使用方法](use.md)。源代码位于 [GitHub](https://github.com/enkerewpo/EmbodiedOSWorld)。

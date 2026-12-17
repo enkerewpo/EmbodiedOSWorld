@@ -7,11 +7,11 @@ Any episode can be saved with its camera images, joint positions, commands and s
 You need [all the robots](setup.md#more-examples). The first command records TIAGo doing a task correctly. The second records a Panda that never moves, so it fails.
 
 ```sh
-uv run scripts/collect_data.py out/review \
+eosworld run scripts/collect_data.py out/review \
   --robot tiago --task replace --privileged
-uv run scripts/collect_data.py out/review \
+eosworld run scripts/collect_data.py out/review \
   --robot panda --task lift_cup --control idle --seed 18
-uv run scripts/view_data.py out/review
+eosworld run scripts/view_data.py out/review
 ```
 
 The last command opens a viewer in your browser. Filter episodes by task, robot or result, step through the images, and click a plot to jump to that moment. Point at a depth image to read the distance. `--privileged` saves object positions as well, which adds a 3D view.
@@ -21,7 +21,7 @@ The last command opens a viewer in your browser. Filter episodes by task, robot 
 Add `--record-fps` to the worker, then start [your client](connect.md) in a second terminal.
 
 ```sh
-uv run eow serve episodes/changes.json out/trial --record-fps 10
+eosworld serve episodes/changes.json out/trial --record-fps 10
 ```
 
 The data goes to `out/trial/recording/`. Recording does not change what your client receives. Use lockstep if you can, because saving many images may be too slow for realtime.
@@ -31,7 +31,7 @@ The data goes to `out/trial/recording/`. Recording does not change what your cli
 One command starts the simulator with an episode and opens a window to drive in. The data is labeled as human control.
 
 ```sh
-uv run scripts/teleop.py --episode episodes/scenes/street.json
+eosworld drive
 ```
 
 For a worker that already runs, pass its address with `--address`.
@@ -55,7 +55,7 @@ Add `--gamepad` to use a controller. Stop TIAGo's base before moving its arm. If
 Scripted runs give you successful examples without a model. Each uses the next seed after `--seed`.
 
 ```sh
-uv run scripts/collect_data.py out/lifts --task lift_cup \
+eosworld run scripts/collect_data.py out/lifts --task lift_cup \
   --seed 10000 --count 20 --randomize all
 ```
 

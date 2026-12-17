@@ -53,7 +53,7 @@ def test_modeled_quickstart_station():
 @pytest.mark.parametrize("args,kitchen", [([], "modeled"), (["--kitchen", "legacy"], "legacy")])
 def test_quickstart_assets(monkeypatch, args, kitchen):
     monkeypatch.chdir(ROOT)
-    monkeypatch.setattr(sys, "argv", ["eow", "quickstart", *args])
+    monkeypatch.setattr(sys, "argv", ["eosworld", "quickstart", *args])
     monkeypatch.setattr(quickstart, "preflight", lambda: None)
     calls = []
     monkeypatch.setattr(quickstart.subprocess, "run", lambda cmd, **kwargs: calls.append(cmd[1:]))

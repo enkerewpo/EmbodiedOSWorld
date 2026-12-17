@@ -10,21 +10,20 @@ Claude Code、Codex、OpenCode 等工具可通过三种方式控制机器人，�
 
 ## 注册工具 {#register-the-tools}
 
-以下命令向 Claude Code 添加一台仿真机器人，需在仓库目录中运行：
+首先[安装 EmbodiedOSWorld](setup.md)，然后运行以下命令，向 Claude Code 添加一台仿真机器人：
 
 ```sh
-claude mcp add embodiedosworld -- uv run eow mcp --robot panda
+claude mcp add embodiedosworld -- eosworld mcp --robot panda
 ```
 
-其他客户端使用 JSON 配置，内容与上述命令等价。示例如下，路径需替换为实际的仓库目录：
+其他客户端使用 JSON 配置，内容与上述命令等价。若应用找不到 `eosworld`，将其替换为 `which eosworld` 输出的完整路径，在 Windows 上为 `where eosworld`。示例如下：
 
 ```json
 {
   "mcpServers": {
     "embodiedosworld": {
-      "command": "uv",
-      "args": ["--directory", "/path/to/EmbodiedOSWorld",
-               "run", "eow", "mcp", "--robot", "panda"]
+      "command": "eosworld",
+      "args": ["mcp", "--robot", "panda"]
     }
   }
 }
@@ -32,7 +31,7 @@ claude mcp add embodiedosworld -- uv run eow mcp --robot panda
 
 `--robot` 可取任意一种机械臂或 `tiago`。添加 `--scene my-scene.json` 可使用自定义场景，添加 `--kitchen modeled` 可使用厨房场景。
 
-不指定 `--robot` 时，`eow mcp` 提供已在运行的机器人，即用户[自行启动](#try-the-tools-by-hand)的机器人，或[试验](#trial)中的机器人。
+不指定 `--robot` 时，`eosworld mcp` 提供已在运行的机器人，即用户[自行启动](#try-the-tools-by-hand)的机器人，或[试验](#trial)中的机器人。
 
 ## 智能体的可用功能 {#what-the-agent-can-do}
 
@@ -57,17 +56,17 @@ claude mcp add embodiedosworld -- uv run eow mcp --robot panda
 首先启动一台机器人，并使其保持运行。输出 `Ready` 后即可使用。
 
 ```sh
-uv run eow robot panda --window
+eosworld robot panda --window
 ```
 
 此后，在其他终端中执行的命令均作用于该机器人。
 
 ```bash
-uv run eow tools
-uv run eow call state
-uv run eow call capture '{"camera": "wrist"}'
-uv run eow call set_gripper '{"width_m": 0.02, "force_n": 10}'
-uv run eow call wait '{"device": "gripper", "timeout_ms": 3000}'
+eosworld tools
+eosworld call state
+eosworld call capture '{"camera": "wrist"}'
+eosworld call set_gripper '{"width_m": 0.02, "force_n": 10}'
+eosworld call wait '{"device": "gripper", "timeout_ms": 3000}'
 ```
 
 `tools` 列出全部工具及其参数。`call` 以 JSON 输出结果。`capture` 将图像保存为 PNG 文件并输出文件路径，智能体可按需打开。两次调用之间，仿真世界保持静止。按 Ctrl+C 可停止机器人。
@@ -78,14 +77,14 @@ uv run eow call wait '{"device": "gripper", "timeout_ms": 3000}'
 | 1 | 机器人拒绝调用，原因见标准错误输出 |
 | 2 | 没有正在运行的机器人，或命令有误 |
 
-用户、通过 `eow mcp` 接入的 MCP 客户端以及使用 `Robot()` 的程序可共用这台机器人。`eow robot` 支持与 `eow mcp` 相同的 `--scene`、`--kitchen` 和 `--window` 选项。
+用户、通过 `eosworld mcp` 接入的 MCP 客户端以及使用 `Robot()` 的程序可共用这台机器人。`eosworld robot` 支持与 `eosworld mcp` 相同的 `--scene`、`--kitchen` 和 `--window` 选项。
 
-在[试验](#trial)中，机器人已处于运行状态。此时直接使用 `eow`，无需 `uv run`，并可通过 `eow call inbox` 和 `eow call ack` 读取和确认用户消息。
+在[试验](#trial)中，机器人已处于运行状态。此时可通过 `eosworld call inbox` 和 `eosworld call ack` 读取和确认用户消息。
 
 要获取物体的位置，需在最近一张图像中选定一个像素：以左上角为原点，`u` 向右，`v` 向下。`frame_tick` 取该图像附带的值。
 
 ```bash
-uv run eow call depth_point '{"camera": "wrist", "frame_tick": 300,
+eosworld call depth_point '{"camera": "wrist", "frame_tick": 300,
   "u": 320, "v": 240}'
 ```
 
@@ -143,7 +142,7 @@ with Robot("panda") as robot:
     print(f"Yellow now sits {rise:.0f} mm above red")
 ```
 
-在仓库目录中运行 `uv run examples/stack_blocks.py` 即可执行该程序。
+运行 `eosworld run examples/stack_blocks.py` 即可执行该程序。
 
 | 机器人部件 | 可调用的接口 |
 | --- | --- |

@@ -57,7 +57,7 @@ Run this in EmbodiedOSWorld while the simulation of your robot is up. It saves t
 docker exec eow_ros2 bash -c 'source /opt/ros/humble/setup.bash && ros2 param get --hide-type /robot_state_publisher robot_description' > my_robot.urdf
 ```
 
-Its shapes are boxes for collision checks. `uv run eow urdf go2 my_folder` writes the same robot with its real meshes, for RViz.
+Its shapes are boxes for collision checks. `eosworld urdf go2 my_folder` writes the same robot with its real meshes, for RViz.
 
 ## 2. List the devices {#manifest}
 

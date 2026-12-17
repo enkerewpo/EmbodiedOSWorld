@@ -177,7 +177,7 @@ def add(spec, origin):
             raise FileNotFoundError(marble)
     except FileNotFoundError as exc:
         raise FileNotFoundError(
-            "Missing kitchen assets. Run python -m embodiedosworld.downloads.fetch_kitchen") from exc
+            "Missing kitchen assets. Run eosworld run -m embodiedosworld.downloads.fetch_kitchen") from exc
     world = spec.worldbody
     floor = spec.geom("floor").pos[2]
     # Bound the rendered grid so that the wide view does not clip a giant
@@ -219,7 +219,7 @@ def add_real(spec, origin, *, modeled=False, legacy_objects=False):
         for name, x in (("bottle", .39), ("bottle2", .51)):
             add_object(spec, name, name, [x, 1.24, floor+(.901 if modeled else .831)])
     except FileNotFoundError as exc:
-        raise FileNotFoundError("Run python -m embodiedosworld.downloads.fetch_kitchen --real") from exc
+        raise FileNotFoundError("Run eosworld run -m embodiedosworld.downloads.fetch_kitchen --real") from exc
 
 
 def _room(spec, floor):

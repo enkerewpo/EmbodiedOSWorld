@@ -64,7 +64,7 @@
 连同其解法一并运行：
 
 ```sh
-uv run eow try examples/factory/scene.json examples/factory/stop_line.bddl examples/factory/stop_line.py
+eosworld try examples/factory/scene.json examples/factory/stop_line.bddl examples/factory/stop_line.py
 ```
 
 条件可使用 `and`、`or`、`not` 和量词组合。`open`、`ontop`、`upright` 等谓词按多少毫米、多少度判定，见[谓词列表](predicates.md)。
@@ -101,7 +101,7 @@ with Simulation("panda", kitchen=True, particles=8) as sim:
 
 声称任务已完成不会得分，评分仅依据房间的实际状态。失败原因的查找方法见[记录](recording.md)。
 
-评分本身通过脚本机器人进行测试：一部分机器人正确完成任务，另一部分故意犯一个错误，例如短暂洒水。使用 `uv run scripts/check_tasks.py` 运行这些测试。
+评分本身通过脚本机器人进行测试：一部分机器人正确完成任务，另一部分故意犯一个错误，例如短暂洒水。使用 `eosworld run scripts/check_tasks.py` 运行这些测试。
 
 ::: details 来源和 BDDL 许可证
 `move_mug`、`stow_bottle` 和 `pour_water` 改编自 BEHAVIOR 活动 `setting_the_table`、`putting_food_in_fridge` 和 `pouring_water_in_a_glass` 中的关系。布局和阈值为本项目自行设定。

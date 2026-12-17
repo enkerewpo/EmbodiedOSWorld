@@ -13,13 +13,13 @@
 | [Indoors to outdoors](#indoors-to-outdoors) | `--scene connected` | Carrying things through a door |
 | [Modeled kitchen](#modeled-kitchen) | `--kitchen modeled` | Appliances, cabinets and counter work |
 | [Textured kitchen](#textured-kitchen) | `"kitchen": "real"` in an episode | RoboCasa appliances and vessels |
-| [Compact kitchen](#compact-kitchen) | `./quickstart` | First tests, cloth |
+| [Compact kitchen](#compact-kitchen) | `eosworld quickstart` | First tests, cloth |
 | [Tabletop](#tabletop) | `Simulation("panda")` | Grasping alone |
 
-The options that start with `--` work with `./quickstart`, for example
+The options that start with `--` work with `eosworld quickstart`, for example
 
 ```sh
-./quickstart --scene apartment
+eosworld quickstart --scene apartment
 ```
 
 ## Street and office
@@ -29,7 +29,7 @@ The options that start with `--` work with `./quickstart`, for example
 One continuous world. TIAGo starts on the crosswalk, takes the ramp, passes the automatic door, calls the elevator with its finger and gets out on the third floor. Nothing is loaded on the way and the robot never jumps.
 
 ```sh
-uv run python examples/street/visit.py
+eosworld run examples/street/visit.py
 ```
 
 ```text
@@ -54,7 +54,7 @@ On the third floor, 7.14 m above the street, after 175 simulated seconds
 The [Unitree Go2](robots.md#unitree-go2) starts on the same street. It climbs the entrance steps, walks through the automatic door and takes the stairs to the second floor, then comes back down.
 
 ```sh
-uv run python examples/street/go2_stairs.py
+eosworld run examples/street/go2_stairs.py
 ```
 
 With an arm on its back, it also [opens a door, fetches a parcel and rides the elevator](robots.md#with-an-arm).
@@ -72,7 +72,7 @@ Two stories with twelve rooms, two entrances, an elevator and stairs. The whole 
 <Plate clip="library" alt="The library without its roof: TIAGo drives up the ramp, through the glass door and the lobby to the elevator" caption="First part of the way, 8.5 times faster. The roof is hidden for the picture" />
 
 ```sh
-uv run eow try examples/town_library/scene.json \
+eosworld try examples/town_library/scene.json \
   examples/town_library/kids_room.bddl \
   examples/town_library/visit.py --output out/library
 ```
@@ -169,8 +169,8 @@ with Simulation("tiago", scene="apartment") as sim:
 Each of the three larger scenes has a scripted reference run and several runs that must fail. This checks all of them.
 
 ```sh
-uv run python -m embodiedosworld.downloads.fetch_assets
-uv run python -m scripts.check_scenes --output out/scene-tasks
+eosworld run -m embodiedosworld.downloads.fetch_assets
+eosworld run -m scripts.check_scenes --output out/scene-tasks
 ```
 
 ## Assets and licenses

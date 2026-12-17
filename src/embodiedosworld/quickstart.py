@@ -1,4 +1,4 @@
-"""Bootstrap the scored Panda episode from a source checkout."""
+"""The first episode: checks this computer, downloads what is missing and runs Panda with the example client."""
 import ctypes
 import json
 import os
@@ -11,14 +11,14 @@ from types import SimpleNamespace
 
 INSTALL = """Ubuntu with sudo:
 sudo apt-get update && sudo apt-get install -y libosmesa6
-Ubuntu without sudo, from the checkout:
-mkdir -p third_party/mesa
-(cd third_party/mesa && apt-get download libosmesa6 && dpkg-deb -x libosmesa6*.deb .)
-export LD_LIBRARY_PATH="$PWD/third_party/mesa/usr/lib/$(uname -m)-linux-gnu:${LD_LIBRARY_PATH:-}"
-MUJOCO_GL=osmesa EOW_RENDERER=classic ./quickstart"""
+Ubuntu without sudo:
+mkdir -p ~/.local/mesa
+(cd ~/.local/mesa && apt-get download libosmesa6 && dpkg-deb -x libosmesa6*.deb .)
+export LD_LIBRARY_PATH="$HOME/.local/mesa/usr/lib/$(uname -m)-linux-gnu:${LD_LIBRARY_PATH:-}"
+MUJOCO_GL=osmesa EOW_RENDERER=classic eosworld quickstart"""
 MAC = """macOS includes OpenGL. Use a local desktop session and the native context.
 Install Apple's command line tools if missing: xcode-select --install
-MUJOCO_GL=cgl EOW_RENDERER=classic ./quickstart"""
+MUJOCO_GL=cgl EOW_RENDERER=classic eosworld quickstart"""
 WINDOWS = "Windows draws with the OpenGL of the graphics driver. Install the driver of your GPU, then retry."
 HELP = {"darwin": MAC, "win32": WINDOWS}.get(sys.platform, INSTALL)
 # The setting of MuJoCo and the library with glGetString.
@@ -90,14 +90,15 @@ def preflight():
     console.step("Graphics", test.stdout.split("DEVICE ")[-1].splitlines()[0])
 
 
-def trial(clock, kitchen="legacy", *, scene=None, episode="episodes/changes.json", root=None, window=False):
+def trial(clock, kitchen="legacy", *, scene=None, episode=None, root=None, window=False):
     """Run the simulator and the example client. Returns the summary of the run."""
     from . import console
+    from .downloads import FILES
     from .episodes import verdict
     if root is None:
         root = Path("out", time.strftime("quickstart-%Y%m%d-%H%M%S"))
     Path(root).mkdir(parents=True, exist_ok=True)
-    cmd = [sys.executable, "-m", "embodiedosworld.cli", "serve", str(episode),
+    cmd = [sys.executable, "-m", "embodiedosworld.cli", "serve", str(episode or FILES/"episodes/changes.json"),
            str(root/"trial"), "--clock", clock, "--port", "0", "--json"]
     if kitchen == "modeled" and scene is None:
         cmd.extend(["--kitchen", kitchen])
@@ -122,7 +123,7 @@ def trial(clock, kitchen="legacy", *, scene=None, episode="episodes/changes.json
                 raise console.Problem("The simulator did not start", "Read the last lines of the log.",
                                       [logs["simulator"]]) from None
             with console.working("Running the episode"):
-                client = subprocess.run([sys.executable, "examples/minimal_os/client.py", address],
+                client = subprocess.run([sys.executable, str(FILES/"examples/minimal_os/client.py"), address],
                                         stdout=client_log, stderr=subprocess.STDOUT, timeout=480 if rt else 300)
                 worker.communicate(timeout=60)
             if client.returncode or worker.returncode not in (0, 1, 2) or not (root/"trial/result.json").exists():
@@ -143,18 +144,18 @@ def _next(run):
     """What to do after the first episode, as commands that can be copied."""
     play = {"darwin": "open", "win32": "start"}.get(sys.platform, "xdg-open")
     steps = [("Watch the video", f"{play} {run['files']['observer.mp4']['path']}")] if "observer.mp4" in run["files"] else []
+    if Path(sys.prefix).name == ".venv":  # ./quickstart works without installing
+        steps.append(("Install the command", "uv tool install -e ."))
     return [dict(what=what, command=command) for what, command in (
         *steps,
         ("Drive a robot through a street yourself, with the keyboard",
-         "uv run scripts/teleop.py --episode episodes/scenes/street.json"),
-        ("Give a robot to your own agent", "uv run eow mcp --robot panda"),
-        ("See every command", "uv run eow --help"))]
+         "eosworld drive"),
+        ("Control a robot with commands from a second terminal, or from your agent", "eosworld robot panda --window"),
+        ("See every command", "eosworld --help"))]
 
 
 def run(clock, kitchen, scene, as_json=False, window=False):
     from . import console
-    if not Path("episodes/changes.json").is_file():
-        raise console.Problem("This is not the folder of the repository", "Run cd into your checkout of EmbodiedOSWorld.")
     console.say("EmbodiedOSWorld quickstart", "bold", stderr=True)
     console.say("A robot arm in a kitchen is given a task. While it works, the task changes and a camera fails.\n", stderr=True)
     try:

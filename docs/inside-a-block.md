@@ -94,7 +94,7 @@ To give a thing a function, you need three parts: something to read, something t
 `block.json` promises what each button does, for example that `key_1` fills the tray within 4 seconds. The check builds the block, presses every button with 4 N and waits for that promise.
 
 ```sh
-uv run eow block vending_machine --output out/vending
+eosworld block vending_machine --output out/vending
 ```
 
 ## Where this is in the code

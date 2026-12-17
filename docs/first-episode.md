@@ -3,7 +3,7 @@
 An episode is one complete test. The robot starts in a known position, instructions arrive at set times, and the result is scored at the end. This one lasts 2.6 simulated seconds.
 
 ```sh
-./quickstart
+eosworld quickstart
 ```
 
 Two programs start. The **worker** runs the simulator and keeps the score. The **client** plays the part of your system. Here it is a [short script](../examples/minimal_os/client.py) that already knows where the cup is.
@@ -42,7 +42,7 @@ PASSED  The robot met every goal and broke no rule.
 
 Above the result, the terminal lists what the robot was told and when. Below it, it lists every file of the run with its content, and commands to try next. Start with `observer.mp4`, the video. [Recordings](recording.md) describes the other files.
 
-`./quickstart --json` prints the same as one JSON object, for programs and agents.
+`eosworld quickstart --json` prints the same as one JSON object, for programs and agents.
 
 ## See a failure that the video misses
 

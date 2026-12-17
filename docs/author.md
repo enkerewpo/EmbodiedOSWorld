@@ -24,7 +24,7 @@ Any folder will do. The agent installs EmbodiedOSWorld with one command and keep
 | Prove | Writes a task and a solution, and runs it | `try` | Whether the goal was reached, with a video |
 | Use | Writes the test for your system | `episode` | A test file |
 
-Every command prints JSON. Put `uv run eow` in front of it. The agent goes back and forth between the file and the check until nothing is left to correct.
+Every command prints JSON. Put `eosworld` in front of it. The agent goes back and forth between the file and the check until nothing is left to correct.
 
 ## A building, story by story {#a-building}
 
@@ -221,10 +221,10 @@ New rooms use the same materials and renderers as the built-in ones. On a Linux 
 [examples/studio](../examples/studio) holds a scene, a task, a solution and an episode. These two commands check and solve it.
 
 ```sh
-uv run eow check \
+eosworld check \
   examples/studio/scene.json \
   --task examples/studio/tidy.bddl --output out/studio
-uv run eow try \
+eosworld try \
   examples/studio/scene.json examples/studio/tidy.bddl \
   examples/studio/solve.py --output out/studio
 ```
@@ -285,14 +285,14 @@ scheduled tick, without sending a task instruction or requiring acknowledgment:
 Preview an override or several times without editing the scene file:
 
 ```sh
-uv run eow check examples/night_room.json --light '{"time":"12:00"}' --output out/noon
-uv run eow check examples/night_room.json --times 06:00,12:00,18:00,23:00 --output out/day-night
+eosworld check examples/night_room.json --light '{"time":"12:00"}' --output out/noon
+eosworld check examples/night_room.json --times 06:00,12:00,18:00,23:00 --output out/day-night
 ```
 
 `--times` holds each requested time for capture. It writes pictures into folders
 such as `out/day-night/06-00` and includes each time, light state, and picture paths
 in the JSON report. `--light` overrides the file first; `--times` then replaces its
-time and holds the clock. `uv run eow assets` lists all light fields and defaults.
+time and holds the clock. `eosworld assets` lists all light fields and defaults.
 
 Classic follows the direction of the sun and the brightness of day. Other
 renderers read lights and sky from the USD stage. In Filament, the eight lamps

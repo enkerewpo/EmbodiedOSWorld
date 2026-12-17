@@ -57,7 +57,7 @@ uv run --project ../EmbodiedOSWorld --with pyyaml tools/deployment.py go2 deploy
 docker exec eow_ros2 bash -c 'source /opt/ros/humble/setup.bash && ros2 param get --hide-type /robot_state_publisher robot_description' > my_robot.urdf
 ```
 
-该文件以长方体近似外形，用于碰撞检测。`uv run eow urdf go2 my_folder` 可导出带有真实网格的版本，供 RViz 显示。
+该文件以长方体近似外形，用于碰撞检测。`eosworld urdf go2 my_folder` 可导出带有真实网格的版本，供 RViz 显示。
 
 ## 2. 列出设备 {#manifest}
 

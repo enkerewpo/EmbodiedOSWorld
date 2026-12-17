@@ -5,9 +5,9 @@
 A kitchen with RoboCasa appliances and seven cups, bowls and bottles that the robot can pick up. The download is about 7 MB.
 
 ```sh
-uv run python -m embodiedosworld.downloads.fetch_assets
-uv run python -m embodiedosworld.downloads.fetch_kitchen --real
-uv run python -m embodiedosworld.downloads.fetch_render  # optional, better surfaces
+eosworld run -m embodiedosworld.downloads.fetch_assets
+eosworld run -m embodiedosworld.downloads.fetch_kitchen --real
+eosworld run -m embodiedosworld.downloads.fetch_render  # optional, better surfaces
 ```
 
 ```python

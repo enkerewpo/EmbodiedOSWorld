@@ -10,7 +10,7 @@
 | --- | --- |
 | 自有的模型和贴图 | 积木文件夹内，与 `block.py` 位于同一目录 |
 | 积木在 `block.json` 中列出的文件 | 位于所列网址。首次使用后，副本保存在 `~/.cache/embodiedosworld/files` |
-| 通过 `eow add` 安装的积木 | `~/.cache/embodiedosworld/blocks` |
+| 通过 `eosworld add` 安装的积木 | `~/.cache/embodiedosworld/blocks` |
 | 机器人 | `third_party/menagerie` |
 | 厨房模型和贴图 | `third_party/kitchen` |
 | 内置房间使用的图片和扫描模型 | `~/.cache/embodiedosworld/packs`，来自 [release](https://github.com/enkerewpo/EmbodiedOSWorld/releases/tag/assets-v2) |
@@ -91,13 +91,13 @@ class DrawerCabinet(Block):
 ## 5. 检查并由机器人试验 {#_5-check-it-then-let-a-robot-try}
 
 ```sh
-uv run eow block examples/blocks/drawer_cabinet --output out/cabinet
+eosworld block examples/blocks/drawer_cabinet --output out/cabinet
 ```
 
 该命令以一只手的力度拉动每个关节，并保存三张图片，输出为 `drawer_1: a hand opens it`。
 
 ```sh
-uv run eow try examples/drawers/scene.json examples/drawers/open.bddl \
+eosworld try examples/drawers/scene.json examples/drawers/open.bddl \
   examples/drawers/pull.py --robot tiago --output out/drawers
 ```
 
@@ -119,7 +119,7 @@ uv run eow try examples/drawers/scene.json examples/drawers/open.bddl \
             self.motor.target = .9
 ```
 
-手指按下按钮后，`step` 检测到按下，电机带动模型运动。[积木的工作原理](inside-a-block.md#function)以售货机为例说明了完整过程。每个按钮在 `block.json` 的 `actions` 中描述，`eow block` 会逐一按下并检查结果。
+手指按下按钮后，`step` 检测到按下，电机带动模型运动。[积木的工作原理](inside-a-block.md#function)以售货机为例说明了完整过程。每个按钮在 `block.json` 的 `actions` 中描述，`eosworld block` 会逐一按下并检查结果。
 
 ## 仅有贴图而无模型 {#only-a-texture-no-model}
 

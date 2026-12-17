@@ -45,5 +45,8 @@ jobs:
           uv tool install "$GITHUB_WORKSPACE"
           cd "$(mktemp -d)"
           cp "$GITHUB_WORKSPACE/examples/town_library/scene.json" .
-          eow check scene.json --output out
+          eosworld check scene.json --output out
           test -s out/story_2.png
+          eosworld quickstart --no-window
+          eosworld run scripts/demo.py --robot panda
+          eosworld check examples/night_room.json --output out/night

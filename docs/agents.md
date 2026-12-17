@@ -10,21 +10,20 @@ All three use the same robot functions. If you are building a complete system, y
 
 ## Register the tools
 
-This adds a simulated robot to Claude Code. Run it in the checkout.
+[Install EmbodiedOSWorld](setup.md) first. Then this adds a simulated robot to Claude Code.
 
 ```sh
-claude mcp add embodiedosworld -- uv run eow mcp --robot panda
+claude mcp add embodiedosworld -- eosworld mcp --robot panda
 ```
 
-Other clients take the same command as JSON. Replace the path with your checkout.
+Other clients take the same command as JSON. If an app cannot find `eosworld`, write the full path that `which eosworld` prints, or `where eosworld` on Windows.
 
 ```json
 {
   "mcpServers": {
     "embodiedosworld": {
-      "command": "uv",
-      "args": ["--directory", "/path/to/EmbodiedOSWorld",
-               "run", "eow", "mcp", "--robot", "panda"]
+      "command": "eosworld",
+      "args": ["mcp", "--robot", "panda"]
     }
   }
 }
@@ -32,7 +31,7 @@ Other clients take the same command as JSON. Replace the path with your checkout
 
 `--robot` takes any arm or `tiago`. Add `--scene my-scene.json` for a place of your own, or `--kitchen modeled` for a kitchen.
 
-Without `--robot`, `eow mcp` offers the robot that already runs: the one you [started yourself](#try-the-tools-by-hand), or the one of the [trial](#trial).
+Without `--robot`, `eosworld mcp` offers the robot that already runs: the one you [started yourself](#try-the-tools-by-hand), or the one of the [trial](#trial).
 
 ## What the agent can do
 
@@ -57,17 +56,17 @@ Positions are in the [base frame of the robot](coordinates.md#robot-base). Each 
 Start a robot and leave it running. It prints `Ready` when it can be used.
 
 ```sh
-uv run eow robot panda --window
+eosworld robot panda --window
 ```
 
 Every command in another terminal then uses this robot.
 
 ```bash
-uv run eow tools
-uv run eow call state
-uv run eow call capture '{"camera": "wrist"}'
-uv run eow call set_gripper '{"width_m": 0.02, "force_n": 10}'
-uv run eow call wait '{"device": "gripper", "timeout_ms": 3000}'
+eosworld tools
+eosworld call state
+eosworld call capture '{"camera": "wrist"}'
+eosworld call set_gripper '{"width_m": 0.02, "force_n": 10}'
+eosworld call wait '{"device": "gripper", "timeout_ms": 3000}'
 ```
 
 `tools` lists every tool with its arguments. `call` prints the answer as JSON. `capture` saves the pictures as PNG files and prints their paths, so an agent can open the one it needs. The world stands still between calls. Ctrl+C stops the robot.
@@ -78,14 +77,14 @@ uv run eow call wait '{"device": "gripper", "timeout_ms": 3000}'
 | 1 | It refused, and standard error says why |
 | 2 | No robot is running, or the command is wrong |
 
-You, an MCP client with `eow mcp` and a program with `Robot()` can share the robot. `eow robot` takes the same `--scene`, `--kitchen` and `--window` as `eow mcp`.
+You, an MCP client with `eosworld mcp` and a program with `Robot()` can share the robot. `eosworld robot` takes the same `--scene`, `--kitchen` and `--window` as `eosworld mcp`.
 
-In a [trial](#trial) the robot already runs. There the command is `eow` without `uv run`, and `eow call inbox` and `eow call ack` read and confirm the messages of the user.
+In a [trial](#trial) the robot already runs. There `eosworld call inbox` and `eosworld call ack` read and confirm the messages of the user.
 
 To find out where something is, pick a pixel in the last picture, `u` to the right and `v` down from the top left. Use the `frame_tick` that came with the picture.
 
 ```bash
-uv run eow call depth_point '{"camera": "wrist", "frame_tick": 300,
+eosworld call depth_point '{"camera": "wrist", "frame_tick": 300,
   "u": 320, "v": 240}'
 ```
 
@@ -143,7 +142,7 @@ with Robot("panda") as robot:
     print(f"Yellow now sits {rise:.0f} mm above red")
 ```
 
-Run it from the checkout with `uv run examples/stack_blocks.py`.
+Run it with `eosworld run examples/stack_blocks.py`.
 
 | Part of the robot | What you can call |
 | --- | --- |
@@ -158,7 +157,7 @@ A movement waits until it is finished. With `blocking=False` the program goes on
 
 ### The same program in a trial {#library-in-a-trial}
 
-`Robot("panda")` starts a simulation in your own process, with the same options as [`Simulation`](api.md), such as `scene="my-scene.json"`. `Robot()` takes the robot that already runs, from `eow robot` or from the trial around the program. All other lines stay the same.
+`Robot("panda")` starts a simulation in your own process, with the same options as [`Simulation`](api.md), such as `scene="my-scene.json"`. `Robot()` takes the robot that already runs, from `eosworld robot` or from the trial around the program. All other lines stay the same.
 
 In a trial the user can change the order while the arm moves. The program then gets a `NewMessage`.
 

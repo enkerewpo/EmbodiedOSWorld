@@ -25,10 +25,10 @@ On each system, select the same scene and assets, deterministic initial conditio
 
 ```sh
 # Reference machine
-EOW_RENDERER=classic uv run --locked python scripts/capture_rgbd.py out/reference --ticks 0 200 400
+EOW_RENDERER=classic eosworld run scripts/capture_rgbd.py out/reference --ticks 0 200 400
 
 # Candidate machine
-EOW_RENDERER=classic uv run --locked python scripts/capture_rgbd.py out/candidate --ticks 0 200 400
+EOW_RENDERER=classic eosworld run scripts/capture_rgbd.py out/candidate --ticks 0 200 400
 ```
 
 Transfer both output folders to the comparison machine. The command defaults to the Panda tabletop scene; use `--scene modeled-kitchen` or a scene JSON path to check a different fixture. `--ticks 0` captures only the initialized scene without taking a simulation step. RGB and depth at each tick are captured without stepping between them. `index.json` maps capture filenames to ticks and cameras.
@@ -64,7 +64,7 @@ Keep depth in the declared unit and convention; do not substitute raw depth-buff
 ## 3. Compare and retain the JSON result
 
 ```sh
-uv run --locked python -m embodiedosworld.validation.rgbd \
+eosworld run -m embodiedosworld.validation.rgbd \
   out/reference/00000200-external.npz out/candidate/00000200-external.npz \
   --tolerances limits.json
 ```

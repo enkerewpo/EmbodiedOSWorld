@@ -60,7 +60,7 @@ be byte-identical, compare recorded sensor packets in open-loop tests. A shared
 rendering host reduces variation for live policies but cannot guarantee identical
 inputs once their actions diverge.
 
-For a Linux CPU baseline, use `EOW_RENDER_PROFILE=nogpu ./quickstart`.
+For a Linux CPU baseline, use `EOW_RENDER_PROFILE=nogpu eosworld quickstart`.
 For a separate GPU track, pin Filament quality and verify that all machines can
 sustain it. The profile reports the Classic context when initialized, including
 for depth; `classic_device` is the OpenGL renderer string where available on EGL
@@ -79,7 +79,7 @@ On a Linux machine with working Vulkan and EGL:
 
 ```sh
 MUJOCO_GL=egl EGL_PLATFORM=surfaceless \
-  EOW_RENDERER=filament EOW_RENDER_QUALITY=realistic ./quickstart
+  EOW_RENDERER=filament EOW_RENDER_QUALITY=realistic eosworld quickstart
 ```
 
 `realistic` draws the same pictures as `quality` and never falls back to Classic, so every recorded picture comes from Filament. It uses physically based materials, an HDR environment, AgX color, soft shadows and short-range ground-truth ambient occlusion (GTAO, a screen-space approximation). Exposure stays fixed for each scene, and no effect depends on the previous picture.
@@ -102,9 +102,9 @@ sim-to-real conclusions.
 
 The first picture of a large scene [takes longer](#speed). The picture of the sky, 6.5 MB, is downloaded once.
 
-`./quickstart` uses Filament if it finds a GPU, and the classic renderer otherwise. Put `EOW_RENDERER=classic` in front of it to choose the classic renderer.
+`eosworld quickstart` uses Filament if it finds a GPU, and the classic renderer otherwise. Put `EOW_RENDERER=classic` in front of it to choose the classic renderer.
 
-On a Mac, macOS lets only the main thread open the graphics processor. `eow serve`, `eow mcp` and the Python library take care of that. If your own program draws from another thread while the main thread is blocked, EmbodiedOSWorld logs a warning and draws with the classic renderer.
+On a Mac, macOS lets only the main thread open the graphics processor. `eosworld serve`, `eosworld mcp` and the Python library take care of that. If your own program draws from another thread while the main thread is blocked, EmbodiedOSWorld logs a warning and draws with the classic renderer.
 
 On Linux with headless Vulkan, EGL and MuJoCo 4.1 Studio, set these
 variables before importing MuJoCo. The demo writes four PNGs to `out/panda/`.
@@ -112,7 +112,7 @@ variables before importing MuJoCo. The demo writes four PNGs to `out/panda/`.
 ```sh
 unset DISPLAY WAYLAND_DISPLAY
 export MUJOCO_GL=egl EGL_PLATFORM=surfaceless EOW_RENDERER=filament
-uv run scripts/demo.py --robot panda
+eosworld run scripts/demo.py --robot panda
 EOW_RENDERER=filament uv run pytest -q tests/test_render.py
 ```
 
@@ -145,12 +145,12 @@ The first picture takes longer, because the program builds the shapes and moves 
 Measure your own computer. The scenes download their models the first time.
 
 ```sh
-EOW_RENDERER=filament uv run python scripts/measure_speed.py
-EOW_RENDERER=filament uv run python scripts/measure_speed.py "Street and office"
+EOW_RENDERER=filament eosworld run scripts/measure_speed.py
+EOW_RENDERER=filament eosworld run scripts/measure_speed.py "Street and office"
 ```
 
 To include RGB and depth for the default cameras (external plus wrist or
-head where present), add `--rgbd`, e.g. `uv run python scripts/measure_speed.py --rgbd Tabletop`.
+head where present), add `--rgbd`, e.g. `eosworld run scripts/measure_speed.py --rgbd Tabletop`.
 The script reports the first set separately, then measures 60 sets with one
 physics step each. The p95 is the 57th shortest interval. This serial test
 omits transport, video encoding and client work. Check a [realtime episode](world.md)
@@ -194,11 +194,11 @@ look too dark outdoors in the shade, and bounced light does not follow moving ob
 Render one frame of a recording with [offline replay](replay.md).
 
 ```sh
-uv run scripts/replay.py --cycles out/run --camera kitchen --stop 1 \
+eosworld run scripts/replay.py --cycles out/run --camera kitchen --stop 1 \
   --samples 16 --size 640 480
 ```
 
-The pictures of robots and scenes on this site are Cycles renders. Make one yourself with `uv run python scripts/render_gallery.py apartment out/gallery --device CUDA`.
+The pictures of robots and scenes on this site are Cycles renders. Make one yourself with `eosworld run scripts/render_gallery.py apartment out/gallery --device CUDA`.
 
 ## Assets
 

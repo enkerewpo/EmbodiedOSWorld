@@ -72,7 +72,7 @@ reading = sim.gnss.read()
 ## 运行示例 {#try-it-yourself}
 
 ```sh
-uv run python examples/street/visit.py
+eosworld run examples/street/visit.py
 ```
 
 街道的介绍见[场景页](scenes.md#street-and-office)。构建自定义街道的方法见[以积木构建](blocks.md)。

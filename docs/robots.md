@@ -24,7 +24,7 @@ The two robots that get around and have an arm reach different heights. Send the
 
 The dog cannot press keys 1 to 8 of the locker, and its arm is too short for the two upper shelves. From the lowest shelf it cannot lift a parcel into its tray. TIAGo raises its torso and tilts the hand up for the top shelf. For the lowest shelf it lowers the torso and tilts the hand down.
 
-A program reads these limits from `uv run eow assets`, under `robots`, as `hand_height_m`. The value is `null` for a robot without an arm and for an arm that is fixed to a table.
+A program reads these limits from `eosworld assets`, under `robots`, as `hand_height_m`. The value is `null` for a robot without an arm and for an arm that is fixed to a table.
 
 ## Franka Panda
 
@@ -88,7 +88,7 @@ with Robot("go2", scene="examples/street/scene.json",
 This climbs to the second floor and comes back down.
 
 ```sh
-uv run python examples/street/go2_stairs.py
+eosworld run examples/street/go2_stairs.py
 ```
 
 We trained this gait ourselves, on stairs of many sizes with steps of up to about 20 cm. [The weights](#gait-weights) are downloaded the first time. It reads the height of the ground around the dog from the simulator. A real robot would need a depth camera or a lidar for that. Walk at 0.3 to 0.8 m/s.
@@ -100,7 +100,7 @@ We trained this gait ourselves, on stairs of many sizes with steps of up to abou
 `go2_piper` is a Go2 with an AgileX PiPER arm and a small tray on its back. It opens doors by the lever, presses buttons, rides the elevator and carries a small parcel.
 
 ```sh
-uv run python examples/street/go2_delivery.py
+eosworld run examples/street/go2_delivery.py
 ```
 
 In this example the dog leaves a room on the third floor, walks down the stairs and fetches a parcel from the locker on the street. It takes the elevator back up and puts the parcel on a desk. The run takes about 300 simulated seconds.

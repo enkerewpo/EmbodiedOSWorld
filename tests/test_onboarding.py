@@ -3,12 +3,15 @@ import json
 from pathlib import Path
 import re
 import runpy
+import subprocess
+import sys
 from types import SimpleNamespace
 
 import pytest
 
 from embodiedosworld import cli, quickstart
 from embodiedosworld.connect import world_pb2 as pb
+from embodiedosworld.downloads import find
 from embodiedosworld.episodes import realtime, verdict
 
 ROOT = Path(__file__).parents[1]
@@ -53,7 +56,7 @@ def test_a_problem_is_one_json_object(capsys):
 
 def test_no_assets_before_probe(monkeypatch):
     monkeypatch.chdir(ROOT)
-    monkeypatch.setattr(quickstart.sys, "argv", ["eow", "quickstart"])
+    monkeypatch.setattr(quickstart.sys, "argv", ["eosworld", "quickstart"])
     def missing_gl():
         raise RuntimeError("no GL")
 
@@ -129,3 +132,18 @@ def test_asset_cache_verifies_each_file(tmp_path, monkeypatch):
     (remote/"mesh").write_bytes(b"abc")
     fetch(cache, remote.as_uri(), files, "Mesh", "a test")
     assert (cache/"mesh").read_bytes() == b"abc"
+
+
+def test_a_program_gets_its_own_arguments(tmp_path):
+    (tmp_path/"mine.py").write_text("import sys, embodiedosworld; print(sys.argv[1:])")
+    ran = subprocess.run([sys.executable, "-m", "embodiedosworld.cli", "run", "mine.py", "--help", "-x"], cwd=tmp_path,
+                         capture_output=True, text=True)
+    assert ran.stdout.strip() == "['--help', '-x']" and ran.returncode == 0
+
+
+def test_examples_are_found_from_any_folder(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    assert find("examples/street/scene.json").is_file()
+    (tmp_path/"examples/street").mkdir(parents=True)
+    (tmp_path/"examples/street/scene.json").touch()
+    assert not find("examples/street/scene.json").is_absolute()

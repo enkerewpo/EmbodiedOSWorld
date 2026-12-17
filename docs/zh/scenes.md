@@ -13,13 +13,13 @@
 | [室内外连通](#indoors-to-outdoors) | `--scene connected` | 携带物体穿过门口 |
 | [建模厨房](#modeled-kitchen) | `--kitchen modeled` | 电器、橱柜与台面操作 |
 | [贴图厨房](#textured-kitchen) | 在测试文件中设置 `"kitchen": "real"` | RoboCasa 电器与容器 |
-| [精简厨房](#compact-kitchen) | `./quickstart` | 初次测试、布料 |
+| [精简厨房](#compact-kitchen) | `eosworld quickstart` | 初次测试、布料 |
 | [桌面](#tabletop) | `Simulation("panda")` | 仅抓取 |
 
-以 `--` 开头的选项可附加在 `./quickstart` 之后，示例如下：
+以 `--` 开头的选项可附加在 `eosworld quickstart` 之后，示例如下：
 
 ```sh
-./quickstart --scene apartment
+eosworld quickstart --scene apartment
 ```
 
 ## 街道与办公楼 {#street-and-office}
@@ -29,7 +29,7 @@
 该场景是一个连续的世界。TIAGo 从斑马线出发，经坡道和自动门，用手指呼叫电梯，在三楼离开电梯。途中不加载新场景，机器人位置也不发生跳变。
 
 ```sh
-uv run python examples/street/visit.py
+eosworld run examples/street/visit.py
 ```
 
 ```text
@@ -54,7 +54,7 @@ On the third floor, 7.14 m above the street, after 175 simulated seconds
 [宇树 Go2](robots.md#unitree-go2) 从同一条街出发，登上入口台阶，穿过自动门，经楼梯上至二楼，随后返回。
 
 ```sh
-uv run python examples/street/go2_stairs.py
+eosworld run examples/street/go2_stairs.py
 ```
 
 加装机械臂后，Go2 还可以[开门、取包裹并乘坐电梯](robots.md#with-an-arm)。
@@ -72,7 +72,7 @@ uv run python examples/street/go2_stairs.py
 <Plate clip="library" alt="去除屋顶的图书馆：TIAGo 驶上坡道，穿过玻璃门和大堂，到达电梯" caption="前半段路程，8.5 倍速。画面中隐藏了屋顶" />
 
 ```sh
-uv run eow try examples/town_library/scene.json \
+eosworld try examples/town_library/scene.json \
   examples/town_library/kids_room.bddl \
   examples/town_library/visit.py --output out/library
 ```
@@ -169,8 +169,8 @@ with Simulation("tiago", scene="apartment") as sim:
 三个较大的场景各设有一次脚本控制的参考运行，以及若干必须失败的运行。以下命令检查全部运行：
 
 ```sh
-uv run python -m embodiedosworld.downloads.fetch_assets
-uv run python -m scripts.check_scenes --output out/scene-tasks
+eosworld run -m embodiedosworld.downloads.fetch_assets
+eosworld run -m scripts.check_scenes --output out/scene-tasks
 ```
 
 ## 素材与许可证 {#assets-and-licenses}

@@ -5,8 +5,8 @@
 该小型厨房设有冰箱、橱柜、两个抽屉、水槽，并配有一个密封的瓶子和一条布毛巾。[第一个测试](first-episode.md)使用该厨房。
 
 ```sh
-uv run python -m embodiedosworld.downloads.fetch_assets
-uv run python -m embodiedosworld.downloads.fetch_kitchen
+eosworld run -m embodiedosworld.downloads.fetch_assets
+eosworld run -m embodiedosworld.downloads.fetch_kitchen
 ```
 
 ```python

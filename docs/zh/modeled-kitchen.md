@@ -5,13 +5,13 @@
 本厨房为本项目专门制作，每扇门、每个抽屉和每件电器均可活动，窗外为花园。运行第一次测试的命令如下：
 
 ```sh
-./quickstart --kitchen modeled
+eosworld quickstart --kitchen modeled
 ```
 
 在测试文件中设置 `"kitchen": "modeled"`。在 Python 中使用 `Simulation("tiago", kitchen="modeled")`。两种方式均需[下载更多文件](setup.md#more-examples)。
 
 ::: details 保留简单杯子和旧评分
-为精简厨房编写的测试文件，在指定 `--kitchen modeled` 后仍使用各自的杯子。若要在 Python 中得到相同的桌面，运行 `uv run python -m embodiedosworld.downloads.fetch_kitchen --oak-only`，再使用 `Simulation("panda", kitchen="modeled", legacy_objects=True, particles=8)`。
+为精简厨房编写的测试文件，在指定 `--kitchen modeled` 后仍使用各自的杯子。若要在 Python 中得到相同的桌面，运行 `eosworld run -m embodiedosworld.downloads.fetch_kitchen --oak-only`，再使用 `Simulation("panda", kitchen="modeled", legacy_objects=True, particles=8)`。
 :::
 
 ## 构建与检查 {#build-and-inspect}
@@ -19,12 +19,11 @@
 使用 MuJoCo 4.1.0 时，应在获取素材之前单独导出厨房设施。最后一条命令还会写出 `tiago.mjb`，其中包含机器人和任务物体。
 
 ```sh
-uv sync --frozen
-uv run python -m scripts.export_modeled out/modeled/fixtures.xml
-uv run python -m embodiedosworld.downloads.fetch_assets
-uv run python -m embodiedosworld.downloads.fetch_kitchen --real
-uv run python -m embodiedosworld.downloads.fetch_render
-uv run python -m scripts.export_modeled out/modeled/fixtures.xml \
+eosworld run -m scripts.export_modeled out/modeled/fixtures.xml
+eosworld run -m embodiedosworld.downloads.fetch_assets
+eosworld run -m embodiedosworld.downloads.fetch_kitchen --real
+eosworld run -m embodiedosworld.downloads.fetch_render
+eosworld run -m scripts.export_modeled out/modeled/fixtures.xml \
   --robot tiago
 ```
 

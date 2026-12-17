@@ -1,4 +1,4 @@
-"""Find two blocks by their color and stack them. Run it with: uv run examples/stack_blocks.py"""
+"""Find two blocks by their color and stack them. Run it with: eosworld run examples/stack_blocks.py"""
 import numpy as np
 from PIL import Image
 

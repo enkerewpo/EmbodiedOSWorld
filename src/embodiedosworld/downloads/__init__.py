@@ -14,8 +14,11 @@ from ..console import downloading
 
 CACHE = Path(os.getenv("EMBODIEDOSWORLD_CACHE", Path.home()/".cache/embodiedosworld"))
 _CHECKOUT = Path(__file__).resolve().parents[3]
-# An installed package has no checkout around it, and its own folder may be deleted at any time.
-STORE = (_CHECKOUT if (_CHECKOUT/"pyproject.toml").exists() else CACHE)/"third_party"
+_INSTALLED = not (_CHECKOUT/"pyproject.toml").exists()
+# The own folder of an installed package may be deleted at any time.
+STORE = (CACHE if _INSTALLED else _CHECKOUT)/"third_party"
+# Where `examples`, `episodes`, `scripts` and `tasks` are.
+FILES = Path(__file__).parents[1]/"files" if _INSTALLED else _CHECKOUT
 RELEASE = "https://github.com/enkerewpo/EmbodiedOSWorld/releases/download/assets-v2/"
 # The archives of scripts/pack_assets.py and their SHA-256. A change gets a new number, so older versions still work.
 PACKS = {
@@ -24,6 +27,12 @@ PACKS = {
     "studio": ("kitchen-studio-v1.zip", "f442aeffc0a1e90a8e8d565b4b75f1521d22712055f452b82adb2e40736b151d"),
     "gaits": ("go2-gaits-v1.zip", "ee831f641e0a484c1bc18c705f6b172c92bad480aaa6307e93ad827063819861"),
 }
+
+
+def find(path):
+    """A file of the user, or else the one of EmbodiedOSWorld with this path, such as examples/street/scene.json."""
+    path = Path(path)
+    return FILES/path if not path.exists() and (FILES/path).exists() else path
 
 
 def download(sha256, *urls, name=None):

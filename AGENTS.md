@@ -4,13 +4,13 @@ This file is for coding agents. It covers how to create a new scene and task in 
 
 ## Setup
 
-In a checkout of the repository, run `uv sync` and put `uv run eow` in front of all commands below. In any other folder, install the command once and write `eow`.
+Install the command once. It then works in every folder, and all commands below start with `eosworld`.
 
 ```sh
 uv tool install https://github.com/enkerewpo/EmbodiedOSWorld/archive/main.tar.gz
 ```
 
-Without `uv`, get it first from <https://docs.astral.sh/uv/>. Python programs that import the library then start with `uv run --with https://github.com/enkerewpo/EmbodiedOSWorld/archive/main.tar.gz`.
+Without `uv`, get it first from <https://docs.astral.sh/uv/>. Run Python programs that import the library with `eosworld run program.py`. In a clone of the repository, install with `uv tool install --force -e .`.
 
 On Linux without a screen or a GPU, run `sudo apt-get install -y libosmesa6` and set `MUJOCO_GL=osmesa`.
 
@@ -92,10 +92,10 @@ robot.arm.move_tcp(position + [0, 0, .10])
 To look and move step by step from a shell, keep one robot running in the background. It prints `Ready` when it can be used, and the world stands still between calls.
 
 ```sh
-eow robot panda                             # leave it running, stop it with Ctrl+C or kill
-eow tools                                   # every tool with its arguments
-eow call capture '{"camera": "external"}'   # prints where it saved the pictures. Open them
-eow call state
+eosworld robot panda                             # leave it running, stop it with Ctrl+C or kill
+eosworld tools                                   # every tool with its arguments
+eosworld call capture '{"camera": "external"}'   # prints where it saved the pictures. Open them
+eosworld call state
 ```
 
 `call` prints JSON and exits with 0 when the robot accepts, 1 when it refuses and 2 when the command is wrong. After a motion, `call wait` says whether it arrived. `Robot()` in a program uses the same robot. `--scene scene.json` puts it in your scene, and `--window` shows it.
@@ -172,7 +172,7 @@ Without `light`, the scene keeps its original lighting.
 Compare light without editing the file:
 
 ```sh
-uv run eow check examples/night_room.json --light '{"time":"12:00"}'
+eosworld check examples/night_room.json --light '{"time":"12:00"}'
 ```
 
 World programs can read `sim.light.state` and call

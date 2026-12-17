@@ -10,6 +10,10 @@ import shutil
 import subprocess
 import sys
 
+# Blender runs this script with its own Python, which has to find embodiedosworld in a checkout or an installed copy.
+_HERE = Path(__file__).resolve()
+PACKAGE = str(_HERE.parents[1]/"src" if (_HERE.parents[1]/"src").exists() else _HERE.parents[3])
+
 
 def frames(directory, start, stop, stride):
     with gzip.open(directory / "poses.jsonl.gz", "rt", encoding="utf-8") as track:
@@ -24,7 +28,7 @@ def _studio(scene):
     import bpy
     from mathutils import Vector
 
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+    sys.path.insert(0, PACKAGE)
     from embodiedosworld.downloads import pack
     world = scene.world = bpy.data.worlds.new("Studio")
     world.use_nodes = True
@@ -68,10 +72,8 @@ def _recorded_lighting(row, directory):
 
 def _set_lighting(scene, lighting):
     import bpy
-    # Blender may execute this script without the checkout on its Python path.
-    source_path = str(Path(__file__).resolve().parents[1] / "src")
-    if source_path not in sys.path:
-        sys.path.insert(0, source_path)
+    if PACKAGE not in sys.path:
+        sys.path.insert(0, PACKAGE)
     from embodiedosworld.rendering.lighting import apply_cycles
 
     for obj in list(scene.objects):

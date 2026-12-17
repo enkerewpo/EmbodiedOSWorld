@@ -21,7 +21,8 @@ dependencies = [
 ]
 
 [project.scripts]
-eow = "embodiedosworld.cli:main"
+eosworld = "embodiedosworld.cli:main"
+eow = "embodiedosworld.cli:main"  # its name until version 0.2
 
 [dependency-groups]
 dev = [
@@ -30,8 +31,18 @@ dev = [
 ]
 
 [build-system]
-requires = ["uv_build>=0.10,<0.14"]
-build-backend = "uv_build"
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/embodiedosworld"]
+
+# An installed copy has these too, so a path from the documentation works in every folder.
+[tool.hatch.build.targets.wheel.force-include]
+examples = "embodiedosworld/files/examples"
+episodes = "embodiedosworld/files/episodes"
+scripts = "embodiedosworld/files/scripts"
+tasks = "embodiedosworld/files/tasks"
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

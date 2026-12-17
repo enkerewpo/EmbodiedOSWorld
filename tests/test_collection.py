@@ -69,21 +69,19 @@ def test_collection_dispatch_and_fault(tmp_path, monkeypatch):
 
 
 def test_teleop_device_messages():
-    import runpy
-
-    teleop = runpy.run_path(str(EPISODE.parents[1] / "scripts" / "teleop.py"))
+    from embodiedosworld.connect.drive import command
     hello = pb.Hello(end_tick=120, profile=pb.RobotProfile(
         physics_hz=1000, decision_ticks=50, max_width_m=.08,
         max_linear_m_s=.5, max_angular_rad_s=1.))
     packet = pb.Output(header=pb.Header(sim_tick=100), sensors=pb.SensorFrame(
         tcp=pb.Pose(xyz_m=[.45, 0, .1], wxyz=[1, 0, 0, 0])))
     reply = pb.Input()
-    teleop["command"](reply, packet, hello, [0, 0, 1, 0, 0], True)
+    command(reply, packet, hello, [0, 0, 1, 0, 0], True)
     drive, reach, grip = reply.commands
     assert drive.base.linear_m_s == drive.base.angular_rad_s == 0
     assert reach.tcp.pose.xyz_m[2] == pytest.approx(.106)
     assert grip.gripper.width_m == .08
     assert all(c.target_tick == 100 and c.expiry_tick == 120 for c in reply.commands)
     reply.Clear()
-    teleop["command"](reply, packet, hello, [1, 0, 0, 1, -1], None)
+    command(reply, packet, hello, [1, 0, 0, 1, -1], None)
     assert len(reply.commands) == 1 and reply.commands[0].base.linear_m_s > 0

@@ -1,7 +1,7 @@
 """TIAGo crosses the street, enters the office, calls the elevator with its finger and gets out on floor 3.
 
     python examples/street/visit.py
-    eow try examples/street/scene.json examples/street/third_floor.bddl examples/street/visit.py
+    eosworld try examples/street/scene.json examples/street/third_floor.bddl examples/street/visit.py
 """
 from pathlib import Path
 

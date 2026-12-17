@@ -67,7 +67,7 @@ const orders = zh ? ['将两个白色杯子叠放', '不再叠放杯子，改为
       <p>{{ t('The score comes from what happened in the room. A robot that only says “done” fails.', '评分依据仿真中的实际状态，仅报告“已完成”不计为成功。') }}</p>
     </a>
     <a :href="to('setup.html')" class="feature">
-      <div class="show shell"><code>$ ./quickstart</code><code>VALID — PASS</code></div>
+      <div class="show shell"><code>$ eosworld quickstart</code><code>VALID — PASS</code></div>
       <h3><i aria-hidden="true" v-html="laptop"></i>{{ t('Run it on your laptop', '可在笔记本电脑上运行') }}</h3>
       <p>{{ t('One command on Windows, macOS or Linux. No GPU, no account and no model key.', '在 Windows、macOS 或 Linux 上以一条命令运行，无需 GPU、账号或模型密钥。') }}</p>
     </a>

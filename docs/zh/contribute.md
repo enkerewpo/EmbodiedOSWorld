@@ -22,7 +22,7 @@ EmbodiedOSWorld 是一个随使用者增加而不断扩充的积木库。项目�
 2. **检查。** 检查程序会按下按钮，并将结果与声明对照。输出中必须包含 `"ok": true`。
 
    ```sh
-   uv run eow block revolving_door --output out/revolving_door
+   eosworld block revolving_door --output out/revolving_door
    ```
 
 3. **查看图片。** 检查程序保存三张图片。如果外观有误，所有人看到的都是同样的结果。
@@ -36,7 +36,7 @@ EmbodiedOSWorld 是一个随使用者增加而不断扩充的积木库。项目�
 | | 收入本仓库的积木库 | 放在自己的仓库 |
 | --- | --- | --- |
 | 适用于 | 众多用户都需要的内容：门、电梯、桌子 | 成套积木、专用机器、大型模型 |
-| 他人的使用方式 | 在场景中写入其名称 | `eow add github.com/you/blocks/kiosk@v1.0` |
+| 他人的使用方式 | 在场景中写入其名称 | `eosworld add github.com/you/blocks/kiosk@v1.0` |
 | 决定方式 | 与审阅者共同决定 | 全部由作者决定，包括许可证 |
 | 查找位置 | [积木表](blocks.md#the-blocks-that-come-with-it) | 提交仅增加一行的 PR 后，列入[社区积木](blocks.md#community) |
 

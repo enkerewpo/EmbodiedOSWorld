@@ -22,7 +22,7 @@ Not sure what to make? The [roadmap](roadmap.md#help-wanted) lists what is missi
 2. **Check it.** The check presses the buttons and compares the result with the promise. It has to say `"ok": true`.
 
    ```sh
-   uv run eow block revolving_door --output out/revolving_door
+   eosworld block revolving_door --output out/revolving_door
    ```
 
 3. **Look at it.** The check saves three pictures. If it looks wrong to you, it looks wrong to everybody.
@@ -36,7 +36,7 @@ A maintainer reviews it by running the same check, looking at the pictures and r
 | | Here, in the library | In your own repository |
 | --- | --- | --- |
 | Good for | What many people need: doors, elevators, desks | Collections, special machines, large models |
-| Others use it by | Writing its name in a scene | `eow add github.com/you/blocks/kiosk@v1.0` |
+| Others use it by | Writing its name in a scene | `eosworld add github.com/you/blocks/kiosk@v1.0` |
 | You decide | Together with the reviewers | Everything, also the license |
 | People find it | In the [block table](blocks.md#the-blocks-that-come-with-it) | In [Blocks from the community](blocks.md#community), after a one-line pull request |
 

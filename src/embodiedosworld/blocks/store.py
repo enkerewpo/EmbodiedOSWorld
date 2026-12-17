@@ -59,7 +59,7 @@ def _folder(kind):
         return folder
     similar = difflib.get_close_matches(str(kind), kinds())
     raise ValueError(f"unknown block '{kind}'. "+(f"Did you mean {' or '.join(similar)}? " if similar else "")
-                     + "'eow assets' lists all. The path of a .py file or of a folder with block.json works too")
+                     + "'eosworld assets' lists all. The path of a .py file or of a folder with block.json works too")
 
 
 def fetch(entry, block):

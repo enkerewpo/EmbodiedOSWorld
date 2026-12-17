@@ -5,7 +5,7 @@ collide. A mesh becomes small boxes that follow its convex hull, so that the des
 files. The boxes are a little larger than the robot, so a second text in the format SRDF of MoveIt names the links that
 never reach each other. A planner skips those pairs.
 
-`eow urdf <robot> <directory>` writes the same robot with its real meshes beside the text, for viewers such as RViz.
+`eosworld urdf <robot> <directory>` writes the same robot with its real meshes beside the text, for viewers such as RViz.
 """
 from itertools import combinations
 from xml.etree import ElementTree as ET

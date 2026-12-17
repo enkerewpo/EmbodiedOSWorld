@@ -9,7 +9,7 @@ import subprocess
 import sys
 import threading
 
-MCP = ["/usr/local/bin/eow", "mcp"]
+MCP = ["/usr/local/bin/eosworld", "mcp"]
 API = "http://127.0.0.1:8172"
 
 

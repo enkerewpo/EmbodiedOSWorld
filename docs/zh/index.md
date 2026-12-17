@@ -183,7 +183,7 @@ ros2 topic pub --rate 10 /cmd_vel \
 
 ```sh
 claude mcp add embodiedosworld -- \
-  uv run eow mcp --robot panda
+  eosworld mcp --robot panda
 ```
 
 ### 使用 shell {#use-a-shell}
@@ -191,9 +191,9 @@ claude mcp add embodiedosworld -- \
 相同的工具也以命令形式提供。第一条命令启动机器人并保持运行，其余命令在另一终端中执行并输出 JSON：
 
 ```sh
-uv run eow robot panda
-uv run eow call state
-uv run eow call capture '{"camera": "wrist"}'
+eosworld robot panda
+eosworld call state
+eosworld call capture '{"camera": "wrist"}'
 ```
 
 ### 使用 gRPC {#speak-grpc}
@@ -352,12 +352,11 @@ Check the scene, solve the task once and show me the video.
 
 ## 快速开始 {#start}
 
-支持 Windows、macOS 和 Ubuntu，无需 GPU 或 AI 服务账号。安装 [Git 和 uv](setup.md) 后，在终端运行以下命令：
+支持 Windows、macOS 和 Ubuntu，无需 GPU 或 AI 服务账号。安装 [uv](setup.md) 后，在终端运行以下命令：
 
 ```sh
-git clone https://github.com/enkerewpo/EmbodiedOSWorld.git
-cd EmbodiedOSWorld
-./quickstart
+uv tool install https://github.com/enkerewpo/EmbodiedOSWorld/archive/main.tar.gz
+eosworld quickstart
 ```
 
 首次运行需要下载 Python 软件包和机械臂模型，耗时数分钟，随后执行一次完整测试：机械臂先接到移动马克杯的指令，随后指令变更为提起橙色杯子，期间相机黑屏 0.5 秒。测试期间，窗口实时显示机械臂的动作。测试结束后，终端显示 `PASSED` 和输出目录，测试录像为该目录中的 `observer.mp4`。

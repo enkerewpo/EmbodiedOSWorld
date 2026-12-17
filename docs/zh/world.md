@@ -8,7 +8,7 @@
 | 实时 | 仿真按真实速度继续运行。 | 检验系统的响应速度是否足够。 |
 
 ```sh
-./quickstart --clock realtime
+eosworld quickstart --clock realtime
 ```
 
 在实时模式下，规划过慢会产生后果：杯子可能已经移动，截止时间也可能已经过去。

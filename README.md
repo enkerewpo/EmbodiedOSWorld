@@ -51,15 +51,14 @@ Claude Code, Codex, OpenCode and Robonix have driven robots in it. PhyAgentOS, O
 
 ## Quick start
 
-Install [Git and uv](docs/setup.md) on Windows, macOS or Ubuntu. On Ubuntu also install `libosmesa6` for software rendering. On Windows you need working OpenGL; our [Windows CI setup](.github/actions/windows/action.yml) uses Mesa when there is no GPU. The first episode needs no model or API key.
+Install [uv](docs/setup.md) on Windows, macOS or Ubuntu. On Ubuntu also install `libosmesa6` for software rendering. On Windows you need working OpenGL; our [Windows CI setup](.github/actions/windows/action.yml) uses Mesa when there is no GPU. The first episode needs no model or API key.
 
 ```sh
-git clone https://github.com/enkerewpo/EmbodiedOSWorld.git
-cd EmbodiedOSWorld
-./quickstart
+uv tool install https://github.com/enkerewpo/EmbodiedOSWorld/archive/main.tar.gz
+eosworld quickstart
 ```
 
-Run the quick start from the checkout: it uses the episode and client shipped in this repository. The first run downloads Python packages, the Panda arm and a small kitchen. The script lifts the orange cup after the order changes. It knows the cup's location, so a wrist camera outage does not stop it.
+Install once, then run `eosworld` in any folder. The first episode downloads the Panda arm and a small kitchen. The script lifts the orange cup after the order changes. It knows the cup's location, so a wrist camera outage does not stop it.
 
 <p align="center"><img src="https://embodiedos.world/media/gallery/window-watch.jpg" width="860" alt="The window during the first episode: Panda beside a kitchen, its wrist camera, curves, instructions and commands"></p>
 

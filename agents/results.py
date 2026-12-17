@@ -3,7 +3,7 @@
     python agents/results.py pack out/my-trial --by your-github-name     # a trial folder to a file in results/
     python agents/results.py check results/claude-code/*.json            # no model and no key needed
 
-The folder comes from agents/local.py, or from `eow serve` for a system that speaks gRPC or ROS 2. The latter does not
+The folder comes from agents/local.py, or from `eosworld serve` for a system that speaks gRPC or ROS 2. The latter does not
 know who drove the robot, so say it with --system, --kind, --model and --code.
 """
 import argparse
@@ -143,7 +143,7 @@ def save(result, trial, commands=None):
 
 
 def pack_served(trial, by, system, kind, model, code):
-    """A file for results/ from the folder of `eow serve`."""
+    """A file for results/ from the folder of `eosworld serve`."""
     if not (system and kind and code):
         raise ValueError("Say what drove the robot with --system, --kind and --code")
     episode, result = (json.loads((trial/f).read_text(encoding="utf-8")) for f in ("manifest.json", "result.json"))
@@ -212,7 +212,7 @@ def main():
     packing.add_argument("trial", type=Path)
     packing.add_argument("--by", required=True, help="your GitHub name")
     packing.add_argument("--kind", choices=KINDS, help="what sort of system it is")
-    packing.add_argument("--system", help="its name, for a trial of `eow serve`")
+    packing.add_argument("--system", help="its name, for a trial of `eosworld serve`")
     packing.add_argument("--model", help="the model in it, if there is one")
     packing.add_argument("--code", help="a link to its code and settings")
     checking = commands.add_parser("check", help="replay result files and compare the scores")

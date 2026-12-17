@@ -7,12 +7,12 @@ This page is a map: which interface is meant for you, what happens behind it, an
 | You want to | Use | It can see | Positions are in |
 | --- | --- | --- | --- |
 | Write a program or an agent that controls a robot | [`Robot`](agents.md#write-a-program) in Python | What a real robot can: cameras, joints, messages | Robot base |
-| Give a robot to an agent that already runs | [MCP tools](agents.md#register-the-tools), `eow mcp` | The same | Robot base |
-| Connect a complete system in any language | [gRPC](interface.md), `eow serve` | The same, as a stream | Robot base |
+| Give a robot to an agent that already runs | [MCP tools](agents.md#register-the-tools), `eosworld mcp` | The same | Robot base |
+| Connect a complete system in any language | [gRPC](interface.md), `eosworld serve` | The same, as a stream | Robot base |
 | Write a test, a demonstration or training code | [`Simulation`](motion.md) in Python | Everything, also the true position of each object | World |
 | Make something that stands in the world | [`Block`](inside-a-block.md) in Python | Its own buttons, motors and sensors | The block |
 
-`Robot`, the MCP tools and the shell are one set of functions. `robot.arm.move_tcp(…)`, the MCP tool `move_tcp` and `eow call move_tcp …` do the same thing. Give a system under test only these or gRPC. `Simulation` would show it the answers.
+`Robot`, the MCP tools and the shell are one set of functions. `robot.arm.move_tcp(…)`, the MCP tool `move_tcp` and `eosworld call move_tcp …` do the same thing. Give a system under test only these or gRPC. `Simulation` would show it the answers.
 
 ### Robot
 
@@ -58,19 +58,21 @@ class Bell(Block):
 
 ## One command
 
-Everything in a terminal is a subcommand of `eow`, short for EmbodiedOSWorld.
+Everything in a terminal is a subcommand of `eosworld`, short for EmbodiedOSWorld.
 
 | Command | What it does |
 | --- | --- |
-| `eow quickstart` | Downloads what is missing and runs a first episode |
-| `eow assets` | Lists robots, rooms, grounds and blocks |
-| `eow block`, `eow add` | Checks a block, installs one from GitHub |
-| `eow check`, `eow try`, `eow episode` | Checks a scene, tries a solution, writes a test file |
-| `eow mcp` | Offers a robot to an MCP client |
-| `eow serve` | Runs a test and waits for your system over gRPC |
-| `eow urdf` | Writes a robot as URDF with its meshes, for viewers such as RViz |
-| `eow robot` | Simulates a robot that stays until you stop it |
-| `eow tools`, `eow call` | Lists the tools of the robot that runs, or uses one |
+| `eosworld quickstart` | Downloads what is missing and runs a first episode |
+| `eosworld drive` | Lets you drive a robot with the keyboard or a gamepad |
+| `eosworld run` | Runs your Python program with the library |
+| `eosworld assets` | Lists robots, rooms, grounds and blocks |
+| `eosworld block`, `eosworld add` | Checks a block, installs one from GitHub |
+| `eosworld check`, `eosworld try`, `eosworld episode` | Checks a scene, tries a solution, writes a test file |
+| `eosworld mcp` | Offers a robot to an MCP client |
+| `eosworld serve` | Runs a test and waits for your system over gRPC |
+| `eosworld urdf` | Writes a robot as URDF with its meshes, for viewers such as RViz |
+| `eosworld robot` | Simulates a robot that stays until you stop it |
+| `eosworld tools`, `eosworld call` | Lists the tools of the robot that runs, or uses one |
 
 ## What happens when you run something {#paths}
 
@@ -95,7 +97,7 @@ Everything in a terminal is a subcommand of `eow`, short for EmbodiedOSWorld.
 | `predicates.py` | Reads BDDL goals and measures whether they are true |
 | `navigation.py` | Plans a way around obstacles to a place |
 | `gnss.py` | The satellite receiver |
-| `cli.py` | The `eow` command |
+| `cli.py` | The `eosworld` command |
 | `quickstart.py` | The first episode |
 | `downloads.py` | Fetches robots and kitchen models when they are needed |
 | `domain_embodiedosworld.bddl` | The conditions that a BDDL goal may use |
@@ -106,6 +108,8 @@ Everything in a terminal is a subcommand of `eow`, short for EmbodiedOSWorld.
 | --- | --- |
 | `tools.py` | The robot's functions, with their limits. `Robot`, MCP and the shell all end up here |
 | `mcp.py` | Speaks MCP |
+| `local.py` | Keeps the robot of `eosworld robot` running |
+| `drive.py` | Lets a person drive, as a client of `server.py` |
 | `depth.py` | Turns depth into a picture that a model can read |
 | `server.py` | Speaks gRPC |
 | `world.proto` | The gRPC messages. `world_pb2.py` and `world_pb2_grpc.py` are generated from it |
@@ -151,8 +155,8 @@ Everything in a terminal is a subcommand of `eow`, short for EmbodiedOSWorld.
 
 | File | What it is for |
 | --- | --- |
-| `scene.py` | `eow check`, `eow try` and `eow episode` |
-| `block.py` | `eow block`: builds a block alone and presses its buttons |
+| `scene.py` | `eosworld check`, `eosworld try` and `eosworld episode` |
+| `block.py` | `eosworld block`: builds a block alone and presses its buttons |
 | `problems.py` | Finds things inside each other and doors that cannot open |
 | `plan.py` | Draws the floor plan |
 | `routes.py` | Finds where robots on wheels and on legs can go, and draws a map of every story |

@@ -57,12 +57,12 @@ The base keeps moving until you stop it. `reset_odometry` makes the current plac
 
 ## Test all six arms
 
-Run all six arms or select a [robot](robots.md) with `--robot`, for example `uv run scripts/demo.py --robot ur5e`.
+Run all six arms or select a [robot](robots.md) with `--robot`, for example `eosworld run scripts/demo.py --robot ur5e`.
 
 ```sh
 uv run pytest -q tests/test_embodiedosworld.py tests/test_robots.py
-uv run scripts/demo.py
-uv run scripts/demo.py --pour
+eosworld run scripts/demo.py
+eosworld run scripts/demo.py --pour
 ```
 
 

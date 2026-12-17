@@ -7,11 +7,11 @@
 需先安装[全部机器人](setup.md#more-examples)。第一条命令录制 TIAGo 正确完成任务的过程。第二条命令录制始终不动的 Panda，因此该测试失败。
 
 ```sh
-uv run scripts/collect_data.py out/review \
+eosworld run scripts/collect_data.py out/review \
   --robot tiago --task replace --privileged
-uv run scripts/collect_data.py out/review \
+eosworld run scripts/collect_data.py out/review \
   --robot panda --task lift_cup --control idle --seed 18
-uv run scripts/view_data.py out/review
+eosworld run scripts/view_data.py out/review
 ```
 
 最后一条命令在浏览器中打开查看器。可按任务、机器人或结果筛选测试，逐步查看图像，点击曲线跳转到对应时刻。将鼠标指向深度图可读出距离。`--privileged` 还会保存物体位置，查看器中因此增加 3D 视图。
@@ -21,7 +21,7 @@ uv run scripts/view_data.py out/review
 启动 worker 时添加 `--record-fps`，再在第二个终端中启动[客户端](connect.md)。
 
 ```sh
-uv run eow serve episodes/changes.json out/trial --record-fps 10
+eosworld serve episodes/changes.json out/trial --record-fps 10
 ```
 
 数据写入 `out/trial/recording/`。录制不改变客户端收到的内容。应尽量使用锁步模式，因为保存大量图像可能过慢，无法满足实时模式的要求。
@@ -31,7 +31,7 @@ uv run eow serve episodes/changes.json out/trial --record-fps 10
 以下命令启动仿真器和指定的测试，并打开操控窗口。数据标记为人工操控。
 
 ```sh
-uv run scripts/teleop.py --episode episodes/scenes/street.json
+eosworld drive
 ```
 
 若 worker 已在运行，用 `--address` 指定其地址。
@@ -55,7 +55,7 @@ uv run scripts/teleop.py --episode episodes/scenes/street.json
 脚本运行无需模型即可得到成功的示例。每个测试使用 `--seed` 之后的下一个种子。
 
 ```sh
-uv run scripts/collect_data.py out/lifts --task lift_cup \
+eosworld run scripts/collect_data.py out/lifts --task lift_cup \
   --seed 10000 --count 20 --randomize all
 ```
 

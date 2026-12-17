@@ -57,12 +57,12 @@ with Simulation("tiago", kitchen=True) as sim:
 
 ## 测试全部六种机械臂 {#test-all-six-arms}
 
-可运行全部六种机械臂，也可用 `--robot` 指定一种[机器人](robots.md)，例如 `uv run scripts/demo.py --robot ur5e`。
+可运行全部六种机械臂，也可用 `--robot` 指定一种[机器人](robots.md)，例如 `eosworld run scripts/demo.py --robot ur5e`。
 
 ```sh
 uv run pytest -q tests/test_embodiedosworld.py tests/test_robots.py
-uv run scripts/demo.py
-uv run scripts/demo.py --pour
+eosworld run scripts/demo.py
+eosworld run scripts/demo.py --pour
 ```
 
 

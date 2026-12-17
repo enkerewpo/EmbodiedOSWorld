@@ -10,7 +10,7 @@ You have a 3D model from Blender, a scanner or a library, and you want it to do 
 | --- | --- |
 | Your own models and textures | In the folder of your block, beside `block.py` |
 | Files that a block lists in `block.json` | At their web address. A copy is in `~/.cache/embodiedosworld/files` after the first use |
-| Blocks you installed with `eow add` | `~/.cache/embodiedosworld/blocks` |
+| Blocks you installed with `eosworld add` | `~/.cache/embodiedosworld/blocks` |
 | Robots | `third_party/menagerie` |
 | Kitchen models and textures | `third_party/kitchen` |
 | Pictures and scans for the built-in rooms | `~/.cache/embodiedosworld/packs`, from the [release](https://github.com/enkerewpo/EmbodiedOSWorld/releases/tag/assets-v2) |
@@ -91,13 +91,13 @@ In `block.json`, name the parts and the states, so that agents and tasks can ref
 ## 5. Check it, then let a robot try
 
 ```sh
-uv run eow block examples/blocks/drawer_cabinet --output out/cabinet
+eosworld block examples/blocks/drawer_cabinet --output out/cabinet
 ```
 
 This pulls every joint with the force of one hand and saves three pictures. It answers `drawer_1: a hand opens it`.
 
 ```sh
-uv run eow try examples/drawers/scene.json examples/drawers/open.bddl \
+eosworld try examples/drawers/scene.json examples/drawers/open.bddl \
   examples/drawers/pull.py --robot tiago --output out/drawers
 ```
 
@@ -119,7 +119,7 @@ Some things do move by themselves, such as an elevator or an automatic door. The
             self.motor.target = .9
 ```
 
-A finger presses the button, `step` notices it, and the motor moves the model. [How a block works](inside-a-block.md#function) follows this through a vending machine. Describe each button under `actions` in `block.json`, and `eow block` presses it and checks the result.
+A finger presses the button, `step` notices it, and the motor moves the model. [How a block works](inside-a-block.md#function) follows this through a vending machine. Describe each button under `actions` in `block.json`, and `eosworld block` presses it and checks the result.
 
 ## Only a texture, no model
 

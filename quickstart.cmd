@@ -7,4 +7,4 @@ if errorlevel 1 (
     echo powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
     exit /b 2
 )
-uv run --locked eow quickstart %*
+uv run --locked eosworld quickstart %*

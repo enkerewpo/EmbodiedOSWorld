@@ -42,7 +42,7 @@ Put blocks into a scene file and you have a street, an office with three stories
 | Devices | `coffee_machine` · `washing_machine` · `vending_machine` · `parcel_locker` · `access_gate` · `workstation` |
 | Industry | `conveyor` · `pallet_rack` |
 
-`uv run eow assets` prints every block with its options, its size, its state and what its buttons do.
+`eosworld assets` prints every block with its options, its size, its state and what its buttons do.
 
 ## Write a block
 
@@ -131,7 +131,7 @@ The robot presses the real button with its finger. Nothing happens if it misses,
 ### Check it
 
 ```sh
-uv run eow block examples/blocks/wall_lamp --output out/wall_lamp
+eosworld block examples/blocks/wall_lamp --output out/wall_lamp
 ```
 
 The check builds the block, compares its size and state with the sheet, makes sure that no button is hidden, presses every button with 4 N and waits for the promised result. It saves pictures from three sides.
@@ -145,7 +145,7 @@ Ask a coding agent to do all of this. [AGENTS.md](../AGENTS.md#blocks) tells it 
 ## Use somebody else's block
 
 ```sh
-uv run eow add github.com/someone/their-blocks/revolving_door@v1.0
+eosworld add github.com/someone/their-blocks/revolving_door@v1.0
 ```
 
 Then write `"block": "revolving_door"` in a scene. A block contains Python that runs on your computer, so read it first. A scene file never installs a block by itself.

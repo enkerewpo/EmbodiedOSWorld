@@ -138,6 +138,6 @@ trial claude tiago  out/board/cafe.change  --live --total-usd 2 --episode episod
 
 ## Add another agent
 
-Pin its [container image](../agents/build.py), configure the [launcher](../agents/launch.py) and support its API in the [relay](../agents/relay.py). In the container, [`eow mcp`](../src/embodiedosworld/connect/mcp.py) and the Python library need access to the worker's socket.
+Pin its [container image](../agents/build.py), configure the [launcher](../agents/launch.py) and support its API in the [relay](../agents/relay.py). In the container, [`eosworld mcp`](../src/embodiedosworld/connect/mcp.py) and the Python library need access to the worker's socket.
 
 `uv run pytest tests/test_agents.py` tests the adapter without Docker, SSH or a model key.

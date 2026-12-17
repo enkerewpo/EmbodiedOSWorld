@@ -1,4 +1,4 @@
-"""What a person sees of a robot at work, drawn with Dear ImGui. `window.py` and `scripts/teleop.py` fill it."""
+"""What a person sees of a robot at work, drawn with Dear ImGui. `window.py` and `connect/drive.py` fill it."""
 from collections import deque
 import sys
 import time

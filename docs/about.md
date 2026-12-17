@@ -48,7 +48,7 @@ Those projects have more tasks, more data or faster training. EmbodiedOSWorld lo
 ```sh
 git clone https://github.com/enkerewpo/EmbodiedOSWorld.git
 cd EmbodiedOSWorld
-./quickstart
+eosworld quickstart
 ```
 
 [How to use it](use.md) continues from there. The source is on [GitHub](https://github.com/enkerewpo/EmbodiedOSWorld).

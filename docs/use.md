@@ -1,11 +1,10 @@
 # How to use it
 
-First see it run once. You need a computer with Windows, macOS or Ubuntu, and [Git and uv](setup.md). A graphics card or an AI account is not needed.
+First see it run once. You need a computer with Windows, macOS or Ubuntu, and [uv](setup.md). A graphics card or an AI account is not needed.
 
 ```sh
-git clone https://github.com/enkerewpo/EmbodiedOSWorld.git
-cd EmbodiedOSWorld
-./quickstart
+uv tool install https://github.com/enkerewpo/EmbodiedOSWorld/archive/main.tar.gz
+eosworld quickstart
 ```
 
 A robot arm lifts a cup, and the terminal shows `PASSED` and a folder with the film of it. [Installation](setup.md) helps if something goes wrong, and [Your first episode](first-episode.md) explains what you saw.
@@ -33,7 +32,7 @@ robot.arm.move_tcp(picture.point(350, 341) + [0, 0, .10])
 ```
 
 ```sh
-claude mcp add embodiedosworld -- uv run eow mcp --robot panda
+claude mcp add embodiedosworld -- eosworld mcp --robot panda
 ```
 
 [Connect a coding agent](agents.md) has both ways, and a scored trial in a container.
@@ -67,7 +66,7 @@ Or write the scene yourself.
 ```
 
 ```sh
-uv run eow check my-scene.json --output out/my-scene
+eosworld check my-scene.json --output out/my-scene
 ```
 
 The check names everything that overlaps or cannot open, and saves pictures. For a building of your own design, [describe every story](author.md#a-building) with its rooms and doors. The check then also tells whether a robot can get from the street to every room. [Blocks](blocks.md) lists everything you can put there.
@@ -77,7 +76,7 @@ The check names everything that overlaps or cannot open, and saves pictures. For
 A phone, a till, a machine tool: anything with a shape and buttons. Copy the [wall lamp](../examples/blocks/wall_lamp), change its two files and check it.
 
 ```sh
-uv run eow block examples/blocks/wall_lamp --output out/wall_lamp
+eosworld block examples/blocks/wall_lamp --output out/wall_lamp
 ```
 
 The check presses each button and looks whether the promised thing happens. [Use your own model and textures](models.md) shows how a model from Blender gets buttons and moving parts. Then [share it](contribute.md).

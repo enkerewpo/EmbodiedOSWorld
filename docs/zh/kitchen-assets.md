@@ -5,9 +5,9 @@
 该厨房配有 RoboCasa 的电器，以及七个可由机器人抓起的杯子、碗和瓶子。下载量约为 7 MB。
 
 ```sh
-uv run python -m embodiedosworld.downloads.fetch_assets
-uv run python -m embodiedosworld.downloads.fetch_kitchen --real
-uv run python -m embodiedosworld.downloads.fetch_render  # optional, better surfaces
+eosworld run -m embodiedosworld.downloads.fetch_assets
+eosworld run -m embodiedosworld.downloads.fetch_kitchen --real
+eosworld run -m embodiedosworld.downloads.fetch_render  # optional, better surfaces
 ```
 
 ```python

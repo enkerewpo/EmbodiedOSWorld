@@ -25,10 +25,10 @@
 
 ```sh
 # Reference machine
-EOW_RENDERER=classic uv run --locked python scripts/capture_rgbd.py out/reference --ticks 0 200 400
+EOW_RENDERER=classic eosworld run scripts/capture_rgbd.py out/reference --ticks 0 200 400
 
 # Candidate machine
-EOW_RENDERER=classic uv run --locked python scripts/capture_rgbd.py out/candidate --ticks 0 200 400
+EOW_RENDERER=classic eosworld run scripts/capture_rgbd.py out/candidate --ticks 0 200 400
 ```
 
 将两个输出目录复制到用于比较的机器上。该命令默认使用 Panda 桌面场景；如需检查其他夹具，可使用 `--scene modeled-kitchen` 或场景 JSON 路径。`--ticks 0` 只采集初始化后的场景，不推进仿真。同一 tick 的 RGB 和深度在两次采集之间不推进仿真。`index.json` 记录采集文件名与 tick 和相机的对应关系。
@@ -64,7 +64,7 @@ save_observation(
 ## 3. 比较并保留 JSON 结果
 
 ```sh
-uv run --locked python -m embodiedosworld.validation.rgbd \
+eosworld run -m embodiedosworld.validation.rgbd \
   out/reference/00000200-external.npz out/candidate/00000200-external.npz \
   --tolerances limits.json
 ```

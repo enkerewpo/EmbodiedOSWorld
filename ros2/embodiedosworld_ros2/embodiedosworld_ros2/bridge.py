@@ -1,4 +1,4 @@
-"""A client of `eow serve` that offers the robot of the episode as ROS 2 topics and actions.
+"""A client of `eosworld serve` that offers the robot of the episode as ROS 2 topics and actions.
 
 The simulation waits for an answer to each packet. The bridge holds it back so that simulated time does not run faster
 than `rate`, and publishes the time on /clock. Set use_sim_time in every other node.

@@ -183,7 +183,7 @@ ros2 topic pub --rate 10 /cmd_vel \
 
 ```sh
 claude mcp add embodiedosworld -- \
-  uv run eow mcp --robot panda
+  eosworld mcp --robot panda
 ```
 
 ### Use a shell
@@ -191,9 +191,9 @@ claude mcp add embodiedosworld -- \
 The same tools as commands. The first one starts a robot and stays. The others go in a second terminal and print JSON.
 
 ```sh
-uv run eow robot panda
-uv run eow call state
-uv run eow call capture '{"camera": "wrist"}'
+eosworld robot panda
+eosworld call state
+eosworld call capture '{"camera": "wrist"}'
 ```
 
 ### Speak gRPC
@@ -352,12 +352,11 @@ You decide what the robot should achieve, in any scene and with any robot. Write
 
 ## Try it on your computer {#start}
 
-Any computer with Windows, macOS or Ubuntu is enough. You do not need a graphics card, and you do not need an account with an AI company. Install two free tools first, [Git and uv](setup.md). Then copy these three lines into a terminal.
+Any computer with Windows, macOS or Ubuntu is enough. You do not need a graphics card, and you do not need an account with an AI company. Install the free tool [uv](setup.md) first. Then copy these two lines into a terminal.
 
 ```sh
-git clone https://github.com/enkerewpo/EmbodiedOSWorld.git
-cd EmbodiedOSWorld
-./quickstart
+uv tool install https://github.com/enkerewpo/EmbodiedOSWorld/archive/main.tar.gz
+eosworld quickstart
 ```
 
 The first run takes a few minutes, because it downloads Python packages and a robot arm. Then you watch one test from start to end. The arm is told to move a mug, then to lift the orange cup instead, and its camera goes dark for half a second. A window shows the arm at work. At the end the terminal shows `PASSED` and the name of a folder. The film of the test is in there, `observer.mp4`.

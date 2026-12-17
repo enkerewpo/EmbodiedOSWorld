@@ -4,7 +4,7 @@ The robots of EmbodiedOSWorld speak ROS 2. Navigation, mapping and arm software 
 
 ## Start it {#start}
 
-You need Linux with Docker, and the checkout from [the installation](setup.md). The bridge runs in a container, so ROS 2 does not have to be installed.
+You need Linux with Docker, [EmbodiedOSWorld](setup.md) and a [clone of the repository](setup.md#clone), in which you run these commands. The bridge runs in a container, so ROS 2 does not have to be installed.
 
 **1. Build the bridge once.**
 
@@ -15,7 +15,7 @@ docker build -f ros2/Dockerfile -t embodiedosworld-ros2 .
 **2. Start an episode.** TIAGo stands in the lobby of a library.
 
 ```sh
-uv run eow serve examples/ros2/library.episode.json out/library
+eosworld serve examples/ros2/library.episode.json out/library
 ```
 
 **3. Start the bridge** in a second terminal, once the first one prints `Listening`.
@@ -91,7 +91,7 @@ Add these to `ros2 launch embodiedosworld_ros2 bridge.launch.py`.
 
 | Argument | Default | Meaning |
 | --- | --- | --- |
-| `address` | `localhost:50051` | Where `eow serve` listens |
+| `address` | `localhost:50051` | Where `eosworld serve` listens |
 | `rate` | `1.0` | Simulated seconds for each real second, at most |
 | `cameras` | none | Cameras to add to the default ones, such as `['head_camera']` |
 | `points` | `true` | `false` leaves out `/points`, which is slow in a large outdoor scene |

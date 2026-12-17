@@ -17,21 +17,21 @@ On macOS, Linux and WSL2:
 
 ```sh
 export EOW_RENDER_PROFILE=gpu-pbr
-./quickstart
+eosworld quickstart
 ```
 
 On Windows, in PowerShell:
 
 ```powershell
 $env:EOW_RENDER_PROFILE = "gpu-pbr"
-./quickstart.cmd
+eosworld quickstart
 ```
 
 For ray tracing, build or install the [backend](#backend-details) once and name it:
 
 ```sh
 export EOW_RENDER_PROFILE=realtime-rt EOW_RT_BACKEND=metal-rt
-./quickstart
+eosworld quickstart
 ```
 
 On WSL2 with `gpu-pbr`, also set `EOW_FILAMENT_API=opengl`.
@@ -61,7 +61,7 @@ The first one contains lavapipe, a Vulkan driver that runs on the CPU. Without i
 Keep one level for a whole experiment. Pictures from two levels are different inputs for a model. Physics and depth are the same at all three live levels.
 
 ```sh
-EOW_RENDERER=filament EOW_RENDER_QUALITY=fast ./quickstart        # or quality
+EOW_RENDERER=filament EOW_RENDER_QUALITY=fast eosworld quickstart        # or quality
 ```
 
 The profile `gpu-fast` selects `fast`, and `gpu-pbr` selects `quality`. The setting `realistic` also draws the same pictures as `quality`, but it stops with an error where `quality` would switch to `classic`.
@@ -107,7 +107,7 @@ One set is color and depth from both cameras of the robot at 640 × 480. The tab
 A robot camera usually needs 10 to 30 sets per second. The result depends on the scene, the driver and other programs, and can differ by a factor of two on the same computer. Measure your own computer:
 
 ```sh
-EOW_RENDERER=filament EOW_RENDER_QUALITY=fast uv run python -m scripts.measure_speed --rgbd
+EOW_RENDERER=filament EOW_RENDER_QUALITY=fast eosworld run -m scripts.measure_speed --rgbd
 ```
 
 The first picture takes longer, because the program builds the shapes, calculates the light in the room and moves the textures to the GPU. With Filament at `quality`, the street takes about 20 s on the Apple M3 and on the computer with the GeForce RTX 2060, and the library 7 s on the Apple M3. On a Mac, choose `fast` rather than `classic` for large scenes.
@@ -115,10 +115,10 @@ The first picture takes longer, because the program builds the shapes, calculate
 ## Check what ran
 
 ```sh
-uv run --locked eow render-capabilities
+eosworld render-capabilities
 ```
 
-This probes hardware RT, not the renderer used by a running camera. To require a particular backend, use `eow render-capabilities --backend metal-rt --require raytrace` (or `vulkan-rt` or `ovrtx`). An unavailable backend exits with status 2 when `--require raytrace` is set. For the offline profile, add `--profile pathtrace-reference`.
+This probes hardware RT, not the renderer used by a running camera. To require a particular backend, use `eosworld render-capabilities --backend metal-rt --require raytrace` (or `vulkan-rt` or `ovrtx`). An unavailable backend exits with status 2 when `--require raytrace` is set. For the offline profile, add `--profile pathtrace-reference`.
 
 After a camera capture, inspect its actual renderer:
 
@@ -157,9 +157,9 @@ Automatic RT discovery tries Metal RT on Apple Silicon, OVRTX then Vulkan RT on 
 This backend requires Apple Silicon with [Apple GPU family 9 hardware ray tracing](https://developer.apple.com/videos/play/tech-talks/111375/) (M3 class or later), macOS 14 or later, and Xcode command-line tools. Build the optional framework integration:
 
 ```sh
-uv run --locked python -m embodiedosworld.rendering.metal_rt_backend --build
-uv run --locked eow render-capabilities --backend metal-rt --require raytrace
-EOW_RENDER_PROFILE=realtime-rt EOW_RT_BACKEND=metal-rt ./quickstart
+eosworld run -m embodiedosworld.rendering.metal_rt_backend --build
+eosworld render-capabilities --backend metal-rt --require raytrace
+EOW_RENDER_PROFILE=realtime-rt EOW_RT_BACKEND=metal-rt eosworld quickstart
 ```
 
 Apple's earlier GPU families still have the ordinary raster/software paths where those drivers work; they are not accepted as hardware Metal RT.
@@ -171,10 +171,10 @@ Install a vendor driver and a Vulkan SDK with CMake, a C++ toolchain and shader 
 ```sh
 cmake -S src/embodiedosworld/rendering/vulkan_rt -B build/vulkan-rt
 cmake --build build/vulkan-rt --config Release
-uv run --locked eow render-capabilities --backend vulkan-rt --require raytrace
+eosworld render-capabilities --backend vulkan-rt --require raytrace
 ```
 
-On Linux run `EOW_RENDER_PROFILE=realtime-rt EOW_RT_BACKEND=vulkan-rt ./quickstart`. On Windows, set `$env:EOW_RENDER_PROFILE = "realtime-rt"` and `$env:EOW_RT_BACKEND = "vulkan-rt"` before `./quickstart.cmd`. For an out-of-tree build, set `EOW_VULKAN_RT_LIBRARY` and `EOW_VULKAN_RT_SHADER` to the native library and compiled shader respectively.
+On Linux run `EOW_RENDER_PROFILE=realtime-rt EOW_RT_BACKEND=vulkan-rt eosworld quickstart`. On Windows, set `$env:EOW_RENDER_PROFILE = "realtime-rt"` and `$env:EOW_RT_BACKEND = "vulkan-rt"` before `eosworld quickstart`. For an out-of-tree build, set `EOW_VULKAN_RT_LIBRARY` and `EOW_VULKAN_RT_SHADER` to the native library and compiled shader respectively.
 
 WSL2 CPU mode uses `EOW_RENDER_PROFILE=nogpu` and the two packages above. For GPU rasterization in WSL, install a host driver that supports [WSLg virtual GPU OpenGL](https://learn.microsoft.com/en-us/windows/wsl/tutorials/gui-apps); Filament defaults to OpenGL in WSL, or set `EOW_FILAMENT_API=opengl` explicitly. Check that the renderer is the actual virtual GPU rather than Mesa software rendering. GPU OpenGL or CUDA in WSL does **not** establish Vulkan RT support. Only use `vulkan-rt` if the Vulkan probe succeeds. If it does not, use a raster profile or run Vulkan RT on the Windows or native Linux host.
 
@@ -183,16 +183,16 @@ WSL2 CPU mode uses `EOW_RENDER_PROFILE=nogpu` and the two packages above. For GP
 Check [NVIDIA's hardware and driver requirements for OVRTX 0.7](https://nvidia-omniverse.github.io/ovrtx/0.7.0/driver_requirements.html). Only install the SDK on the machine where you intend to use it:
 
 ```sh
-uv sync --locked
-uv pip install ovrtx==0.7.0.1794596436 ovstage==0.4.0.1794520352
-uv run --locked eow render-capabilities --backend ovrtx --require raytrace
-EOW_RENDER_PROFILE=realtime-rt EOW_RT_BACKEND=ovrtx ./quickstart
+uv tool install --reinstall --with ovrtx==0.7.0.1794596436 --with ovstage==0.4.0.1794520352 \
+  https://github.com/enkerewpo/EmbodiedOSWorld/archive/main.tar.gz
+eosworld render-capabilities --backend ovrtx --require raytrace
+EOW_RENDER_PROFILE=realtime-rt EOW_RT_BACKEND=ovrtx eosworld quickstart
 ```
 
-A first draw can spend minutes compiling shaders. Running `uv sync` again may remove manually installed optional packages. For offline reference captures, select `EOW_RENDER_PROFILE=pathtrace-reference EOW_RT_BACKEND=ovrtx` and use the lockstep worker or Python camera API. This reference uses OVRTX PathTracing, not the real-time denoised rendering mode.
+A first draw can spend minutes compiling shaders. Installing again without the two `--with` removes these packages. For offline reference captures, select `EOW_RENDER_PROFILE=pathtrace-reference EOW_RT_BACKEND=ovrtx` and use the lockstep worker or Python camera API. This reference uses OVRTX PathTracing, not the real-time denoised rendering mode.
 
 ## Compare experiments
 
 Fix the **profile and actual backend**, scene, camera timing, resolution, and clock mode. Keep device, driver and render settings with the result. The backends read the same UsdLux lights but use different shading and sampling; matching the `realtime-rt` profile across two backends does not make their images interchangeable. Neither passing a probe nor selecting `realtime-rt` guarantees a deadline.
 
-For controlled throughput measurements use [`eow serve`](connect.md) with `--no-observer-video` to exclude drawing and encoding the observer view without changing agent-visible frames. Run the same episode and compare observation lag, throughput and image/depth parity separately. Missing support or an unsupported scene must fail explicitly. A rendered probe applies to its small fixture, not to every scene or camera stack.
+For controlled throughput measurements use [`eosworld serve`](connect.md) with `--no-observer-video` to exclude drawing and encoding the observer view without changing agent-visible frames. Run the same episode and compare observation lag, throughput and image/depth parity separately. Missing support or an unsupported scene must fail explicitly. A rendered probe applies to its small fixture, not to every scene or camera stack.

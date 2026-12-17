@@ -42,7 +42,7 @@
 | 设备 | `coffee_machine` · `washing_machine` · `vending_machine` · `parcel_locker` · `access_gate` · `workstation` |
 | 工业 | `conveyor` · `pallet_rack` |
 
-运行 `uv run eow assets` 可列出每个积木的选项、大小、状态，以及各按钮的作用。
+运行 `eosworld assets` 可列出每个积木的选项、大小、状态，以及各按钮的作用。
 
 ## 编写积木 {#write-a-block}
 
@@ -131,7 +131,7 @@ self.shown.show(self.chosen)    # the screen shows the number
 ### 检查积木 {#check-it}
 
 ```sh
-uv run eow block examples/blocks/wall_lamp --output out/wall_lamp
+eosworld block examples/blocks/wall_lamp --output out/wall_lamp
 ```
 
 检查程序构建该积木，将其大小和状态与说明表对照，确认没有按钮被遮挡，以 4 N 的力按下每个按钮并等待说明表所承诺的结果，同时从三个方向保存图片。
@@ -145,7 +145,7 @@ floor_3: sends the car to floor 3 (16.4 s)
 ## 使用其他用户的积木 {#use-somebody-else-s-block}
 
 ```sh
-uv run eow add github.com/someone/their-blocks/revolving_door@v1.0
+eosworld add github.com/someone/their-blocks/revolving_door@v1.0
 ```
 
 之后在场景中写入 `"block": "revolving_door"`。积木包含将在本机运行的 Python 代码，使用前应先阅读。场景文件不会自行安装任何积木。

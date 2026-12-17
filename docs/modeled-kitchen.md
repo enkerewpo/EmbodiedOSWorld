@@ -5,13 +5,13 @@
 A full kitchen built for this project. Every door, drawer and appliance moves, and the window opens onto a garden. Run the first episode in it.
 
 ```sh
-./quickstart --kitchen modeled
+eosworld quickstart --kitchen modeled
 ```
 
 In an episode file, set `"kitchen": "modeled"`. From Python, use `Simulation("tiago", kitchen="modeled")`. Both need the [larger downloads](setup.md#more-examples).
 
 ::: details Keep the simple cups and the old scoring
-Episodes written for the compact kitchen keep their own cups when you pass `--kitchen modeled`. To get the same table from Python, run `uv run python -m embodiedosworld.downloads.fetch_kitchen --oak-only` and use `Simulation("panda", kitchen="modeled", legacy_objects=True, particles=8)`.
+Episodes written for the compact kitchen keep their own cups when you pass `--kitchen modeled`. To get the same table from Python, run `eosworld run -m embodiedosworld.downloads.fetch_kitchen --oak-only` and use `Simulation("panda", kitchen="modeled", legacy_objects=True, particles=8)`.
 :::
 
 ## Build and inspect
@@ -20,12 +20,11 @@ With MuJoCo 4.1.0, export fixtures alone before fetching assets.
 The final command also writes `tiago.mjb` with the robot and task objects.
 
 ```sh
-uv sync --frozen
-uv run python -m scripts.export_modeled out/modeled/fixtures.xml
-uv run python -m embodiedosworld.downloads.fetch_assets
-uv run python -m embodiedosworld.downloads.fetch_kitchen --real
-uv run python -m embodiedosworld.downloads.fetch_render
-uv run python -m scripts.export_modeled out/modeled/fixtures.xml \
+eosworld run -m scripts.export_modeled out/modeled/fixtures.xml
+eosworld run -m embodiedosworld.downloads.fetch_assets
+eosworld run -m embodiedosworld.downloads.fetch_kitchen --real
+eosworld run -m embodiedosworld.downloads.fetch_render
+eosworld run -m scripts.export_modeled out/modeled/fixtures.xml \
   --robot tiago
 ```
 

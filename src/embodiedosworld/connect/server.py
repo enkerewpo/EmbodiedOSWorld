@@ -139,7 +139,7 @@ def run(args):
         console.rows([("episode", str(args.episode)), ("robot", world.cfg["robot"]),
                       ("clock", f"{world.clock}, {world.cfg['end_tick']/world.cfg['physics_hz']:g} s"),
                       ("next", "Connect your system to this address. To drive the robot yourself, run this in a second terminal: "
-                               f"uv run scripts/teleop.py --address {address}"),
+                               f"eosworld drive --address {address}"),
                       ("stop", "Ctrl+C")], stderr=True)
     try:
         wait(world.done)

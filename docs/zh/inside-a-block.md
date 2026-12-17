@@ -94,7 +94,7 @@ def step(self):
 `block.json` 写明每个按钮的效果，例如按下 `key_1` 后 4 s 内取货口中出现饮料罐。检查程序构建积木，以 4 N 的力按下每个按钮，并等待该效果出现。
 
 ```sh
-uv run eow block vending_machine --output out/vending
+eosworld block vending_machine --output out/vending
 ```
 
 ## 对应源码 {#where-this-is-in-the-code}

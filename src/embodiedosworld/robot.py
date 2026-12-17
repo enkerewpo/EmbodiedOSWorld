@@ -17,7 +17,7 @@ from . import interfaces
 
 # Sockets. On Windows the first is host:port, and the second a file that contains it.
 TRIAL = os.environ.get("EOW_TRIAL", "/bridge/robot")
-SHARED = Path.home()/".cache/embodiedosworld/robot"  # where `eow robot` answers
+SHARED = Path.home()/".cache/embodiedosworld/robot"  # where `eosworld robot` answers
 LONGEST_WAIT = 12000
 
 
@@ -61,7 +61,7 @@ def in_trial():
 
 
 def running():
-    """The robot of the trial around us, or else the one that `eow robot` simulates. None if there is neither."""
+    """The robot of the trial around us, or else the one that `eosworld robot` simulates. None if there is neither."""
     if in_trial():
         return TRIAL
     # A trial that has ended must not turn into another robot.
@@ -118,7 +118,7 @@ def _simulate(name, options):
 
 class Robot:
     """`Robot("panda")` starts a simulation of your own. `Robot()` takes the robot that already runs: the one of the
-    trial around you, or the one of `eow robot`.
+    trial around you, or the one of `eosworld robot`.
 
     It has the same devices and methods for every robot, see docs/hardware.md, and a device that the robot lacks is
     None. Further options, such as `scene="my-scene.json"`, go to `Simulation`. Positions are meters in the base frame

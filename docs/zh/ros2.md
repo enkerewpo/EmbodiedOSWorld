@@ -4,7 +4,7 @@ EmbodiedOSWorld 的机器人提供 ROS 2 接口。导航、建图和机械臂软
 
 ## 启动 {#start}
 
-需要安装 Docker 的 Linux 系统，以及按[安装说明](setup.md)获取的仓库。桥接程序在容器中运行，无需在本机安装 ROS 2。
+需要安装 Docker 的 Linux 系统，已安装的 [EmbodiedOSWorld](setup.md)，以及[克隆的仓库](setup.md#clone)，以下命令均在该仓库中运行。桥接程序在容器中运行，无需在本机安装 ROS 2。
 
 **1. 构建桥接镜像**（仅需一次）
 
@@ -15,7 +15,7 @@ docker build -f ros2/Dockerfile -t embodiedosworld-ros2 .
 **2. 启动测试。** TIAGo 位于图书馆大厅。
 
 ```sh
-uv run eow serve examples/ros2/library.episode.json out/library
+eosworld serve examples/ros2/library.episode.json out/library
 ```
 
 **3. 启动桥接程序。** 待第一个终端打印 `Listening` 后，在第二个终端执行：
@@ -91,7 +91,7 @@ ros2 topic pub --rate 10 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.3}}"
 
 | 参数 | 默认值 | 含义 |
 | --- | --- | --- |
-| `address` | `localhost:50051` | `eow serve` 的监听地址 |
+| `address` | `localhost:50051` | `eosworld serve` 的监听地址 |
 | `rate` | `1.0` | 仿真速度上限，即每秒现实时间对应的仿真秒数 |
 | `cameras` | 无 | 在默认相机之外启用的相机，如 `['head_camera']` |
 | `points` | `true` | 设为 `false` 时不发布 `/points`，该传感器在大型室外场景中开销较大 |

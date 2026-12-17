@@ -24,7 +24,7 @@ EmbodiedOSWorld 提供八种机器人：五种固定机械臂、一种[移动操
 
 机器狗无法按下快递柜的 1 至 8 号键，机械臂长度也不足以触及上面两层；对最下层的包裹，则无法将其提起并放入背部托盘。TIAGo 取最上层的包裹时升高躯干、手部上倾，取最下层的包裹时降低躯干、手部下倾。
 
-程序可通过 `uv run eow assets` 读取上述限制，字段为 `robots` 下的 `hand_height_m`。不带机械臂的机器人和固定在桌面上的机械臂，该值为 `null`。
+程序可通过 `eosworld assets` 读取上述限制，字段为 `robots` 下的 `hand_height_m`。不带机械臂的机器人和固定在桌面上的机械臂，该值为 `null`。
 
 ## Franka Panda {#franka-panda}
 
@@ -88,7 +88,7 @@ with Robot("go2", scene="examples/street/scene.json",
 以下示例爬到二楼，再走下来。
 
 ```sh
-uv run python examples/street/go2_stairs.py
+eosworld run examples/street/go2_stairs.py
 ```
 
 该步态由项目自行训练，训练使用多种尺寸的楼梯，台阶高度最高约 20 cm。[权重](#gait-weights)在首次使用时自动下载。步态从仿真器读取机器狗周围地面的高度，真实机器人需要深度相机或激光雷达才能获得这一信息。行走速度应为 0.3 至 0.8 m/s。
@@ -100,7 +100,7 @@ uv run python examples/street/go2_stairs.py
 `go2_piper` 是背部装有松灵 PiPER 机械臂和一个小托盘的 Go2。它可压下把手开门、按下按钮、乘电梯，并搬运小包裹。
 
 ```sh
-uv run python examples/street/go2_delivery.py
+eosworld run examples/street/go2_delivery.py
 ```
 
 在该示例中，机器狗从三楼的房间出发，走楼梯下楼，到街边的快递柜取出包裹，再乘电梯上楼，并将包裹放到桌面。全程约 300 仿真秒。

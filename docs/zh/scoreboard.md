@@ -41,27 +41,27 @@ v1 内任务、时限、机器人及其工具均不再改动。结果文件注�
    编程智能体在本机运行，已内置 `claude`、`opencode` 和 `codex`。
 
    ```sh
-   uv run python agents/local.py tidy out/tidy-1 --agent claude --model claude-haiku-5-5
-   uv run python agents/local.py elevator.fault out/elevator.fault-2 --layout 2 --agent claude --model claude-haiku-5-5
+   eosworld run agents/local.py tidy out/tidy-1 --agent claude --model claude-haiku-5-5
+   eosworld run agents/local.py elevator.fault out/elevator.fault-2 --layout 2 --agent claude --model claude-haiku-5-5
    ```
 
-   使用其他智能体时，在命令末尾写出其启动命令，并用 `{prompt}` 标出指令的位置。智能体通过 [`eow mcp`、`eow call` 或 `Robot()`](agents.md) 连接机器人。
+   使用其他智能体时，在命令末尾写出其启动命令，并用 `{prompt}` 标出指令的位置。智能体通过 [`eosworld mcp`、`eosworld call` 或 `Robot()`](agents.md) 连接机器人。
 
    ```sh
-   uv run python agents/local.py tidy out/mine-1 --agent my-agent --model my-model -- my-agent run "{prompt}"
+   eosworld run agents/local.py tidy out/mine-1 --agent my-agent --model my-model -- my-agent run "{prompt}"
    ```
 
    策略或机器人操作系统通过 [gRPC](connect.md) 或 [ROS 2](ros2.md) 接入。先启动任务，再启动系统。
 
    ```sh
-   eow serve episodes/scoreboard/drawer.change.json out/drawer.change-1 --layout 1
+   eosworld serve episodes/scoreboard/drawer.change.json out/drawer.change-1 --layout 1
    ```
 
 2. 将试验打包为一个小文件。分享前请通读，文件中包含系统输出的全部内容。
 
    ```sh
-   uv run python agents/results.py pack out/tidy-1 --by your-github-name
-   uv run python agents/results.py pack out/drawer.change-1 --by your-github-name \
+   eosworld run agents/results.py pack out/tidy-1 --by your-github-name
+   eosworld run agents/results.py pack out/drawer.change-1 --by your-github-name \
      --system my-policy --kind vla --model my-model --code https://github.com/you/my-policy
    ```
 
@@ -74,7 +74,7 @@ v1 内任务、时限、机器人及其工具均不再改动。结果文件注�
 结果文件记录每条命令及其时刻。核对时在新的仿真中向同一机器人按时下达相同命令并重新评分，无需模型和密钥。每个拉取请求都会[自动核对](../../.github/workflows/results.yml)，也可对本仓库中的任一结果手动执行：
 
 ```sh
-uv run python agents/results.py check tests/result.json
+eosworld run agents/results.py check tests/result.json
 ```
 
 | 问题 | 由谁判断 |

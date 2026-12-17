@@ -20,7 +20,7 @@ import numpy as np
 from .portable_rt_scene import SAMPLES_PER_PIXEL, MAX_BOUNCES, COLOR_FILTER
 
 _SOURCES = Path(__file__).with_name("metal_rt")
-_BUILD_HINT = "python -m embodiedosworld.rendering.metal_rt_backend --build"
+_BUILD_HINT = "eosworld run -m embodiedosworld.rendering.metal_rt_backend --build"
 _F32 = POINTER(c_float)
 _U32 = POINTER(c_uint32)
 _U8 = POINTER(c_uint8)

@@ -7,7 +7,7 @@
 以 `out/run` 中的厨房记录为例，需在 `PATH` 中安装带 glTF 和 Cycles 的 Blender 4.x，或将 `EOW_BLENDER_PYTHON` 设置为带 `bpy` 的 Python。
 
 ```sh
-uv run scripts/replay.py --cycles out/run --camera kitchen --stop 101 \
+eosworld run scripts/replay.py --cycles out/run --camera kitchen --stop 101 \
   --stride 40
 ```
 

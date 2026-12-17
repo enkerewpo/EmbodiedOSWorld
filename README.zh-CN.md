@@ -51,15 +51,14 @@ Claude Code、Codex、OpenCode 和 Robonix 均已在其中控制过机器人。P
 
 ## 快速开始
 
-在 Windows、macOS 或 Ubuntu 上安装 [Git 和 uv](docs/zh/setup.md)。Ubuntu 还需安装 `libosmesa6` 以使用软件渲染。Windows 需要可用的 OpenGL；无 GPU 时可参考 [Windows CI 的 Mesa 配置](.github/actions/windows/action.yml)。首次测试无需模型或 API 密钥。
+在 Windows、macOS 或 Ubuntu 上安装 [uv](docs/zh/setup.md)。Ubuntu 还需安装 `libosmesa6` 以使用软件渲染。Windows 需要可用的 OpenGL；无 GPU 时可参考 [Windows CI 的 Mesa 配置](.github/actions/windows/action.yml)。首次测试无需模型或 API 密钥。
 
 ```sh
-git clone https://github.com/enkerewpo/EmbodiedOSWorld.git
-cd EmbodiedOSWorld
-./quickstart
+uv tool install https://github.com/enkerewpo/EmbodiedOSWorld/archive/main.tar.gz
+eosworld quickstart
 ```
 
-请在仓库根目录运行快速开始命令，因为它要读取仓库中的测试文件和客户端脚本。首次运行会下载 Python 软件包、Panda 机械臂模型和厨房贴图。指令变更后，脚本拿起橙色杯子。脚本已知杯子的位置，因此腕部相机短暂失效不影响抓取。
+安装一次后，即可在任意目录下运行 `eosworld`。首次测试会下载 Panda 机械臂模型和厨房贴图。指令变更后，脚本拿起橙色杯子。脚本已知杯子的位置，因此腕部相机短暂失效不影响抓取。
 
 <p align="center"><img src="https://embodiedos.world/media/gallery/window-watch.jpg" width="860" alt="首次测试的窗口：厨房旁的 Panda、腕部相机画面、曲线、指令和命令"></p>
 

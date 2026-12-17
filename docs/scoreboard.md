@@ -41,27 +41,27 @@ Any system can take part. You need a computer that [runs EmbodiedOSWorld](setup.
    A coding agent runs on your computer. `claude`, `opencode` and `codex` are built in.
 
    ```sh
-   uv run python agents/local.py tidy out/tidy-1 --agent claude --model claude-haiku-5-5
-   uv run python agents/local.py elevator.fault out/elevator.fault-2 --layout 2 --agent claude --model claude-haiku-5-5
+   eosworld run agents/local.py tidy out/tidy-1 --agent claude --model claude-haiku-5-5
+   eosworld run agents/local.py elevator.fault out/elevator.fault-2 --layout 2 --agent claude --model claude-haiku-5-5
    ```
 
-   For another agent, write its command at the end, with `{prompt}` where the instruction goes. It finds the robot through [`eow mcp`, `eow call` or `Robot()`](agents.md).
+   For another agent, write its command at the end, with `{prompt}` where the instruction goes. It finds the robot through [`eosworld mcp`, `eosworld call` or `Robot()`](agents.md).
 
    ```sh
-   uv run python agents/local.py tidy out/mine-1 --agent my-agent --model my-model -- my-agent run "{prompt}"
+   eosworld run agents/local.py tidy out/mine-1 --agent my-agent --model my-model -- my-agent run "{prompt}"
    ```
 
    A policy or a robot operating system connects over [gRPC](connect.md) or [ROS 2](ros2.md). Start the task, and then your system.
 
    ```sh
-   eow serve episodes/scoreboard/drawer.change.json out/drawer.change-1 --layout 1
+   eosworld serve episodes/scoreboard/drawer.change.json out/drawer.change-1 --layout 1
    ```
 
 2. Turn the trial into a small file. Read it before you share it, because it contains everything the system wrote.
 
    ```sh
-   uv run python agents/results.py pack out/tidy-1 --by your-github-name
-   uv run python agents/results.py pack out/drawer.change-1 --by your-github-name \
+   eosworld run agents/results.py pack out/tidy-1 --by your-github-name
+   eosworld run agents/results.py pack out/drawer.change-1 --by your-github-name \
      --system my-policy --kind vla --model my-model --code https://github.com/you/my-policy
    ```
 
@@ -74,7 +74,7 @@ Any system can take part. You need a computer that [runs EmbodiedOSWorld](setup.
 A result file holds every command with its time. The check gives the same commands to the same robot in a new simulation and scores what happens, without a model and without a key. It [runs on every pull request](../.github/workflows/results.yml), and you can run it on any result here.
 
 ```sh
-uv run python agents/results.py check tests/result.json
+eosworld run agents/results.py check tests/result.json
 ```
 
 | Question | Who answers it |

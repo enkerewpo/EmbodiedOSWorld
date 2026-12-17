@@ -7,12 +7,12 @@
 | 目标 | 使用的接口 | 可获取的信息 | 位置所属坐标系 |
 | --- | --- | --- | --- |
 | 编写控制机器人的程序或智能体 | Python 的 [`Robot`](agents.md#write-a-program) | 真实机器人可获得的信息：相机、关节、消息 | 机器人底座 |
-| 将机器人提供给已有的智能体 | [MCP 工具](agents.md#register-the-tools)，`eow mcp` | 同上 | 机器人底座 |
-| 接入以任意语言实现的完整系统 | [gRPC](interface.md)，`eow serve` | 同上，以数据流形式提供 | 机器人底座 |
+| 将机器人提供给已有的智能体 | [MCP 工具](agents.md#register-the-tools)，`eosworld mcp` | 同上 | 机器人底座 |
+| 接入以任意语言实现的完整系统 | [gRPC](interface.md)，`eosworld serve` | 同上，以数据流形式提供 | 机器人底座 |
 | 编写测试、演示或训练代码 | Python 的 [`Simulation`](motion.md) | 全部信息，包括每个物体的真实位置 | 世界 |
 | 制作放置在世界中的物体 | Python 的 [`Block`](inside-a-block.md) | 积木自身的按钮、电机和传感器 | 积木自身 |
 
-`Robot`、MCP 工具和 shell 使用同一套函数。`robot.arm.move_tcp(…)`、MCP 工具 `move_tcp` 和命令 `eow call move_tcp …` 的作用相同。被测系统仅可使用这些接口或 gRPC，因为 `Simulation` 会向其暴露真实状态。
+`Robot`、MCP 工具和 shell 使用同一套函数。`robot.arm.move_tcp(…)`、MCP 工具 `move_tcp` 和命令 `eosworld call move_tcp …` 的作用相同。被测系统仅可使用这些接口或 gRPC，因为 `Simulation` 会向其暴露真实状态。
 
 ### Robot {#robot}
 
@@ -58,19 +58,21 @@ class Bell(Block):
 
 ## 统一命令 {#one-command}
 
-终端中的全部功能均为 `eow` 的子命令，`eow` 是 EmbodiedOSWorld 的缩写。
+终端中的全部功能均为 `eosworld` 的子命令，`eosworld` 是 EmbodiedOSWorld 的缩写。
 
 | 命令 | 作用 |
 | --- | --- |
-| `eow quickstart` | 下载缺失的文件，并运行第一个测试 |
-| `eow assets` | 列出机器人、房间、地面与积木 |
-| `eow block`、`eow add` | 检查积木，从 GitHub 安装积木 |
-| `eow check`、`eow try`、`eow episode` | 检查场景，试运行解法，写出测试文件 |
-| `eow mcp` | 将机器人提供给 MCP 客户端 |
-| `eow serve` | 运行测试，等待用户的系统通过 gRPC 连接 |
-| `eow urdf` | 将机器人导出为带网格的 URDF，供 RViz 等工具显示 |
-| `eow robot` | 仿真一台持续运行的机器人，直至用户停止 |
-| `eow tools`、`eow call` | 列出当前机器人的工具，或调用其中一个工具 |
+| `eosworld quickstart` | 下载缺失的文件，并运行第一个测试 |
+| `eosworld drive` | 用键盘或手柄操控机器人 |
+| `eosworld run` | 运行使用 EmbodiedOSWorld 库的 Python 程序 |
+| `eosworld assets` | 列出机器人、房间、地面与积木 |
+| `eosworld block`、`eosworld add` | 检查积木，从 GitHub 安装积木 |
+| `eosworld check`、`eosworld try`、`eosworld episode` | 检查场景，试运行解法，写出测试文件 |
+| `eosworld mcp` | 将机器人提供给 MCP 客户端 |
+| `eosworld serve` | 运行测试，等待用户的系统通过 gRPC 连接 |
+| `eosworld urdf` | 将机器人导出为带网格的 URDF，供 RViz 等工具显示 |
+| `eosworld robot` | 仿真一台持续运行的机器人，直至用户停止 |
+| `eosworld tools`、`eosworld call` | 列出当前机器人的工具，或调用其中一个工具 |
 
 ## 运行流程 {#paths}
 
@@ -95,7 +97,7 @@ class Bell(Block):
 | `predicates.py` | 读取 BDDL 目标，测量目标是否成立 |
 | `navigation.py` | 规划绕过障碍物到达目的地的路线 |
 | `gnss.py` | 卫星定位接收机 |
-| `cli.py` | `eow` 命令 |
+| `cli.py` | `eosworld` 命令 |
 | `quickstart.py` | 第一个测试 |
 | `downloads.py` | 按需下载机器人和厨房模型 |
 | `domain_embodiedosworld.bddl` | BDDL 目标可使用的条件 |
@@ -106,6 +108,8 @@ class Bell(Block):
 | --- | --- |
 | `tools.py` | 机器人的各个函数及其限制。`Robot`、MCP 和 shell 的调用最终均经由此处 |
 | `mcp.py` | 实现 MCP 协议 |
+| `local.py` | 维持 `eosworld robot` 启动的机器人运行 |
+| `drive.py` | 供用户操控机器人，作为 `server.py` 的客户端 |
 | `depth.py` | 将深度数据转换为模型可读取的图片 |
 | `server.py` | 实现 gRPC 服务 |
 | `world.proto` | gRPC 消息定义。`world_pb2.py` 和 `world_pb2_grpc.py` 由其生成 |
@@ -151,8 +155,8 @@ class Bell(Block):
 
 | 文件 | 用途 |
 | --- | --- |
-| `scene.py` | `eow check`、`eow try` 和 `eow episode` |
-| `block.py` | `eow block`：单独构建一个积木，并依次按下其按钮 |
+| `scene.py` | `eosworld check`、`eosworld try` 和 `eosworld episode` |
+| `block.py` | `eosworld block`：单独构建一个积木，并依次按下其按钮 |
 | `problems.py` | 找出相互重叠的物体和无法打开的门 |
 | `plan.py` | 绘制平面图 |
 | `routes.py` | 找出轮式和腿式机器人可到达的位置，并绘制每层楼的地图 |

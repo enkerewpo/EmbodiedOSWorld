@@ -86,7 +86,7 @@ def generate(draws, images, data, floor, path, *, blender="blender", device="CPU
         from ..scenes import environments
         samples = environments.SAMPLES if environments.layout(data.model) else SAMPLES
     if not PARK.is_file():
-        raise FileNotFoundError("Run python -m embodiedosworld.downloads.fetch_render before rendering")
+        raise FileNotFoundError("Run eosworld run -m embodiedosworld.downloads.fetch_render before rendering")
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
         work = Path(tmp)

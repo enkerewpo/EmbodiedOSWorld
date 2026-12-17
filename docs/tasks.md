@@ -64,7 +64,7 @@ Things that work report their state, so a task can ask for that too. This is the
 Try it with its solution:
 
 ```sh
-uv run eow try examples/factory/scene.json examples/factory/stop_line.bddl examples/factory/stop_line.py
+eosworld try examples/factory/scene.json examples/factory/stop_line.bddl examples/factory/stop_line.py
 ```
 
 Conditions combine with `and`, `or`, `not` and quantifiers. The [predicate list](predicates.md) explains what `open`, `ontop` or `upright` measure in millimeters and degrees.
@@ -101,7 +101,7 @@ Add `"maintain": true` to a `require` rule to keep checking it after the first s
 
 Saying that a task is finished earns nothing. Only the state of the room counts. [Recordings](recording.md) shows where to find the reason for a failure.
 
-The scoring itself is tested with scripted robots that do a task right, and others that make one deliberate mistake, such as spilling briefly. Run them with `uv run scripts/check_tasks.py`.
+The scoring itself is tested with scripted robots that do a task right, and others that make one deliberate mistake, such as spilling briefly. Run them with `eosworld run scripts/check_tasks.py`.
 
 ::: details Credits and BDDL license
 `move_mug`, `stow_bottle` and `pour_water` adapt relations from the BEHAVIOR activities `setting_the_table`, `putting_food_in_fridge` and `pouring_water_in_a_glass`. The layouts and thresholds are ours.

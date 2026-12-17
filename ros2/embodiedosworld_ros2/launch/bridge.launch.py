@@ -4,7 +4,7 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
 ARGUMENTS = dict(
-    address=("localhost:50051", "where `eow serve` listens"),
+    address=("localhost:50051", "where `eosworld serve` listens"),
     rate=("1.0", "simulated seconds per second, at most"),
     points=("true", "publish the 3D lidar on /points, which costs most of the time in a large outdoor scene"),
     cameras=("['']", "cameras to add to the default ones, such as ['head_camera']"))

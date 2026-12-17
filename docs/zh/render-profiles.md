@@ -17,21 +17,21 @@ macOS、Linux 和 WSL2：
 
 ```sh
 export EOW_RENDER_PROFILE=gpu-pbr
-./quickstart
+eosworld quickstart
 ```
 
 Windows（PowerShell）：
 
 ```powershell
 $env:EOW_RENDER_PROFILE = "gpu-pbr"
-./quickstart.cmd
+eosworld quickstart
 ```
 
 使用光线追踪时，先构建或安装一次相应的[后端](#backend-details)，再指定其名称：
 
 ```sh
 export EOW_RENDER_PROFILE=realtime-rt EOW_RT_BACKEND=metal-rt
-./quickstart
+eosworld quickstart
 ```
 
 在 WSL2 上使用 `gpu-pbr` 时，还需设置 `EOW_FILAMENT_API=opengl`。
@@ -61,7 +61,7 @@ sudo apt-get install -y mesa-vulkan-drivers libosmesa6
 同一项实验应始终使用同一档位，不同档位的图像对模型而言是不同的输入。三个实时档位的物理仿真与深度完全相同。
 
 ```sh
-EOW_RENDERER=filament EOW_RENDER_QUALITY=fast ./quickstart        # 或 quality
+EOW_RENDERER=filament EOW_RENDER_QUALITY=fast eosworld quickstart        # 或 quality
 ```
 
 配置 `gpu-fast` 对应 `fast`，`gpu-pbr` 对应 `quality`。`realistic` 的图像与 `quality` 相同，区别在于无法使用 Filament 时直接报错，而不改用 `classic`。
@@ -107,7 +107,7 @@ EOW_RENDERER=filament EOW_RENDER_QUALITY=fast ./quickstart        # 或 quality
 机器人相机通常需要每秒 10 至 30 组图像。实际速度取决于场景、驱动程序和同时运行的其他程序，同一台计算机上的结果也可能相差一倍，建议在自己的计算机上测量：
 
 ```sh
-EOW_RENDERER=filament EOW_RENDER_QUALITY=fast uv run python -m scripts.measure_speed --rgbd
+EOW_RENDERER=filament EOW_RENDER_QUALITY=fast eosworld run -m scripts.measure_speed --rgbd
 ```
 
 首帧耗时较长，因为程序需要生成几何形状、计算室内光照，并将纹理传输至 GPU。使用 Filament 的 `quality` 档时，街道场景在 Apple M3 和配备 GeForce RTX 2060 的计算机上约需 20 秒，图书馆场景在 Apple M3 上约需 7 秒。在 Mac 上运行大型场景时，建议选择 `fast`，而不是 `classic`。
@@ -115,10 +115,10 @@ EOW_RENDERER=filament EOW_RENDER_QUALITY=fast uv run python -m scripts.measure_s
 ## 确认实际渲染器 {#check-what-ran}
 
 ```sh
-uv run --locked eow render-capabilities
+eosworld render-capabilities
 ```
 
-该命令探测硬件光追能力，不代表运行中的相机实际使用了哪个渲染器。指定后端可用 `eow render-capabilities --backend metal-rt --require raytrace`，也可将后端替换为 `vulkan-rt` 或 `ovrtx`。设置 `--require raytrace` 后，不可用时退出码为 2。探测离线档位时加 `--profile pathtrace-reference`。
+该命令探测硬件光追能力，不代表运行中的相机实际使用了哪个渲染器。指定后端可用 `eosworld render-capabilities --backend metal-rt --require raytrace`，也可将后端替换为 `vulkan-rt` 或 `ovrtx`。设置 `--require raytrace` 后，不可用时退出码为 2。探测离线档位时加 `--profile pathtrace-reference`。
 
 拍摄一帧后检查相机报告：
 
@@ -157,9 +157,9 @@ Filament、Cycles、便携式光线追踪后端和 OVRTX 共用一个 USD Stage�
 需要 [Apple GPU Family 9 硬件光追](https://developer.apple.com/videos/play/tech-talks/111375/)（M3 级或更新）、macOS 14 或更新以及 Xcode 命令行工具：
 
 ```sh
-uv run --locked python -m embodiedosworld.rendering.metal_rt_backend --build
-uv run --locked eow render-capabilities --backend metal-rt --require raytrace
-EOW_RENDER_PROFILE=realtime-rt EOW_RT_BACKEND=metal-rt ./quickstart
+eosworld run -m embodiedosworld.rendering.metal_rt_backend --build
+eosworld render-capabilities --backend metal-rt --require raytrace
+EOW_RENDER_PROFILE=realtime-rt EOW_RT_BACKEND=metal-rt eosworld quickstart
 ```
 
 较早的 Apple GPU 如有可用驱动，仍可使用普通光栅或软件渲染，但不作为硬件 Metal RT。
@@ -171,10 +171,10 @@ EOW_RENDER_PROFILE=realtime-rt EOW_RT_BACKEND=metal-rt ./quickstart
 ```sh
 cmake -S src/embodiedosworld/rendering/vulkan_rt -B build/vulkan-rt
 cmake --build build/vulkan-rt --config Release
-uv run --locked eow render-capabilities --backend vulkan-rt --require raytrace
+eosworld render-capabilities --backend vulkan-rt --require raytrace
 ```
 
-Linux 下运行 `EOW_RENDER_PROFILE=realtime-rt EOW_RT_BACKEND=vulkan-rt ./quickstart`。Windows 下先设置 `$env:EOW_RENDER_PROFILE = "realtime-rt"` 和 `$env:EOW_RT_BACKEND = "vulkan-rt"`，再运行 `./quickstart.cmd`。若使用其他构建目录，可通过 `EOW_VULKAN_RT_LIBRARY` 和 `EOW_VULKAN_RT_SHADER` 分别指定库和编译后的着色器。
+Linux 下运行 `EOW_RENDER_PROFILE=realtime-rt EOW_RT_BACKEND=vulkan-rt eosworld quickstart`。Windows 下先设置 `$env:EOW_RENDER_PROFILE = "realtime-rt"` 和 `$env:EOW_RT_BACKEND = "vulkan-rt"`，再运行 `eosworld quickstart`。若使用其他构建目录，可通过 `EOW_VULKAN_RT_LIBRARY` 和 `EOW_VULKAN_RT_SHADER` 分别指定库和编译后的着色器。
 
 WSL2 的 CPU 档使用 `EOW_RENDER_PROFILE=nogpu` 和上述两个软件包。若希望用 GPU 光栅化，安装支持 [WSLg 虚拟 GPU OpenGL](https://learn.microsoft.com/en-us/windows/wsl/tutorials/gui-apps) 的宿主驱动。Filament 在 WSL 默认选 OpenGL，也可显式设置 `EOW_FILAMENT_API=opengl`，并检查实际渲染设备是否是虚拟 GPU，而不是 Mesa 软件渲染。WSL 中 OpenGL 或 CUDA 可用，**不代表** Vulkan 光追可用。只有 Vulkan 探测通过才使用 `vulkan-rt`；否则应改用光栅档位，或在 Windows 宿主或原生 Linux 下运行 Vulkan RT。
 
@@ -183,16 +183,16 @@ WSL2 的 CPU 档使用 `EOW_RENDER_PROFILE=nogpu` 和上述两个软件包。若
 查看 [NVIDIA OVRTX 0.7 的硬件与驱动要求](https://nvidia-omniverse.github.io/ovrtx/0.7.0/driver_requirements.html)，并只在要运行光追的机器上安装可选 SDK：
 
 ```sh
-uv sync --locked
-uv pip install ovrtx==0.7.0.1794596436 ovstage==0.4.0.1794520352
-uv run --locked eow render-capabilities --backend ovrtx --require raytrace
-EOW_RENDER_PROFILE=realtime-rt EOW_RT_BACKEND=ovrtx ./quickstart
+uv tool install --reinstall --with ovrtx==0.7.0.1794596436 --with ovstage==0.4.0.1794520352 \
+  https://github.com/enkerewpo/EmbodiedOSWorld/archive/main.tar.gz
+eosworld render-capabilities --backend ovrtx --require raytrace
+EOW_RENDER_PROFILE=realtime-rt EOW_RT_BACKEND=ovrtx eosworld quickstart
 ```
 
-首次绘制可能耗时数分钟编译着色器。再次运行 `uv sync` 可能移除手动安装的可选包。需要离线参考时，使用 `EOW_RENDER_PROFILE=pathtrace-reference EOW_RT_BACKEND=ovrtx` 配合锁步 worker 或 Python 相机接口。离线参考使用 OVRTX PathTracing，而不是实时降噪渲染模式。
+首次绘制可能耗时数分钟编译着色器。重新安装时若不附加这两个 `--with`，相应软件包会被移除。需要离线参考时，使用 `EOW_RENDER_PROFILE=pathtrace-reference EOW_RT_BACKEND=ovrtx` 配合锁步 worker 或 Python 相机接口。离线参考使用 OVRTX PathTracing，而不是实时降噪渲染模式。
 
 ## 对比试验
 
 对比时请固定**档位和实际后端**、场景、相机采样时序、分辨率与时钟模式，并保存设备、驱动和画面设置。不同后端读取相同的 UsdLux 光源，但着色与采样算法可能不同；同是 `realtime-rt` 不代表画面可互换。探测成功或选择此档位也不保证达到实时期限。
 
-使用 [`eow serve`](connect.md) 的 `--no-observer-video` 可跳过与智能体无关的观察相机与视频编码，而不改变智能体观测。用相同任务分别对比观测延迟、吞吐量及 RGB 和深度一致性。缺少支持或遇到不支持的场景时必须报告失败。小型探测通过不等于所有场景和相机组合都已验证。
+使用 [`eosworld serve`](connect.md) 的 `--no-observer-video` 可跳过与智能体无关的观察相机与视频编码，而不改变智能体观测。用相同任务分别对比观测延迟、吞吐量及 RGB 和深度一致性。缺少支持或遇到不支持的场景时必须报告失败。小型探测通过不等于所有场景和相机组合都已验证。

@@ -28,4 +28,4 @@ fi
 if command -v python3 >/dev/null; then
     python3 src/embodiedosworld/quickstart.py
 fi
-exec uv run --locked eow quickstart "$@"
+exec uv run --locked eosworld quickstart "$@"

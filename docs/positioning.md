@@ -72,7 +72,7 @@ Reflected signals are not modeled, so a real receiver does worse beside glass fa
 ## Try it yourself
 
 ```sh
-uv run python examples/street/visit.py
+eosworld run examples/street/visit.py
 ```
 
 The [scene page](scenes.md#street-and-office) describes the street. [Build with blocks](blocks.md) shows how to make your own.

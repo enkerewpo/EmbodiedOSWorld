@@ -96,6 +96,6 @@ trial claude tiago  out/board/cafe.change  --live --total-usd 2 --episode episod
 
 ## 接入其他智能体 {#add-another-agent}
 
-固定其[容器镜像](../../agents/build.py)版本，配置[启动器](../../agents/launch.py)，并使[中继](../../agents/relay.py)支持其 API。容器中的 [`eow mcp`](../../src/embodiedosworld/connect/mcp.py) 和 Python 库须能访问 worker 的 socket。
+固定其[容器镜像](../../agents/build.py)版本，配置[启动器](../../agents/launch.py)，并使[中继](../../agents/relay.py)支持其 API。容器中的 [`eosworld mcp`](../../src/embodiedosworld/connect/mcp.py) 和 Python 库须能访问 worker 的 socket。
 
 `uv run pytest tests/test_agents.py` 用于测试适配器，不需要 Docker、SSH 或模型密钥。

@@ -154,6 +154,9 @@ html { font-size: 103%; }
   --vp-c-brand-1: #fff; --vp-c-bg-elv: #1a2020; --vp-c-bg-alt: #0b090899; --vp-c-divider: #ffffff3d;
 }
 .Layout:has(.film) .VPNavBar.top:not(.screen-open) .VPNavBarSearch { color: #fff; }
+/* The bar's white text color would also paint the sun white on the switch's white knob. */
+html:not(.dark) .VPSwitchAppearance .icon [class^='vpi-'] { color: #26221f; }
+.VPSwitchAppearance .icon [class^='vpi-'] { top: .0625rem; inset-inline-start: .0625rem; width: 1rem; height: 1rem; }
 @media (max-width: 59.99rem) { .film .words { --gutter: 3rem; } }
 @media (max-width: 39.99rem) { .film .words { --gutter: 1.5rem; } }
 @media (max-width: 51rem) {

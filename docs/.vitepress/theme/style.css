@@ -99,18 +99,18 @@ html { font-size: 103%; }
   position: absolute; inset: 0; display: flex; align-items: center;
 }
 /* Film.vue sets how dark these shades are, from 0 to 1, by what the text is in front of. */
-@property --title { syntax: "<number>"; inherits: true; initial-value: 0; }
-@property --lead { syntax: "<number>"; inherits: true; initial-value: 0; }
 @property --bar { syntax: "<number>"; inherits: true; initial-value: 0; }
 @property --note { syntax: "<number>"; inherits: true; initial-value: 0; }
-.Layout:has(.film) { transition: --title .3s, --lead .3s, --bar .3s, --note .3s; }
+.Layout:has(.film) { transition: --bar .3s, --note .3s; }
 .film .over {
-  background: linear-gradient(90deg, rgb(11 9 8 / max(var(--title), var(--lead), .72)) 48%, #0b090800 78%);
+  background: linear-gradient(90deg, rgb(11 9 8 / .42) 22%, #0b090800 56%);
 }
 .film::before {
   content: ""; position: absolute; inset: 0 0 auto; z-index: 1; height: calc(var(--vp-nav-height) * 2.2);
   background: linear-gradient(rgb(11 9 8 / var(--bar)) 45%, #0b090800); pointer-events: none;
 }
+/* The shadow keeps the letters readable, so the shade can stay light and the robots bright. */
+.film :is(.kind, h1, h1 + p) { text-shadow: 0 0 .15em #0b0908cc, 0 0 .7em #0b0908b3, 0 0 1.6em #0b090899; }
 .film .words {
   /* Share the left edge of the page below, whose gutters VitePress sets. */
   --gutter: 4rem; width: min(100% - 2 * var(--gutter), 72rem); margin-inline: auto; padding-top: var(--vp-nav-height);

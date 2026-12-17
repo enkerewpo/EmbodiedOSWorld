@@ -18,8 +18,6 @@ const shot = computed(() => props.shots.findLast(([start]) => time.value >= star
 // White text stays readable without dimming every picture: measure what is behind each
 // group of words and darken only where the contrast would fall below WCAG AA.
 const WORDS = {
-  '--title': ['.film h1', 3],
-  '--lead': ['.film h1 + p', 4.5],
   '--bar': ['.VPNavBar.top :is(.title, .VPNavBarMenuLink, .DocSearch-Button, .VPNavBarHamburger)', 4.5],
   '--note': ['.film .shot span', 4.5]
 }

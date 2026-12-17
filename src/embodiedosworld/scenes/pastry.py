@@ -6,10 +6,10 @@ from PIL import Image
 
 def _board(images):
     """A flush maple insert with a routed juice groove in honed stone."""
-    from ..rendering.studio import ASSETS
+    from ..downloads import pack
 
     rng = np.random.default_rng(719)
-    grain = np.asarray(Image.open(ASSETS/"wood_table_001_diff_1k.jpg").convert("L"), "f")
+    grain = np.asarray(Image.open(pack("studio")/"wood_table_001_diff_1k.jpg").convert("L"), "f")
     grain = (grain-grain.mean())/grain.std()
     v, u = np.indices(grain.shape, dtype="f")/len(grain)
     x, y = (u-.5)*470, (v-.5)*720  # millimeters from the countertop center
